@@ -24,7 +24,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       const canTake = c.owner !== 0 && controller(s) === '0';
       const tenders = floatOf(s) >= BLOCK ? '' : Object.entries(s.holders).filter(([k]) => k !== '0').map(([k, n]) =>
         `<button class="btn small" data-tender="${c.owner}" data-holder="${k}" ${game.cash < tenderCost(s, k) ? 'disabled' : ''}>Tender for ${+k === c.owner ? 'its treasury' : esc(companyName(game, k))}’s ${pctOf(s, n)} · ${money(tenderCost(s, k))}</button>`).join('');
-      return `<tr><td><b class="co" style="--c:${color}">${esc(c.name)}</b><small>President: ${president}</small><small>${holders}</small></td>
+      return `<tr><td><b class="co" style="--c:${color}"><i class="co-dot"></i>${esc(c.name)}</b><small>President: ${president}</small><small>${holders}</small></td>
         <td class="price">${money(s.price)}${trend}</td>
         <td class="acts"><button class="btn small" data-buy="${c.owner}" ${floatOf(s) < BLOCK || game.cash < cost ? 'disabled' : ''}>Buy ${money(cost)}</button>
           <button class="btn ghost small" data-sell="${c.owner}" ${(s.holders[0] ?? 0) < BLOCK ? 'disabled' : ''}>Sell ${money(sellProceeds(s))}</button>

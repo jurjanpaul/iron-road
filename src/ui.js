@@ -235,7 +235,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const war = game.rateWars.find(w => w.stations.includes(s.id));
     if (s.owner) {
       const r = rivalOf(game, s.owner);
-      return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} of <span class="co" style="--c:${hex(r.color)}">${esc(r.name)}</span> · opened ${s.built}</p>
+      return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} of <span class="co" style="--c:${hex(r.color)}"><i class="co-dot"></i>${esc(r.name)}</span> · opened ${s.built}</p>
         ${war ? rateWarHTML(war) : ''}
         <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
         <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
