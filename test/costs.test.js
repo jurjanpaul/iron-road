@@ -149,3 +149,28 @@ test("each train's year is kept for its report: what it earned and what it cost"
   assert.ok(train.lastYear.maint > 0);
   assert.equal(train.revenueYear, 0, 'a new year begins');
 });
+
+import { retireTrain, trainById } from '../src/game.js';
+
+test('a train can be retired: it leaves service for good, and costs nothing more', () => {
+  const g = line();
+  const a = buyTrain(g, 'grasshopper', ['mail'], [0, 1]).train;
+  const b = buyTrain(g, 'grasshopper', ['passengers'], [1, 0]).train;
+  advance(g, 20);
+  assert.ok(retireTrain(g, a).ok);
+  assert.deepEqual(g.trains.map(t => t.id), [b.id]);
+  assert.equal(trainById(g, a.id), null);
+  assert.equal(trainById(g, b.id), b, 'the other train keeps its number');
+  toYearEnd(g);
+  assert.equal(g.reports.at(-1).trainMaint, b.lastYear.maint, 'only the remaining train is maintained');
+});
+
+test('new trains never reuse the number of a retired one', () => {
+  const g = line();
+  buyTrain(g, 'grasshopper', ['mail'], [0, 1]);
+  const last = buyTrain(g, 'grasshopper', ['mail'], [0, 1]).train;
+  retireTrain(g, last);
+  const next = buyTrain(g, 'grasshopper', ['mail'], [0, 1]).train;
+  assert.equal(next.id, 2);
+  assert.match(next.name, /^No\. 3 /);
+});

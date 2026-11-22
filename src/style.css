@@ -279,6 +279,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .save-id b { display: block; font: 700 16px var(--head); }
 .save-id span { display: block; font-size: 15px; color: #3a2e1c; }
 .save-id small { display: block; font-style: italic; color: #6a5634; font-size: 13.5px; }
+#context .btn.ghost.danger { display: block; width: 100%; margin-top: 8px; color: var(--warn); border-color: rgba(240, 140, 126, 0.45); }
 .paper .btn.ghost.danger { color: #8a1d12; border-color: #b4483a; }
 .save-empty { font-style: italic; color: #6a5634; text-align: left; }
 .game-menu { width: min(600px, 100%); }

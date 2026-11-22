@@ -2,7 +2,7 @@ import { findBuildPath, hasTrack } from './track.js';
 import { catchment, CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity } from './economy.js';
 import {
   placeStation, layTrack, layStep, tearUp, STATION_TYPES, MONTHS, advance, upgradeStation, nextStationType,
-  loadByType, rivalOf, competitorAreaAt, buyImprovement, IMPROVEMENTS, trainMaintenance, trackCost,
+  loadByType, rivalOf, competitorAreaAt, buyImprovement, IMPROVEMENTS, trainMaintenance, trackCost, trainById, retireTrain,
 } from './game.js';
 import { T } from './world.js';
 import { pickAt } from './pick.js';
@@ -317,7 +317,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       <h4>Route</h4><ol class="route">${route}</ol>
       <div class="stats"><div><small>This year</small><b>${money(t.revenueYear)}</b></div><div><small>Lifetime</small><b>${money(t.revenueTotal)}</b></div><div><small>Last trip</small><b>${money(t.lastTrip)}</b></div></div>
       ${maintenanceHTML(t)}
-      <div class="row"><button class="btn" data-follow="${t.id}">Follow</button><button class="btn ghost" data-edit="${t.id}">Change route &amp; cars</button></div>`;
+      <div class="row"><button class="btn" data-follow="${t.id}">Follow</button><button class="btn ghost" data-edit="${t.id}">Change route &amp; cars</button></div>
+      <button class="btn ghost danger" data-retire="${t.id}">Retire this train</button>`;
   }
 
   // the original's train income report: what it earns against what it costs to keep
@@ -385,7 +386,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     let html;
     if (st.tool !== 'inspect') html = toolHTML();
     else if (sel?.kind === 'station') html = stationHTML(game.stations[sel.id]);
-    else if (sel?.kind === 'train') html = trainHTML(game.trains[sel.id]);
+    else if (sel?.kind === 'train' && trainById(game, sel.id)) html = trainHTML(trainById(game, sel.id));
     else if (sel?.kind === 'tile') html = tileHTML(sel);
     else html = toolHTML();
     const el = $('#context');
@@ -413,11 +414,13 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const place = e.target.closest('[data-place]');
     if (place) { e.preventDefault(); return focusPlace(place.dataset.place); }
     const tr = e.target.closest('[data-train]');
-    if (tr) { const t = game.trains[+tr.dataset.train]; select({ kind: 'train', id: t.id }); setTool('inspect'); follow(t); return; }
+    if (tr) { const t = trainById(game, +tr.dataset.train); select({ kind: 'train', id: t.id }); setTool('inspect'); follow(t); return; }
     const f = e.target.closest('[data-follow]');
-    if (f) return follow(game.trains[+f.dataset.follow]);
+    if (f) return follow(trainById(game, +f.dataset.follow));
     const ed = e.target.closest('[data-edit]');
-    if (ed) return openTrainDialog(game.trains[+ed.dataset.edit]);
+    if (ed) return openTrainDialog(trainById(game, +ed.dataset.edit));
+    const rt = e.target.closest('[data-retire]');
+    if (rt) return confirmRetire(trainById(game, +rt.dataset.retire));
     const up = e.target.closest('[data-upgrade]');
     if (up) {
       const r = upgradeStation(game, +up.dataset.upgrade);
@@ -434,6 +437,19 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     }
     if (e.target.closest('[data-cancel]')) cancel();
   }, sig);
+
+  // retiring is for good: ask first
+  function confirmRetire(t) {
+    const sheet = openModal(`<div class="masthead"><span>Rolling stock</span><h1>Retire?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+      <p class="dek">${esc(t.name)} leaves service for good, with whatever it carries. Nothing is paid back for it, and it costs nothing more.</p>
+      <div class="fin-actions"><button class="btn" data-confirm-retire>Retire ${esc(t.name)}</button><button class="btn ghost" data-close>Keep it</button></div>`, 'paper');
+    sheet.querySelector('[data-confirm-retire]').onclick = () => {
+      retireTrain(game, t);
+      if (st.following === t.id) st.following = null;
+      closeModal(); st.selected = null; st.dirty = true;
+      toast(`${t.name} retired`);
+    };
+  }
 
   function follow(t) {
     st.following = t.id;

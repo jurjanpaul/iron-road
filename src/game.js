@@ -90,7 +90,7 @@ export function createGame({ seed = 'rails', w = 144, h = 96, world, map = 'us',
     date: { year: 1830, month: 0, day: 1 },
     cash: 1000000, bondList: [{ amount: BOND_SIZE, rate: 0.05, issued: 1830 }],
     get bonds() { return this.bondList.reduce((t, b) => t + b.amount, 0); },
-    stations: [], trains: [],
+    stations: [], trains: [], trainSeq: 0,
     news: [], newsSeq: 0,
     revenueTotal: 0,
     ledger: newLedger(), reports: [], growth: [],
@@ -278,8 +278,11 @@ export function buyTrain(g, locoId, cars, stops) {
   const shop = engineShopFor(g, g.stations[stops[0]]);
   if (!shop) return { ok: false, error: `No engine shop is connected to ${g.stations[stops[0]].name}: build one on its line` };
   if (!spend(g, loco.price + cars.length * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash' };
+  // numbers are never reused, even after a train is retired
+  const id = Math.max(g.trainSeq ?? 0, ...g.trains.map(t => t.id + 1));
+  g.trainSeq = id + 1;
   const train = {
-    id: g.trains.length, name: `No. ${g.trains.length + 1} ${loco.name}`, loco,
+    id, name: `No. ${id + 1} ${loco.name}`, loco,
     cars: [...cars], cargo: cars.map(() => null), stops: [...stops], stopIdx: 0,
     builtAt: shop.id,
     // built at the shop: there it leaves (after a day) for its first stop, unless that is the shop itself
@@ -300,6 +303,17 @@ export function refitTrain(g, train, { cars, stops }) {
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
   train.cars = [...cars]; train.cargo = cars.map(() => null);
   setRoute(g, train, stops);
+  return { ok: true };
+}
+
+// A train's number is its id; trains are found by it, as retiring one leaves a gap.
+export const trainById = (g, id) => g.trains.find(t => t.id === id) ?? null;
+
+// Retire a train for good: it leaves service with its cargo, and costs nothing more.
+export function retireTrain(g, train) {
+  const k = g.trains.indexOf(train);
+  if (k < 0) return { ok: false, error: 'No such train' };
+  g.trains.splice(k, 1);
   return { ok: true };
 }
 

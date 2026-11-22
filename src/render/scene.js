@@ -628,6 +628,8 @@ export async function createScene(host, game, terrain) {
     vis = { x0: -cam.x / view.z - m, y0: -cam.y / view.z - m, x1: (app.screen.width - cam.x) / view.z + m, y1: (app.screen.height - cam.y) / view.z + m };
     const busy = Math.max(1, game.trains.length / 8);
     for (const t of game.trains) placeTrain(t, dtReal, speedMul, 0.07 * busy);
+    // a retired train's drawing goes with it
+    if (trainViews.size > game.trains.length) for (const [id, v] of trainViews) if (!game.trains.some(t => t.id === id)) { v.root.destroy({ children: true, context: true, texture: false }); trainViews.delete(id); }
     for (const c of chimneys) { c.t -= dtReal; if (c.t <= 0) { c.t = 0.35 + Math.random() * 0.3; emitSmoke(c.x, c.y, 1.3, 4, true); } }
     stepSmoke(dtReal);
     stepClouds(dtReal, view.z);

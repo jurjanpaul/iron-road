@@ -13,7 +13,7 @@ export function focusOf(g, sel, tool) {
     if (s.owner) return { kind: `Rival ${STATION_TYPES[s.type].name.toLowerCase()} · ${rivalOf(g, s.owner).name}`, name: s.name };
     return { kind: STATION_TYPES[s.type].name, name: s.name };
   }
-  if (sel.kind === 'train') return { kind: 'Train', name: g.trains[sel.id].name };
+  if (sel.kind === 'train') { const t = g.trains.find(x => x.id === sel.id); if (t) return { kind: 'Train', name: t.name }; }
   const i = sel.y * g.world.w + sel.x;
   if (g.world.industryAt[i] >= 0) return { kind: 'Industry', name: g.world.industries[g.world.industryAt[i]].name };
   if (g.world.cityAt[i] >= 0) { const c = g.world.cities[g.world.cityAt[i]]; return { kind: TOWN_KIND[c.size], name: c.name }; }

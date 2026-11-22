@@ -65,6 +65,17 @@ for (const line of ['Train maintenance', 'Track maintenance', 'Station maintenan
 assert.doesNotMatch(report, /NaN/);
 await p.screenshot({ path: 'shots/costs-4-report.png' });
 
+// 6. retiring a train: asked first, then it is gone, from the list and the map
+await closeModals(p);
+await p.click(`#train-list [data-train="${line.train}"]`);
+await p.click(`[data-retire="${line.train}"]`);
+await p.waitForSelector('[data-confirm-retire]');
+await p.screenshot({ path: 'shots/costs-5-retire.png' });
+await p.click('[data-confirm-retire]');
+await p.waitForTimeout(400);
+assert.equal(await p.evaluate(() => window.__game.game.trains.length), 0, 'retired');
+assert.equal(await p.locator('#train-list [data-train]').count(), 0, 'gone from the list');
+assert.equal(await p.evaluate(id => window.__game.scene._view(id), line.train), undefined, 'and from the map');
 assert.deepEqual(errors, []);
 await browser.close();
 console.log('costs ok');
