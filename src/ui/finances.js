@@ -4,6 +4,7 @@ import { MONTHS, netWorth, rivalOf, issueBond, repayBond, nextBondRate, BOND_SIZ
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, servesTown } from '../rivals.js';
 import { shareChartHTML, wireShareChart } from '../sharechart.js';
+import { climate } from '../climate.js';
 
 const pct = r => `${(r * 100).toFixed(0)}%`;
 
@@ -54,6 +55,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       ${rows || '<tr><td colspan="4" class="c">No bonds outstanding — the railroad is debt-free.</td></tr>'}
       <tr class="total"><td>Total</td><td></td><td>${money(interest)}</td><td>${money(game.bonds)}</td></tr></table>
       <table class="report summary">
+        <tr><td>Economic climate</td><td>${climate(game).name}</td></tr>
         <tr><td>Cash</td><td>${money(game.cash)}</td></tr>
         <tr><td>Net worth</td><td>${money(netWorth(game))}</td></tr>
         <tr><td>Revenue so far in ${game.date.year}</td><td>${money(game.ledger.revenue)}</td></tr>

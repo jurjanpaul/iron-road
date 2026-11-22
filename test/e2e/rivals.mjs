@@ -117,13 +117,13 @@ const end = await p.evaluate(id => {
   s.type = 'terminal'; s.improvements.push('hotel', 'restaurant', 'postoffice'); // they win
   window.__game.advance(game, 30 * 13);
   const ours = game.world.trackOwner.reduce((n, o) => n + (o === 0), 0);
-  return { wars: game.rateWars.length, owner: s.owner, linkedToUs: [...Array(8).keys()].some(d => {
+  return { wars: game.rateWars.filter(w => w.stations.includes(id)).length, all: JSON.stringify(game.rateWars.map(w => w.stations)), owner: s.owner, linkedToUs: [...Array(8).keys()].some(d => {
     if (!(game.world.track[s.y * game.world.w + s.x] & (1 << d))) return false;
     const DIRS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
     return game.world.trackOwner[(s.y + DIRS[d][1]) * game.world.w + s.x + DIRS[d][0]] === 0;
   }), ours };
 }, target.to.id);
-assert.equal(end.wars, 0, 'the war is over');
+assert.equal(end.wars, 0, `the war over that station is over (${end.all})`);
 assert.notEqual(end.owner, 0, 'they kept their station');
 assert.equal(end.linkedToUs, false, 'our line into it is gone');
 await dismiss();

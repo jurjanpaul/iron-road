@@ -405,8 +405,8 @@ import { DIRS, opposite } from '../src/dirs.js';
 // Ash and Birch, 24 squares apart; a rival serving both, by a direct line or a long detour south.
 function twoTowns(route = 'direct') {
   const w = flatWorld(60, 40);
-  addCity(w, { name: 'Ash', x: 10, y: 10, size: 6 }); // busy towns: a link between them can pay
-  addCity(w, { name: 'Birch', x: 34, y: 10, size: 6 });
+  addCity(w, { name: 'Ash', x: 10, y: 10, size: 8 }); // busy towns: a link between them can pay
+  addCity(w, { name: 'Birch', x: 34, y: 10, size: 8 });
   const game = createGame({ world: w });
   const r = addRival(game);
   r.cash = 1e6;

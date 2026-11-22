@@ -38,7 +38,7 @@ export function createNews({ game, openModal, linkPlaces }) {
   function annualReport(r, { back } = {}) {
     const row = (k, v, cls = '') => `<tr class="${cls}"><td>${k}</td><td>${money(v)}</td></tr>`;
     openModal(`<div class="masthead"><span>Board of Directors</span><h1>Annual Report ${r.year}</h1><span>${esc(game.stations[0]?.name ?? '')} &amp; Western</span></div><div class="rule"></div>
-      <table class="report">${row('Freight &amp; passenger revenue', r.revenue)}${row('Maintenance &amp; upkeep', -r.upkeep)}${row('Bond interest', -r.interest)}${row('Operating profit', r.net, 'total')}
+      <table class="report">${row('Freight &amp; passenger revenue', r.revenue)}${row('Train maintenance', -r.trainMaint)}${row('Track maintenance', -r.trackMaint)}${row('Station maintenance', -r.stationMaint)}${row('Bond interest', -r.interest)}${row('Operating profit', r.net, 'total')}
       <tr class="gap"><td colspan="2">Capital invested</td></tr>${row('Track', r.track)}${row('Stations', r.stations)}${row('Rolling stock', r.trains)}</table>
       <p class="dek">Cash on hand ${money(r.cash)} · bonds outstanding ${money(r.bonds)}</p>
       ${back ? '<button class="btn ghost" data-back-news>Back to the archive</button> ' : ''}<button class="btn" data-close>Adjourn</button>`, 'paper');

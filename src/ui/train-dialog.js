@@ -1,6 +1,6 @@
 // Buy a Train, or refit one: locomotive, consist and route.
 import { esc, money, byName } from './common.js';
-import { buyTrain, setRoute, availableLocos, MAX_CARS, trainSpeed, callable, engineShopFor } from '../game.js';
+import { buyTrain, refitTrain, replaceEngine, CAR_PRICE, availableLocos, MAX_CARS, trainSpeed, callable, engineShopFor } from '../game.js';
 import { CARGO, CARGO_TYPES } from '../economy.js';
 import { T } from '../world.js';
 import { locoArt } from '../render/locoart.js';
@@ -8,16 +8,19 @@ import { locoArt } from '../render/locoart.js';
 export function openTrainDialog({ game, openModal, closeModal, toast, select, setTool }, existing = null) {
   const LOCOS = game.scenario.locos;
   if (game.stations.filter(s => callable(game, s)).length < 2) return toast('You need at least two connected stations first', 'warn');
-  const locos = existing ? [existing.loco] : availableLocos(game);
-  const d = { loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...existing.cars] : ['mail', 'passengers', 'passengers'], stops: existing ? [...existing.stops] : [] };
+  const locos = availableLocos(game);
+  // a refit keeps the engine unless a new one is fitted (which also sheds the old one's wear)
+  const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...existing.cars] : ['mail', 'passengers', 'passengers'], stops: existing ? [...existing.stops] : [] };
   const sheet = openModal('', 'buy');
   const draw = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
     const speed = Math.round(trainSpeed({ loco, cars: d.cars }, T.CLEAR) * 25);
     sheet.innerHTML = `<header><h1>${existing ? `Refit ${esc(existing.name)}` : 'Buy a Train'}</h1><button class="x" data-close>×</button></header>
       <div class="cols">
-        <section><h4>Locomotive</h4><div class="locos">${LOCOS.map(l => {
-          const avail = existing ? l.id === existing.loco.id : l.year <= game.date.year;
+        <section><h4>Locomotive${existing ? ` <small>${esc(existing.loco.name)}, ${game.date.year - existing.built} years old</small>` : ''}</h4>
+          ${existing ? `<button class="chip new-engine ${d.newEngine ? 'on' : ''}" data-new-engine>${d.newEngine ? 'Keep the old engine' : 'Fit a new engine'}</button>` : ''}
+          <div class="locos">${LOCOS.map(l => {
+          const avail = existing && !d.newEngine ? l.id === existing.loco.id : l.year <= game.date.year;
           return `<button class="loco-card ${l.id === d.loco ? 'on' : ''}" data-loco="${l.id}" ${avail ? '' : 'disabled'}>
             <i class="art">${avail ? locoArt(l) : ''}</i><b>${l.name}</b><small>${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed</small><span>${avail ? money(l.price) : `from ${l.year}`}</span></button>`; }).join('')}</div></section>
         <section><h4>Consist <small>${d.cars.length}/${MAX_CARS} cars · ${speed} mph on the level</small></h4>
@@ -28,9 +31,16 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           ${builtAt()}
         </section>
       </div>
-      <footer><span>${existing ? 'Refits are free in this proof of concept' : `Price <b>${money(loco.price)}</b> · upkeep ${money(loco.upkeep)}/yr`}</span>
+      <footer><span>${existing ? refitNote() : `Price <b>${money(loco.price + d.cars.length * CAR_PRICE)}</b> <small>engine ${money(loco.price)} + ${d.cars.length} car${d.cars.length === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}</span>
         <button class="btn" data-buy ${d.stops.length >= 2 && d.cars.length && (existing || shopFor()) ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></footer>`;
   };
+  // only cars added are paid for
+  const refitCost = () => Math.max(0, d.cars.length - existing.cars.length) * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);
+  function refitNote() {
+    const added = Math.max(0, d.cars.length - existing.cars.length);
+    const parts = [d.newEngine && `a new ${esc(LOCOS.find(l => l.id === d.loco).name)}`, added && `${added} new car${added === 1 ? '' : 's'}`].filter(Boolean);
+    return parts.length ? `${parts.join(' and ')}: <b>${money(refitCost())}</b>` : 'No new engine or cars: the refit is free';
+  }
   // a new train is built at the engine shop nearest its first stop
   function shopFor() { return d.stops.length ? engineShopFor(game, game.stations[d.stops[0]]) : null; }
   function builtAt() {
@@ -42,7 +52,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   sheet.onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.loco) d.loco = b.dataset.loco;
+    if ('newEngine' in b.dataset) { d.newEngine = !d.newEngine; if (!d.newEngine) d.loco = existing.loco.id; }
+    else if (b.dataset.loco) d.loco = b.dataset.loco;
     else if (b.dataset.add && d.cars.length < MAX_CARS) d.cars.push(b.dataset.add);
     else if (b.dataset.del) d.cars.splice(+b.dataset.del, 1);
     else if (b.dataset.stop) {
@@ -50,8 +61,10 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       if (n >= 0) d.stops.splice(n, 1); else if (d.stops.length < 4) d.stops.push(id);
     } else if ('buy' in b.dataset) {
       if (existing) {
-        existing.cars = [...d.cars]; existing.cargo = d.cars.map(() => null);
-        setRoute(game, existing, d.stops);
+        if (game.cash < refitCost()) return toast('Not enough cash', 'warn');
+        if (d.newEngine) { const e = replaceEngine(game, existing, d.loco); if (!e.ok) return toast(e.error, 'warn'); }
+        const r = refitTrain(game, existing, { cars: d.cars, stops: d.stops });
+        if (!r.ok) return toast(r.error, 'warn');
         closeModal(); toast(`${existing.name} refitted`);
         return;
       }

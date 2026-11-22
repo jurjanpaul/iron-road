@@ -65,6 +65,17 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 - **Engine shops:**
   - The first station gets one free; elsewhere one costs $100,000.
   - A new train is built at the shop nearest along the track to its first stop, and runs empty to that stop.
+- **Running costs**, as in the original (see `src/game.js`, `src/climate.js`, `src/economy.js`):
+  - cars cost $5,000 each; a refit charges only for cars added; an old train can get a new engine;
+  - train maintenance = engine + $500 per car + wear; wear grows each year, twice as fast without a shop;
+    a train that called at an engine shop or Maintenance Shop ($25,000) that year pays a quarter;
+  - station upkeep by size (depot $2,000, station $3,000, terminal $4,000), plus hotels and restaurants;
+  - 12% interest on negative cash at the year end;
+  - freight rates fall over the decades (the original's divisor: half by 1880);
+  - rates are scaled (`RATE_SCALE`) so a good train pays for itself in one to three years (`test/balance.test.js`).
+- **Economic climate:** Panic, Recession, Normal, Prosperity, Boom, changing along the original's paths
+  (a boom always ends in a panic). It changes cargo supply, track costs (−33% to +33%), bond rates
+  (6% to 2%, plus 1% per bond) and share prices, and each change is front-page news.
 - **Maps:** a large map with towns far apart, plus a Great Britain map with realistic topography, its own engines and pounds sterling.
 
 ## Open ideas (not agreed; ask before doing)

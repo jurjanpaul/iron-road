@@ -133,3 +133,20 @@ test('older formats are upgraded step by step; newer and too-old ones are refuse
   assert.match(saveCompatibility({ format: SAVE_FORMAT + 1, version: '9.9.9' }).reason, /newer version \(9\.9\.9\)/);
 });
 
+
+test('format-5 saves, from before running costs, get trains of their age and a ledger with the new lines', async () => {
+  const g = busyGame();
+  for (const t of g.trains) { delete t.built; delete t.wear; delete t.serviced; }
+  const { trainMaint, trackMaint, stationMaint, ...old } = g.ledger;
+  g.ledger = { ...old, upkeep: trainMaint + trackMaint + stationMaint };
+  g.reports = g.reports.map(({ trainMaint: a, trackMaint: b, stationMaint: c, ...r }) => ({ ...r, upkeep: a + b + c }));
+  delete g.economy;
+  const g2 = await decodeGame(await encodeGame(g, { format: 5 }));
+  for (const t of g2.trains) { assert.equal(t.built, g2.date.year); assert.equal(t.wear, 0); assert.equal(t.serviced, false); }
+  assert.equal(g2.economy.state, 'normal');
+  const r = g2.reports.at(-1);
+  assert.ok(r.trainMaint > 0 && r.trackMaint === 0 && r.stationMaint === 0, 'the old upkeep shown as maintenance');
+  assert.equal(g2.ledger.trainMaint + g2.ledger.trackMaint + g2.ledger.stationMaint, g.ledger.upkeep);
+  advance(g2, 400); // and it plays on
+  assert.ok(g2.reports.at(-1).trainMaint > 0);
+});

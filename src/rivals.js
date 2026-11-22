@@ -2,12 +2,13 @@
 // Their earnings are simulated from the network they own; their presidents trade shares;
 // and where two companies serve the same town, a rate war decides who keeps it.
 import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, companies, BLOCK, BROKER_FEE, companyName } from './stocks.js';
-import { placeStation, layTrack, upgradeStation, setRoute, announce, rivalOf, canPlaceStation, trackSegments, MONTHS } from './game.js';
+import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, setRoute, announce, rivalOf, canPlaceStation, trackSegments, MONTHS } from './game.js';
 import { findBuildPath, trainPathLength } from './track.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
 import { NO_OWNER } from './world.js';
 import { revenueFor } from './economy.js';
 import { nextRandom } from './rng.js';
+import { climate } from './climate.js';
 
 // Fictional companies and presidents for each map.
 const RIVALS = {
@@ -91,14 +92,14 @@ function expand(g, r) {
       .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
     if (theirs) {
       const path = findBuildPath(g.world, from, theirs, r.id);
-      if (!path || path.cost > r.cash * 0.8) continue;
+      if (!path || trackCost(g, path) > r.cash * 0.8) continue;
       if (layTrack(g, path, r.id).ok) return;
       continue;
     }
     const site = siteIn(g, c, r.id);
     if (!site) continue;
     const path = findBuildPath(g.world, from, site, r.id);
-    if (!path || path.cost + 25000 > r.cash * 0.8) continue;
+    if (!path || trackCost(g, path) + 25000 > r.cash * 0.8) continue;
     if (!layTrack(g, path, r.id).ok) continue;
     if (placeStation(g, site.x, site.y, r.id).ok) announce(g, `${r.name} reaches ${c.name}`, '', 'news');
     return;
@@ -110,8 +111,8 @@ function expand(g, r) {
 // supply to the nearest of its stations that accepts it, and pays for trains, stations, track and bonds.
 // Calibrated so a rival earns about what you would with one ordinary train per station on its network.
 export const RIVAL_CARRY = 0.3;   // share of supply its trains carry
-export const RIVAL_RUN = 10;       // running cost per load per square carried
-export const RIVAL_TRAIN = 6000;      // yearly cost of the trains serving one station
+export const RIVAL_RUN = 3;        // running cost per load per square carried
+export const RIVAL_TRAIN = 3000;   // yearly maintenance of the trains serving one station
 // Distances over its own track between a rival's stations (Infinity where its track does not connect
 // them), cached until the track or its stations change. Not part of the game state.
 const NETS = new WeakMap();
@@ -150,11 +151,11 @@ function modelMonth(g, r, dist) {
         if (t === s || !t.demand.has(type)) continue;
         const d = dist(s, t), straight = Math.hypot(t.x - s.x, t.y - s.y);
         if (d === Infinity || straight < 3) continue;
-        const p = revenueFor(type, straight, d * 3);
+        const p = revenueFor(type, straight, d * 3, g.date.year + g.date.month / 12);
         if (p - d * RIVAL_RUN > net) { best = t; route = d; pay = p; net = p - d * RIVAL_RUN; }
       }
       if (!best) continue;
-      const carried = rate * RIVAL_CARRY;
+      const carried = rate * RIVAL_CARRY * climate(g).supply; // good times bring more cargo, for them too
       revenue += carried * pay;
       loads += carried * route;
       // loads handled at both ends, as your stations' traffic counts them
@@ -170,7 +171,7 @@ function earnings(g, r, controlled = false) {
   const own = ownStations(g, r);
   const { revenue, loads, service } = modelMonth(g, r, network(g, r));
   for (const s of own) s.service = service.get(s) ?? 0;
-  const costs = own.length * (800 + RIVAL_TRAIN / 12) + loads * RIVAL_RUN + (trackSegments(g.world, r.id) * 150) / 12 + (r.bonds * 0.06) / 12;
+  const costs = own.reduce((n, s) => n + (stationUpkeep(s) + RIVAL_TRAIN) / 12, 0) + loads * RIVAL_RUN + (trackSegments(g.world, r.id) * TRACK_UPKEEP) / 12 + (r.bonds * 0.06) / 12;
   const profit = Math.round(revenue - costs);
   r.cash += profit;
   r.revenueYear += revenue; r.costYear += costs;
@@ -335,8 +336,9 @@ function scoreRateWars(g) {
 }
 
 // A link between two of its stations, where the route between them is a long detour (or there is
-// none): built when the model says it pays for itself within four years, as a player would.
-const PAYBACK_YEARS = 4;
+// none): built when the model says it pays for itself within twelve years. (Track is dear next to what
+// trains earn, as in the original: a railroad builds for the long haul.)
+const PAYBACK_YEARS = 12;
 export function planLink(g, r, onlyBetween = null) {
   const own = ownStations(g, r), dist = network(g, r);
   const base = modelProfit(modelMonth(g, r, dist));
@@ -357,8 +359,8 @@ export function planLink(g, r, onlyBetween = null) {
     if (!path) continue;
     const len = path.tiles.length - 1;
     const linkedDist = (x, y) => Math.min(dist(x, y), dist(x, a) + len + dist(b, y), dist(x, b) + len + dist(a, y));
-    const gain = modelProfit(modelMonth(g, r, linkedDist)) - base - (len * 150) / 12;
-    const worth = gain * 12 * PAYBACK_YEARS - path.cost;
+    const gain = modelProfit(modelMonth(g, r, linkedDist)) - base - (len * TRACK_UPKEEP) / 12;
+    const worth = gain * 12 * PAYBACK_YEARS - trackCost(g, path);
     if (worth > 0 && (!best || worth > best.worth)) best = { path, worth, a, b };
   }
   return best;
@@ -366,7 +368,7 @@ export function planLink(g, r, onlyBetween = null) {
 
 function linkUp(g, r) {
   const plan = planLink(g, r);
-  if (plan && plan.path.cost < r.cash - 100000) layTrack(g, plan.path, r.id);
+  if (plan && trackCost(g, plan.path) < r.cash - 100000) layTrack(g, plan.path, r.id);
 }
 
 export function rivalsMonthly(g) {
@@ -444,7 +446,7 @@ function buildTo(g, r, { from, to }) {
     if (dist(start, there) <= straight * 1.4 + 2) return { ok: false, error: `${origin.name} and ${city.name} are linked well already` };
     const path = findBuildPath(g.world, start, there, r.id);
     if (!path) return { ok: false, error: `${r.name} attempts to link ${origin.name} and ${city.name}, but cannot find a way` };
-    if (path.cost > r.cash) return { ok: false, error: `${r.name} has too little cash to build that link` };
+    if (trackCost(g, path) > r.cash) return { ok: false, error: `${r.name} has too little cash to build that link` };
     return layTrack(g, path, r.id);
   }
   if (g.stations.some(s => s.owner === 0 && servesTown(g, s, to))) return { ok: false, error: `${city.name} is yours already` };
@@ -453,7 +455,7 @@ function buildTo(g, r, { from, to }) {
   if (!target) return { ok: false, error: `No room for a station in ${city.name}` };
   const path = findBuildPath(g.world, start, target, r.id);
   if (!path) return { ok: false, error: `${r.name} attempts to build to ${city.name}, but cannot find a way` };
-  if (path.cost + (theirs ? 0 : 25000) > r.cash) return { ok: false, error: `${r.name} has too little cash to build to ${city.name}` };
+  if (trackCost(g, path) + (theirs ? 0 : 25000) > r.cash) return { ok: false, error: `${r.name} has too little cash to build to ${city.name}` };
   const laid = layTrack(g, path, r.id);
   if (!laid.ok) return laid;
   if (!theirs) {

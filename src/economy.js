@@ -56,9 +56,17 @@ export function catchment(world, cx, cy, r) {
 // Loads of local coal a mill can use each month.
 export const millCapacity = mill => 2 * LEVEL_OUTPUT[mill.level ?? 1];
 
+// Freight rates fall as the decades pass, as in the original (whose divisor is YEAR − (1170 + FIRST/3)):
+// half the 1830 rates by 1880, a third by 1930.
+export const START_YEAR = 1830;
+// With running costs as in the original, a good train should pay for itself in a year or two, not months.
+export const RATE_SCALE = 0.3;
+const RATE_BASE = 1170 + START_YEAR / 3;
+export const rateFactor = year => (START_YEAR - RATE_BASE) / (year - RATE_BASE);
+
 // Pays by distance; prompt delivery earns a premium, slow delivery decays to 20%.
-export function revenueFor(cargo, distTiles, transitDays) {
+export function revenueFor(cargo, distTiles, transitDays, year = START_YEAR) {
   const expected = Math.max(1, distTiles * 1.5);
   const factor = Math.max(0.2, 1.5 - 0.5 * (transitDays / expected));
-  return Math.round((CARGO[cargo].perTile * distTiles * factor) / 10) * 10;
+  return Math.round((CARGO[cargo].perTile * RATE_SCALE * distTiles * factor * rateFactor(year)) / 10) * 10;
 }

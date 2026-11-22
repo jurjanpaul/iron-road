@@ -2,7 +2,7 @@ import { findBuildPath, hasTrack } from './track.js';
 import { catchment, CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity } from './economy.js';
 import {
   placeStation, layTrack, layStep, tearUp, STATION_TYPES, MONTHS, advance, upgradeStation, nextStationType,
-  loadByType, rivalOf, competitorAreaAt, buyImprovement, IMPROVEMENTS,
+  loadByType, rivalOf, competitorAreaAt, buyImprovement, IMPROVEMENTS, trainMaintenance, trackCost,
 } from './game.js';
 import { T } from './world.js';
 import { pickAt } from './pick.js';
@@ -106,7 +106,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   function previewTrack(t) {
     if (!st.railhead || !t || sameTile(t, st.railhead)) { scene.setPreview(null); st.preview = null; return; }
     const path = findBuildPath(game.world, st.railhead, t);
-    st.preview = path ? { path, target: t, affordable: path.cost <= game.cash } : null;
+    st.preview = path ? { path, target: t, affordable: trackCost(game, path) <= game.cash } : null;
     scene.setPreview(st.preview);
   }
 
@@ -143,12 +143,12 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       if (sameTile(t, st.railhead)) return;
       previewTrack(t);
       if (!st.preview) return toast('No buildable route there — remember trains need gentle curves to join a line', 'warn');
-      if (confirmFirst) { st.pending = t; scene.setHover(t); return toast(`Tap again to build for ${money(st.preview.path.cost)}`); }
+      if (confirmFirst) { st.pending = t; scene.setHover(t); return toast(`Tap again to build for ${money(trackCost(game, st.preview.path))}`); }
       const r = layTrack(game, st.preview.path);
       if (!r.ok) return toast(r.error, 'warn');
       st.railhead = r.railhead; scene.setRailhead(r.railhead); st.pending = null;
       scene.setPreview(null); scene.redrawTrack();
-      toast(r.rateWar ? `Track laid into a competitor’s station — a rate war begins` : `Track laid — ${money(st.preview.path.cost)}`);
+      toast(r.rateWar ? `Track laid into a competitor’s station — a rate war begins` : `Track laid — ${money(trackCost(game, st.preview.path))}`);
       st.preview = null; st.dirty = true;
       return;
     }
@@ -316,7 +316,17 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       ${loadHTML(t)}
       <h4>Route</h4><ol class="route">${route}</ol>
       <div class="stats"><div><small>This year</small><b>${money(t.revenueYear)}</b></div><div><small>Lifetime</small><b>${money(t.revenueTotal)}</b></div><div><small>Last trip</small><b>${money(t.lastTrip)}</b></div></div>
+      ${maintenanceHTML(t)}
       <div class="row"><button class="btn" data-follow="${t.id}">Follow</button><button class="btn ghost" data-edit="${t.id}">Change route &amp; cars</button></div>`;
+  }
+
+  // the original's train income report: what it earns against what it costs to keep
+  function maintenanceHTML(t) {
+    const cost = trainMaintenance(game, t), age = game.date.year - t.built;
+    const shop = t.stops.some(id => game.stations[id].improvements.some(i => IMPROVEMENTS[i].maintains));
+    const last = t.lastYear, net = last && last.revenue - last.maint;
+    return `<div class="stats"><div><small>Maintenance a year</small><b>${money(-cost)}</b></div><div><small>Last year, after maintenance</small><b class="${net < 0 ? 'loss' : ''}">${last ? money(net) : '—'}</b></div><div><small>Engine age</small><b>${age} yr${age === 1 ? '' : 's'}</b></div></div>
+      ${shop ? '' : '<p class="muted small-note">No stop on its route has an engine or maintenance shop: it pays full maintenance and wears out twice as fast.</p>'}`;
   }
 
   function industryHTML(ind) {
@@ -347,7 +357,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (t === 'track') {
       const lines = st.railhead
         ? `<p>Railhead set — <b>click or tap anywhere</b> to survey and build new track to it, including back onto your own line to close a loop. The surveyor avoids water and dear ground.</p>
-           ${st.preview ? `<p class="big">${st.preview.path.cost ? money(st.preview.path.cost) : 'Already connected'}</p>` : ''}
+           ${st.preview ? `<p class="big">${st.preview.path.cost ? money(trackCost(game, st.preview.path)) : 'Already connected'}</p>` : ''}
            <p class="muted">Numpad 1–9 lays one segment at a time, the classic way. Esc or right-click lifts the railhead.</p>
            <button class="btn ghost" data-cancel>Lift railhead</button>`
         : '<p>Click one of your stations or any of your track to set the <b>railhead</b>.</p>';
@@ -455,6 +465,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       else if (n.kind === 'warning') toast(n.headline, 'warn');
       else if (n.kind === 'growth') { if (/into a city/.test(n.headline)) gazette(n); else toast(n.headline); }
       else if (n.kind === 'rival' || n.kind === 'ratewar' || n.kind === 'takeover') { gazette(n); scene.redrawTrack(); scene.redrawStations(); st.dirty = true; }
+      else if (n.kind === 'economy') gazette(n);
       else if (n.kind === 'over') gameOver(n);
     }
   }

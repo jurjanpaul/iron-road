@@ -4,6 +4,7 @@ import { findTrainPath, hasTrack, buildPath, segmentCost, removeTrackAt, canLeav
 import { DIRS } from './dirs.js';
 import { stationAngle } from './trackshape.js';
 import { seedState } from './rng.js';
+import { newEconomy, climate, climateMonthly } from './climate.js';
 import { monthlyMarket, newStock, holdingsValue } from './stocks.js';
 import { rivalsMonthly, rivalsYearly, startRateWar, warAt, controlledBy, warBan, banEnds, WAR_BAN_MONTHS } from './rivals.js';
 import { catchment, revenueFor, INDUSTRY, LEVEL_OUTPUT } from './economy.js';
@@ -12,9 +13,10 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', '
 const DAYS_PER_MONTH = 30;
 
 export const STATION_TYPES = {
-  depot: { name: 'Depot', radius: 2, cost: 25000 },
-  station: { name: 'Station', radius: 3, cost: 50000 },
-  terminal: { name: 'Terminal', radius: 4, cost: 100000 },
+  // upkeep a year, as in the original
+  depot: { name: 'Depot', radius: 2, cost: 25000, upkeep: 2000 },
+  station: { name: 'Station', radius: 3, cost: 50000, upkeep: 3000 },
+  terminal: { name: 'Terminal', radius: 4, cost: 100000, upkeep: 4000 },
 };
 
 // The locomotive roster of the American map, in order of introduction.
@@ -41,6 +43,14 @@ export const SCENARIOS = {
   gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB },
 };
 
+export const CAR_PRICE = 5000; // each car, as in the original
+// Train maintenance, as in the original: the engine's, plus each car's, plus wear that builds up
+// every year; a train that called at an engine or maintenance shop that year pays a quarter, and wears slower.
+export const CAR_UPKEEP = 500;
+export const WEAR = { maintained: 500, neglected: 1000 }; // added each year
+export const SERVICED_SHARE = 0.25;
+export const TRACK_UPKEEP = 150; // a year, per segment
+export const OVERDRAFT_RATE = 0.12;
 export const MAX_CARS = 8;
 export const BOND_SIZE = 500000;
 export const MAX_BONDS = 8;
@@ -52,10 +62,11 @@ const MONTHLY_KEEP = { passengers: 0.8, mail: 0.85, livestock: 0.8, coal: 0.95, 
 // Station improvements, as in the original.
 export const IMPROVEMENTS = {
   // as in the original: trains are built only at engine shops; a railroad's first station gets one free
-  engineshop: { name: 'Engine Shop', cost: 100000, desc: 'New trains are built here.' },
+  engineshop: { name: 'Engine Shop', cost: 100000, desc: 'New trains are built here, and trains calling here are maintained.', maintains: true },
+  maintshop: { name: 'Maintenance Shop', cost: 25000, desc: 'Trains calling here are maintained: a quarter of the maintenance, and slower wear.', maintains: true },
   postoffice: { name: 'Post Office', cost: 50000, desc: 'Mail delivered here pays 25% more; waiting mail keeps.', keeps: ['mail'], bonus: { mail: 0.25 } },
-  restaurant: { name: 'Restaurant', cost: 25000, desc: 'Passengers arriving here pay 10% more.', bonus: { passengers: 0.1 } },
-  hotel: { name: 'Hotel', cost: 100000, desc: 'Passengers arriving here pay 25% more; travellers wait patiently.', keeps: ['passengers'], bonus: { passengers: 0.25 } },
+  restaurant: { name: 'Restaurant', cost: 25000, upkeep: 2000, desc: 'Passengers arriving here pay 10% more.', bonus: { passengers: 0.1 } },
+  hotel: { name: 'Hotel', cost: 100000, upkeep: 5000, desc: 'Passengers arriving here pay 25% more; travellers wait patiently.', keeps: ['passengers'], bonus: { passengers: 0.25 } },
   pens: { name: 'Livestock Pens', cost: 25000, desc: 'Livestock keeps, and twice as much can wait.', keeps: ['livestock'] },
   storage: { name: 'Goods Storage', cost: 25000, desc: 'Coal and steel keep, and twice as much can wait.', keeps: ['coal', 'steel'] },
   yard: { name: 'Switching Yard', cost: 50000, desc: 'Trains load in half the time.' },
@@ -86,6 +97,7 @@ export function createGame({ seed = 'rails', w = 144, h = 96, world, map = 'us',
     trackVersion: 0, routeCache: new Map(),
     // the wider world of business
     rivals: [], rateWars: [], warBans: [], over: null,
+    economy: newEconomy(),
     stock: newStock(),
     capital: 0, // invested in track, stations and trains, for valuing the company
     rngState: seedState(`${seed}-business`),
@@ -93,7 +105,7 @@ export function createGame({ seed = 'rails', w = 144, h = 96, world, map = 'us',
 }
 
 function newLedger() {
-  return { revenue: 0, track: 0, stations: 0, trains: 0, upkeep: 0, interest: 0 };
+  return { revenue: 0, track: 0, stations: 0, trains: 0, trainMaint: 0, trackMaint: 0, stationMaint: 0, interest: 0 };
 }
 
 export const fmtDate = g => `${MONTHS[g.date.month]} ${g.date.year}`;
@@ -166,7 +178,7 @@ export function deliveryRevenue(g, station, load) {
   const from = g.stations[load.from];
   const dist = Math.hypot(from.x - station.x, from.y - station.y);
   const bonus = station.improvements.reduce((b, id) => b + (IMPROVEMENTS[id].bonus?.[load.type] ?? 0), 0);
-  return Math.round((revenueFor(load.type, dist, g.day - load.loadedDay) * (1 + bonus)) / 10) * 10;
+  return Math.round((revenueFor(load.type, dist, g.day - load.loadedDay, g.date.year + g.date.month / 12) * (1 + bonus)) / 10) * 10;
 }
 
 // Credit the towns and industries around a station for traffic, so they can grow.
@@ -265,7 +277,7 @@ export function buyTrain(g, locoId, cars, stops) {
   if (!stops.every(id => callable(g, g.stations[id]))) return { ok: false, error: 'Your trains can only call at your own stations' };
   const shop = engineShopFor(g, g.stations[stops[0]]);
   if (!shop) return { ok: false, error: `No engine shop is connected to ${g.stations[stops[0]].name}: build one on its line` };
-  if (!spend(g, loco.price, 'trains')) return { ok: false, error: 'Not enough cash' };
+  if (!spend(g, loco.price + cars.length * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash' };
   const train = {
     id: g.trains.length, name: `No. ${g.trains.length + 1} ${loco.name}`, loco,
     cars: [...cars], cargo: cars.map(() => null), stops: [...stops], stopIdx: 0,
@@ -274,9 +286,31 @@ export function buyTrain(g, locoId, cars, stops) {
     ...(shop.id === stops[0] ? { state: 'loading', timer: loadDays(g, shop) } : { state: 'shop', timer: 1 }),
     path: null, pos: 0, lengths: [],
     revenueYear: 0, revenueTotal: 0, lastTrip: 0, warned: false, delivered: 0,
+    built: g.date.year, wear: 0, serviced: false,
   };
   g.trains.push(train);
   return { ok: true, train };
+}
+
+// A refit: new cars and route. As in the original, only cars added are paid for.
+export function refitTrain(g, train, { cars, stops }) {
+  if (cars.length < 1 || cars.length > MAX_CARS) return { ok: false, error: `A train needs 1–${MAX_CARS} cars` };
+  if (stops.length < 2 || !stops.every(id => callable(g, g.stations[id]))) return { ok: false, error: 'Choose at least two of your stations' };
+  const added = Math.max(0, cars.length - train.cars.length);
+  if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
+  train.cars = [...cars]; train.cargo = cars.map(() => null);
+  setRoute(g, train, stops);
+  return { ok: true };
+}
+
+// A new engine for a train: paid for in full, and the old one's wear goes with it.
+export function replaceEngine(g, train, locoId) {
+  const loco = availableLocos(g).find(l => l.id === locoId);
+  if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
+  if (!spend(g, loco.price, 'trains')) return { ok: false, error: 'Not enough cash for a new engine' };
+  train.loco = loco; train.wear = 0; train.built = g.date.year;
+  train.name = train.name.replace(/^(No\. \d+) .*$/, `$1 ${loco.name}`);
+  return { ok: true };
 }
 
 export function setRoute(g, train, stops) {
@@ -366,6 +400,7 @@ function departFrom(g, train) {
 function arrive(g, train) {
   train.stopIdx = train.nextIdx;
   const station = g.stations[train.stops[train.stopIdx]];
+  if (station.improvements.some(id => IMPROVEMENTS[id].maintains)) train.serviced = true;
   const earned = unloadCars(g, train, station);
   train.revenueYear += earned; train.revenueTotal += earned; train.lastTrip = earned;
   g.cash += earned; g.revenueTotal += earned; g.ledger.revenue += earned;
@@ -404,9 +439,12 @@ function stepTrain(g, train, dt) {
 }
 
 function monthly(g) {
+  const change = climateMonthly(g);
+  if (change) announce(g, change.headline, change.body, 'economy');
+  const more = climate(g).supply; // good times bring more cargo
   for (const s of g.stations) {
     for (const k of Object.keys(s.waiting)) if (!keeps(s, k)) s.waiting[k] *= MONTHLY_KEEP[k] ?? 0.9;
-    for (const [k, v] of Object.entries(s.supply)) s.waiting[k] = Math.min(capFor(s, k), (s.waiting[k] ?? 0) + v);
+    for (const [k, v] of Object.entries(s.supply)) s.waiting[k] = Math.min(capFor(s, k), (s.waiting[k] ?? 0) + v * more);
   }
   rivalsMonthly(g);
   monthlyMarket(g);
@@ -464,27 +502,46 @@ function growCities(g) {
   }
 }
 
+// What building along a path costs now: land and labour follow the economic climate.
+export const trackCost = (g, path) => Math.round(path.cost * climate(g).build);
+
 export function trackSegments(world, owner = 0) {
   let n = 0;
   world.track.forEach((b, i) => { if (world.trackOwner[i] === owner) for (let d = 0; d < 8; d++) if (b & (1 << d)) n++; });
   return n / 2;
 }
 
-// What the railway costs to run for a year: engine upkeep, track upkeep and bond interest.
+// A train's maintenance this year (a quarter if it has called at a shop).
+export function trainMaintenance(g, t) {
+  const full = t.loco.upkeep + t.cars.length * CAR_UPKEEP + t.wear;
+  return Math.round(t.serviced ? full * SERVICED_SHARE : full);
+}
+export const stationUpkeep = s => STATION_TYPES[s.type].upkeep + s.improvements.reduce((n, id) => n + (IMPROVEMENTS[id].upkeep ?? 0), 0);
+
+// What the railway costs to run for a year: trains, track and stations, and bond interest.
 export function annualCosts(g) {
-  const upkeep = g.trains.reduce((s, t) => s + t.loco.upkeep, 0) + trackSegments(g.world) * 150;
-  return { upkeep, interest: Math.round(g.bondList.reduce((t, b) => t + b.amount * b.rate, 0)) };
+  const trainMaint = g.trains.reduce((n, t) => n + trainMaintenance(g, t), 0);
+  const trackMaint = trackSegments(g.world) * TRACK_UPKEEP;
+  const stationMaint = g.stations.filter(s => s.owner === 0).reduce((n, s) => n + stationUpkeep(s), 0);
+  const interest = Math.round(g.bondList.reduce((t, b) => t + b.amount * b.rate, 0));
+  return { trainMaint, trackMaint, stationMaint, interest, upkeep: trainMaint + trackMaint + stationMaint };
 }
 
 function yearly(g) {
   growIndustries(g);
   growCities(g);
   g.stations.forEach(s => refreshStation(g, s));
-  const { upkeep, interest } = annualCosts(g);
-  g.cash -= upkeep + interest;
-  g.ledger.upkeep += upkeep; g.ledger.interest += interest;
+  const costs = annualCosts(g);
+  g.cash -= costs.upkeep + costs.interest;
+  for (const k of ['trainMaint', 'trackMaint', 'stationMaint', 'interest']) g.ledger[k] += costs[k];
+  // as in the original: a negative cash position at the year end is charged 12%
+  if (g.cash < 0) { const od = Math.round(-g.cash * OVERDRAFT_RATE); g.cash -= od; g.ledger.interest += od; }
+  for (const t of g.trains) {
+    t.lastYear = { revenue: t.revenueYear, maint: trainMaintenance(g, t) }; // for the train's report
+    t.wear += t.serviced ? WEAR.maintained : WEAR.neglected; t.serviced = false;
+  }
   const L = g.ledger;
-  const report = { year: g.date.year, ...L, net: L.revenue - L.upkeep - L.interest, cash: g.cash, bonds: g.bonds };
+  const report = { year: g.date.year, ...L, net: L.revenue - L.trainMaint - L.trackMaint - L.stationMaint - L.interest, cash: g.cash, bonds: g.bonds };
   g.reports.push(report);
   announce(g, `Annual Report for ${g.date.year}`, '', 'report');
   rivalsYearly(g);
@@ -539,7 +596,7 @@ export function layTrack(g, path, owner = 0) {
     if (owner === 0 && controlledBy(g, target.owner)) return { ok: false, error: `You control ${rivalOf(g, target.owner).name}: no rate war against yourself` };
     if (target.owner === 0 && controlledBy(g, owner)) return { ok: false, error: `${rivalOf(g, owner).name} is under your control` };
   }
-  if (!spend(g, path.cost, 'track', owner)) return { ok: false, error: 'Not enough cash' };
+  if (!spend(g, trackCost(g, path), 'track', owner)) return { ok: false, error: 'Not enough cash' };
   buildPath(world, path, owner);
   settleStations(g);
   g.trackVersion++;
@@ -565,7 +622,8 @@ export function tearUp(g, x, y) {
 }
 
 // Each extra bond worsens your credit: 5% for the first, +1 point per bond outstanding.
-export const nextBondRate = g => Math.round((0.05 + 0.01 * g.bondList.length) * 1000) / 1000;
+// as in the original: the climate's rate (2% in a boom to 6% in a panic), plus 1% for each bond outstanding
+export const nextBondRate = g => Math.round((climate(g).bond + 0.01 * g.bondList.length) * 1000) / 1000;
 
 export function issueBond(g) {
   if (g.bondList.length >= MAX_BONDS) return { ok: false, error: 'The bankers will lend no more' };

@@ -3,6 +3,7 @@
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
 import { rivalOf, announce, annualCosts } from './game.js';
 import { nextRandom } from './rng.js';
+import { climate } from './climate.js';
 
 export const BLOCK = 10000; // stock is traded in blocks
 // As in the original, the broker buys 10% above the quoted price and sells 10% below it.
@@ -97,7 +98,8 @@ export function fundamentalValue(g, owner) {
     net = r.cash - r.bonds + r.invested;
     profit = months;
   }
-  return Math.max(0, net + holdingsValue(g, owner) + 4 * profit) / s.shares;
+  // and the market's mood: it pays more in good times, less in bad
+  return (Math.max(0, net + holdingsValue(g, owner) + 4 * profit) * climate(g).shares) / s.shares;
 }
 
 export function monthlyMarket(g) {
