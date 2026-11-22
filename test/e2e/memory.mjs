@@ -79,7 +79,12 @@ for (let t = 0; t < 20; t++) { await p.waitForTimeout(1000); await dismissAll();
 const t1 = await stats(), th1 = await heap();
 console.log(`running trains: scene objects ${t0.objects} → ${t1.objects}; GPU buffers ${t0.buffers} → ${t1.buffers}; GPU textures ${t0.textures} → ${t1.textures}; heap ${(th0 / 1e6).toFixed(1)} → ${(th1 / 1e6).toFixed(1)} MB`);
 assert.ok(t1.buffers <= t0.buffers + 6, 'no GPU buffers pile up while trains run');
-assert.ok(t1.textures <= t0.textures + 4, 'no GPU textures pile up while trains run');
+// (textures for each kind of car, empty and loaded, are made once, when first needed: so compare two
+// later moments for textures, when every kind running has been drawn)
+for (let t = 0; t < 15; t++) { await p.waitForTimeout(1000); await dismissAll(); }
+const t2 = await stats();
+console.log(`later: GPU textures ${t1.textures} → ${t2.textures}`);
+assert.ok(t2.textures <= t1.textures + 2, 'no GPU textures pile up while trains run');
 assert.ok(th1 - th0 < 8e6, 'the heap stays put while trains run');
 console.log('memory ok');
 await b.close();

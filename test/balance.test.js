@@ -34,14 +34,18 @@ function compare(seed) {
   return { rival, you: rep.net + rep.interest, stations: own.length };
 }
 
-for (const seed of ['bench-a', 'bench-c']) {
-  test(`a rival earns about what you would on its network (${seed})`, () => {
+// Each map grows a different network, so single maps vary a lot: the typical case (the median of four)
+// must be close, and no map wildly off.
+test('a rival earns about what you would on its network', () => {
+  const ratios = ['bench-a', 'bench-b', 'bench-c', 'bench-d'].map(seed => {
     const { rival, you, stations } = compare(seed);
-    assert.ok(stations >= 4, 'it has a network');
-    const ratio = rival / you;
-    assert.ok(ratio > 0.6 && ratio < 1.6, `rival ${Math.round(rival)} vs you ${Math.round(you)}: ${ratio.toFixed(2)}`);
-  });
-}
+    assert.ok(stations >= 4, `${seed}: it has a network`);
+    return rival / you;
+  }).sort((a, b) => a - b);
+  const median = (ratios[1] + ratios[2]) / 2;
+  assert.ok(median > 0.75 && median < 1.35, `median ${median.toFixed(2)} of ${ratios.map(r => r.toFixed(2))}`);
+  assert.ok(ratios[0] > 0.4 && ratios[3] < 2.5, `range ${ratios.map(r => r.toFixed(2))}`);
+});
 
 // ---------- your trains: worth having, but not a licence to print money ----------
 import { placeStation, layTrack, trainMaintenance, CAR_PRICE } from '../src/game.js';

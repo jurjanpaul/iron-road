@@ -91,14 +91,14 @@ function expand(g, r) {
     const theirs = g.stations.filter(s => s.owner !== r.id && isLive(g, s) && servesTown(g, s, c.id) && !warAt(g, s) && !warBan(g, s, r.id))
       .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
     if (theirs) {
-      const path = findBuildPath(g.world, from, theirs, r.id);
+      const path = findBuildPath(g.world, from, theirs, r.id, { reuse: true });
       if (!path || trackCost(g, path) > r.cash * 0.8) continue;
       if (layTrack(g, path, r.id).ok) return;
       continue;
     }
     const site = siteIn(g, c, r.id);
     if (!site) continue;
-    const path = findBuildPath(g.world, from, site, r.id);
+    const path = findBuildPath(g.world, from, site, r.id, { reuse: true });
     if (!path || trackCost(g, path) + 25000 > r.cash * 0.8) continue;
     if (!layTrack(g, path, r.id).ok) continue;
     if (placeStation(g, site.x, site.y, r.id).ok) announce(g, `${r.name} reaches ${c.name}`, '', 'news');
@@ -355,7 +355,7 @@ export function planLink(g, r, onlyBetween = null) {
     : p.detour === Infinity ? p.straight - q.straight : q.detour - p.detour);
   let best = null;
   for (const { a, b } of pairs.slice(0, 6)) {
-    const path = findBuildPath(g.world, a, b, r.id);
+    const path = findBuildPath(g.world, a, b, r.id, { reuse: true });
     if (!path) continue;
     const len = path.tiles.length - 1;
     const linkedDist = (x, y) => Math.min(dist(x, y), dist(x, a) + len + dist(b, y), dist(x, b) + len + dist(a, y));
@@ -444,7 +444,7 @@ function buildTo(g, r, { from, to }) {
   if (there) { // a link between two of its own towns
     const dist = network(g, r), straight = Math.hypot(there.x - start.x, there.y - start.y);
     if (dist(start, there) <= straight * 1.4 + 2) return { ok: false, error: `${origin.name} and ${city.name} are linked well already` };
-    const path = findBuildPath(g.world, start, there, r.id);
+    const path = findBuildPath(g.world, start, there, r.id, { reuse: true });
     if (!path) return { ok: false, error: `${r.name} attempts to link ${origin.name} and ${city.name}, but cannot find a way` };
     if (trackCost(g, path) > r.cash) return { ok: false, error: `${r.name} has too little cash to build that link` };
     return layTrack(g, path, r.id);
@@ -453,7 +453,7 @@ function buildTo(g, r, { from, to }) {
   const theirs = g.stations.filter(s => s.owner !== r.id && s.owner !== 0 && isLive(g, s) && servesTown(g, s, to) && !warAt(g, s) && !warBan(g, s, r.id))[0];
   const target = theirs ?? siteIn(g, city, r.id);
   if (!target) return { ok: false, error: `No room for a station in ${city.name}` };
-  const path = findBuildPath(g.world, start, target, r.id);
+  const path = findBuildPath(g.world, start, target, r.id, { reuse: true });
   if (!path) return { ok: false, error: `${r.name} attempts to build to ${city.name}, but cannot find a way` };
   if (trackCost(g, path) + (theirs ? 0 : 25000) > r.cash) return { ok: false, error: `${r.name} has too little cash to build to ${city.name}` };
   const laid = layTrack(g, path, r.id);
