@@ -1,0 +1,69 @@
+// Buy a Train, or refit one: locomotive, consist and route.
+import { esc, money, byName } from './common.js';
+import { buyTrain, setRoute, availableLocos, MAX_CARS, trainSpeed, callable, engineShopFor } from '../game.js';
+import { CARGO, CARGO_TYPES } from '../economy.js';
+import { T } from '../world.js';
+import { locoArt } from '../render/locoart.js';
+
+export function openTrainDialog({ game, openModal, closeModal, toast, select, setTool }, existing = null) {
+  const LOCOS = game.scenario.locos;
+  if (game.stations.filter(s => callable(game, s)).length < 2) return toast('You need at least two connected stations first', 'warn');
+  const locos = existing ? [existing.loco] : availableLocos(game);
+  const d = { loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...existing.cars] : ['mail', 'passengers', 'passengers'], stops: existing ? [...existing.stops] : [] };
+  const sheet = openModal('', 'buy');
+  const draw = () => {
+    const loco = LOCOS.find(l => l.id === d.loco);
+    const speed = Math.round(trainSpeed({ loco, cars: d.cars }, T.CLEAR) * 25);
+    sheet.innerHTML = `<header><h1>${existing ? `Refit ${esc(existing.name)}` : 'Buy a Train'}</h1><button class="x" data-close>×</button></header>
+      <div class="cols">
+        <section><h4>Locomotive</h4><div class="locos">${LOCOS.map(l => {
+          const avail = existing ? l.id === existing.loco.id : l.year <= game.date.year;
+          return `<button class="loco-card ${l.id === d.loco ? 'on' : ''}" data-loco="${l.id}" ${avail ? '' : 'disabled'}>
+            <i class="art">${avail ? locoArt(l) : ''}</i><b>${l.name}</b><small>${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed</small><span>${avail ? money(l.price) : `from ${l.year}`}</span></button>`; }).join('')}</div></section>
+        <section><h4>Consist <small>${d.cars.length}/${MAX_CARS} cars · ${speed} mph on the level</small></h4>
+          <div class="consist big"><span class="loco"></span>${d.cars.map((c, k) => `<button class="car" data-del="${k}" title="Remove ${CARGO[c].name} car" style="--c:#${CARGO[c].color.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
+          <div class="add">${CARGO_TYPES.map(c => `<button class="chip add-car" data-add="${c}" style="--c:#${CARGO[c].color.toString(16).padStart(6, '0')}">+ ${CARGO[c].name}</button>`).join('')}</div>
+          <h4>Route <small>pick 2–4 stops in order</small></h4>
+          <div class="stops">${game.stations.filter(s => callable(game, s)).sort(byName).map(s => { const n = d.stops.indexOf(s.id); return `<button class="stop ${n >= 0 ? 'on' : ''}" data-stop="${s.id}"><i>${n >= 0 ? n + 1 : ''}</i>${esc(s.name)}${s.owner !== 0 ? ' <small>· rate war</small>' : ''}</button>`; }).join('')}</div>
+          ${builtAt()}
+        </section>
+      </div>
+      <footer><span>${existing ? 'Refits are free in this proof of concept' : `Price <b>${money(loco.price)}</b> · upkeep ${money(loco.upkeep)}/yr`}</span>
+        <button class="btn" data-buy ${d.stops.length >= 2 && d.cars.length && (existing || shopFor()) ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></footer>`;
+  };
+  // a new train is built at the engine shop nearest its first stop
+  function shopFor() { return d.stops.length ? engineShopFor(game, game.stations[d.stops[0]]) : null; }
+  function builtAt() {
+    if (existing || !d.stops.length) return '';
+    const first = game.stations[d.stops[0]], shop = shopFor();
+    if (!shop) return `<p class="built-at warn">No engine shop is connected to ${esc(first.name)}: build one on its line.</p>`;
+    return `<p class="built-at">Built at the engine shop in <b>${esc(shop.name)}</b>${shop === first ? '' : `, then runs to ${esc(first.name)}`}.</p>`;
+  }
+  sheet.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.loco) d.loco = b.dataset.loco;
+    else if (b.dataset.add && d.cars.length < MAX_CARS) d.cars.push(b.dataset.add);
+    else if (b.dataset.del) d.cars.splice(+b.dataset.del, 1);
+    else if (b.dataset.stop) {
+      const id = +b.dataset.stop, n = d.stops.indexOf(id);
+      if (n >= 0) d.stops.splice(n, 1); else if (d.stops.length < 4) d.stops.push(id);
+    } else if ('buy' in b.dataset) {
+      if (existing) {
+        existing.cars = [...d.cars]; existing.cargo = d.cars.map(() => null);
+        setRoute(game, existing, d.stops);
+        closeModal(); toast(`${existing.name} refitted`);
+        return;
+      }
+      const r = buyTrain(game, d.loco, d.cars, d.stops);
+      if (!r.ok) return toast(r.error, 'warn');
+      closeModal();
+      select({ kind: 'train', id: r.train.id });
+      setTool('inspect');
+      toast(`${r.train.name} enters service`);
+      return;
+    } else return;
+    draw();
+  };
+  draw();
+}

@@ -1,0 +1,183 @@
+// End-to-end: drive the built page through real clicks and key presses, take screenshots.
+import assert from 'node:assert/strict';
+import { PAGE, launch, ready, collectErrors } from '../browser.mjs';
+
+const browser = await launch(['--ignore-gpu-blocklist']);
+const width = +(process.env.W ?? 1440), height = +(process.env.H ?? 900);
+const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+const errors = collectErrors(page, { console: true });
+await page.goto(PAGE);
+await page.waitForSelector('.intro', { timeout: 60000 });
+await page.waitForTimeout(800);
+await page.screenshot({ path: 'shots/01-intro.png' });
+await page.click('text=Begin');
+await ready(page);
+await page.waitForTimeout(400);
+await page.screenshot({ path: 'shots/02-map.png' });
+
+// finances: issue a bond, then repay it
+await page.click('#finance-btn');
+await page.click('[data-issue]');
+assert.equal(await page.evaluate(() => window.__game.game.bonds), 1000000, 'bond issued');
+await page.screenshot({ path: 'shots/09-finances.png' });
+await page.click('[data-repay]');
+assert.equal(await page.evaluate(() => window.__game.game.bonds), 500000, 'bond repaid');
+await page.click('#modal [data-close]');
+
+// choose two neighbouring towns and frame them
+const pair = await page.evaluate(() => {
+  const { game, scene } = window.__game;
+  const cs = game.world.cities;
+  let best = null;
+  for (const a of cs) for (const b of cs) {
+    if (a === b || a.size < 2) continue;
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d > 10 && d < 18 && (!best || d < best.d)) best = { a: { x: a.x, y: a.y, name: a.name }, b: { x: b.x, y: b.y, name: b.name }, d };
+  }
+  scene.centerOn(((best.a.x + best.b.x) / 2) * 32, ((best.a.y + best.b.y) / 2) * 32, 0.85);
+  return best;
+});
+const toScreen = t => page.evaluate(([x, y]) => {
+  const { scene } = window.__game;
+  const v = scene.viewport();
+  const r = scene.app.canvas.getBoundingClientRect();
+  return { x: r.left + ((x + 0.5) * 32 - v.x) * scene.view.z, y: r.top + ((y + 0.5) * 32 - v.y) * scene.view.z };
+}, [t.x, t.y]);
+const clickTile = async t => { const p = await toScreen(t); await page.mouse.move(p.x, p.y, { steps: 3 }); await page.mouse.click(p.x, p.y); await page.waitForTimeout(150); };
+
+await page.keyboard.press('s');
+await clickTile(pair.a);
+let st = await page.evaluate(() => ({ n: window.__game.game.stations.length, tool: document.body.dataset.tool }));
+assert.equal(st.n, 1, 'first station built by click');
+assert.equal(st.tool, 'track', 'switches to track laying');
+
+await clickTile(pair.b);
+await page.screenshot({ path: 'shots/03-track.png' });
+const cash = await page.evaluate(() => window.__game.game.cash);
+assert.ok(cash < 1000000 - 50000, 'track cost charged');
+
+await page.keyboard.press('s');
+await clickTile(pair.b);
+st = await page.evaluate(() => window.__game.game.stations.map(s => s.name));
+assert.equal(st.length, 2, `second station on the line: ${st}`);
+
+// close a loop: from the new station, build back to the first one along a fresh route
+const segs = () => page.evaluate(() => window.__game.game.world.track.reduce((n, b) => n + b.toString(2).split('1').length - 1, 0));
+const before = await segs();
+await page.keyboard.press('t');
+await clickTile(pair.b);
+await clickTile(pair.a);
+const afterLoop = await segs();
+assert.ok(afterLoop > before, `loop closed with new track (${before} → ${afterLoop})`);
+await page.screenshot({ path: 'shots/15-loop.png' });
+
+await page.keyboard.press('b');
+await page.waitForSelector('.buy');
+await page.click(`.stop[data-stop="0"]`);
+await page.click(`.stop[data-stop="1"]`);
+await page.click('.add-car[data-add="passengers"]');
+await page.screenshot({ path: 'shots/04-buy.png' });
+await page.click('[data-buy]');
+assert.equal(await page.evaluate(() => window.__game.game.trains.length), 1, 'train bought');
+
+// a closer look at the line while the train runs
+await page.click('#speed [data-speed="2"]');
+await page.evaluate(() => { const { scene, game } = window.__game; const s = game.stations[0]; scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 2.2); });
+await page.waitForTimeout(1500);
+await page.screenshot({ path: 'shots/05-close.png' });
+
+await page.waitForFunction(() => window.__game.game.revenueTotal > 0, null, { timeout: 60000 });
+await page.waitForSelector('.paper', { timeout: 20000 });
+await page.screenshot({ path: 'shots/06-gazette.png' });
+await page.click('[data-close]');
+await page.evaluate(() => { const { scene, game } = window.__game; scene.centerOn(((game.stations[0].x + game.stations[1].x) / 2) * 32, ((game.stations[0].y + game.stations[1].y) / 2) * 32, 1.2); });
+await page.waitForTimeout(1200);
+await page.screenshot({ path: 'shots/07-running.png' });
+const dismissFn = async () => { while (await page.locator('#modal:not([hidden]) [data-close]').count()) { await page.click('#modal [data-close]'); await page.waitForTimeout(100); } };
+const dismiss = dismissFn;
+const safeClick = async sel => { for (let i = 0; i < 10; i++) { await dismiss(); try { await page.click(sel, { timeout: 8000, noWaitAfter: true }); return; } catch {} } await page.screenshot({ path: "shots/fail.png" }); throw new Error(`could not click ${sel}`); };
+await safeClick('#speed [data-speed="1"]');
+await page.evaluate(() => window.__game.scene.centerOn(0, 0, 2.2));
+await safeClick('[data-follow]');
+await page.waitForTimeout(1500);
+await dismiss();
+await page.screenshot({ path: 'shots/08-follow.png' });
+// the train panel shows how full the wagons are, per type
+const loadText = await page.textContent('#context');
+assert.match(loadText, /Load\s+\d+ of 4 wagons full · \d+%/, 'total load');
+for (const type of ['Mail', 'Passengers']) assert.match(loadText, new RegExp(`${type}\\s*\\d+/\\d+ · \\d+%`), `${type} load`);
+// station improvements through the panel
+await dismiss();
+await safeClick('#speed [data-speed="0"]');
+await page.keyboard.press('i');
+await page.mouse.click(300, 600); // any click on the map stops following the train
+await page.evaluate(({ x, y }) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 2), pair.a);
+await clickTile(pair.a);
+await safeClick('[data-imp="postoffice"]');
+await safeClick('[data-imp="yard"]');
+await safeClick('[data-imp="hotel"]');
+const imps = await page.evaluate(() => window.__game.game.stations[0].improvements);
+assert.deepEqual(imps, ['engineshop', 'postoffice', 'yard', 'hotel'], 'improvements bought (after the free engine shop)');
+await page.waitForTimeout(400);
+await page.screenshot({ path: 'shots/13-improvements.png' });
+// and upgrade it, through the same panel
+await safeClick('[data-upgrade]');
+assert.equal(await page.evaluate(() => window.__game.game.stations[0].type), 'station', 'upgraded');
+
+// a depot right beside an industry: clicking each square shows exactly what is on it (no snapping)
+const spot = await page.evaluate(() => {
+  const { game, scene, api: m } = window.__game;
+  const w = game.world, from = game.stations[1];
+  const inds = [...w.industries].sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
+  for (const ind of inds) for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1]]) {
+    const x = ind.x + dx, y = ind.y + dy, i = y * w.w + x;
+    if (w.terrain[i] < 2 || w.cityAt[i] >= 0 || w.industryAt[i] >= 0) continue;
+    const path = m.findBuildPath(w, from, { x, y });
+    if (!path || !m.layTrack(game, path).ok) continue;
+    if (!m.placeStation(game, x, y).ok) continue;
+    scene.redrawTrack(); scene.redrawStations();
+    scene.centerOn((ind.x + 0.5) * 32, (ind.y + 0.5) * 32, 1.6);
+    return { ind: { x: ind.x, y: ind.y, name: ind.name }, st: { x, y, name: game.stations.at(-1).name } };
+  }
+});
+assert.ok(spot, 'found a site beside an industry');
+await page.waitForTimeout(300);
+await clickTile(spot.ind);
+assert.equal(await page.textContent('#context h2'), spot.ind.name, 'industry square shows the industry');
+assert.equal(await page.textContent('#focus-name'), spot.ind.name, 'focus label names the industry');
+assert.equal(await page.textContent('#focus-kind'), 'Industry');
+await clickTile(spot.st);
+assert.equal(await page.textContent('#context h2'), spot.st.name, 'the depot square shows the depot');
+assert.equal(await page.textContent('#focus-name'), spot.st.name, 'focus label names the depot');
+assert.equal(await page.textContent('#focus-kind'), 'Depot');
+await page.screenshot({ path: 'shots/16-industry.png' });
+
+// a well-served town grows on the map
+const grown = await page.evaluate(({ x, y }) => {
+  const city = window.__game.game.world.cities.find(c => c.x === x && c.y === y);
+  return { id: city.id, before: city.tiles.length };
+}, pair.a);
+for (let k = 0; k < 3; k++) {
+  // pretend a year of heavy traffic, then run to the year end
+  await page.evaluate(id => {
+    const { game, advance } = window.__game;
+    game.world.cities[id].served = 100;
+    advance(game, 360 - (game.day % 360) + 1);
+  }, grown.id);
+  await page.waitForTimeout(300);
+  await dismiss();
+}
+const after = await page.evaluate(id => window.__game.game.world.cities[id].tiles.length, grown.id);
+assert.ok(after > grown.before, `town grew ${grown.before} → ${after}`);
+// the year's news ran along the ticker, and it clears itself after five seconds
+assert.ok(await page.locator('#ticker .tick').count() > 0, 'news shown');
+await page.waitForTimeout(6000);
+assert.equal(await page.locator('#ticker .tick').count(), 0, 'messages are gone after 5 seconds');
+await page.evaluate(({ x, y }) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.3), pair.a);
+await page.waitForTimeout(400);
+await page.screenshot({ path: 'shots/14-grown.png' });
+
+const summary = await page.evaluate(() => ({ revenue: window.__game.game.revenueTotal, date: document.getElementById('date').textContent }));
+console.log('ok', pair.a.name, '→', pair.b.name, summary);
+assert.deepEqual(errors, [], 'no console errors');
+await browser.close();

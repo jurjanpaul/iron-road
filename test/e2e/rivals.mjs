@@ -1,0 +1,201 @@
+// Rivals, rate wars, the stock market and takeovers, through the UI.
+import assert from 'node:assert/strict';
+import { PAGE, launch, startGame, closeModals, collectErrors, buildLine } from '../browser.mjs';
+
+const b = await launch();
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = collectErrors(p);
+await p.goto(PAGE);
+await startGame(p);
+const dismiss = async () => {
+  await closeModals(p, { max: 40, wait: 60, selector: '#modal:not([hidden]) .paper [data-close]' });
+};
+const toScreen = t => p.evaluate(([x, y]) => {
+  const { scene } = window.__game; const v = scene.viewport(); const r = scene.app.canvas.getBoundingClientRect();
+  return { x: r.left + ((x + 0.5) * 32 - v.x) * scene.view.z, y: r.top + ((y + 0.5) * 32 - v.y) * scene.view.z };
+}, [t.x, t.y]);
+const click = async t => { const q = await toScreen(t); await p.mouse.click(q.x, q.y); await p.waitForTimeout(250); };
+
+// a working line of our own, then two years go by
+await buildLine(p, { bigTown: true, cars: ['mail', 'passengers', 'passengers'] });
+await p.evaluate(() => window.__game.advance(window.__game.game, 720));
+await p.waitForTimeout(500);
+await dismiss();
+const rivals = await p.evaluate(() => window.__game.game.rivals.map(r => ({ id: r.id, name: r.name, stations: window.__game.game.stations.filter(s => s.owner === r.id).length })));
+assert.ok(rivals.length >= 1 && rivals[0].stations >= 2, `rivals built: ${JSON.stringify(rivals)}`);
+await p.screenshot({ path: 'shots/rival-01-map.png' });
+
+// a rival station: look at it
+const rs = await p.evaluate(id => { const s = window.__game.game.stations.find(s => s.owner === id); window.__game.scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.5); return { x: s.x, y: s.y }; }, rivals[0].id);
+await p.waitForTimeout(400);
+await p.keyboard.press('i');
+await click(rs);
+assert.match(await p.textContent('#focus-kind'), new RegExp(`Rival .*${rivals[0].name}`));
+assert.match(await p.textContent('#context'), new RegExp(`of\\s+${rivals[0].name}`));
+await p.screenshot({ path: 'shots/rival-02-station.png' });
+
+// the stock market: our railroad buys a block of the rival with its own cash
+await p.click('#finance-btn');
+await p.click('[data-tab="stocks"]');
+// one chart: each railroad's total share value since the start, a line each
+const lines = await p.evaluate(() => window.__game.api.marketHistory(window.__game.game).length);
+assert.ok(lines >= 2);
+assert.equal(await p.locator('.share-chart path.series').count(), lines, 'a line per railroad');
+assert.equal(await p.locator('.share-chart .legend-item').count(), lines, 'a legend');
+const latest = await p.textContent('.share-chart .readout');
+assert.match(latest, /\$/, 'the latest values read out below the chart');
+const box = await p.locator('.share-chart svg').boundingBox();
+await p.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+await p.waitForFunction(t => document.querySelector('.share-chart .readout').textContent !== t, latest);
+assert.match(await p.textContent('.share-chart .readout'), /\$/, 'hovering reads that month');
+await p.screenshot({ path: 'shots/rival-03a-chart.png' });
+const cash0 = await p.evaluate(() => window.__game.game.cash);
+await p.click(`[data-buy="${rivals[0].id}"]`);
+assert.equal(await p.evaluate(id => window.__game.game.rivals[id - 1].stock.holders[0], rivals[0].id), 10000, 'bought a block');
+assert.ok(await p.evaluate(() => window.__game.game.cash) < cash0, 'paid by the railroad');
+assert.match(await p.textContent('.report.stocks'), /you 10%/);
+assert.doesNotMatch(await p.textContent('#modal'), /fortune|personal|your own money/i, "no personal money");
+assert.ok(await p.evaluate(() => { const { game, api } = window.__game; return api.netWorth(game) > game.cash - game.bonds; }), 'the block counts in net worth');
+// no public stock left: a tender offer for its treasury's shares
+await p.click('#modal [data-close]');
+await p.evaluate(id => { const { game } = window.__game; game.cash = 1e9; game.rivals[id - 1].stock.holders = { 0: 40000, [id]: 60000 }; }, rivals[0].id);
+await p.click('#finance-btn');
+await p.click('[data-tab="stocks"]');
+assert.equal(await p.locator(`[data-buy="${rivals[0].id}"][disabled]`).count(), 1, 'nothing for sale to the public');
+const offer = p.locator(`[data-tender="${rivals[0].id}"][data-holder="${rivals[0].id}"]`);
+assert.match(await offer.textContent(), /Tender for its treasury’s 60%/);
+await p.screenshot({ path: 'shots/rival-03b-tender.png' });
+await offer.click();
+assert.equal(await p.evaluate(id => window.__game.game.rivals[id - 1].stock.holders[0], rivals[0].id), 100000, '100% after the tender');
+await p.evaluate(id => { window.__game.game.rivals[id - 1].stock.holders = { 0: 10000 }; }, rivals[0].id); // back to the story below
+await p.screenshot({ path: 'shots/rival-03-stocks.png' });
+await p.click('#modal [data-close]');
+
+// a rate war: with the track tool, lay a line from our station into a rival's station
+const target = await p.evaluate(() => {
+  const { game, scene, api: m } = window.__game;
+  game.cash = 5e7;
+  const from = game.stations[0];
+  const theirs = game.stations.filter(s => s.owner !== 0 && m.findBuildPath(game.world, from, s, 0))
+    .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
+  const d = Math.max(Math.abs(theirs.x - from.x), Math.abs(theirs.y - from.y)) + 4;
+  scene.centerOn((from.x + theirs.x + 1) * 16, (from.y + theirs.y + 1) * 16, Math.min(1.5, 700 / (d * 32)));
+  return { from: { x: from.x, y: from.y, id: from.id }, to: { x: theirs.x, y: theirs.y, id: theirs.id, owner: theirs.owner } };
+});
+await p.waitForTimeout(400);
+await p.keyboard.press('t');
+await click(target.from);
+await click(target.to);
+const war = await p.evaluate(() => window.__game.game.rateWars.map(w => ({ stations: w.stations, owners: w.owners })));
+assert.equal(war.length, 1, 'a rate war started');
+assert.deepEqual([war[0].stations[1], war[0].owners[0], war[0].owners[1]], [target.to.id, 0, target.to.owner], 'we challenge their station');
+await p.waitForTimeout(300);
+await dismiss();
+await p.keyboard.press('i');
+await p.evaluate(([x, y]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.5), [target.to.x, target.to.y]);
+await p.waitForTimeout(300);
+await click(target.to);
+assert.match(await p.textContent('#context'), /Rate war for/);
+await p.screenshot({ path: 'shots/rival-04-ratewar.png' });
+// during the war our trains may call at the contested station
+await p.keyboard.press('b');
+await p.waitForSelector('.buy');
+const contested = p.locator(`.stop[data-stop="${target.to.id}"]`);
+assert.match(await contested.textContent(), /rate war/);
+await p.click(`.stop[data-stop="${target.from.id}"]`);
+await contested.click();
+await p.click('.add-car[data-add="mail"]');
+await p.screenshot({ path: 'shots/rival-04b-route.png' });
+await p.click('[data-buy]');
+const bought = await p.evaluate(id => window.__game.game.trains.at(-1).stops.includes(id), target.to.id);
+assert.ok(bought, 'a train to the contested station');
+await dismiss();
+// the war is fought for a year; then the loser's line into the station disappears
+const end = await p.evaluate(id => {
+  const { game } = window.__game;
+  const s = game.stations[id];
+  s.type = 'terminal'; s.improvements.push('hotel', 'restaurant', 'postoffice'); // they win
+  window.__game.advance(game, 30 * 13);
+  const ours = game.world.trackOwner.reduce((n, o) => n + (o === 0), 0);
+  return { wars: game.rateWars.length, owner: s.owner, linkedToUs: [...Array(8).keys()].some(d => {
+    if (!(game.world.track[s.y * game.world.w + s.x] & (1 << d))) return false;
+    const DIRS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+    return game.world.trackOwner[(s.y + DIRS[d][1]) * game.world.w + s.x + DIRS[d][0]] === 0;
+  }), ours };
+}, target.to.id);
+assert.equal(end.wars, 0, 'the war is over');
+assert.notEqual(end.owner, 0, 'they kept their station');
+assert.equal(end.linkedToUs, false, 'our line into it is gone');
+await dismiss();
+await p.evaluate(([x, y]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.2), [target.to.x, target.to.y]);
+await p.waitForTimeout(500);
+await p.screenshot({ path: 'shots/rival-05-war-lost.png' });
+
+// a takeover: with a majority, the Take over button merges the rival into us
+await p.evaluate(id => { window.__game.game.rivals[id - 1].stock.holders[0] = 60000; }, rivals[0].id);
+await p.click('#finance-btn');
+await p.click('[data-tab="stocks"]');
+// with a majority it can be operated at arm's length…
+await p.click(`[data-operate="${rivals[0].id}"]`);
+await p.waitForSelector('.operate');
+assert.match(await p.textContent('.operate'), new RegExp(rivals[0].name));
+const before = await p.evaluate(id => [window.__game.game.cash, window.__game.game.rivals[id - 1].cash], rivals[0].id);
+await p.evaluate(id => { window.__game.game.rivals[id - 1].cash = Math.max(window.__game.game.rivals[id - 1].cash, 300000); }, rivals[0].id);
+const theirs0 = await p.evaluate(id => window.__game.game.rivals[id - 1].cash, rivals[0].id);
+await p.click('[data-op-take="100000"]');
+assert.deepEqual(await p.evaluate(id => [window.__game.game.cash, window.__game.game.rivals[id - 1].cash], rivals[0].id), [before[0] + 100000, theirs0 - 100000], 'took $100,000 from its treasury');
+// order it to build: from one of its towns to the nearest town it does not serve
+const options = await p.locator('#op-to option').count();
+for (const sel of ['#op-from', '#op-to']) {
+  const towns = await p.locator(`${sel} option`).evaluateAll(els => els.map(e => e.textContent.split(' · ')[0]));
+  assert.deepEqual(towns, [...towns].sort((x, y) => x.localeCompare(y)), `${sel} alphabetical`);
+}
+assert.ok(options > 0, 'towns to build to');
+await p.screenshot({ path: 'shots/rival-04d-operate.png' });
+const stationsBefore = await p.evaluate(id => window.__game.game.stations.filter(s => s.owner === id).length, rivals[0].id);
+await p.evaluate(id => { window.__game.game.rivals[id - 1].cash = 5e6; }, rivals[0].id);
+let built = false;
+for (let k = 0; k < Math.min(options, 6) && !built; k++) {
+  await p.selectOption('#op-to', { index: k });
+  await p.click('[data-op-build]');
+  built = await p.evaluate(([id, n]) => window.__game.game.stations.filter(s => s.owner === id).length > n || window.__game.game.rateWars.length > 0, [rivals[0].id, stationsBefore]);
+}
+assert.ok(built, 'it built where it was ordered to');
+await p.click('[data-op-back]');
+// …or taken over
+await p.click(`[data-take="${rivals[0].id}"]`);
+// first what it brings, and a chance to think again
+const facts = await p.evaluate(id => { const { game, api } = window.__game; return api.takeoverSummary(game, id); }, rivals[0].id);
+const confirmText = await p.textContent('.takeover-confirm');
+assert.match(confirmText, new RegExp(rivals[0].name));
+assert.match(confirmText, /cannot be undone/i);
+assert.match(confirmText, new RegExp(`\\$${facts.cash.toLocaleString('en-US')}`), 'its cash');
+assert.match(confirmText, new RegExp(`\\$${facts.bonds.toLocaleString('en-US')}`), 'its bonds');
+assert.match(confirmText, new RegExp(`${facts.stations} station`), 'its stations');
+await p.screenshot({ path: 'shots/rival-04c-takeover-confirm.png' });
+await p.click('[data-cancel-take]');
+assert.equal(await p.evaluate(id => window.__game.game.rivals[id - 1].active, rivals[0].id), true, 'cancel changes nothing');
+await p.click(`[data-take="${rivals[0].id}"]`);
+await p.click('[data-confirm-take]');
+await dismiss();
+const after = await p.evaluate(id => ({ theirs: window.__game.game.stations.filter(s => s.owner === id).length, track: window.__game.game.world.trackOwner.filter(o => o === id).length }), rivals[0].id);
+assert.deepEqual(after, { theirs: 0, track: 0 }, 'their railway is ours');
+await p.evaluate(() => window.__game.scene.centerOn(window.__game.scene.W / 2, window.__game.scene.H / 2, 0.3));
+await p.waitForTimeout(400);
+await p.screenshot({ path: 'shots/rival-05-takeover.png' });
+
+// taken over: a rival railroad buys a majority of ours
+await p.evaluate(() => {
+  const { game } = window.__game;
+  const r = game.rivals.find(x => x.active);
+  game.stock.holders[r.id] = 60000;
+  window.__game.advance(game, 31);
+});
+await p.waitForFunction(() => /taken over!/i.test(document.querySelector('#modal')?.textContent ?? ''), null, { timeout: 20000 }).catch(async () => { await dismiss(); });
+await dismiss();
+await p.waitForFunction(() => /taken over!/i.test(document.querySelector('#modal')?.textContent ?? ''), null, { timeout: 20000 });
+await p.screenshot({ path: 'shots/rival-06-over.png' });
+assert.ok(await p.locator('#modal [data-new]').count(), 'offers a new game');
+assert.deepEqual(errors, []);
+console.log('rivals ok', JSON.stringify(rivals));
+await b.close();

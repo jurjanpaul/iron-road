@@ -1,0 +1,64 @@
+// Shared setup for the browser tests and screenshot scripts: Chrome, the built page, starting a game.
+import { chromium } from 'playwright-core';
+import { resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
+
+mkdirSync('shots', { recursive: true }); // where scripts put their screenshots
+
+export const PAGE = 'file://' + resolve(process.env.PAGE ?? 'dist/index.html');
+
+// Headless Chrome with software WebGL; `args` adds flags for one script.
+export const launch = (args = []) =>
+  chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...args] });
+
+// Collects uncaught page errors (and, with { console: true }, console errors) into the returned array.
+export function collectErrors(page, { console: withConsole = false } = {}) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  if (withConsole) page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  return errors;
+}
+
+// Waits until a game is running: the map generated and the loading screen gone.
+export const ready = page =>
+  page.waitForFunction(() => window.__game && document.getElementById('loading').hidden, null, { timeout: 90000 });
+
+// From the title screen: optionally pick a map, Begin, wait for the game; paused unless { pause: false }.
+export async function startGame(page, { map, pause = true } = {}) {
+  await page.waitForSelector('.intro', { timeout: 90000 });
+  if (map) await page.click(`[data-map="${map}"]`);
+  await page.click('text=Begin');
+  await ready(page);
+  if (pause) await page.click('#speed [data-speed="0"]');
+}
+
+// Closes up to `max` dialogs (news, reports...) one after another, waiting `wait` ms between them.
+export async function closeModals(page, { max = 80, wait = 30, selector = '#modal:not([hidden]) [data-close]' } = {}) {
+  for (let i = 0; i < max && await page.locator(selector).count(); i++) {
+    await page.click('#modal [data-close]', { noWaitAfter: true });
+    await page.waitForTimeout(wait);
+  }
+}
+
+// A working line laid directly (not through the UI): two towns `ranges` squares apart (the first range
+// with a buildable pair wins), a station in each, track between and a train between them.
+// With `zoom`, the map is centred on the first town. Returns both towns and the train's id.
+export const buildLine = (page, { ranges = [[10, 16]], bigTown = false, cars = ['mail', 'passengers'], zoom = null } = {}) =>
+  page.evaluate(({ ranges, bigTown, cars, zoom }) => {
+    const { game, scene, api: m } = window.__game;
+    const cs = game.world.cities;
+    let pair;
+    for (const [lo, hi] of ranges) for (const a of cs) for (const c of cs) {
+      const d = Math.hypot(a.x - c.x, a.y - c.y);
+      if (!pair && a !== c && (!bigTown || a.size >= 2) && d > lo && d < hi && m.findBuildPath(game.world, a, c)) pair = [a, c];
+    }
+    const [a, c] = pair;
+    m.placeStation(game, a.x, a.y);
+    m.layTrack(game, m.findBuildPath(game.world, a, c));
+    m.placeStation(game, c.x, c.y);
+    const train = m.buyTrain(game, m.availableLocos(game)[0].id, cars, [0, 1]).train;
+    scene.redrawTrack(); scene.redrawStations();
+    if (zoom) scene.centerOn((a.x + 0.5) * 32, (a.y + 0.5) * 32, zoom);
+    const town = t => ({ x: t.x, y: t.y, name: t.name });
+    return { a: town(a), c: town(c), train: train.id };
+  }, { ranges, bigTown, cars, zoom });

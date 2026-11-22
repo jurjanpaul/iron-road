@@ -1,0 +1,184 @@
+// Stylised side views of the period locomotives, for the train dialog.
+// Each engine is drawn from a few facts about the real thing: its wheel arrangement and wheel
+// sizes, chimney, domes, firebox, cab (if any), cowcatcher, tender and livery.
+
+const RAIL = 70; // top of the rail
+const f = n => (Math.round(n * 10) / 10).toString();
+
+// radii in px (≈ 4.5 px per foot of diameter / 2)
+export const LOCO_LOOKS = {
+  // B&O's vertical-boilered "grasshopper" engines (1832): walking beams, no cab
+  grasshopper: { special: 'grasshopper', drvR: 7, colors: { boiler: '#5b4a3a', band: '#c9a24a', wheel: '#7a3a2a', frame: '#3a2a22', tender: '#6b4a2a' }, tender: { axles: 2, load: 'coal', w: 30 } },
+  // Norris 4-2-0 (1837): bogie, one driver ahead of a tall domed "haystack" firebox, diamond stack
+  norris: { leadR: 6.5, bogie: true, drvR: 10, firebox: 'haystack', stack: 'diamond', domes: [], cab: 'none', board: true, pilot: true, lamp: true, colors: { boiler: '#5b6f78', band: '#c9a24a', wheel: '#a33a2a', frame: '#2a2622', cab: '#7a3a2a', tender: '#7a3a2a' }, tender: { axles: 2, load: 'wood', w: 36 } },
+  // the classic American 4-4-0 (1850s): balloon stack, headlamp, bell, two domes, wooden cab
+  american: { leadR: 6.5, bogie: true, drvR: 11.5, firebox: 'round', stack: 'balloon', domes: [0.35, 0.7], bell: 0.52, cab: 'wood', pilot: true, lamp: true, cyl: true, colors: { boiler: '#4f6a76', band: '#d4ad52', wheel: '#a33a2a', frame: '#2a2622', cab: '#8a3a26', tender: '#2f5a3e' }, tender: { axles: 4, load: 'wood', w: 46 } },
+  // Mogul 2-6-0 (1860s): pony truck, three smaller coupled drivers
+  mogul: { leadR: 6.5, drvR: 10, firebox: 'round', stack: 'balloon', domes: [0.3, 0.68], bell: 0.5, cab: 'wood', pilot: true, lamp: true, cyl: true, colors: { boiler: '#3f5a66', band: '#d4ad52', wheel: '#8a2f24', frame: '#2a2622', cab: '#6b2f22', tender: '#3a3a3a' }, tender: { axles: 4, load: 'wood', w: 46 } },
+  // Ten-Wheeler 4-6-0: bogie and three drivers, diamond stack, coal by now
+  tenwheeler: { leadR: 6.5, bogie: true, drvR: 10.5, firebox: 'round', stack: 'diamond', domes: [0.3, 0.66], bell: 0.48, cab: 'wood', pilot: true, lamp: true, cyl: true, colors: { boiler: '#3a4c56', band: '#c9a24a', wheel: '#6e2a20', frame: '#222', cab: '#5a2a20', tender: '#2a2a2a' }, tender: { axles: 4, load: 'coal', w: 46 } },
+  // Consolidation 2-8-0 (1866): eight small drivers, straight stack, a heavy coal burner in black
+  consolidation: { leadR: 6, drvR: 8.5, firebox: 'round', stack: 'straight', domes: [0.3, 0.62], bell: 0.46, cab: 'wood', pilot: true, lamp: true, cyl: true, colors: { boiler: '#2b2d2f', band: '#9a8a6a', wheel: '#2b2d2f', frame: '#1d1d1d', cab: '#2b2d2f', tender: '#2b2d2f' }, tender: { axles: 4, load: 'coal', w: 44 } },
+
+  // Stephenson's Planet 2-2-0 (1830): driving wheels at the back, tall chimney, open footplate
+  planet: { leadR: 7, drvR: 11, firebox: 'haystack', stack: 'tall', domes: [], cab: 'none', colors: { boiler: '#3f5f3a', band: '#c9a24a', wheel: '#3f5f3a', frame: '#2a2a2a', tender: '#3f5f3a' }, tender: { axles: 2, load: 'coal', w: 32 } },
+  // Patentee 2-2-2 (1834): a single driver in the middle, haystack firebox
+  patentee: { leadR: 7, drvR: 12.5, trailR: 7, firebox: 'haystack', stack: 'tall', domes: [], cab: 'none', colors: { boiler: '#2f5a3e', band: '#c9a24a', wheel: '#2f5a3e', frame: '#2a2a2a', tender: '#2f5a3e' }, tender: { axles: 2, load: 'coal', w: 34 } },
+  // GWR Iron Duke 4-2-2 (1847): broad-gauge 8-foot single, raised firebox, no cab at all
+  ironduke: { leadR: 6.5, drvR: 18, trailR: 6.5, firebox: 'gothic', stack: 'copper', domes: [0.5], cab: 'none', splasher: 'plain', colors: { boiler: '#2e5a34', band: '#d8b04a', wheel: '#2e5a34', frame: '#5a3a26', tender: '#2e5a34' }, tender: { axles: 3, load: 'coal', w: 42 } },
+  // Ramsbottom's DX Goods 0-6-0 (1858): six coupled wheels, domeless, a spectacle plate, LNWR black
+  dxgoods: { drvR: 11.5, firebox: 'round', stack: 'tall', domes: [], valves: true, cab: 'none', board: true, colors: { boiler: '#1f2022', band: '#9a3a2a', wheel: '#1f2022', frame: '#1a1a1a', tender: '#1f2022' }, tender: { axles: 3, load: 'coal', w: 42 } },
+  // Stirling's GNR single 4-2-2 (1870): 8-foot driver under a slotted splasher, domeless, outside cylinders
+  stirling: { leadR: 6, bogie: true, drvR: 18, trailR: 6.5, firebox: 'round', stack: 'copper', domes: [], valves: true, cab: 'iron', cyl: true, splasher: 'slotted', colors: { boiler: '#4f7a3a', band: '#1a2a18', wheel: '#4f7a3a', frame: '#5a2a1e', cab: '#4f7a3a', tender: '#4f7a3a' }, tender: { axles: 3, load: 'coal', w: 42 } },
+  // Stroudley's Gladstone 0-4-2 (1882): big coupled wheels in front, LB&SCR "improved engine green" (ochre)
+  gladstone: { drvR: 14.5, trailR: 7.5, firebox: 'round', stack: 'copper', domes: [0.5], cab: 'iron', splasher: 'plain', colors: { boiler: '#c99a3a', band: '#2e4a2a', wheel: '#c99a3a', frame: '#6a2a1e', cab: '#c99a3a', tender: '#c99a3a' }, tender: { axles: 3, load: 'coal', w: 42 } },
+};
+
+function wheel(cls, cx, r, color) {
+  const cy = RAIL - r;
+  let s = `<circle class="wheel ${cls}" cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${color}" stroke="#141210" stroke-width="1.6"/>`;
+  const spokes = r > 12 ? 14 : r > 9 ? 10 : 8;
+  for (let k = 0; k < spokes; k++) {
+    const a = (k / spokes) * Math.PI * 2;
+    s += `<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(cx + Math.cos(a) * (r - 1.5))}" y2="${f(cy + Math.sin(a) * (r - 1.5))}" stroke="#141210" stroke-width="0.7" opacity="0.7"/>`;
+  }
+  return s + `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(1.6, r * 0.22))}" fill="#c9a24a" stroke="#141210" stroke-width="0.6"/>`;
+}
+
+function tenderWheel(cx, r) {
+  return `<circle class="twheel" cx="${f(cx)}" cy="${f(RAIL - r)}" r="${f(r)}" fill="#2a2622" stroke="#141210" stroke-width="1.4"/><circle cx="${f(cx)}" cy="${f(RAIL - r)}" r="1.4" fill="#c9a24a"/>`;
+}
+
+function tender(x1, look) {
+  const { axles, load, w } = look.tender, c = look.colors;
+  const x0 = x1 - w, r = axles === 4 ? 4.5 : 5.5, top = RAIL - 30, bottom = RAIL - 2 * r - 2;
+  let s = '';
+  const xs = axles === 4 ? [x0 + 6, x0 + 15, x1 - 15, x1 - 6] : axles === 3 ? [x0 + 7, (x0 + x1) / 2, x1 - 7] : [x0 + 8, x1 - 8];
+  for (const x of xs) s += tenderWheel(x, r);
+  s += `<rect x="${f(x0)}" y="${f(bottom - 1)}" width="${f(w)}" height="3" fill="#1a1816"/>`;
+  if (load === 'wood') for (let k = 0; k < Math.floor((w - 8) / 5); k++) s += `<rect x="${f(x0 + 4 + k * 5)}" y="${f(top - 6 + (k % 2) * 1.5)}" width="5.5" height="6" rx="2.5" fill="#8a6038" stroke="#4a2e18" stroke-width="0.7"/>`;
+  else s += `<path d="M${f(x0 + 4)} ${f(top)} Q${f(x0 + w * 0.3)} ${f(top - 7)} ${f(x0 + w * 0.5)} ${f(top - 3)} Q${f(x0 + w * 0.7)} ${f(top - 8)} ${f(x1 - 4)} ${f(top)} Z" fill="#1c1c1e"/>`;
+  s += `<rect x="${f(x0)}" y="${f(top)}" width="${f(w)}" height="${f(bottom - top)}" rx="2" fill="${c.tender}" stroke="#141210" stroke-width="1.2"/>`;
+  s += `<rect x="${f(x0 + 2.5)}" y="${f(top + 3)}" width="${f(w - 5)}" height="${f(bottom - top - 6)}" rx="1.5" fill="none" stroke="${c.band}" stroke-width="0.9" opacity="0.8"/>`;
+  s += `<rect x="${f(x0 - 1)}" y="${f(top - 1.5)}" width="${f(w + 2)}" height="2.2" fill="#1a1816"/>`;
+  return s;
+}
+
+function stack(kind, x, base, c) {
+  switch (kind) {
+    case 'balloon': return `<path d="M${f(x - 3)} ${base} L${f(x - 2.5)} ${base - 10} L${f(x - 8)} ${base - 22} Q${f(x)} ${base - 27} ${f(x + 8)} ${base - 22} L${f(x + 2.5)} ${base - 10} L${f(x + 3)} ${base} Z" fill="#2a2622" stroke="#141210" stroke-width="1"/><rect x="${f(x - 8.5)}" y="${base - 24}" width="17" height="2.5" rx="1" fill="${c.band}"/>`;
+    case 'diamond': return `<path d="M${f(x - 2.8)} ${base} L${f(x - 2.8)} ${base - 10} L${f(x - 7)} ${base - 17} L${f(x - 2.5)} ${base - 24} L${f(x + 2.5)} ${base - 24} L${f(x + 7)} ${base - 17} L${f(x + 2.8)} ${base - 10} L${f(x + 2.8)} ${base} Z" fill="#2a2622" stroke="#141210" stroke-width="1"/>`;
+    case 'straight': return `<rect x="${f(x - 3.5)}" y="${base - 16}" width="7" height="16" fill="#2a2622" stroke="#141210" stroke-width="1"/><rect x="${f(x - 4.5)}" y="${base - 18}" width="9" height="3" rx="1" fill="#2a2622" stroke="#141210" stroke-width="0.8"/>`;
+    case 'copper': return `<rect x="${f(x - 3.2)}" y="${base - 15}" width="6.4" height="15" fill="#1f1f1f" stroke="#141210" stroke-width="1"/><path d="M${f(x - 3.4)} ${base - 15} L${f(x - 5)} ${base - 20} L${f(x + 5)} ${base - 20} L${f(x + 3.4)} ${base - 15} Z" fill="#b8673a" stroke="#6a3418" stroke-width="0.8"/>`;
+    default: return `<rect x="${f(x - 2.4)}" y="${base - 26}" width="4.8" height="26" fill="#1f1f1f" stroke="#141210" stroke-width="1"/><path d="M${f(x - 2.6)} ${base - 26} L${f(x - 4.2)} ${base - 29} L${f(x + 4.2)} ${base - 29} L${f(x + 2.6)} ${base - 26} Z" fill="#1f1f1f"/>`; // tall
+  }
+}
+
+function grasshopper(look) {
+  const c = look.colors, plate = RAIL - 17;
+  let s = '';
+  s += wheel('drv', 140, look.drvR, c.wheel) + wheel('drv', 166, look.drvR, c.wheel);
+  s += `<rect x="128" y="${plate}" width="50" height="5" fill="${c.frame}" stroke="#141210" stroke-width="1"/>`;
+  // the upright boiler with its stack
+  s += `<rect class="vboiler" x="145" y="14" width="16" height="${plate - 14}" rx="5" fill="${c.boiler}" stroke="#141210" stroke-width="1.2"/>`;
+  for (const y of [22, 34, 46]) s += `<rect x="145" y="${y}" width="16" height="1.6" fill="${c.band}"/>`;
+  s += `<rect x="150.5" y="2" width="5" height="13" fill="#1f1f1f" stroke="#141210" stroke-width="0.8"/>`;
+  // the "grasshopper legs": vertical cylinders driving walking beams down to the cranks
+  for (const [cx, wx] of [[134, 140], [172, 166]]) {
+    s += `<rect x="${cx - 3}" y="30" width="6" height="${plate - 30}" fill="#3a3a3a" stroke="#141210" stroke-width="0.8"/>`;
+    s += `<line x1="${cx}" y1="26" x2="153" y2="12" stroke="#2a2622" stroke-width="2.2"/><line x1="${cx}" y1="26" x2="${cx}" y2="30" stroke="#2a2622" stroke-width="2"/>`;
+    s += `<line x1="${cx}" y1="27" x2="${wx + 3}" y2="${RAIL - look.drvR - 3}" stroke="#4a3a2a" stroke-width="1.8"/>`;
+  }
+  s += `<line x1="128" y1="${plate - 9}" x2="128" y2="${plate}" stroke="#2a2622" stroke-width="1.2"/><line x1="128" y1="${plate - 9}" x2="140" y2="${plate - 9}" stroke="#2a2622" stroke-width="1.2"/>`;
+  return tender(124, look) + s;
+}
+
+export function locoArt(loco) {
+  const look = LOCO_LOOKS[loco.id];
+  const body = look.special === 'grasshopper' ? grasshopper(look) : engine(loco, look);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" role="img" aria-label="${loco.name}, ${loco.wheels}">`
+    + `<rect x="0" y="${RAIL}" width="200" height="2.4" fill="#8b8f93"/><rect x="0" y="${RAIL + 2.4}" width="200" height="2" fill="#3a3430" opacity="0.6"/>`
+    + body + '</svg>';
+}
+
+function engine(loco, look) {
+  const c = look.colors;
+  const [nLead, nDrv, nTrail] = loco.wheels.split('-').map(n => +n / 2);
+  const front = 184;
+  // wheels, front to back
+  const wheels = [];
+  let x = front - (look.pilot ? 13 : 5);
+  const place = (cls, n, r, gap) => { for (let k = 0; k < n; k++) { x -= r; wheels.push({ cls, x, r }); x -= r + gap; } x += gap; };
+  if (nLead) { place('lead', nLead, look.leadR, look.bogie ? 1.5 : 5); x -= 6; }
+  place('drv', nDrv, look.drvR, 3);
+  if (nTrail) { x -= 5; place('trail', nTrail, look.trailR, 3); }
+  const rear = x - (look.cab === 'wood' || look.cab === 'iron' ? 9 : 4);
+  const plate = RAIL - Math.min(2 * look.drvR, 26) - 4; // running board
+  const R = 8.5, bTop = plate - 2 * R; // the boiler sits on the running board
+  const cabW = look.cab === 'wood' ? 22 : look.cab === 'iron' ? 18 : 0;
+  const fbx1 = rear + Math.max(cabW, 4), fbx0 = fbx1 + 16, smoke = front - 15;
+  let s = tender(rear - 2, look);
+  s += `<rect x="${f(rear - 3)}" y="${f(plate + 2)}" width="4" height="2" fill="#1a1816"/>`; // drawbar
+  for (const w of wheels) s += wheel(w.cls, w.x, w.r, w.cls === 'drv' ? c.wheel : '#2a2622');
+  // coupling rods between drivers, and the main rod from the cylinder
+  const drv = wheels.filter(w => w.cls === 'drv');
+  if (drv.length > 1) s += `<line x1="${f(drv.at(-1).x)}" y1="${f(RAIL - drv[0].r + 3)}" x2="${f(drv[0].x)}" y2="${f(RAIL - drv[0].r + 3)}" stroke="#c0c4c8" stroke-width="2.2" stroke-linecap="round"/>`;
+  if (look.cyl) {
+    const cy = plate + 6;
+    s += `<rect x="${f(smoke - 2)}" y="${f(cy - 5)}" width="16" height="10" rx="2" fill="${c.boiler}" stroke="#141210" stroke-width="1"/><rect x="${f(smoke - 2)}" y="${f(cy - 1)}" width="16" height="1.5" fill="${c.band}"/>`;
+    s += `<line x1="${f(smoke - 2)}" y1="${f(cy)}" x2="${f(drv[0].x + drv[0].r * 0.45)}" y2="${f(RAIL - drv[0].r + 3)}" stroke="#c0c4c8" stroke-width="2.4" stroke-linecap="round"/>`;
+  }
+  // frame and running board
+  s += `<rect x="${f(rear)}" y="${f(plate)}" width="${f(front - rear)}" height="4" fill="${c.frame}" stroke="#141210" stroke-width="1"/>`;
+  s += `<rect x="${f(front - 2)}" y="${f(plate - 1)}" width="4" height="9" fill="#7a2a1e" stroke="#141210" stroke-width="0.8"/>`; // buffer beam
+  if (!look.pilot) for (const by of [plate + 1.5]) s += `<rect x="${f(front + 2)}" y="${f(by)}" width="4" height="3" fill="#3a3a3a"/>`; // buffers
+  // firebox
+  const fbTop = look.firebox === 'haystack' ? bTop - 9 : look.firebox === 'gothic' ? bTop - 6 : bTop - 2;
+  s += `<rect x="${f(fbx1)}" y="${f(bTop)}" width="${f(fbx0 - fbx1)}" height="${f(plate - bTop + 5)}" fill="${c.boiler}" stroke="#141210" stroke-width="1"/>`;
+  if (look.firebox === 'haystack') s += `<path d="M${f(fbx1)} ${f(bTop + 2)} L${f(fbx1)} ${f(bTop - 2)} Q${f((fbx0 + fbx1) / 2)} ${f(fbTop - 5)} ${f(fbx0)} ${f(bTop - 2)} L${f(fbx0)} ${f(bTop + 2)} Z" fill="#c9a24a" stroke="#6a5020" stroke-width="1"/>`;
+  else if (look.firebox === 'gothic') s += `<path d="M${f(fbx1)} ${f(bTop + 2)} L${f(fbx1)} ${f(bTop - 1)} L${f((fbx0 + fbx1) / 2)} ${f(fbTop - 3)} L${f(fbx0)} ${f(bTop - 1)} L${f(fbx0)} ${f(bTop + 2)} Z" fill="${c.boiler}" stroke="#141210" stroke-width="1"/>`;
+  else s += `<rect x="${f(fbx1)}" y="${f(fbTop)}" width="${f(fbx0 - fbx1)}" height="${f(bTop - fbTop + 3)}" rx="3" fill="${c.boiler}" stroke="#141210" stroke-width="1"/>`;
+  if (look.valves) s += `<rect x="${f(fbx1 + 6)}" y="${f(fbTop - 6)}" width="4" height="6" fill="#c9a24a" stroke="#6a5020" stroke-width="0.6"/>`;
+  // boiler barrel with bands, and smokebox
+  s += `<rect x="${f(fbx0 - 1)}" y="${f(bTop)}" width="${f(smoke - fbx0 + 1)}" height="${f(2 * R)}" fill="${c.boiler}" stroke="#141210" stroke-width="1"/>`;
+  s += `<rect x="${f(fbx0)}" y="${f(bTop + 2)}" width="${f(smoke - fbx0)}" height="3" fill="#fff" opacity="0.12"/>`;
+  for (let k = 1; k < 4; k++) { const bx = fbx0 + ((smoke - fbx0) * k) / 4; s += `<rect x="${f(bx - 0.8)}" y="${f(bTop)}" width="1.6" height="${f(2 * R)}" fill="${c.band}"/>`; }
+  s += `<rect x="${f(smoke)}" y="${f(bTop - 0.5)}" width="${f(front - smoke - 1)}" height="${f(2 * R + 0.5)}" rx="1.5" fill="#2a2a2c" stroke="#141210" stroke-width="1"/>`;
+  // splashers over drivers that rise above the running board, in front of the boiler side
+  let splash = '';
+  for (const w of drv) if (RAIL - 2 * w.r < plate) {
+    const rr = w.r + 1.5;
+    splash += `<path d="M${f(w.x - rr)} ${f(plate)} A${f(rr)} ${f(rr)} 0 0 1 ${f(w.x + rr)} ${f(plate)} Z" fill="${c.boiler}" stroke="#141210" stroke-width="1"/>`;
+    splash += `<path d="M${f(w.x - rr + 1.5)} ${f(plate)} A${f(rr - 1.5)} ${f(rr - 1.5)} 0 0 1 ${f(w.x + rr - 1.5)} ${f(plate)}" fill="none" stroke="${c.band}" stroke-width="1"/>`;
+    if (look.splasher === 'slotted') for (let k = 1; k < 8; k++) { const a = Math.PI + (k / 8) * Math.PI; splash += `<line x1="${f(w.x + Math.cos(a) * (rr - 6))}" y1="${f(plate + Math.sin(a) * (rr - 6))}" x2="${f(w.x + Math.cos(a) * (rr - 3))}" y2="${f(plate + Math.sin(a) * (rr - 3))}" stroke="#141210" stroke-width="1.6"/>`; }
+  }
+  s += splash;
+  // domes and bell
+  const along = t => fbx0 + (smoke - fbx0) * t;
+  for (const t of look.domes) s += `<path d="M${f(along(t) - 5.5)} ${f(bTop + 1)} L${f(along(t) - 4.5)} ${f(bTop - 6)} Q${f(along(t))} ${f(bTop - 11)} ${f(along(t) + 4.5)} ${f(bTop - 6)} L${f(along(t) + 5.5)} ${f(bTop + 1)} Z" fill="#c9a24a" stroke="#6a5020" stroke-width="0.9"/>`;
+  if (look.bell) s += `<path d="M${f(along(look.bell) - 3)} ${f(bTop)} Q${f(along(look.bell) - 3)} ${f(bTop - 6)} ${f(along(look.bell))} ${f(bTop - 6.5)} Q${f(along(look.bell) + 3)} ${f(bTop - 6)} ${f(along(look.bell) + 3)} ${f(bTop)} Z" fill="#d8b04a" stroke="#6a5020" stroke-width="0.7"/>`;
+  // chimney and headlamp
+  const sx = smoke + 6;
+  s += stack(look.stack, sx, Math.round(bTop + 1), c);
+  if (look.lamp) s += `<rect x="${f(front - 9)}" y="${f(bTop - 8)}" width="9" height="8" rx="1" fill="#2a2622" stroke="#141210" stroke-width="0.8"/><circle cx="${f(front - 0.8)}" cy="${f(bTop - 4)}" r="2.6" fill="#f3e2a0"/><path d="M${f(front - 10)} ${f(bTop - 8)} L${f(front - 4.5)} ${f(bTop - 11)} L${f(front + 1)} ${f(bTop - 8)} Z" fill="#2a2622"/>`;
+  // cowcatcher
+  if (look.pilot) s += `<path class="pilot" d="M${f(front)} ${f(plate + 4)} L${f(front + 12)} ${f(RAIL - 0.5)} L${f(front)} ${f(RAIL - 0.5)} Z" fill="#6b4a2a" stroke="#141210" stroke-width="1"/>`
+    + [0.25, 0.5, 0.75].map(t => `<line x1="${f(front)}" y1="${f(plate + 4 + (RAIL - plate - 4.5) * t)}" x2="${f(front + 12 * t)}" y2="${f(RAIL - 0.5)}" stroke="#141210" stroke-width="0.6"/>`).join('');
+  // cab, or just a weatherboard / spectacle plate
+  if (look.cab === 'wood') {
+    const top = bTop - 14;
+    s += `<rect class="cab" x="${f(rear)}" y="${f(top)}" width="${f(cabW)}" height="${f(plate - top)}" fill="${c.cab}" stroke="#141210" stroke-width="1"/>`;
+    s += `<rect x="${f(rear + 4)}" y="${f(top + 4)}" width="${f(cabW / 2 - 5)}" height="8" fill="#f0dca0" stroke="#3a2a1a" stroke-width="0.8"/><rect x="${f(rear + cabW / 2 + 1)}" y="${f(top + 4)}" width="${f(cabW / 2 - 5)}" height="8" fill="#f0dca0" stroke="#3a2a1a" stroke-width="0.8"/>`;
+    s += `<path d="M${f(rear - 3)} ${f(top + 1)} Q${f(rear + cabW / 2)} ${f(top - 5)} ${f(rear + cabW + 3)} ${f(top + 1)} Z" fill="#2a2622"/>`;
+  } else if (look.cab === 'iron') {
+    const top = bTop - 10;
+    s += `<path class="cab" d="M${f(rear)} ${f(plate)} L${f(rear)} ${f(top + 9)} Q${f(rear + 4)} ${f(top + 7)} ${f(rear + 6)} ${f(top + 2)} L${f(rear + cabW)} ${f(top + 2)} L${f(rear + cabW)} ${f(plate)} Z" fill="${c.cab}" stroke="#141210" stroke-width="1"/>`;
+    s += `<path d="M${f(rear + 2)} ${f(top + 2)} Q${f(rear + cabW / 2)} ${f(top - 2)} ${f(rear + cabW + 2)} ${f(top + 2)} Z" fill="#1f1f1f"/>`;
+    s += `<circle cx="${f(rear + cabW - 4)}" cy="${f(top + 8)}" r="2.4" fill="#f0dca0" stroke="#3a2a1a" stroke-width="0.6"/>`;
+  } else if (look.board) {
+    s += `<rect x="${f(fbx1 - 3)}" y="${f(bTop - 12)}" width="2.5" height="${f(plate - bTop + 12)}" fill="${c.cab ?? c.boiler}" stroke="#141210" stroke-width="0.8"/>`;
+  }
+  // handrail for the crew on open footplates
+  if (!cabW) s += `<line x1="${f(rear + 1)}" y1="${f(plate - 9)}" x2="${f(rear + 1)}" y2="${f(plate)}" stroke="#c9a24a" stroke-width="1"/>`;
+  return s;
+}

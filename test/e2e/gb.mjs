@@ -1,0 +1,41 @@
+// Great Britain in the browser: choosing the map gives the British game, in pounds, with British engines.
+// (Building and running a line is the same on both maps; test/e2e/main.mjs does that through the UI.)
+import assert from 'node:assert/strict';
+import { PAGE, launch, ready, collectErrors } from '../browser.mjs';
+
+const browser = await launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = collectErrors(page, { console: true });
+await page.goto(PAGE);
+await page.waitForSelector('.intro', { timeout: 90000 });
+await page.click('[data-map="gb"]');
+await page.waitForTimeout(400);
+await page.screenshot({ path: 'shots/gb-01-intro.png' });
+await page.click('text=Begin');
+await ready(page);
+await page.click('#speed [data-speed="0"]');
+assert.equal(await page.evaluate(() => window.__game.game.world.region), 'gb');
+assert.match(await page.textContent('#cash'), /^£1,000,000$/);
+
+// Manchester – Liverpool, as in 1830, laid directly: only the dialog is under test here
+await page.evaluate(() => {
+  const { game, scene, api: m } = window.__game;
+  const [liv, man] = ['Liverpool', 'Manchester'].map(n => game.world.cities.find(c => c.name === n));
+  m.placeStation(game, liv.x, liv.y);
+  m.layTrack(game, m.findBuildPath(game.world, liv, man));
+  m.placeStation(game, man.x, man.y);
+  scene.redrawTrack(); scene.redrawStations();
+  scene.centerOn(((liv.x + man.x) / 2 + 0.5) * 32, ((liv.y + man.y) / 2 + 0.5) * 32, 1.1);
+});
+await page.waitForTimeout(400);
+await page.screenshot({ path: 'shots/gb-02-line.png' });
+
+await page.keyboard.press('b');
+await page.waitForSelector('.buy');
+assert.match(await page.textContent('.loco-card.on'), /Planet/, 'British engines');
+assert.match(await page.textContent('.buy footer'), /Price £/, 'priced in pounds');
+await page.screenshot({ path: 'shots/gb-03-buy.png' });
+
+console.log('gb ok');
+assert.deepEqual(errors, []);
+await browser.close();

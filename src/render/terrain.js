@@ -1,0 +1,386 @@
+// Bakes the static landscape into one large canvas: hill-shaded relief,
+// painted coastlines, rivers, forests, towns and industries.
+import { T, isWater } from '../world.js';
+import { makeRng, tileRng } from '../rng.js';
+import { chunkLayout } from './chunks.js';
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const hex = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+const mix = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+
+const C = {
+  deep: hex(0x173f57), mid: hex(0x2b6884), shallow: hex(0x5ea6b0), foam: hex(0xe3f0ea),
+  sand: hex(0xd9c998), grassDry: hex(0xb3bd6c), grassLush: hex(0x7f9f4c), forestFloor: hex(0x587a37),
+  hill: hex(0xa39a63), rock: hex(0x8a7c69), rockLight: hex(0xa89c88), snow: hex(0xf4f3ee),
+};
+
+function valueNoise(seed) {
+  const r = makeRng(seed);
+  const N = 256, grid = new Float32Array(N * N);
+  for (let i = 0; i < grid.length; i++) grid[i] = r();
+  const at = (x, y) => grid[((y & 255) << 8) | (x & 255)];
+  const noise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    let fx = x - xi, fy = y - yi;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1);
+    return lerp(lerp(a, b, fx), lerp(c, d, fx), fy);
+  };
+  return (x, y) => 0.5 * noise(x, y) + 0.3 * noise(x * 2.1 + 17, y * 2.1 + 5) + 0.2 * noise(x * 4.3 + 3, y * 4.3 + 11);
+}
+
+// Bilinear sample of a per-tile field at fractional tile coordinates (tile centres at .5)
+function sampler(world, field) {
+  const { w, h } = world;
+  return (tx, ty) => {
+    tx -= 0.5; ty -= 0.5;
+    const x0 = Math.max(0, Math.min(w - 1, Math.floor(tx))), y0 = Math.max(0, Math.min(h - 1, Math.floor(ty)));
+    const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+    const fx = clamp01(tx - x0), fy = clamp01(ty - y0);
+    const a = field[y0 * w + x0], b = field[y0 * w + x1], c = field[y1 * w + x0], d = field[y1 * w + x1];
+    return lerp(lerp(a, b, fx), lerp(c, d, fx), fy);
+  };
+}
+
+// Relief grid at 4 cells per tile, with fine detail that grows with altitude, then blurred.
+function reliefGrid(world, noise) {
+  const R = 4, gw = world.w * R, gh = world.h * R;
+  const elev = sampler(world, world.elev);
+  let g = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const tx = (x + 0.5) / R, ty = (y + 0.5) / R;
+    const e = elev(tx, ty);
+    const rough = 0.012 + 0.16 * smooth(0.36, 0.62, e);
+    const ridged = 1 - Math.abs(2 * noise(tx * 0.9 + 40, ty * 0.9) - 1);
+    g[y * gw + x] = e + rough * ((noise(tx * 1.7, ty * 1.7) - 0.5) * 1.4 + (ridged - 0.6) * 1.6);
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    const o = new Float32Array(gw * gh);
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      let s = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
+        s += g[yy * gw + xx]; n++;
+      }
+      o[y * gw + x] = s / n;
+    }
+    g = o;
+  }
+  return { g, gw, gh, R };
+}
+
+function groundFields(world, S, noise) {
+  const shore = sampler(world, world.shore), wet = sampler(world, world.wet);
+  const woodsField = Float32Array.from(world.terrain, t => (t === T.WOODS ? 1 : 0));
+  const woods = sampler(world, woodsField);
+  const { g, gw, gh, R } = reliefGrid(world, noise);
+  const relief = (gx, gy) => g[Math.max(0, Math.min(gh - 1, gy)) * gw + Math.max(0, Math.min(gw - 1, gx))];
+  const cell = S / R;
+  const shadeGrid = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const dx = relief(x + 1, y) - relief(x - 1, y), dy = relief(x, y + 1) - relief(x, y - 1);
+    shadeGrid[y * gw + x] = Math.max(-0.55, Math.min(0.55, -(dx * 1.0 + dy * 0.8) * 11));
+  }
+  const shadeAt = (gx, gy) => shadeGrid[Math.max(0, Math.min(gh - 1, gy)) * gw + Math.max(0, Math.min(gw - 1, gx))];
+  return { shore, wet, woods, relief, shadeAt, cell };
+}
+
+function paintGround(ctx, S, noise, fields, r) {
+  const { shore, wet, woods, relief, shadeAt, cell } = fields;
+  const W = r.tw * S, H = r.th * S, ox = r.tx * S, oy = r.ty * S;
+  const img = ctx.createImageData(W, H);
+  const px = img.data;
+  for (let ly = 0; ly < H; ly++) {
+    const y = ly + oy;
+    const ty = (y + 0.5) / S;
+    for (let lx = 0; lx < W; lx++) {
+      const x = lx + ox;
+      const tx = (x + 0.5) / S;
+      const grain = noise(x * 0.35, y * 0.35);
+      const coarse = noise(tx * 0.9, ty * 0.9);
+      const sh = shore(tx, ty) + (noise(tx * 2.3, ty * 2.3) - 0.5) * 0.9;
+      // relief sample + gradient (bilinear over relief cells)
+      const gxf = x / cell - 0.5, gyf = y / cell - 0.5;
+      const gx = Math.floor(gxf), gy = Math.floor(gyf), fx = gxf - gx, fy = gyf - gy;
+      const e = lerp(lerp(relief(gx, gy), relief(gx + 1, gy), fx), lerp(relief(gx, gy + 1), relief(gx + 1, gy + 1), fx), fy);
+      let col;
+      if (sh < 0) {
+        const depth = -sh;
+        col = depth < 1.2 ? mix(C.shallow, C.mid, smooth(0, 1.2, depth)) : mix(C.mid, C.deep, smooth(1.2, 6, depth));
+        col = mix(col, C.foam, (1 - smooth(0, 0.16, depth)) * 0.85);
+        const ripple = noise(x * 0.08 + y * 0.02, y * 0.11) - 0.5;
+        col = col.map(v => v * (1 + ripple * 0.08));
+      } else {
+        const wv = wet(tx, ty) + (coarse - 0.5) * 0.25;
+        col = mix(C.grassDry, C.grassLush, smooth(0.35, 0.7, wv));
+        col = mix(col, C.forestFloor, woods(tx, ty) * 0.85);
+        col = mix(col, C.hill, smooth(0.38, 0.5, e));
+        col = mix(col, C.rock, smooth(0.5, 0.62, e));
+        col = mix(col, C.rockLight, smooth(0.62, 0.72, e));
+        col = mix(col, C.snow, smooth(0.82, 0.9, e + (grain - 0.5) * 0.05) * 0.9);
+        col = mix(col, C.sand, (1 - smooth(0, 0.22, sh)) * 0.8);
+        // hill shading, light from the north-west
+        const shade = lerp(lerp(shadeAt(gx, gy), shadeAt(gx + 1, gy), fx), lerp(shadeAt(gx, gy + 1), shadeAt(gx + 1, gy + 1), fx), fy);
+        const k = 1 + shade * (0.55 + 0.5 * smooth(0.4, 0.65, e));
+        col = col.map(v => v * k);
+      }
+      const k2 = 0.95 + grain * 0.1;
+      const o = (ly * W + lx) * 4;
+      px[o] = col[0] * k2; px[o + 1] = col[1] * k2; px[o + 2] = col[2] * k2; px[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function riverPaths(world, S) {
+  const { w } = world;
+  const paths = [];
+  for (const course of world.rivers) {
+    const pts = course.map(i => { const r = tileRng(world.seed, i % w, Math.floor(i / w), 4); return [((i % w) + 0.5 + (r() - 0.5) * 0.5) * S, (Math.floor(i / w) + 0.5 + (r() - 0.5) * 0.5) * S]; });
+    // run on into the adjacent water body
+    const last = course.at(-1), lx = last % w, ly = Math.floor(last / w);
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const nx = lx + dx, ny = ly + dy;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < world.h && isWater(world.terrain[ny * w + nx])) { pts.push([(nx + 0.5) * S, (ny + 0.5) * S]); break; }
+    }
+    for (let it = 0; it < 3; it++) {
+      const out = [pts[0]];
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [ax, ay] = pts[k], [bx, by] = pts[k + 1];
+        out.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+      }
+      out.push(pts.at(-1));
+      pts.splice(0, pts.length, ...out);
+    }
+    paths.push(pts);
+  }
+  return paths;
+}
+
+function paintRivers(ctx, paths, S) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const pts of paths) {
+    const n = pts.length;
+    // draw in chunks so the river widens downstream
+    const chunks = 6;
+    for (let c = 0; c < chunks; c++) {
+      const a = Math.floor((c * (n - 1)) / chunks), b = Math.min(n - 1, Math.floor(((c + 1) * (n - 1)) / chunks) + 1);
+      const sub = pts.slice(a, b + 1);
+      if (sub.length < 2) continue;
+      const width = S * (0.13 + 0.2 * (c / chunks));
+      const draw = (wid, color) => {
+        ctx.beginPath(); ctx.moveTo(sub[0][0], sub[0][1]);
+        for (let k = 1; k < sub.length - 1; k++) {
+          const mx = (sub[k][0] + sub[k + 1][0]) / 2, my = (sub[k][1] + sub[k + 1][1]) / 2;
+          ctx.quadraticCurveTo(sub[k][0], sub[k][1], mx, my);
+        }
+        ctx.lineTo(sub.at(-1)[0], sub.at(-1)[1]);
+        ctx.strokeStyle = color; ctx.lineWidth = wid; ctx.stroke();
+      };
+      draw(width + 3, 'rgba(70,84,48,0.55)');
+      draw(width, '#3f7f98');
+      draw(width * 0.45, 'rgba(150,200,210,0.55)');
+    }
+  }
+}
+
+function tree(ctx, x, y, r, conifer, shade) {
+  ctx.fillStyle = 'rgba(25,35,15,0.28)';
+  ctx.beginPath(); ctx.ellipse(x + r * 0.7, y + r * 0.55, r * 1.05, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+  if (conifer) {
+    ctx.fillStyle = ['#2c4d2c', '#335a31', '#284528'][Math.floor(shade * 3)];
+    ctx.beginPath(); ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r, y + r * 0.8); ctx.lineTo(x - r, y + r * 0.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(160,190,120,0.25)';
+    ctx.beginPath(); ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x - r, y + r * 0.8); ctx.lineTo(x - r * 0.2, y + r * 0.6); ctx.closePath(); ctx.fill();
+    return;
+  }
+  ctx.fillStyle = ['#3d6a2c', '#4a7733', '#355f29', '#56803a'][Math.floor(shade * 4)];
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(170,200,110,0.35)';
+  ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.55, 0, Math.PI * 2); ctx.fill();
+}
+
+function paintTrees(ctx, world, S, r) {
+  const trees = [];
+  const { w, h } = world;
+  for (let ty = Math.max(0, r.ty - 1); ty < Math.min(h, r.ty + r.th + 1); ty++) for (let tx = Math.max(0, r.tx - 1); tx < Math.min(w, r.tx + r.tw + 1); tx++) {
+    const i = ty * w + tx, t = world.terrain[i];
+    const rng = tileRng(world.seed, tx, ty, 1);
+    if (isWater(t) || world.cityAt[i] >= 0 || world.industryAt[i] >= 0) continue;
+    const count = t === T.WOODS ? 11 : t === T.HILLS ? 2 : t === T.MOUNTAINS ? (world.elev[i] < 0.68 ? 2 : 0) : rng() < 0.18 ? 1 : 0;
+    for (let k = 0; k < count; k++) {
+      const fx = rng(), fy = rng();
+      if (world.river[i] && Math.abs(fx - 0.5) < 0.3 && Math.abs(fy - 0.5) < 0.3) continue;
+      if (world.shore[i] < 1.2 && (fx < 0.2 || fx > 0.8 || fy < 0.2 || fy > 0.8)) continue;
+      trees.push({ x: (tx + fx) * S, y: (ty + fy) * S, r: S * (0.1 + rng() * 0.06), conifer: t === T.MOUNTAINS || (t === T.HILLS && rng() < 0.6) || rng() < 0.15, shade: rng() });
+    }
+  }
+  trees.sort((a, b) => a.y - b.y || a.x - b.x).forEach(t => tree(ctx, t.x, t.y, t.r, t.conifer, t.shade));
+}
+
+const ROOFS = ['#a4472f', '#8c3b2e', '#6e4a3c', '#5b6470', '#9a5a36'];
+
+function house(ctx, x, y, hw, hh, roof, horizontal) {
+  ctx.fillStyle = 'rgba(30,25,15,0.35)';
+  ctx.fillRect(x - hw / 2 + 2, y - hh / 2 + 2, hw, hh);
+  ctx.fillStyle = roof;
+  ctx.fillRect(x - hw / 2, y - hh / 2, hw, hh);
+  ctx.fillStyle = 'rgba(255,240,220,0.22)';
+  if (horizontal) ctx.fillRect(x - hw / 2, y - hh / 2, hw, hh / 2);
+  else ctx.fillRect(x - hw / 2, y - hh / 2, hw / 2, hh);
+  ctx.strokeStyle = 'rgba(40,20,10,0.5)'; ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  if (horizontal) { ctx.moveTo(x - hw / 2, y); ctx.lineTo(x + hw / 2, y); } else { ctx.moveTo(x, y - hh / 2); ctx.lineTo(x, y + hh / 2); }
+  ctx.stroke();
+}
+
+// Paints town blocks. With `only` set, paints just those new blocks (towns growing),
+// first clearing the ground so forest doesn't show through the new houses.
+export function paintCityTiles(ctx, world, city, S, only = null, offset = { x: 0, y: 0 }) {
+  const { w } = world;
+  const key = (x, y) => y * w + x;
+  const all = new Set(city.tiles.map(([x, y]) => key(x, y)));
+  const fresh = only ? new Set(only.map(([x, y]) => key(x, y))) : all;
+  const tiles = city.tiles.filter(([x, y]) => fresh.has(key(x, y)));
+  ctx.lineCap = 'round';
+  if (only) for (const [x, y] of tiles) {
+    const px = ctx.getImageData(x * S + 1 - offset.x, y * S + 1 - offset.y, 1, 1).data;
+    ctx.fillStyle = `rgba(${px[0]},${px[1]},${px[2]},0.9)`;
+    ctx.beginPath(); ctx.arc((x + 0.5) * S, (y + 0.5) * S, S * 0.55, 0, Math.PI * 2); ctx.fill();
+  }
+  const streets = [];
+  for (const [x, y] of city.tiles) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+    const a = key(x, y), b = key(x + dx, y + dy);
+    if (all.has(b) && (fresh.has(a) || fresh.has(b))) streets.push([x, y, x + dx, y + dy]);
+  }
+  const road = (wid, col) => {
+    ctx.strokeStyle = col; ctx.lineWidth = wid;
+    for (const [a, b, c, d] of streets) { ctx.beginPath(); ctx.moveTo((a + 0.5) * S, (b + 0.5) * S); ctx.lineTo((c + 0.5) * S, (d + 0.5) * S); ctx.stroke(); }
+  };
+  for (const [x, y] of tiles) {
+    ctx.fillStyle = 'rgba(205,190,150,0.35)';
+    ctx.beginPath(); ctx.arc((x + 0.5) * S, (y + 0.5) * S, S * 0.62, 0, Math.PI * 2); ctx.fill();
+  }
+  road(S * 0.16, 'rgba(120,100,70,0.6)');
+  road(S * 0.1, '#d8c79f');
+  for (const [x, y] of tiles) {
+    const cx = (x + 0.5) * S, cy = (y + 0.5) * S;
+    const isCentre = x === city.x && y === city.y;
+    const rng = tileRng(world.seed, x, y, 2);
+    const n = city.size === 3 ? 7 : city.size === 2 ? 5 : 4;
+    const spots = [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27], [0, -0.32], [-0.32, 0], [0.32, 0], [0, 0.32]];
+    for (let k = 0; k < n; k++) {
+      const [ox, oy] = spots[k];
+      if (isCentre && Math.abs(ox) < 0.1 && Math.abs(oy) < 0.1) continue;
+      const horiz = rng() < 0.5;
+      const hw = S * (horiz ? 0.24 : 0.17) * (0.85 + rng() * 0.3), hh = S * (horiz ? 0.17 : 0.24) * (0.85 + rng() * 0.3);
+      house(ctx, cx + ox * S + (rng() - 0.5) * 3, cy + oy * S + (rng() - 0.5) * 3, hw, hh, ROOFS[Math.floor(rng() * ROOFS.length)], horiz);
+    }
+    if (isCentre && city.size >= 2) {
+      // civic building: a church with a spire or a domed hall
+      house(ctx, cx, cy, S * 0.34, S * 0.24, '#7a7f86', true);
+      ctx.fillStyle = city.size === 3 ? '#5f8f80' : '#e9e2d0';
+      ctx.beginPath(); ctx.arc(cx, cy, S * 0.08, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(30,30,30,0.5)'; ctx.lineWidth = 0.8; ctx.stroke();
+    }
+  }
+}
+
+function paintIndustries(ctx, world, S, near) {
+  for (const ind of world.industries) {
+    if (!near(ind.x, ind.y)) continue;
+    const rng = tileRng(world.seed, ind.x, ind.y, 3);
+    const cx = (ind.x + 0.5) * S, cy = (ind.y + 0.5) * S;
+    if (ind.type === 'farm') {
+      const crops = ['#d9c56c', '#a9b85e', '#b9985e', '#c9b46a', '#8fa957'];
+      for (let k = 0; k < 4; k++) {
+        const ox = (k % 2 ? 0.25 : -0.25) * S, oy = (k < 2 ? -0.25 : 0.25) * S;
+        ctx.save(); ctx.translate(cx + ox, cy + oy); ctx.rotate((rng() - 0.5) * 0.2);
+        ctx.fillStyle = crops[Math.floor(rng() * crops.length)];
+        ctx.fillRect(-S * 0.22, -S * 0.22, S * 0.44, S * 0.44);
+        ctx.strokeStyle = 'rgba(90,70,40,0.25)'; ctx.lineWidth = 0.7;
+        for (let r = -0.18; r <= 0.18; r += 0.06) { ctx.beginPath(); ctx.moveTo(-S * 0.2, r * S); ctx.lineTo(S * 0.2, r * S); ctx.stroke(); }
+        ctx.restore();
+      }
+      house(ctx, cx - S * 0.06, cy + S * 0.02, S * 0.24, S * 0.16, '#9b2f25', true);
+      ctx.fillStyle = '#c9c6bf'; ctx.beginPath(); ctx.arc(cx + S * 0.13, cy - S * 0.04, S * 0.06, 0, Math.PI * 2); ctx.fill();
+    } else if (ind.type === 'coalmine') {
+      const grd = ctx.createRadialGradient(cx + 2, cy + 2, 1, cx + 2, cy + 2, S * 0.42);
+      grd.addColorStop(0, '#2a2622'); grd.addColorStop(1, 'rgba(40,36,32,0)');
+      ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(cx + 2, cy + 2, S * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e1b18'; ctx.beginPath(); ctx.ellipse(cx + S * 0.12, cy + S * 0.12, S * 0.2, S * 0.14, 0.4, 0, Math.PI * 2); ctx.fill();
+      house(ctx, cx - S * 0.18, cy + S * 0.05, S * 0.2, S * 0.14, '#5a4a3c', true);
+      ctx.strokeStyle = '#7a5532'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - S * 0.12, cy - S * 0.05); ctx.lineTo(cx, cy - S * 0.3); ctx.lineTo(cx + S * 0.12, cy - S * 0.05); ctx.stroke();
+      ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.arc(cx, cy - S * 0.3, 2.4, 0, Math.PI * 2); ctx.fill();
+    } else if (ind.type === 'steelmill') {
+      ctx.fillStyle = 'rgba(60,55,50,0.45)'; ctx.fillRect(cx - S * 0.45, cy - S * 0.4, S * 0.9, S * 0.8);
+      house(ctx, cx - S * 0.08, cy + S * 0.05, S * 0.62, S * 0.3, '#7d3b2b', true);
+      house(ctx, cx + S * 0.2, cy - S * 0.22, S * 0.3, S * 0.16, '#5c5f63', true);
+      for (const ox of [-0.28, -0.08, 0.12]) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(cx + ox * S + 2, cy - S * 0.2 + 2, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4a3a32'; ctx.beginPath(); ctx.arc(cx + ox * S, cy - S * 0.2, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1b1715'; ctx.beginPath(); ctx.arc(cx + ox * S, cy - S * 0.2, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+}
+
+const nextTick = () => new Promise(res => setTimeout(res, 0));
+const nearRect = r => (x, y) => x >= r.tx - 1 && x < r.tx + r.tw + 1 && y >= r.ty - 1 && y < r.ty + r.th + 1;
+
+// Bakes the landscape into pieces (see chunks.js), reporting progress as it goes.
+export async function bakeTerrain(world, S, onProgress = () => {}) {
+  const noise = valueNoise(`${world.seed}-paint`);
+  const fields = groundFields(world, S, noise);
+  const rivers = riverPaths(world, S);
+  const chunks = [];
+  const rects = chunkLayout(world.w, world.h);
+  for (const [k, r] of rects.entries()) {
+    const canvas = document.createElement('canvas');
+    canvas.width = r.tw * S; canvas.height = r.th * S;
+    const ctx = canvas.getContext('2d');
+    paintGround(ctx, S, noise, fields, r);
+    ctx.save();
+    ctx.translate(-r.tx * S, -r.ty * S);
+    paintRivers(ctx, rivers, S);
+    const near = nearRect(r);
+    for (const city of world.cities) if (city.tiles.some(([x, y]) => near(x, y))) paintCityTiles(ctx, world, city, S);
+    paintIndustries(ctx, world, S, near);
+    paintTrees(ctx, world, S, r);
+    ctx.restore();
+    chunks.push({ ...r, canvas });
+    onProgress((k + 1) / rects.length);
+    await nextTick();
+  }
+  const terrain = { world, S, chunks, mini: document.createElement('canvas') };
+  terrain.mini.width = 320;
+  terrain.mini.height = Math.round((320 * world.h) / world.w);
+  chunks.forEach(c => drawMini(terrain, c));
+  return terrain;
+}
+
+function drawMini(terrain, c) {
+  const k = terrain.mini.width / (terrain.world.w * terrain.S);
+  const ctx = terrain.mini.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(c.canvas, c.tx * terrain.S * k, c.ty * terrain.S * k, c.canvas.width * k, c.canvas.height * k);
+}
+
+// Paints new town blocks onto whichever pieces they touch; returns those pieces.
+export function paintGrowth(terrain, city, tiles) {
+  const { S } = terrain;
+  const touched = terrain.chunks.filter(c => tiles.some(([x, y]) => nearRect(c)(x, y)));
+  for (const c of touched) {
+    const ctx = c.canvas.getContext('2d');
+    ctx.save();
+    ctx.translate(-c.tx * S, -c.ty * S);
+    paintCityTiles(ctx, terrain.world, city, S, tiles, { x: c.tx * S, y: c.ty * S });
+    ctx.restore();
+    drawMini(terrain, c);
+  }
+  return touched;
+}

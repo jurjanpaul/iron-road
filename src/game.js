@@ -1,0 +1,600 @@
+import { generateWorld, isWater, T, NO_OWNER } from './world.js';
+import { generateGB } from './maps/gb.js';
+import { findTrainPath, hasTrack, buildPath, segmentCost, removeTrackAt, canLeave } from './track.js';
+import { DIRS } from './dirs.js';
+import { stationAngle } from './trackshape.js';
+import { seedState } from './rng.js';
+import { monthlyMarket, newStock, holdingsValue } from './stocks.js';
+import { rivalsMonthly, rivalsYearly, startRateWar, warAt, controlledBy, warBan, banEnds, WAR_BAN_MONTHS } from './rivals.js';
+import { catchment, revenueFor, INDUSTRY, LEVEL_OUTPUT } from './economy.js';
+
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS_PER_MONTH = 30;
+
+export const STATION_TYPES = {
+  depot: { name: 'Depot', radius: 2, cost: 25000 },
+  station: { name: 'Station', radius: 3, cost: 50000 },
+  terminal: { name: 'Terminal', radius: 4, cost: 100000 },
+};
+
+// The locomotive roster of the American map, in order of introduction.
+export const LOCOS = [
+  { id: 'grasshopper', name: 'Grasshopper', wheels: '0-4-0', year: 1830, mph: 15, power: 2, price: 20000, upkeep: 3000 },
+  { id: 'norris', name: 'Norris', wheels: '4-2-0', year: 1838, mph: 25, power: 3, price: 30000, upkeep: 4000 },
+  { id: 'american', name: 'American', wheels: '4-4-0', year: 1848, mph: 35, power: 4, price: 40000, upkeep: 5000 },
+  { id: 'mogul', name: 'Mogul', wheels: '2-6-0', year: 1863, mph: 35, power: 6, price: 50000, upkeep: 6000 },
+  { id: 'tenwheeler', name: 'Ten-Wheeler', wheels: '4-6-0', year: 1868, mph: 45, power: 6, price: 60000, upkeep: 7000 },
+  { id: 'consolidation', name: 'Consolidation', wheels: '2-8-0', year: 1878, mph: 40, power: 8, price: 70000, upkeep: 8000 },
+];
+// The British roster.
+export const LOCOS_GB = [
+  { id: 'planet', name: 'Planet', wheels: '2-2-0', year: 1830, mph: 20, power: 2, price: 20000, upkeep: 3000 },
+  { id: 'patentee', name: 'Patentee', wheels: '2-2-2', year: 1834, mph: 28, power: 3, price: 28000, upkeep: 4000 },
+  { id: 'ironduke', name: 'Iron Duke', wheels: '4-2-2', year: 1847, mph: 45, power: 3, price: 45000, upkeep: 5500 },
+  { id: 'dxgoods', name: 'DX Goods', wheels: '0-6-0', year: 1858, mph: 30, power: 6, price: 45000, upkeep: 5500 },
+  { id: 'stirling', name: 'Stirling Single', wheels: '4-2-2', year: 1870, mph: 55, power: 4, price: 60000, upkeep: 7000 },
+  { id: 'gladstone', name: 'Gladstone', wheels: '0-4-2', year: 1882, mph: 50, power: 6, price: 70000, upkeep: 8000 },
+];
+
+export const SCENARIOS = {
+  us: { id: 'us', name: 'Eastern United States', blurb: 'A new map of the eastern seaboard every game', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS },
+  gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB },
+};
+
+export const MAX_CARS = 8;
+export const BOND_SIZE = 500000;
+export const MAX_BONDS = 8;
+const LOAD_DAYS = 2;
+const WAITING_CAP = 16;
+// Share of waiting cargo still at the station after a month without storage.
+const MONTHLY_KEEP = { passengers: 0.8, mail: 0.85, livestock: 0.8, coal: 0.95, steel: 0.95 };
+
+// Station improvements, as in the original.
+export const IMPROVEMENTS = {
+  // as in the original: trains are built only at engine shops; a railroad's first station gets one free
+  engineshop: { name: 'Engine Shop', cost: 100000, desc: 'New trains are built here.' },
+  postoffice: { name: 'Post Office', cost: 50000, desc: 'Mail delivered here pays 25% more; waiting mail keeps.', keeps: ['mail'], bonus: { mail: 0.25 } },
+  restaurant: { name: 'Restaurant', cost: 25000, desc: 'Passengers arriving here pay 10% more.', bonus: { passengers: 0.1 } },
+  hotel: { name: 'Hotel', cost: 100000, desc: 'Passengers arriving here pay 25% more; travellers wait patiently.', keeps: ['passengers'], bonus: { passengers: 0.25 } },
+  pens: { name: 'Livestock Pens', cost: 25000, desc: 'Livestock keeps, and twice as much can wait.', keeps: ['livestock'] },
+  storage: { name: 'Goods Storage', cost: 25000, desc: 'Coal and steel keep, and twice as much can wait.', keeps: ['coal', 'steel'] },
+  yard: { name: 'Switching Yard', cost: 50000, desc: 'Trains load in half the time.' },
+};
+const hasImp = (s, id) => s.improvements.includes(id);
+const keeps = (s, type) => s.improvements.some(id => IMPROVEMENTS[id].keeps?.includes(type));
+const capFor = (s, type) => WAITING_CAP * (keeps(s, type) && !['mail', 'passengers'].includes(type) ? 2 : 1);
+export const loadDays = (g, s) => LOAD_DAYS * (hasImp(s, 'yard') ? 0.5 : 1);
+const GRADE_FACTOR = { [T.HILLS]: 0.8, [T.MOUNTAINS]: 0.6 };
+
+export const DEFAULT_COMPANY = { us: 'Atlantic & Western Railroad', gb: 'Albion & Northern Railway' };
+
+export function createGame({ seed = 'rails', w = 144, h = 96, world, map = 'us', company } = {}) {
+  return {
+    // how to regenerate the map when loading a saved game (null: a hand-made world)
+    worldSpec: world ? null : { map, seed, w, h },
+    company: company || DEFAULT_COMPANY[map] || DEFAULT_COMPANY.us,
+    world: world ?? (map === 'gb' ? generateGB() : generateWorld({ seed, w, h })),
+    scenario: SCENARIOS[map] ?? SCENARIOS.us,
+    day: 0,
+    date: { year: 1830, month: 0, day: 1 },
+    cash: 1000000, bondList: [{ amount: BOND_SIZE, rate: 0.05, issued: 1830 }],
+    get bonds() { return this.bondList.reduce((t, b) => t + b.amount, 0); },
+    stations: [], trains: [],
+    news: [], newsSeq: 0,
+    revenueTotal: 0,
+    ledger: newLedger(), reports: [], growth: [],
+    trackVersion: 0, routeCache: new Map(),
+    // the wider world of business
+    rivals: [], rateWars: [], warBans: [], over: null,
+    stock: newStock(),
+    capital: 0, // invested in track, stations and trains, for valuing the company
+    rngState: seedState(`${seed}-business`),
+  };
+}
+
+function newLedger() {
+  return { revenue: 0, track: 0, stations: 0, trains: 0, upkeep: 0, interest: 0 };
+}
+
+export const fmtDate = g => `${MONTHS[g.date.month]} ${g.date.year}`;
+export function announce(g, headline, body = '', kind = 'news') {
+  g.news.push({ id: ++g.newsSeq, date: fmtDate(g), headline, body, kind });
+}
+
+export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date.year);
+
+// Company 0 is the player's; rivals are g.rivals[owner - 1].
+export const rivalOf = (g, owner) => g.rivals?.[owner - 1];
+
+export function spend(g, amount, category, owner = 0) {
+  if (owner !== 0) {
+    const r = rivalOf(g, owner);
+    if (!r || amount > r.cash) return false;
+    r.cash -= amount;
+    r.invested = (r.invested ?? 0) + amount;
+    return true;
+  }
+  if (amount > g.cash) return false;
+  g.cash -= amount;
+  g.ledger[category] += amount;
+  if (category === 'track' || category === 'stations' || category === 'trains') g.capital += amount;
+  return true;
+}
+
+function stationName(g, x, y, type) {
+  const { world } = g;
+  const near = [...world.cities].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+  const base = near ? near.name : 'Prairie';
+  const close = near && Math.hypot(near.x - x, near.y - y) <= 5;
+  const used = n => g.stations.some(s => s.name === n);
+  const candidates = close
+    ? [base, `${base} ${STATION_TYPES[type].name}`, `${base} Junction`, `East ${base}`, `West ${base}`]
+    : [`${base} Crossing`, `${base} Siding`, `${base} Summit`, `${base} Falls`];
+  return candidates.find(n => !used(n)) ?? `${base} No. ${g.stations.length + 1}`;
+}
+
+const UPGRADE = { depot: 'station', station: 'terminal' };
+export const nextStationType = s => UPGRADE[s.type] ?? null;
+
+export function upgradeStation(g, id) {
+  const s = g.stations[id];
+  const next = s && nextStationType(s);
+  if (!next) return { ok: false, error: `${s?.name ?? 'It'} is already a Terminal` };
+  if (!spend(g, STATION_TYPES[next].cost - STATION_TYPES[s.type].cost, 'stations', s.owner)) return { ok: false, error: 'Not enough cash' };
+  s.type = next;
+  s.radius = STATION_TYPES[next].radius;
+  refreshStation(g, s);
+  return { ok: true, station: s };
+}
+
+export function refreshStation(g, s) {
+  const c = catchment(g.world, s.x, s.y, s.radius);
+  s.supply = c.supply; s.demand = c.demand;
+  s.cities = [...c.cities]; s.industries = c.industries.map(i => i.id);
+}
+
+export function buyImprovement(g, stationId, id) {
+  const s = g.stations[stationId], imp = IMPROVEMENTS[id];
+  if (!s || !imp) return { ok: false, error: 'Unknown improvement' };
+  if (hasImp(s, id)) return { ok: false, error: `${s.name} already has a ${imp.name}` };
+  if (!spend(g, imp.cost, 'stations')) return { ok: false, error: 'Not enough cash' };
+  s.improvements.push(id);
+  return { ok: true };
+}
+
+export function deliveryRevenue(g, station, load) {
+  const from = g.stations[load.from];
+  const dist = Math.hypot(from.x - station.x, from.y - station.y);
+  const bonus = station.improvements.reduce((b, id) => b + (IMPROVEMENTS[id].bonus?.[load.type] ?? 0), 0);
+  return Math.round((revenueFor(load.type, dist, g.day - load.loadedDay) * (1 + bonus)) / 10) * 10;
+}
+
+// Credit the towns and industries around a station for traffic, so they can grow.
+function credit(g, station, type) {
+  const { world } = g;
+  if (type === 'passengers' || type === 'mail') {
+    station.cities.forEach(id => (world.cities[id].served = (world.cities[id].served ?? 0) + 1 / station.cities.length));
+    return;
+  }
+  const sources = station.industries.map(id => world.industries[id]).filter(i => INDUSTRY[i.type].supply[type]);
+  sources.forEach(i => (i.carried += 1 / sources.length));
+}
+
+export function canPlaceStation(g, x, y, owner = 0) {
+  const { world } = g;
+  const i = y * world.w + x;
+  if (x < 0 || y < 0 || x >= world.w || y >= world.h) return false;
+  if (isWater(world.terrain[i]) || world.stationAt[i] >= 0 || world.industryAt[i] >= 0) return false;
+  if (world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner) return false;
+  if (competitorAreaAt(g, x, y, owner)) return false;
+  return !g.stations.some(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < 3);
+}
+
+// A competitor's station whose area covers (x, y): no one may open a depot there.
+export const competitorAreaAt = (g, x, y, owner) =>
+  g.stations.find(s => s.owner !== owner && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius) ?? null;
+
+export function placeStation(g, x, y, owner = 0) {
+  const { world } = g;
+  const type = 'depot'; // every station starts small; upgrade it later
+  const spec = STATION_TYPES[type];
+  const i = y * world.w + x;
+  if (!spec) return { ok: false, error: 'Unknown station type' };
+  if (isWater(world.terrain[i])) return { ok: false, error: 'Cannot build on water' };
+  if (world.stationAt[i] >= 0) return { ok: false, error: 'There is already a station here' };
+  if (world.industryAt[i] >= 0) return { ok: false, error: 'An industry occupies this site' };
+  if (g.stations.some(s => s.owner === owner) && !hasTrack(world, x, y, owner)) return { ok: false, error: 'Stations must be built on your track' };
+  if (world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner) return { ok: false, error: 'Stations must be built on your track' };
+  const theirs = competitorAreaAt(g, x, y, owner);
+  if (theirs) return { ok: false, error: `Inside the area of ${theirs.name}, a competitor’s station` };
+  if (g.stations.some(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < 3)) return { ok: false, error: 'Too close to another station' };
+  const first = !g.stations.some(s => s.owner === owner); // a railroad's first station comes with an engine shop
+  if (!spend(g, spec.cost, 'stations', owner)) return { ok: false, error: 'Not enough cash' };
+  const station = {
+    id: g.stations.length, name: stationName(g, x, y, type), type, x, y, radius: spec.radius,
+    waiting: {}, visited: false, built: fmtDate(g), improvements: first ? ['engineshop'] : [], owner, traffic: 0,
+    // fixed for good: later track never turns the building. A first station on bare ground (null)
+    // takes the direction of the first track laid from it.
+    angle: world.track[i] ? stationAngle(world.track[i]) : null,
+  };
+  world.trackOwner[i] = owner;
+  refreshStation(g, station);
+  for (const k of Object.keys(station.supply)) station.waiting[k] = Math.min(2, station.supply[k]);
+  world.stationAt[i] = station.id;
+  g.stations.push(station);
+  return { ok: true, station };
+}
+
+export function trainSpeed(train, terrain) {
+  const loaded = train.cars.length;
+  const pull = Math.min(1, (train.loco.power + 1) / (loaded + 1));
+  return (train.loco.mph * pull * (GRADE_FACTOR[terrain] ?? 1)) / 25; // tiles per day
+}
+
+// May `owner`'s trains call at station s? Its own, or one it is fighting a rate war for as the challenger.
+export const callable = (g, s, owner = 0) => !!s && (s.owner === owner || g.rateWars.some(w => w.stations[1] === s.id && w.owners[0] === owner));
+
+// The engine shop where a train for this first stop is built: the one nearest to it along your track.
+// Stations still without a direction take that of the track now through them.
+function settleStations(g) {
+  const { world } = g;
+  for (const s of g.stations) {
+    const bits = world.track[s.y * world.w + s.x];
+    if (s.angle == null && bits) s.angle = stationAngle(bits);
+  }
+}
+
+export function engineShopFor(g, first) {
+  let best = null, bestLen = Infinity;
+  for (const s of g.stations) {
+    if (s.owner !== 0 || !hasImp(s, 'engineshop')) continue;
+    if (s === first) return s;
+    const path = trainRoute(g, s, first);
+    if (!path) continue;
+    const len = path.slice(1).reduce((n, [x, y], k) => n + Math.hypot(x - path[k][0], y - path[k][1]), 0);
+    if (len < bestLen) { best = s; bestLen = len; }
+  }
+  return best;
+}
+
+export function buyTrain(g, locoId, cars, stops) {
+  const loco = availableLocos(g).find(l => l.id === locoId);
+  if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
+  if (cars.length < 1 || cars.length > MAX_CARS) return { ok: false, error: `A train needs 1–${MAX_CARS} cars` };
+  if (stops.length < 2) return { ok: false, error: 'Choose at least two stations' };
+  if (!stops.every(id => callable(g, g.stations[id]))) return { ok: false, error: 'Your trains can only call at your own stations' };
+  const shop = engineShopFor(g, g.stations[stops[0]]);
+  if (!shop) return { ok: false, error: `No engine shop is connected to ${g.stations[stops[0]].name}: build one on its line` };
+  if (!spend(g, loco.price, 'trains')) return { ok: false, error: 'Not enough cash' };
+  const train = {
+    id: g.trains.length, name: `No. ${g.trains.length + 1} ${loco.name}`, loco,
+    cars: [...cars], cargo: cars.map(() => null), stops: [...stops], stopIdx: 0,
+    builtAt: shop.id,
+    // built at the shop: there it leaves (after a day) for its first stop, unless that is the shop itself
+    ...(shop.id === stops[0] ? { state: 'loading', timer: loadDays(g, shop) } : { state: 'shop', timer: 1 }),
+    path: null, pos: 0, lengths: [],
+    revenueYear: 0, revenueTotal: 0, lastTrip: 0, warned: false, delivered: 0,
+  };
+  g.trains.push(train);
+  return { ok: true, train };
+}
+
+export function setRoute(g, train, stops) {
+  if (stops.length < 2 || !stops.every(id => callable(g, g.stations[id]))) return false;
+  train.stops = [...stops];
+  train.stopIdx = 0;
+  train.state = 'loading'; train.timer = loadDays(g, g.stations[stops[0]]); train.path = null;
+  return true;
+}
+
+// Can a load of `type` picked up at station `from` be delivered somewhere on this train's route?
+const deliverable = (g, train, type, from) => train.stops.some(id => id !== from && g.stations[id].demand.has(type));
+
+function loadCars(g, train, station) {
+  // cargo that can't be delivered anywhere on the route goes back on the platform
+  train.cargo.forEach((load, k) => {
+    if (!load || deliverable(g, train, load.type, load.from)) return;
+    station.waiting[load.type] = Math.min(capFor(station, load.type), (station.waiting[load.type] ?? 0) + 1);
+    train.cargo[k] = null;
+  });
+  train.cars.forEach((type, k) => {
+    if (train.cargo[k]) return;
+    if ((station.waiting[type] ?? 0) >= 1 && deliverable(g, train, type, station.id)) {
+      station.waiting[type] -= 1;
+      train.cargo[k] = { type, from: station.id, loadedDay: g.day };
+      credit(g, station, type);
+      station.traffic++;
+    }
+  });
+}
+
+function unloadCars(g, train, station) {
+  let earned = 0;
+  train.cargo.forEach((load, k) => {
+    if (!load || load.from === station.id || !station.demand.has(load.type)) return;
+    earned += deliveryRevenue(g, station, load);
+    train.cargo[k] = null;
+    train.delivered++;
+    station.traffic++;
+    if (load.type === 'passengers' || load.type === 'mail') credit(g, station, load.type);
+    if (load.type === 'coal') convertCoal(g, station);
+  });
+  return earned;
+}
+
+// A steel mill in the catchment turns each load of coal into a load of steel.
+function convertCoal(g, station) {
+  const mills = station.industries.map(id => g.world.industries[id]).filter(i => i.type === 'steelmill');
+  if (!mills.length) return;
+  mills.forEach(m => (m.carried += 1 / mills.length));
+  station.waiting.steel = Math.min(capFor(station, 'steel'), (station.waiting.steel ?? 0) + 1);
+}
+
+// Routes between stations are reused until the track changes.
+function trainRoute(g, from, to) {
+  if (g.routeCache.version !== g.trackVersion) { g.routeCache.clear(); g.routeCache.version = g.trackVersion; }
+  const key = `${from.id}>${to.id}`;
+  if (!g.routeCache.has(key)) {
+    // a station you are fighting a rate war for is on the defender's ground, but your trains may run in
+    const contested = new Set(g.rateWars.filter(w => w.owners[0] === 0).map(w => g.stations[w.stations[1]]).map(s => s.y * g.world.w + s.x));
+    g.routeCache.set(key, findTrainPath(g.world, from, to, 0, contested));
+  }
+  return g.routeCache.get(key);
+}
+
+function departFrom(g, train) {
+  // a new train leaves its engine shop for its first stop
+  const fromShop = train.state === 'shop';
+  const here = fromShop ? g.stations[train.builtAt] : g.stations[train.stops[train.stopIdx]];
+  const nextIdx = fromShop ? 0 : (train.stopIdx + 1) % train.stops.length;
+  const next = g.stations[train.stops[nextIdx]];
+  const path = trainRoute(g, here, next);
+  if (!path) {
+    train.state = fromShop ? 'shop' : 'stuck'; train.timer = 5; // (a new train keeps trying from its shop)
+    if (!train.warned) announce(g, `${train.name} cannot reach ${next.name}`, 'The line is not connected.', 'warning');
+    train.warned = true;
+    return;
+  }
+  train.warned = false;
+  train.path = path;
+  train.lengths = path.slice(1).map(([x, y], k) => Math.hypot(x - path[k][0], y - path[k][1]));
+  train.pos = 0; train.seg = 0; train.segPos = 0;
+  train.nextIdx = nextIdx;
+  train.state = 'moving';
+}
+
+function arrive(g, train) {
+  train.stopIdx = train.nextIdx;
+  const station = g.stations[train.stops[train.stopIdx]];
+  const earned = unloadCars(g, train, station);
+  train.revenueYear += earned; train.revenueTotal += earned; train.lastTrip = earned;
+  g.cash += earned; g.revenueTotal += earned; g.ledger.revenue += earned;
+  if (!station.visited) {
+    station.visited = true;
+    announce(g, `First train arrives in ${station.name}!`,
+      `Crowds cheer as the ${train.loco.name} steams into town. Revenue: ${g.scenario.currency}${earned.toLocaleString('en-US')}.`, 'first');
+  }
+  if (earned) train.lastEarned = { amount: earned, day: g.day };
+  train.state = 'loading'; train.timer = loadDays(g, station); train.path = null;
+}
+
+function stepTrain(g, train, dt) {
+  if (train.stops.length < 2) { train.state = 'stuck'; return; } // no route: waits for a new one
+  if (train.state === 'loading' || train.state === 'stuck' || train.state === 'shop') {
+    train.timer -= dt;
+    if (train.timer > 0) return;
+    if (train.state === 'loading') loadCars(g, train, g.stations[train.stops[train.stopIdx]]);
+    departFrom(g, train);
+    return;
+  }
+  let budget = dt;
+  while (budget > 0 && train.state === 'moving') {
+    const [x, y] = train.path[train.seg + 1];
+    const speed = trainSpeed(train, g.world.terrain[y * g.world.w + x]);
+    const left = train.lengths[train.seg] - train.segPos;
+    const can = speed * budget;
+    if (can < left) { train.segPos += can; budget = 0; }
+    else {
+      budget -= left / speed;
+      train.seg++; train.segPos = 0;
+      if (train.seg >= train.lengths.length) arrive(g, train);
+    }
+  }
+  if (train.state === 'moving') train.pos = train.seg + train.segPos / train.lengths[train.seg];
+}
+
+function monthly(g) {
+  for (const s of g.stations) {
+    for (const k of Object.keys(s.waiting)) if (!keeps(s, k)) s.waiting[k] *= MONTHLY_KEEP[k] ?? 0.9;
+    for (const [k, v] of Object.entries(s.supply)) s.waiting[k] = Math.min(capFor(s, k), (s.waiting[k] ?? 0) + v);
+  }
+  rivalsMonthly(g);
+  monthlyMarket(g);
+}
+
+const CITY_SIZE_NAME = ['', 'village', 'town', 'city'];
+const GROWTH_THRESHOLD = [0, 6, 14, 24]; // loads of passengers & mail a year
+const sizeFor = tiles => (tiles <= 3 ? 1 : tiles <= 8 ? 2 : 3);
+
+function growIndustries(g) {
+  for (const ind of g.world.industries) {
+    const spec = INDUSTRY[ind.type];
+    const yearly = Object.values(spec.supply).reduce((a, b) => a + b, 0) * 12 * LEVEL_OUTPUT[ind.level];
+    const thriving = spec.demand.length ? ind.carried >= 12 : ind.carried >= yearly * 0.5;
+    if (thriving && ind.level < 4) {
+      ind.level++; ind.idle = 0;
+      announce(g, `${ind.name} expands`, `Output rises to level ${ind.level} thanks to reliable rail service.`, 'growth');
+    } else if (ind.carried < 1) {
+      ind.idle++;
+      if (ind.idle >= 2 && ind.level > 1) { ind.level--; ind.idle = 0; announce(g, `${ind.name} cuts back`, 'Without rail service, output declines.', 'growth'); }
+    } else ind.idle = 0;
+    ind.carried = 0;
+  }
+}
+
+function growthSites(g, city, n) {
+  const { world } = g;
+  const taken = new Set(city.tiles.map(([x, y]) => y * world.w + x));
+  const cands = new Map();
+  for (const [x, y] of city.tiles) for (const [dx, dy] of DIRS) {
+    const nx = x + dx, ny = y + dy, i = ny * world.w + nx;
+    if (nx < 1 || ny < 1 || nx >= world.w - 1 || ny >= world.h - 1 || taken.has(i)) continue;
+    if (isWater(world.terrain[i]) || world.river[i] || world.terrain[i] === T.MOUNTAINS) continue;
+    if (world.cityAt[i] >= 0 || world.industryAt[i] >= 0 || world.stationAt[i] >= 0 || world.track[i]) continue;
+    cands.set(i, Math.hypot(nx - city.x, ny - city.y) + (i % 7) * 0.01);
+  }
+  return [...cands.entries()].sort((a, b) => a[1] - b[1]).slice(0, n).map(([i]) => [i % world.w, Math.floor(i / world.w)]);
+}
+
+function growCities(g) {
+  for (const city of g.world.cities) {
+    const need = GROWTH_THRESHOLD[city.size];
+    const served = city.served ?? 0;
+    city.served = 0;
+    if (served < need) continue;
+    const tiles = growthSites(g, city, served >= need * 2 ? 2 : 1);
+    if (!tiles.length) continue;
+    for (const [x, y] of tiles) { g.world.cityAt[y * g.world.w + x] = city.id; city.tiles.push([x, y]); }
+    g.growth.push({ cityId: city.id, tiles });
+    const size = Math.max(city.size, sizeFor(city.tiles.length));
+    if (size > city.size) {
+      city.size = size;
+      announce(g, `${city.name} grows into a ${CITY_SIZE_NAME[size]}!`, 'The railway has put the town on the map.', 'growth');
+    }
+  }
+}
+
+export function trackSegments(world, owner = 0) {
+  let n = 0;
+  world.track.forEach((b, i) => { if (world.trackOwner[i] === owner) for (let d = 0; d < 8; d++) if (b & (1 << d)) n++; });
+  return n / 2;
+}
+
+// What the railway costs to run for a year: engine upkeep, track upkeep and bond interest.
+export function annualCosts(g) {
+  const upkeep = g.trains.reduce((s, t) => s + t.loco.upkeep, 0) + trackSegments(g.world) * 150;
+  return { upkeep, interest: Math.round(g.bondList.reduce((t, b) => t + b.amount * b.rate, 0)) };
+}
+
+function yearly(g) {
+  growIndustries(g);
+  growCities(g);
+  g.stations.forEach(s => refreshStation(g, s));
+  const { upkeep, interest } = annualCosts(g);
+  g.cash -= upkeep + interest;
+  g.ledger.upkeep += upkeep; g.ledger.interest += interest;
+  const L = g.ledger;
+  const report = { year: g.date.year, ...L, net: L.revenue - L.upkeep - L.interest, cash: g.cash, bonds: g.bonds };
+  g.reports.push(report);
+  announce(g, `Annual Report for ${g.date.year}`, '', 'report');
+  rivalsYearly(g);
+  for (const t of g.trains) t.revenueYear = 0;
+  g.ledger = newLedger();
+}
+
+function tickCalendar(g, before) {
+  const d0 = Math.floor(before), d1 = Math.floor(g.day);
+  for (let d = d0 + 1; d <= d1; d++) {
+    if (d % DAYS_PER_MONTH !== 0) continue;
+    monthly(g);
+    if (g.date.month === 11) { yearly(g); g.date.month = 0; g.date.year++; }
+    else g.date.month++;
+  }
+  g.date.day = 1 + (d1 % DAYS_PER_MONTH);
+}
+
+export function advance(g, days) {
+  let remaining = days;
+  while (remaining > 1e-9) {
+    const dt = Math.min(0.25, remaining);
+    const before = g.day;
+    g.day += dt;
+    for (const t of g.trains) stepTrain(g, t, dt);
+    tickCalendar(g, before);
+    remaining -= dt;
+  }
+}
+
+// cash less bonds, plus the stock the railroad holds in other railroads at what it would fetch.
+// Its own (treasury) stock is not an asset: counting it would count the railroad twice.
+export const netWorth = g => g.cash - g.bonds + holdingsValue(g, 0);
+
+export function layTrack(g, path, owner = 0) {
+  if (!path) return { ok: false, error: 'No route there' };
+  const [sx, sy] = path.tiles[0];
+  if (!hasTrack(g.world, sx, sy, owner)) return { ok: false, error: 'Track must start from your railway' };
+  const { world } = g;
+  const others = ([x, y]) => world.trackOwner[y * world.w + x] !== NO_OWNER && world.trackOwner[y * world.w + x] !== owner;
+  if (path.tiles.slice(0, -1).some(others)) return { ok: false, error: 'You cannot cross a competitor’s track' };
+  // track may end in a competitor's station: that starts a rate war over it, as in the original
+  const [ex, ey] = path.tiles.at(-1);
+  let target = null;
+  if (others([ex, ey])) {
+    target = g.stations[world.stationAt[ey * world.w + ex]];
+    if (!target) return { ok: false, error: 'You cannot join a competitor’s track' };
+    if (warAt(g, target)) return { ok: false, error: `There is already a rate war over ${target.name}` };
+    const ban = warBan(g, target, owner);
+    if (ban) return { ok: false, error: `Having lost the rate war over ${target.name}, ${owner === 0 ? 'you' : rivalOf(g, owner).name} may try again only after ${WAR_BAN_MONTHS} months: from ${banEnds(ban)}` };
+    // no rate war between you and a railroad you control
+    if (owner === 0 && controlledBy(g, target.owner)) return { ok: false, error: `You control ${rivalOf(g, target.owner).name}: no rate war against yourself` };
+    if (target.owner === 0 && controlledBy(g, owner)) return { ok: false, error: `${rivalOf(g, owner).name} is under your control` };
+  }
+  if (!spend(g, path.cost, 'track', owner)) return { ok: false, error: 'Not enough cash' };
+  buildPath(world, path, owner);
+  settleStations(g);
+  g.trackVersion++;
+  if (target) startRateWar(g, target, owner);
+  return { ok: true, railhead: { x: ex, y: ey }, rateWar: !!target };
+}
+
+export function layStep(g, from, d) {
+  const cost = segmentCost(g.world, from.x, from.y, d);
+  if (cost === Infinity) return { ok: false, error: 'Cannot build there' };
+  if (!canLeave(g.world, from.x, from.y, d)) return { ok: false, error: 'Too sharp a corner — trains turn at most 45° per mile' };
+  const to = { x: from.x + DIRS[d][0], y: from.y + DIRS[d][1] };
+  return layTrack(g, { tiles: [[from.x, from.y], [to.x, to.y]], dirs: [d], cost: (g.world.track[from.y * g.world.w + from.x] & (1 << d)) ? 0 : cost });
+}
+
+export function tearUp(g, x, y) {
+  const i = y * g.world.w + x;
+  if (g.world.stationAt[i] >= 0) return { ok: false, error: 'Stations cannot be demolished' };
+  if (g.world.track[i] && g.world.trackOwner[i] !== 0) return { ok: false, error: 'That track is not yours' };
+  if (!removeTrackAt(g.world, x, y)) return { ok: false, error: 'No track here' };
+  g.trackVersion++;
+  return { ok: true };
+}
+
+// Each extra bond worsens your credit: 5% for the first, +1 point per bond outstanding.
+export const nextBondRate = g => Math.round((0.05 + 0.01 * g.bondList.length) * 1000) / 1000;
+
+export function issueBond(g) {
+  if (g.bondList.length >= MAX_BONDS) return { ok: false, error: 'The bankers will lend no more' };
+  const bond = { amount: BOND_SIZE, rate: nextBondRate(g), issued: g.date.year };
+  g.bondList.push(bond);
+  g.cash += BOND_SIZE;
+  return { ok: true, bond };
+}
+
+export function repayBond(g) {
+  if (!g.bondList.length) return { ok: false, error: 'No bonds outstanding' };
+  if (g.cash < BOND_SIZE) return { ok: false, error: 'Not enough cash to repay a bond' };
+  const dearest = g.bondList.reduce((a, b) => (b.rate > a.rate ? b : a));
+  g.bondList.splice(g.bondList.indexOf(dearest), 1);
+  g.cash -= dearest.amount;
+  return { ok: true, bond: dearest };
+}
+
+// How full a train's wagons are, per wagon type (in consist order) and in total.
+export function loadByType(train) {
+  const pct = (full, cars) => (cars ? Math.round((100 * full) / cars) : 0);
+  const byType = new Map();
+  train.cars.forEach((type, k) => {
+    const t = byType.get(type) ?? { type, cars: 0, full: 0 };
+    t.cars++;
+    if (train.cargo[k]) t.full++;
+    byType.set(type, t);
+  });
+  const types = [...byType.values()].map(t => ({ ...t, percent: pct(t.full, t.cars) }));
+  const full = types.reduce((n, t) => n + t.full, 0);
+  return { types, cars: train.cars.length, full, percent: pct(full, train.cars.length) };
+}

@@ -1,0 +1,46 @@
+// Phone-sized smoke test with touch: tap-to-preview, tap-again-to-confirm.
+import assert from 'node:assert/strict';
+import { PAGE, launch, ready, collectErrors } from '../browser.mjs';
+const b = await launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const p = await ctx.newPage();
+const errors = collectErrors(p);
+await p.goto(PAGE);
+await p.waitForSelector('.intro', { timeout: 60000 });
+await p.waitForTimeout(500);
+await p.screenshot({ path: 'shots/m1-intro.png' });
+await p.tap('text=Begin');
+await ready(p);
+const city = await p.evaluate(() => { const { game, scene } = window.__game; const c = game.world.cities.find(c => c.size >= 2); scene.centerOn((c.x + 0.5) * 32, (c.y + 0.5) * 32, 1.4); return { x: c.x, y: c.y }; });
+await p.tap('.tool[data-tool="depot"]');
+const pt = await p.evaluate(([x, y]) => { const { scene } = window.__game; const v = scene.viewport(); return { x: ((x + 0.5) * 32 - v.x) * scene.view.z, y: ((y + 0.5) * 32 - v.y) * scene.view.z }; }, [city.x, city.y]);
+await p.touchscreen.tap(pt.x, pt.y);
+assert.equal(await p.evaluate(() => window.__game.game.stations.length), 0, 'first tap only previews');
+await p.screenshot({ path: 'shots/m2-preview.png' });
+await p.touchscreen.tap(pt.x, pt.y);
+assert.equal(await p.evaluate(() => window.__game.game.stations.length), 1, 'second tap builds');
+await p.waitForTimeout(300);
+await p.screenshot({ path: 'shots/m3-built.png' });
+assert.match(await p.textContent('#focus-kind'), /Tool|Depot/);
+// iOS sometimes never reports a lifted finger; the map must not get stuck
+await p.tap('.tool[data-tool="inspect"]');
+await p.evaluate(([x, y]) => {
+  const c = window.__game.scene.app.canvas;
+  c.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }));
+}, [pt.x + 40, pt.y + 40]);
+await p.touchscreen.tap(pt.x, pt.y);
+await p.waitForTimeout(200);
+assert.match(await p.textContent('#context h2'), /\S/, 'tap still selects after a lost touch');
+assert.equal(await p.textContent('#focus-kind'), 'Depot', 'focus label shows what was tapped');
+await p.screenshot({ path: 'shots/m4-focus.png' });
+const z0 = await p.evaluate(() => window.__game.scene.view.z);
+const cdp = await ctx.newCDPSession(p);
+const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+await touch('touchStart', [{ x: 150, y: 200, id: 1 }, { x: 250, y: 200, id: 2 }]);
+for (let k = 1; k <= 5; k++) await touch('touchMove', [{ x: 150 - k * 15, y: 200, id: 1 }, { x: 250 + k * 15, y: 200, id: 2 }]);
+await touch('touchEnd', []);
+const z1 = await p.evaluate(() => window.__game.scene.view.z);
+assert.ok(z1 > z0 * 1.3, `pinch zooms in after a lost touch (${z0.toFixed(2)} → ${z1.toFixed(2)})`);
+assert.deepEqual(errors, []);
+console.log('mobile ok');
+await b.close();

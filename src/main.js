@@ -1,0 +1,65 @@
+import '@fontsource/playfair-display/latin-700.css';
+import '@fontsource/playfair-display/latin-900.css';
+import '@fontsource/playfair-display/latin-400-italic.css';
+import '@fontsource/eb-garamond/latin-400.css';
+import '@fontsource/eb-garamond/latin-600.css';
+import '@fontsource/eb-garamond/latin-400-italic.css';
+import './style.css';
+import * as api from './game.js';
+import { createGame, advance } from './game.js';
+import { findBuildPath } from './track.js';
+import { addRival } from './rivals.js';
+import { tilePieces } from './trackshape.js';
+import { samplePiece } from './render/geometry.js';
+import { bakeTerrain } from './render/terrain.js';
+import { createScene, S } from './render/scene.js';
+import { createUI } from './ui.js';
+import { showTitle } from './title.js';
+import { takeoverSummary, marketHistory, takeOver } from './stocks.js';
+
+let current = null;
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+// Leave the current game (if any): its interface, its scene and the canvas go.
+function teardown() {
+  if (!current) return;
+  current.ui.destroy();
+  current.scene.app.destroy(true, { children: true, texture: true });
+  document.getElementById('stage').innerHTML = '';
+  current = null;
+  window.__game = undefined;
+}
+
+// The title screen; the land is surveyed only after Begin (or when a saved game is continued).
+function title(choice = {}) {
+  teardown();
+  document.body.classList.add('on-title');
+  showTitle({ ...choice, onBegin: opts => boot(opts), onLoad: g => boot({ game: g }) });
+}
+
+async function boot({ map = 'us', seed = 'eastern-seaboard', company, game: saved } = {}) {
+  const loading = document.getElementById('loading');
+  loading.hidden = false;
+  await nextFrame();
+  teardown();
+  document.body.classList.remove('on-title');
+  const game = saved ?? createGame({ seed, map, company });
+  const label = loading.querySelector('p');
+  const terrain = await bakeTerrain(game.world, S, f => (label.textContent = `Surveying the land… ${Math.round(f * 100)}%`));
+  label.textContent = 'Surveying the land…';
+  const host = document.getElementById('stage');
+  host.innerHTML = '';
+  const scene = await createScene(host, game, terrain);
+  const ui = createUI({ game, scene, terrain, onNewMap: opts => title(opts), onLoad: g => boot({ game: g }) });
+  if (game.view) scene.centerOn(game.view.cx, game.view.cy, game.view.z); // where the player was looking
+  scene.app.ticker.add(t => ui.tick(Math.min(0.1, t.deltaMS / 1000)));
+  current = { game, scene, ui };
+  window.__game = { ...current, advance, api: { ...api, findBuildPath, tilePieces, samplePiece, addRival, takeoverSummary, marketHistory, takeOver } };
+  window.__game.scene.W = scene.W; window.__game.scene.H = scene.H; // handy for tests and tinkering
+  loading.hidden = true;
+}
+
+await Promise.all(['700 20px "Playfair Display"', '900 20px "Playfair Display"', '600 16px "EB Garamond"', '400 16px "EB Garamond"']
+  .map(f => document.fonts.load(f).catch(() => null)));
+document.getElementById('loading').hidden = true;
+title();

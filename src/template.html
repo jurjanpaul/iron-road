@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Iron Horse 1830 — a Railroad Tycoon tribute</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="vignette"></div>
+
+<div class="hud brand"><span class="mark">Iron Horse</span><span class="tag">Railroad Company</span></div>
+<div class="hud clock">
+  <div id="date">January 1830</div>
+  <div id="speed"></div>
+  <div class="zoom"><button id="zoom-out" title="Zoom out (−)">−</button><button id="zoom-in" title="Zoom in (+)">+</button></div>
+  <button id="game-btn" class="game-btn" title="Save, load or start a game (G)">Game</button>
+</div>
+
+<aside id="side">
+  <button id="drawer-toggle" aria-label="Toggle panel"><span></span></button>
+  <section class="ledger">
+    <button id="finance-btn" class="cash" title="Finances (F)"><small>Cash</small><b id="cash">$0</b><span>Finances ›</span></button>
+    <button id="focus" title="Show details"><small id="focus-kind"></small><b id="focus-name"></b></button>
+  </section>
+  <canvas id="minimap"></canvas>
+  <nav id="tools"></nav>
+  <div class="scroll">
+    <section id="context"></section>
+    <section class="trains"><h3>Rolling Stock</h3><div id="train-list"></div></section>
+    <section class="news-entry"><button class="btn ghost" id="news-btn">News archive</button></section>
+  </div>
+</aside>
+
+<div id="ticker"></div>
+<div id="toast"></div>
+<div id="modal" hidden></div>
+<div id="loading" hidden><div class="spinner"></div><p>Surveying the land…</p></div>
+<script>/*JS*/</script>
+</body>
+</html>

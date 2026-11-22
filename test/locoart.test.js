@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { LOCOS, LOCOS_GB } from '../src/game.js';
+import { locoArt, LOCO_LOOKS } from '../src/render/locoart.js';
+
+const all = [...LOCOS, ...LOCOS_GB];
+const count = (svg, cls) => (svg.match(new RegExp(`class="wheel ${cls}"`, 'g')) ?? []).length;
+const radii = (svg, cls) => [...svg.matchAll(new RegExp(`class="wheel ${cls}" cx="[\\d.]+" cy="[\\d.]+" r="([\\d.]+)"`, 'g'))].map(m => +m[1]);
+
+test('every engine on both maps has its own picture', () => {
+  const svgs = all.map(l => locoArt(l));
+  for (const [i, svg] of svgs.entries()) assert.match(svg, /^<svg[^>]*viewBox="0 0 200 80"/, all[i].id);
+  assert.equal(new Set(svgs).size, all.length, 'all different');
+});
+
+test("the engine's wheels follow its Whyte notation: leading, driving, trailing", () => {
+  for (const l of all) {
+    const [lead, drv, trail] = l.wheels.split('-').map(n => +n / 2); // one side of the engine
+    const svg = locoArt(l);
+    assert.deepEqual([count(svg, 'lead'), count(svg, 'drv'), count(svg, 'trail')], [lead, drv, trail], `${l.name} ${l.wheels}`);
+  }
+});
+
+test('driving wheels are bigger than carrying wheels, and the singles have the biggest of all', () => {
+  for (const l of all) {
+    const svg = locoArt(l);
+    const drv = Math.min(...radii(svg, 'drv'));
+    for (const r of [...radii(svg, 'lead'), ...radii(svg, 'trail')]) assert.ok(r < drv, l.name);
+  }
+  const drv = id => radii(locoArt(all.find(l => l.id === id)), 'drv')[0];
+  assert.ok(drv('ironduke') > drv('dxgoods') && drv('stirling') > drv('gladstone'), '8-foot singles');
+  assert.ok(drv('consolidation') < drv('american'), 'a freight engine has small drivers');
+});
+
+test('period features: a vertical boiler on the Grasshopper, cowcatchers in America, no cab on the early engines', () => {
+  assert.match(locoArt(all.find(l => l.id === 'grasshopper')), /class="vboiler"/);
+  for (const id of ['american', 'mogul', 'tenwheeler', 'consolidation']) assert.match(locoArt(all.find(l => l.id === id)), /class="pilot"/, id);
+  for (const id of ['planet', 'patentee', 'ironduke', 'dxgoods', 'stirling', 'gladstone']) assert.doesNotMatch(locoArt(all.find(l => l.id === id)), /class="pilot"/, id);
+  for (const id of ['planet', 'patentee', 'ironduke', 'grasshopper']) assert.doesNotMatch(locoArt(all.find(l => l.id === id)), /class="cab"/, id);
+  for (const id of ['american', 'stirling', 'gladstone']) assert.match(locoArt(all.find(l => l.id === id)), /class="cab"/, id);
+  assert.equal(Object.keys(LOCO_LOOKS).length, all.length);
+});

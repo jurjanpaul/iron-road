@@ -1,0 +1,179 @@
+// Saved games.
+//
+// Format: everything in the game state is saved generically, so state added in the
+// future is included automatically. The map is not stored: it is regenerated from
+// its seed, and only the parts of the world that differ from a fresh map (track,
+// grown towns, stations, industry levels...) are kept. Large typed arrays travel as
+// raw bytes after the JSON, and the lot is deflate-compressed, then base64'd for
+// localStorage.
+import { createGame, SCENARIOS, MONTHS } from './game.js';
+import { generateWorld, flatWorld } from './world.js';
+import { generateGB } from './maps/gb.js';
+
+const FORMAT = 'IH1:'; // container: deflated bytes, base64
+
+// The game's version, shown with each save, and the save format number. Bump
+// SAVE_FORMAT whenever saved state changes shape, and add a migration from the
+// previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
+export const GAME_VERSION = '0.18.0';
+export const SAVE_FORMAT = 5;
+export const MIN_SAVE_FORMAT = 5; // earlier saves are no longer supported
+// MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
+// it also gets the map size { w, h }.
+// Missing top-level fields are filled in from a fresh game, so migrations only fix what that can't.
+export const MIGRATIONS = {};
+const CURRENT = { format: SAVE_FORMAT, min: MIN_SAVE_FORMAT, migrations: MIGRATIONS };
+const TRANSIENT = new Set(['routeCache']); // rebuilt as needed
+const TYPED = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array };
+const isTyped = v => ArrayBuffer.isView(v) && !(v instanceof DataView);
+
+// ---------- regenerating maps (cached: the same map is often saved many times) ----------
+const freshCache = new Map();
+function freshWorld(spec, w, h) {
+  const key = JSON.stringify(spec ?? { flat: [w, h] });
+  if (!freshCache.has(key)) {
+    freshCache.clear();
+    freshCache.set(key, !spec ? flatWorld(w, h) : spec.map === 'gb' ? generateGB() : generateWorld({ seed: spec.seed, w: spec.w, h: spec.h }));
+  }
+  return freshCache.get(key);
+}
+const cloneFresh = world => Object.fromEntries(Object.entries(world).map(([k, v]) => [k, isTyped(v) ? v.slice() : structuredClone(v)]));
+
+function same(a, b) {
+  if (isTyped(a)) {
+    if (!isTyped(b) || a.constructor !== b.constructor || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(a[i] !== a[i] && b[i] !== b[i])) return false;
+    return true;
+  }
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+// ---------- generic packing: typed arrays to a binary tail, Sets and Maps tagged ----------
+function pack(value, blobs) {
+  if (isTyped(value)) { blobs.push(value); return { $ta: value.constructor.name, n: value.byteLength }; }
+  if (value instanceof Set) return { $set: [...value].map(v => pack(v, blobs)) };
+  if (value instanceof Map) return { $map: [...value].map(([k, v]) => [pack(k, blobs), pack(v, blobs)]) };
+  if (Array.isArray(value)) return value.map(v => pack(v, blobs));
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(value)))
+      if (!d.get && typeof d.value !== 'function') out[k] = pack(d.value, blobs);
+    return out;
+  }
+  return value;
+}
+
+function unpack(value, bytes, cursor) {
+  if (Array.isArray(value)) return value.map(v => unpack(v, bytes, cursor));
+  if (!value || typeof value !== 'object') return value;
+  if (value.$ta) {
+    const arr = new TYPED[value.$ta](bytes.slice(cursor.at, cursor.at + value.n).buffer);
+    cursor.at += value.n;
+    return arr;
+  }
+  if (value.$set) return new Set(value.$set.map(v => unpack(v, bytes, cursor)));
+  if (value.$map) return new Map(value.$map.map(([k, v]) => [unpack(k, bytes, cursor), unpack(v, bytes, cursor)]));
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, unpack(v, bytes, cursor)]));
+}
+
+// ---------- bytes <-> text ----------
+async function pipe(bytes, stream) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+
+export async function encodeGame(g, { format = SAVE_FORMAT } = {}) {
+  const fresh = freshWorld(g.worldSpec, g.world.w, g.world.h);
+  const world = {};
+  for (const [k, v] of Object.entries(g.world)) if (!same(v, fresh[k])) world[k] = v;
+  const state = {};
+  for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(g)))
+    if (!d.get && !TRANSIENT.has(k)) state[k] = d.value;
+  state.world = world;
+  state.scenario = g.scenario.id;
+  const blobs = [];
+  const json = new TextEncoder().encode(JSON.stringify({ format, version: GAME_VERSION, w: g.world.w, h: g.world.h, state: pack(state, blobs) }));
+  const size = 4 + json.length + blobs.reduce((n, b) => n + b.byteLength, 0);
+  const bytes = new Uint8Array(size);
+  new DataView(bytes.buffer).setUint32(0, json.length);
+  bytes.set(json, 4);
+  let at = 4 + json.length;
+  for (const b of blobs) { bytes.set(new Uint8Array(b.buffer, b.byteOffset, b.byteLength), at); at += b.byteLength; }
+  return FORMAT + toBase64(await pipe(bytes, new CompressionStream('deflate-raw')));
+}
+
+async function readSave(text) {
+  if (!text.startsWith(FORMAT)) throw new Error('Unknown save format');
+  const bytes = await pipe(fromBase64(text.slice(FORMAT.length)), new DecompressionStream('deflate-raw'));
+  const len = new DataView(bytes.buffer).getUint32(0);
+  return { bytes, len, data: JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + len))) };
+}
+
+export async function readSaveHeader(text) {
+  const { data } = await readSave(text);
+  return { format: data.format, version: data.version };
+}
+
+// Can a save with this format be loaded by this version of the game?
+export function saveCompatibility({ format, version }, current = CURRENT) {
+  if (format > current.format) return { ok: false, reason: `Saved by a newer version (${version}) of the game` };
+  if (format < current.min) return { ok: false, reason: `Saved by an older version (${version}) that is too old to load` };
+  return { ok: true };
+}
+
+export async function decodeGame(text, current = CURRENT) {
+  const { bytes, len, data } = await readSave(text);
+  const compat = saveCompatibility(data, current);
+  if (!compat.ok) throw new Error(compat.reason);
+  let state = unpack(data.state, bytes, { at: 4 + len });
+  for (let f = data.format; f < current.format; f++) state = current.migrations[f](state, { w: data.w, h: data.h });
+  const world = Object.assign(cloneFresh(freshWorld(state.worldSpec, data.w, data.h)), state.world);
+  const g = createGame({ world, map: state.scenario });
+  for (const [k, v] of Object.entries(state)) if (k !== 'world' && k !== 'scenario') g[k] = v;
+  g.scenario = SCENARIOS[state.scenario] ?? SCENARIOS.us;
+  return g;
+}
+
+// ---------- the save list in localStorage ----------
+const INDEX = 'ironhorse:saves';
+const slot = id => `ironhorse:save:${id}`;
+
+export function listSaves(storage) {
+  try {
+    return (JSON.parse(storage.getItem(INDEX) ?? '[]') ?? []).sort((a, b) => b.savedAt - a.savedAt);
+  } catch { return []; }
+}
+
+export async function saveGame(storage, g, now = Date.now()) {
+  const id = `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const meta = {
+    id, map: g.scenario.name, company: g.company, savedAt: now, date: `${MONTHS[g.date.month]} ${g.date.year}`,
+    format: SAVE_FORMAT, version: GAME_VERSION,
+  };
+  try {
+    const text = await encodeGame(g);
+    meta.size = text.length;
+    storage.setItem(slot(id), text);
+    storage.setItem(INDEX, JSON.stringify([...listSaves(storage), meta]));
+    return { ok: true, ...meta };
+  } catch (e) {
+    try { storage.removeItem(slot(id)); } catch {}
+    return { ok: false, error: `Could not save: the browser's storage is full or unavailable (${e.message})` };
+  }
+}
+
+export async function loadSave(storage, id) {
+  const text = storage.getItem(slot(id));
+  if (!text) throw new Error('That saved game is missing');
+  return decodeGame(text);
+}
+
+export function deleteSave(storage, id) {
+  try { storage.removeItem(slot(id)); } catch {}
+  try { storage.setItem(INDEX, JSON.stringify(listSaves(storage).filter(s => s.id !== id))); } catch {}
+}

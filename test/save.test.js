@@ -1,0 +1,135 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, issueBond, buyImprovement, upgradeStation, announce } from '../src/game.js';
+import { findBuildPath } from '../src/track.js';
+import { encodeGame, decodeGame, saveGame, listSaves, loadSave, deleteSave } from '../src/save.js';
+
+// A game in full swing on the default generated map.
+function busyGame() {
+  const g = createGame({ seed: 'savegame', company: 'Atlantic & Western Railroad' });
+  const cs = g.world.cities;
+  let pair;
+  for (const a of cs) for (const b of cs) { const d = Math.hypot(a.x - b.x, a.y - b.y); if (!pair && a !== b && d > 12 && d < 18 && findBuildPath(g.world, a, b)) pair = [a, b]; }
+  const [a, b] = pair;
+  placeStation(g, a.x, a.y);
+  layTrack(g, findBuildPath(g.world, a, b));
+  placeStation(g, b.x, b.y);
+  upgradeStation(g, 1);
+  buyImprovement(g, 0, 'postoffice');
+  issueBond(g);
+  buyTrain(g, availableLocos(g)[0].id, ['mail', 'passengers', 'passengers'], [0, 1]);
+  buyTrain(g, availableLocos(g)[0].id, ['passengers'], [1, 0]);
+  a.served = 200; // so the town grows at the year end
+  advance(g, 400);
+  announce(g, 'A headline of our own', 'With a body.', 'news'); // for the news archive
+  return g;
+}
+
+// The parts of a game that matter, in comparable form.
+const snapshot = g => JSON.stringify({
+  cash: g.cash, day: g.day, date: g.date, bonds: g.bondList, ledger: g.ledger, reports: g.reports, company: g.company,
+  stations: g.stations.map(s => ({ ...s, demand: [...s.demand] })),
+  trains: g.trains.map(t => ({ ...t, loco: t.loco.id })),
+  cities: g.world.cities, industries: g.world.industries,
+  track: Array.from(g.world.track), cityAt: Array.from(g.world.cityAt), stationAt: Array.from(g.world.stationAt),
+  scenario: g.scenario.id, trackVersion: g.trackVersion, news: g.news, newsSeq: g.newsSeq,
+});
+
+test('a saved game comes back exactly as it was', async () => {
+  const g = busyGame();
+  assert.ok(g.world.cities.some(c => c.tiles.length > 1 && c.served === 0), 'a town grew');
+  const g2 = await decodeGame(await encodeGame(g));
+  assert.equal(snapshot(g2), snapshot(g));
+  assert.equal(g2.bonds, g.bonds, 'derived totals still work');
+});
+
+test('a restored game plays on identically', async () => {
+  const g = busyGame();
+  const g2 = await decodeGame(await encodeGame(g));
+  advance(g, 300); advance(g2, 300);
+  assert.equal(snapshot(g2), snapshot(g));
+});
+
+test('saves are compact: the map is regenerated, only changes are stored', async () => {
+  const g = busyGame();
+  const text = await encodeGame(g);
+  assert.ok(text.length < 12000, `${text.length} characters`);
+});
+
+test('Great Britain saves restore too', async () => {
+  const g = createGame({ map: 'gb', company: 'Grand Junction Railway' });
+  const liv = g.world.cities.find(c => c.name === 'Liverpool');
+  placeStation(g, liv.x, liv.y);
+  const g2 = await decodeGame(await encodeGame(g));
+  assert.equal(g2.world.region, 'gb');
+  assert.equal(g2.scenario.currency, '£');
+  assert.equal(snapshot(g2), snapshot(g));
+});
+
+function memoryStorage() {
+  const m = new Map();
+  return {
+    getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k),
+    get length() { return m.size; }, key: i => [...m.keys()][i],
+  };
+}
+
+test('the save list names each save clearly, newest first; saves load and delete', async () => {
+  const store = memoryStorage();
+  const g = busyGame();
+  const first = await saveGame(store, g, Date.UTC(2026, 10, 20, 9, 0));
+  advance(g, 60);
+  const second = await saveGame(store, g, Date.UTC(2026, 10, 20, 10, 0));
+  const list = listSaves(store);
+  assert.deepEqual(list.map(s => s.id), [second.id, first.id]);
+  assert.equal(list[0].map, 'Eastern United States');
+  assert.equal(list[0].company, 'Atlantic & Western Railroad');
+  assert.equal(list[0].savedAt, Date.UTC(2026, 10, 20, 10, 0));
+  assert.match(list[0].date, /^[A-Z][a-z]+ 18\d\d$/);
+  const back = await loadSave(store, first.id);
+  assert.ok(back.cash !== undefined && back.stations.filter(s => s.owner === 0).length === 2);
+  deleteSave(store, first.id);
+  assert.deepEqual(listSaves(store).map(s => s.id), [second.id]);
+  assert.equal(store.getItem(`ironhorse:save:${first.id}`), null, 'its data is gone too');
+});
+
+test('a full storage reports failure instead of throwing', async () => {
+  const store = memoryStorage();
+  store.setItem = () => { throw new Error('QuotaExceededError'); };
+  const r = await saveGame(store, busyGame());
+  assert.equal(r.ok, false);
+  assert.match(r.error, /storage/i);
+});
+
+import { SAVE_FORMAT, GAME_VERSION, saveCompatibility, readSaveHeader } from '../src/save.js';
+
+test('saves carry the game version and save format, in the data and in the list', async () => {
+  const store = memoryStorage();
+  const g = createGame({ seed: 'v' });
+  const text = await encodeGame(g);
+  assert.deepEqual(await readSaveHeader(text), { format: SAVE_FORMAT, version: GAME_VERSION });
+  await saveGame(store, g);
+  const [meta] = listSaves(store);
+  assert.equal(meta.format, SAVE_FORMAT);
+  assert.equal(meta.version, GAME_VERSION);
+  assert.deepEqual(saveCompatibility(meta), { ok: true });
+});
+
+test('older formats are upgraded step by step; newer and too-old ones are refused', async () => {
+  const g = createGame({ seed: 'v' });
+  const text = await encodeGame(g); // written in the current format
+  // pretend the game has moved on two formats, each step adding something
+  const later = {
+    format: SAVE_FORMAT + 2, min: SAVE_FORMAT,
+    migrations: {
+      [SAVE_FORMAT]: s => ({ ...s, weather: 'fair' }),
+      [SAVE_FORMAT + 1]: s => ({ ...s, weather: `${s.weather}, then rain` }),
+    },
+  };
+  const g2 = await decodeGame(text, later);
+  assert.equal(g2.weather, 'fair, then rain');
+  await assert.rejects(decodeGame(text, { format: SAVE_FORMAT - 1, min: 0, migrations: {} }), /newer version/);
+  await assert.rejects(decodeGame(text, { format: SAVE_FORMAT + 2, min: SAVE_FORMAT + 1, migrations: later.migrations }), /too old/);
+  assert.match(saveCompatibility({ format: SAVE_FORMAT + 1, version: '9.9.9' }).reason, /newer version \(9\.9\.9\)/);
+});
+
