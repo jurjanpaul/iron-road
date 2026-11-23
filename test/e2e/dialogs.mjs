@@ -44,6 +44,7 @@ async function check(name, how) {
 
 const api = f => p.evaluate(f);
 // the heading and the × stay at the top while a long dialog scrolls under them
+if (device.viewport.width < 500) await p.setViewportSize({ width: 375, height: 480 }); // a small phone: the dialog must scroll
 await p.keyboard.press('b');
 await p.waitForSelector('#modal .buy');
 await p.waitForTimeout(500); // (the dialog slides in: measure once it is still)
@@ -56,6 +57,7 @@ const textUnder = await p.evaluate(() => { const h = document.querySelector('#mo
 assert.ok(!scrolls || textUnder, 'the body scrolls beneath the head');
 await p.screenshot({ path: `shots/dialogs-buy-scrolled-${device.viewport.width}.png` });
 await p.click('#modal .close-x');
+await p.setViewportSize(device.viewport);
 // buy a train
 await p.keyboard.press('b'); await check('buy a train', 'x');
 await p.keyboard.press('b'); await check('buy a train', 'bottom');

@@ -3,7 +3,7 @@
 import { SCENARIOS, DEFAULT_COMPANY } from './game.js';
 import { savesHTML, wireSaves, hasSaves, esc } from './saves-ui.js';
 
-export function showTitle({ map = 'us', seed = 'eastern-seaboard', company, onBegin, onLoad }) {
+export function showTitle({ map = 'gb', seed = 'eastern-seaboard', company, onBegin, onLoad }) {
   const modal = document.getElementById('modal');
   const choice = { map, seed, company }; // company: only what the player typed
   const close = () => { modal.hidden = true; modal.innerHTML = ''; };

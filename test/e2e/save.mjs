@@ -12,7 +12,8 @@ await p.goto(url);
 await p.waitForSelector('.intro', { timeout: 60000 });
 await p.evaluate(() => localStorage.clear());
 
-// 1. name the company, begin, build a working line
+// 1. the United States; name the company, begin, build a working line
+await p.click('[data-map="us"]');
 await p.fill('#company', 'Hudson & Ohio Railroad');
 await p.click('text=Begin');
 await ready(p);

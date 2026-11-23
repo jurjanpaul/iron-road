@@ -23,10 +23,11 @@ export function collectErrors(page, { console: withConsole = false } = {}) {
 export const ready = page =>
   page.waitForFunction(() => window.__game && document.getElementById('loading').hidden, null, { timeout: 90000 });
 
-// From the title screen: optionally pick a map, Begin, wait for the game; paused unless { pause: false }.
-export async function startGame(page, { map, pause = true } = {}) {
+// From the title screen: pick a map (the generated United States unless told otherwise: the tests are
+// written for it), Begin, wait for the game; paused unless { pause: false }.
+export async function startGame(page, { map = 'us', pause = true } = {}) {
   await page.waitForSelector('.intro', { timeout: 90000 });
-  if (map) await page.click(`[data-map="${map}"]`);
+  await page.click(`[data-map="${map}"]`);
   await page.click('text=Begin');
   await ready(page);
   if (pause) await page.click('#speed [data-speed="0"]');

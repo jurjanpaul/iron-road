@@ -21,6 +21,7 @@ assert.equal(await p.locator('#stage canvas').count(), 0, 'no map drawn');
 assert.equal(await p.locator('#side').isVisible(), false, 'no game interface behind the title');
 await p.waitForTimeout(600);
 await p.screenshot({ path: 'shots/title-01.png' });
+assert.ok(await p.locator('[data-map="gb"].on').count(), 'Great Britain is chosen to begin with');
 
 // 2. choosing a map, a seed or a name only records the choice
 await p.click('[data-map="gb"]');

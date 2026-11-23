@@ -21,10 +21,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       <div class="cols">
         <section><h4>Locomotive${existing ? ` <small>${esc(existing.loco.name)}, ${game.date.year - existing.built} years old</small>` : ''}</h4>
           ${existing ? `<button class="chip new-engine ${d.newEngine ? 'on' : ''}" data-new-engine>${d.newEngine ? 'Keep the old engine' : 'Fit a new engine'}</button>` : ''}
-          <div class="locos">${LOCOS.map(l => {
-          const avail = existing && !d.newEngine ? l.id === existing.loco.id : l.year <= game.date.year;
-          return `<button class="loco-card ${l.id === d.loco ? 'on' : ''}" data-loco="${l.id}" ${avail ? '' : 'disabled'}>
-            <i class="art">${avail ? locoArt(l) : ''}</i><b>${l.name}</b><small>${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed</small><span>${avail ? money(l.price) : `from ${l.year}`}</span></button>`; }).join('')}</div></section>
+          <div class="locos">${(existing && !d.newEngine ? [existing.loco] : locos).map(l => `<button class="loco-card ${l.id === d.loco ? 'on' : ''}" data-loco="${l.id}">
+            <i class="art">${locoArt(l)}</i><b>${l.name}</b><small>${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed</small><span>${money(l.price)}</span></button>`).join('')}</div></section>
         <section><h4>Consist <small>${d.cars.length}/${MAX_CARS} cars · ${speed} mph on the level</small></h4>
           <div class="consist big"><span class="loco"></span>${d.cars.map((c, k) => `<button class="car" data-del="${k}" title="Remove ${CARGO[c].name} car" style="--c:#${CARGO[c].color.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
           <div class="add">${CARGO_TYPES.map(c => `<button class="chip add-car" data-add="${c}" style="--c:#${CARGO[c].color.toString(16).padStart(6, '0')}">+ ${CARGO[c].name}</button>`).join('')}</div>
