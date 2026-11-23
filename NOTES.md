@@ -74,7 +74,7 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   - freight rates fall over the decades (the original's divisor: half by 1880);
   - rates are scaled (`RATE_SCALE`) so a good train pays for itself in one to three years (`test/balance.test.js`).
 - **Economic climate:** Panic, Recession, Normal, Prosperity, Boom, changing along the original's paths
-  (a boom always ends in a panic). It changes cargo supply, track costs (−33% to +33%), bond rates
+  (a boom always ends in a panic), each lasting at least six months. It changes cargo supply, track costs (−33% to +33%), bond rates
   (6% to 2%, plus 1% per bond) and share prices, and each change is front-page news.
 - **Suggested track routes** (`findBuildPath` in `src/track.js`) weigh length ($10,000 a square), bends
   and crossings as well as building cost, so they run nearly straight. Rivals and you build with `reuse`:

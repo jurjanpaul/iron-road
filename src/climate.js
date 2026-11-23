@@ -23,18 +23,23 @@ export const NEXT_CLIMATE = {
 };
 const ODDS = { recession: [0.3, 0.7], normal: [0.4, 0.6], prosperity: [0.55, 0.45] };
 
-export const newEconomy = () => ({ state: 'normal' });
+export const MIN_MONTHS = 6; // no climate lasts less than half a year
+export const newEconomy = () => ({ state: 'normal', months: 0 });
 export const climate = g => CLIMATES[g.economy.state];
 
-// Once a month: a climate of average length m changes with odds 1/m.
+// Once a month: after its first six months, a climate of average length m changes with odds 1/(m − 5),
+// which keeps m its average length.
 export function climateMonthly(g) {
   const now = g.economy.state;
-  if (nextRandom(g) >= 1 / CLIMATES[now].months) return;
+  g.economy.months = (g.economy.months ?? MIN_MONTHS) + 1; // (saves from before this rule: free to change)
+  if (g.economy.months <= MIN_MONTHS) return;
+  if (nextRandom(g) >= 1 / (CLIMATES[now].months - MIN_MONTHS + 1)) return;
   const ways = NEXT_CLIMATE[now], odds = ODDS[now] ?? [1];
   const r = nextRandom(g);
   let k = 0, acc = odds[0];
   while (r >= acc && k < ways.length - 1) acc += odds[++k];
   g.economy.state = ways[k];
+  g.economy.months = 0;
   const c = climate(g);
   return { headline: c.headline, body: c.body };
 }

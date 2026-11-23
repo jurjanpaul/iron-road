@@ -98,3 +98,18 @@ test('…so the same railroad is worth more in a boom than in a panic', () => {
   g.economy.state = 'boom'; const high = fundamentalValue(g, 0);
   assert.ok(high > low * 1.5, `${low} → ${high}`);
 });
+
+test('a climate lasts at least six months', () => {
+  for (const seed of ['cycles', 'news', 'short-a', 'short-b']) {
+    const g = createGame({ world: flatWorld(10, 10), seed });
+    let last = g.economy.state, months = 0;
+    for (let m = 0; m < 12 * 100; m++) {
+      advance(g, 30);
+      months++;
+      if (g.economy.state !== last) {
+        assert.ok(months >= 6, `${seed}: ${last} lasted only ${months} months`);
+        last = g.economy.state; months = 0;
+      }
+    }
+  }
+});

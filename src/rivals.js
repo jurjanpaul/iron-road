@@ -110,7 +110,7 @@ function expand(g, r) {
 // A rival's unseen trains are modelled, not run: each month it carries a share of what its towns
 // supply to the nearest of its stations that accepts it, and pays for trains, stations, track and bonds.
 // Calibrated so a rival earns about what you would with one ordinary train per station on its network.
-export const RIVAL_CARRY = 0.3;   // share of supply its trains carry
+export const RIVAL_CARRY = 0.25;   // share of supply its trains carry
 export const RIVAL_RUN = 3;        // running cost per load per square carried
 export const RIVAL_TRAIN = 3000;   // yearly maintenance of the trains serving one station
 // Distances over its own track between a rival's stations (Infinity where its track does not connect

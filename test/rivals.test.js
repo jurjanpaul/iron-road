@@ -378,7 +378,7 @@ test('Operate Railroad: buy back one of its bonds; it can no longer issue new on
 
 test('Operate Railroad: order it to build from one of its towns to another town', () => {
   const w = flatWorld(70, 30);
-  addCity(w, { name: 'Ash', x: 10, y: 10, size: 2 });
+  addCity(w, { name: 'Ash', x: 10, y: 10, size: 9 });
   addCity(w, { name: 'Birch', x: 28, y: 12, size: 2 });
   addCity(w, { name: 'Cedar', x: 40, y: 24, size: 2 });
   const game = createGame({ world: w });
@@ -405,8 +405,8 @@ import { DIRS, opposite } from '../src/dirs.js';
 // Ash and Birch, 24 squares apart; a rival serving both, by a direct line or a long detour south.
 function twoTowns(route = 'direct') {
   const w = flatWorld(60, 40);
-  addCity(w, { name: 'Ash', x: 10, y: 10, size: 8 }); // busy towns: a link between them can pay
-  addCity(w, { name: 'Birch', x: 34, y: 10, size: 8 });
+  addCity(w, { name: 'Ash', x: 10, y: 10, size: 9 }); // busy towns: a link between them can pay
+  addCity(w, { name: 'Birch', x: 34, y: 10, size: 9 });
   const game = createGame({ world: w });
   const r = addRival(game);
   r.cash = 1e6;

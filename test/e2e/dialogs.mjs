@@ -46,6 +46,7 @@ const api = f => p.evaluate(f);
 // the heading and the × stay at the top while a long dialog scrolls under them
 await p.keyboard.press('b');
 await p.waitForSelector('#modal .buy');
+await p.waitForTimeout(500); // (the dialog slides in: measure once it is still)
 const tops = () => p.evaluate(() => ['.close-x', '.sheet-head h1'].map(q => Math.round(document.querySelector(`#modal ${q}`).getBoundingClientRect().top)));
 const before = await tops();
 const scrolls = await p.evaluate(() => { const b = document.querySelector('#modal .sheet-body'); const can = b.scrollHeight > b.clientHeight; b.scrollTop = 300; return can; });
