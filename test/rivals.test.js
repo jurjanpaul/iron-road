@@ -575,3 +575,57 @@ test('no one lays track from a station that is not theirs, not even one they are
   const R = game.stations.find(s => s.owner === r.id);
   assert.equal(layTrack(game, findBuildPath(game.world, R, { x: 46, y: 20 }), 0).ok, false);
 });
+
+// ---------- clearing up after a lost rate war ----------
+const ownedTiles = (game, owner) => [...game.world.trackOwner.keys()].filter(i => game.world.trackOwner[i] === owner && game.world.track[i] && game.world.stationAt[i] < 0).sort((a, b) => a - b);
+
+test('the loser of a rate war keeps no track that only led to the disputed station: no spurs, no stubs', () => {
+  const ctx = contest();
+  const { game, r, B, R } = ctx;
+  // the rival's own line: R south to a second station
+  assert.ok(layTrack(game, findBuildPath(game.world, R, { x: 46, y: 20 }, r.id), r.id).ok);
+  assert.ok(placeStation(game, 46, 20, r.id).ok);
+  const before = ownedTiles(game, r.id);
+  // a branch off its line towards B, and from the branch a second link into B from another side
+  const branch = findBuildPath(game.world, { x: 46, y: 15 }, B, r.id);
+  assert.ok(layTrack(game, branch, r.id).ok, 'the branch into B: a rate war');
+  let second = null;
+  for (const k of [4, 5, 6, 3, 7, 8]) {
+    const [mx, my] = branch.tiles.at(-1 - k);
+    const p = findBuildPath(game.world, { x: mx, y: my }, B, r.id);
+    if (p && layTrack(game, p, r.id).ok) { second = p; break; }
+  }
+  assert.ok(second, 'a second link, forking off the branch a few squares before B');
+  assert.equal(game.rateWars.length, 1);
+  const war = game.rateWars[0];
+  war.score = [0, 1e6]; war.months = 11; // and it loses
+  for (let k = 0; k < 3 && game.rateWars.length; k++) advance(game, 31);
+  assert.equal(game.rateWars.length, 0);
+  assert.deepEqual(ownedTiles(game, r.id), before, 'exactly its own line is left');
+});
+
+test('…and track of the loser cut off from all its stations goes too', () => {
+  const ctx = contest();
+  const { game, r, B } = ctx;
+  assert.ok(challenge(ctx).ok);
+  // a stub the rival laid off its line into B, ending in open country
+  const line = game.world.trackOwner.reduce((a, o, i) => (o === r.id && game.world.stationAt[i] < 0 ? [...a, i] : a), []);
+  const i0 = line[Math.floor(line.length / 2)];
+  const from = { x: i0 % game.world.w, y: Math.floor(i0 / game.world.w) };
+  layTrack(game, findBuildPath(game.world, from, { x: from.x, y: from.y + 6 }, r.id), r.id);
+  const war = game.rateWars[0];
+  war.score = [0, 1e6]; war.months = 11;
+  for (let k = 0; k < 3 && game.rateWars.length; k++) advance(game, 31);
+  const R = game.stations.find(s => s.owner === r.id);
+  // all the rival's remaining track is reachable from one of its stations
+  const w = game.world, seen = new Set([R.y * w.w + R.x]), todo = [R.y * w.w + R.x];
+  while (todo.length) {
+    const i = todo.pop();
+    for (let d = 0; d < 8; d++) if (w.track[i] & (1 << d)) {
+      const D = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]][d];
+      const j = i + D[1] * w.w + D[0];
+      if (!seen.has(j) && w.trackOwner[j] === r.id) { seen.add(j); todo.push(j); }
+    }
+  }
+  assert.deepEqual(ownedTiles(game, r.id).filter(i => !seen.has(i)), [], 'no orphaned track');
+});

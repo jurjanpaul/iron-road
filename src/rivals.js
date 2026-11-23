@@ -248,10 +248,11 @@ const nearestCity = (g, s) => g.world.cities.reduce((a, c) => (Math.hypot(c.x - 
 export function tearUpLines(g, station, loser) {
   const { world } = g, { w } = world;
   const idx = (x, y) => y * w + x;
-  const removed = new Set();
+  const removed = new Set(), cuts = [];
   const unlink = (x, y, d) => { // cut the link from (x,y) in direction d, both sides
     world.track[idx(x, y)] &= ~(1 << d);
     world.track[idx(x + DIRS[d][0], y + DIRS[d][1])] &= ~(1 << opposite(d));
+    cuts.push(idx(x, y), idx(x + DIRS[d][0], y + DIRS[d][1]));
   };
   for (let d0 = 0; d0 < 8; d0++) {
     if (!(world.track[idx(station.x, station.y)] & (1 << d0))) continue;
@@ -271,9 +272,10 @@ export function tearUpLines(g, station, loser) {
       const joins = (a, b) => turnOk(opposite(a), b);
       const crossing = onward.length === 1 && rest.length > 0 && rest.every(r => !joins(r, back) && !joins(r, onward[0]));
       if (onward.length > 1 || (rest.length && !crossing)) { unlink(px, py, came); break; } // a junction
-      if (crossing) { // keep the other line, take ours out of the tile
+      if (crossing) { // keep the other line, take ours out of the tile (if that leaves a stub, it goes later)
         world.track[i] &= ~((1 << back) | (1 << onward[0]));
         world.track[idx(px, py)] &= ~(1 << came);
+        cuts.push(i);
       } else {
         world.track[i] = 0; world.trackOwner[i] = NO_OWNER;
         world.track[idx(px, py)] &= ~(1 << came);
@@ -283,10 +285,38 @@ export function tearUpLines(g, station, loser) {
       px = x; py = y; came = onward[0];
     }
   }
+  for (const i of clearUp(g, loser, cuts)) removed.add(i);
   // the loser's own trains that were running over it start their routes afresh
   if (loser === 0 && removed.size) for (const t of g.trains) if (t.path?.some(([x, y]) => removed.has(idx(x, y))) && t.stops.length >= 2) setRoute(g, t, t.stops);
   g.trackVersion++;
   return removed.size;
+}
+
+// What a cut leaves behind goes too: stubs that now lead nowhere (followed back to where the line has
+// somewhere to go), and any of the owner's track no longer joined to one of its stations.
+function clearUp(g, owner, cuts) {
+  const { world } = g, { w } = world;
+  const links = i => [...Array(8).keys()].filter(d => world.track[i] & (1 << d));
+  const next = (i, d) => i + DIRS[d][1] * w + DIRS[d][0];
+  const removed = [], todo = [...cuts];
+  const remove = i => { // its neighbours may be left as stubs in turn
+    for (const d of links(i)) { const j = next(i, d); world.track[j] &= ~(1 << opposite(d)); todo.push(j); }
+    world.track[i] = 0; world.trackOwner[i] = NO_OWNER; removed.push(i);
+  };
+  const plain = i => world.trackOwner[i] === owner && world.stationAt[i] < 0 && world.track[i];
+  const stubs = () => { while (todo.length) { const i = todo.pop(); if (plain(i) && links(i).length <= 1) remove(i); } };
+  stubs(); // from the cuts back
+  // track cut off from all the owner's stations
+  const reached = new Set();
+  const stack = g.stations.filter(s => s.owner === owner).map(s => s.y * w + s.x);
+  stack.forEach(i => reached.add(i));
+  while (stack.length) {
+    const i = stack.pop();
+    for (const d of links(i)) { const j = next(i, d); if (!reached.has(j) && world.trackOwner[j] === owner) { reached.add(j); stack.push(j); } }
+  }
+  for (let i = 0; i < world.track.length; i++) if (plain(i) && !reached.has(i)) remove(i);
+  stubs();
+  return removed;
 }
 
 function transfer(g, station, owner) {
