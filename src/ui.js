@@ -105,8 +105,13 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   function previewTrack(t) {
     if (!st.railhead || !t || sameTile(t, st.railhead)) { scene.setPreview(null); st.preview = null; return; }
-    const path = findBuildPath(game.world, st.railhead, t);
-    st.preview = path ? { path, target: t, affordable: trackCost(game, path) <= game.cash } : null;
+    // your own track is followed where it helps; new track forks off it smoothly
+    const path = findBuildPath(game.world, st.railhead, t, 0, { reuse: true });
+    const w = game.world;
+    st.preview = path ? {
+      path, target: t, cost: trackCost(game, path), affordable: trackCost(game, path) <= game.cash,
+      fresh: path.dirs.map((d, i) => { const [x, y] = path.tiles[i]; return !(w.track[y * w.w + x] & (1 << d)); }),
+    } : null;
     scene.setPreview(st.preview);
   }
 
@@ -143,6 +148,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       if (sameTile(t, st.railhead)) return;
       previewTrack(t);
       if (!st.preview) return toast('No buildable route there — remember trains need gentle curves to join a line', 'warn');
+      if (!st.preview.path.cost) { // all along existing track: just carry on from there
+        st.railhead = t; scene.setRailhead(t); st.pending = null; scene.setPreview(null); st.preview = null; st.dirty = true;
+        return toast('Already connected: carry on from here');
+      }
       if (confirmFirst) { st.pending = t; scene.setHover(t); return toast(`Tap again to build for ${money(trackCost(game, st.preview.path))}`); }
       const r = layTrack(game, st.preview.path);
       if (!r.ok) return toast(r.error, 'warn');
@@ -357,7 +366,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const t = st.tool;
     if (t === 'track') {
       const lines = st.railhead
-        ? `<p>Railhead set — <b>click or tap anywhere</b> to survey and build new track to it, including back onto your own line to close a loop. The surveyor avoids water and dear ground.</p>
+        ? `<p>Railhead set — <b>click or tap anywhere</b> to survey a route and build it. The surveyor keeps routes short and straight, follows your own line where it helps and forks off it smoothly. For a loop or a line of your own choosing, lay it in short pieces.</p>
            ${st.preview ? `<p class="big">${st.preview.path.cost ? money(trackCost(game, st.preview.path)) : 'Already connected'}</p>` : ''}
            <p class="muted">Numpad 1–9 lays one segment at a time, the classic way. Esc or right-click lifts the railhead.</p>
            <button class="btn ghost" data-cancel>Lift railhead</button>`

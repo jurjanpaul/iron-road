@@ -388,13 +388,22 @@ export async function createScene(host, game, terrain) {
   function redrawPreview() {
     previewG.clear(); costTag.text = '';
     if (!preview) return;
-    const poly = routePolyline(preview.path.tiles, S);
     const col = preview.affordable ? 0xf0c75e : 0xd9534f;
-    strokePaths(previewG, [poly.pts], { width: 9, color: 0x1c1710, alpha: 0.45 });
-    walk(poly.pts, 9, (x, y, a) => { previewG.moveTo(x - Math.cos(a) * 2.5, y - Math.sin(a) * 2.5).lineTo(x + Math.cos(a) * 2.5, y + Math.sin(a) * 2.5); });
-    previewG.stroke({ width: 5, color: col, cap: 'round' });
+    // runs along existing track are shown faintly; the new track to build boldly
+    const { tiles } = preview.path, fresh = preview.fresh ?? tiles.map(() => true);
+    let from = 0;
+    for (let i = 1; i <= fresh.length; i++) {
+      if (i < fresh.length && fresh[i] === fresh[from]) continue;
+      const pts = routePolyline(tiles.slice(from, i + 1), S).pts;
+      if (fresh[from]) {
+        strokePaths(previewG, [pts], { width: 9, color: 0x1c1710, alpha: 0.45 });
+        walk(pts, 9, (x, y, a) => { previewG.moveTo(x - Math.cos(a) * 2.5, y - Math.sin(a) * 2.5).lineTo(x + Math.cos(a) * 2.5, y + Math.sin(a) * 2.5); });
+        previewG.stroke({ width: 5, color: col, cap: 'round' });
+      } else strokePaths(previewG, [pts], { width: 4, color: col, alpha: 0.45 });
+      from = i;
+    }
     const [ex, ey] = preview.path.tiles.at(-1);
-    costTag.text = preview.path.cost ? `$${preview.path.cost.toLocaleString('en-US')}` : 'existing line';
+    costTag.text = preview.path.cost ? `$${(preview.cost ?? preview.path.cost).toLocaleString('en-US')}` : 'existing line';
     costTag.style.fill = preview.affordable ? 0xfdf6e3 : 0xffb0a8;
     costTag.position.set((ex + 0.8) * S, (ey + 0.1) * S);
   }

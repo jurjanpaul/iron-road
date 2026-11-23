@@ -61,15 +61,35 @@ await clickTile(pair.b);
 st = await page.evaluate(() => window.__game.game.stations.map(s => s.name));
 assert.equal(st.length, 2, `second station on the line: ${st}`);
 
-// close a loop: from the new station, build back to the first one along a fresh route
+// back to the first station: the route follows the line already there, so nothing is built
 const segs = () => page.evaluate(() => window.__game.game.world.track.reduce((n, b) => n + b.toString(2).split('1').length - 1, 0));
 const before = await segs();
 await page.keyboard.press('t');
 await clickTile(pair.b);
 await clickTile(pair.a);
-const afterLoop = await segs();
-assert.ok(afterLoop > before, `loop closed with new track (${before} → ${afterLoop})`);
-await page.screenshot({ path: 'shots/15-loop.png' });
+assert.equal(await segs(), before, 'already connected: no new track');
+
+// a branch to a point beside the far end of the line follows the line, then forks off it
+const branch = await page.evaluate(([a, b]) => {
+  const { game, api } = window.__game, w = game.world;
+  const dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y);
+  for (const k of [5, 6, 7, 4, 8]) for (const [ox, oy] of [[-dy, dx], [dy, -dx]]) {
+    const t = { x: b.x - dx * 3 + ox * k, y: b.y - dy * 3 + oy * k };
+    if (t.x < 1 || t.y < 1 || t.x >= w.w - 1 || t.y >= w.h - 1) continue;
+    const reuse = api.findBuildPath(w, a, t, 0, { reuse: true }), fresh = api.findBuildPath(w, a, t, 0);
+    if (reuse && fresh && reuse.cost > 0 && reuse.cost < fresh.cost * 0.75 && reuse.cost <= game.cash) return { t, fresh: fresh.dirs.length };
+  }
+}, [pair.a, pair.b]);
+assert.ok(branch, 'found a place for a branch');
+await page.evaluate(([a, t]) => window.__game.scene.centerOn(((a.x + t.x) / 2 + 0.5) * 32, ((a.y + t.y) / 2 + 0.5) * 32, 0.9), [pair.a, branch.t]);
+await page.waitForTimeout(200);
+{ const q = await toScreen(branch.t); await page.mouse.move(q.x, q.y, { steps: 3 }); }
+await page.waitForTimeout(300);
+await page.screenshot({ path: 'shots/15-branch-preview.png' });
+await clickTile(branch.t);
+const added = (await segs()) - before;
+assert.ok(added > 0 && added < branch.fresh * 2 * 0.75, `the branch adds ${added / 2} segments, not ${branch.fresh}`);
+await page.screenshot({ path: 'shots/15-branch.png' });
 
 await page.keyboard.press('b');
 await page.waitForSelector('.buy');
