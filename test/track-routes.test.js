@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld, flatWorld, T } from '../src/world.js';
-import { findBuildPath, buildPath, hasTrack } from '../src/track.js';
+import { findBuildPath, buildPath, hasTrack, ROUTE } from '../src/track.js';
 import { turnOk, opposite } from '../src/dirs.js';
 
 const lengthOf = p => p.dirs.reduce((n, d) => n + (d % 2 ? Math.SQRT2 : 1), 0);
@@ -129,4 +129,14 @@ test('but a right angle is still allowed when nothing else will do', () => {
   for (let y = 5; y < 16; y++) for (let x = 5; x < 15; x++) w.terrain[y * 50 + x] = T.LAKE;
   const p = findBuildPath(w, { x: 15, y: 10 }, { x: 15, y: 30 });
   assert.ok(p, 'still a route');
+});
+
+test('a sharp 45° fork at a station (a V, as at a station hemmed in by the coast) is a small matter next to a right angle', () => {
+  assert.ok(ROUTE.stationRightAngle >= 4 * ROUTE.stationSharp, JSON.stringify(ROUTE));
+  // the station is the west end of a line running east; a town lies to the north-east
+  const w = flatWorld(50, 40);
+  buildPath(w, findBuildPath(w, { x: 15, y: 20 }, { x: 35, y: 20 }), 0);
+  w.stationAt[20 * 50 + 15] = 0;
+  const p = findBuildPath(w, { x: 15, y: 20 }, { x: 25, y: 10 });
+  assert.equal(p.dirs[0], 1, `straight off to the north-east in a V, not round about: ${p.dirs.join('')}`);
 });
