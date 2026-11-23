@@ -528,3 +528,29 @@ test('a ban covers only that station and that railroad', () => {
   assert.ok(layTrack(game, findBuildPath(game.world, { x: 28, y: 20 }, B, r2.id), r2.id).ok, 'another railroad may challenge it');
   void R; void r;
 });
+
+test("your first train into a town a competitor already serves is no 'first train' news", () => {
+  const { game, r, A, B } = contest();
+  const r2 = addRival(game);
+  const theirs = placeStation(game, 31, 12, r2.id);
+  assert.ok(theirs.ok && theirs.station.cities.length, 'a competitor already serves Bone, from just outside B’s area');
+  buyTrain(game, availableLocos(game)[0].id, ['mail'], [A.id, B.id]);
+  advance(game, 120);
+  assert.ok(B.visited, 'your train got there');
+  const firsts = game.news.filter(n => n.kind === 'first').map(n => n.headline);
+  assert.ok(!firsts.includes(`First train arrives in ${B.name}!`), `but Bone had trains already: ${firsts}`);
+  assert.ok(firsts.includes(`First train arrives in ${A.name}!`), 'where no one else calls, it is news');
+  assert.ok(r);
+});
+
+test('no one lays track from a station that is not theirs, not even one they are fighting a rate war over', () => {
+  const ctx = contest();
+  const { game, r, B } = ctx;
+  assert.ok(challenge(ctx).ok);
+  const away = findBuildPath(game.world, B, { x: 28, y: 20 }, r.id);
+  const tried = layTrack(game, away, r.id);
+  assert.equal(tried.ok, false, 'the rival cannot build on from your station');
+  // nor you from theirs
+  const R = game.stations.find(s => s.owner === r.id);
+  assert.equal(layTrack(game, findBuildPath(game.world, R, { x: 46, y: 20 }), 0).ok, false);
+});

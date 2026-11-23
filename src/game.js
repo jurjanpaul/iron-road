@@ -306,6 +306,13 @@ export function refitTrain(g, train, { cars, stops }) {
   return { ok: true };
 }
 
+// Whether another railroad's station already serves a town this station serves.
+function servedByOthers(g, station) {
+  const near = (s, [x, y]) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius;
+  const towns = g.world.cities.filter(c => c.tiles.some(t => near(station, t)));
+  return g.stations.some(o => o.owner !== station.owner && towns.some(c => c.tiles.some(t => near(o, t))));
+}
+
 // A train's number is its id; trains are found by it, as retiring one leaves a gap.
 export const trainById = (g, id) => g.trains.find(t => t.id === id) ?? null;
 
@@ -420,7 +427,8 @@ function arrive(g, train) {
   g.cash += earned; g.revenueTotal += earned; g.ledger.revenue += earned;
   if (!station.visited) {
     station.visited = true;
-    announce(g, `First train arrives in ${station.name}!`,
+    // news only when it is the town's first railway: not where a competitor's trains already call
+    if (!servedByOthers(g, station)) announce(g, `First train arrives in ${station.name}!`,
       `Crowds cheer as the ${train.loco.name} steams into town. Revenue: ${g.scenario.currency}${earned.toLocaleString('en-US')}.`, 'first');
   }
   if (earned) train.lastEarned = { amount: earned, day: g.day };
