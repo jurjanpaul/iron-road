@@ -199,6 +199,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     scene.setSelectedStation(sel?.kind === 'station' ? game.stations[sel.id] : null);
     st.dirty = true;
     if (st.tool === 'inspect') sheet.open();
+    $('#side .scroll').scrollTop = 0; // the focused item's details begin at the top of the panel
   }
 
   scene.on('hover', hover);
