@@ -611,18 +611,21 @@ export function layTrack(g, path, owner = 0) {
   if (others([ex, ey])) {
     target = g.stations[world.stationAt[ey * world.w + ex]];
     if (!target) return { ok: false, error: 'You cannot join a competitor’s track' };
-    if (warAt(g, target)) return { ok: false, error: `There is already a rate war over ${target.name}` };
-    const ban = warBan(g, target, owner);
+    const war = warAt(g, target);
+    // the challenger may link to the disputed station from another side too: it is still the one war
+    if (war && war.owners[0] === owner) target = 'joined';
+    else if (war) return { ok: false, error: `There is already a rate war over ${target.name}` };
+    const ban = target !== 'joined' && warBan(g, target, owner);
     if (ban) return { ok: false, error: `Having lost the rate war over ${target.name}, ${owner === 0 ? 'you' : rivalOf(g, owner).name} may try again only after ${WAR_BAN_MONTHS} months: from ${banEnds(ban)}` };
     // no rate war between you and a railroad you control
-    if (owner === 0 && controlledBy(g, target.owner)) return { ok: false, error: `You control ${rivalOf(g, target.owner).name}: no rate war against yourself` };
-    if (target.owner === 0 && controlledBy(g, owner)) return { ok: false, error: `${rivalOf(g, owner).name} is under your control` };
+    if (target !== 'joined' && owner === 0 && controlledBy(g, target.owner)) return { ok: false, error: `You control ${rivalOf(g, target.owner).name}: no rate war against yourself` };
+    if (target !== 'joined' && target.owner === 0 && controlledBy(g, owner)) return { ok: false, error: `${rivalOf(g, owner).name} is under your control` };
   }
   if (!spend(g, trackCost(g, path), 'track', owner)) return { ok: false, error: 'Not enough cash' };
   buildPath(world, path, owner);
   settleStations(g);
   g.trackVersion++;
-  if (target) startRateWar(g, target, owner);
+  if (target && target !== 'joined') startRateWar(g, target, owner);
   return { ok: true, railhead: { x: ex, y: ey }, rateWar: !!target };
 }
 

@@ -86,6 +86,27 @@ test("track may end in a competitor's station, but not on its plain track", () =
   assert.equal(findBuildPath(game.world, R, { x: 20, y: 10 }, r.id), null);
 });
 
+test('the challenger may link to the disputed station from another side too: still the one rate war', () => {
+  const ctx = contest();
+  const { game, r, B } = ctx;
+  assert.ok(challenge(ctx).ok);
+  // a second line of the rival's: a branch running south from R, then west and up into B from the south
+  const R = game.stations.find(s => s.owner === r.id);
+  assert.ok(layTrack(game, findBuildPath(game.world, R, { x: 40, y: 20 }, r.id), r.id).ok);
+  const second = layTrack(game, findBuildPath(game.world, { x: 40, y: 20 }, B, r.id), r.id);
+  assert.ok(second.ok, second.error);
+  assert.equal(game.rateWars.length, 1, 'no second war');
+  // and if it loses, both its lines into the station are torn up
+  const war = game.rateWars[0];
+  const lines = () => [...Array(8).keys()].filter(d => game.world.track[at(game, B.x, B.y)] & (1 << d)).length;
+  assert.equal(lines(), 3, 'your line and its two');
+  war.score = [0, 1e6]; war.months = 11; // a year in, and you have done far better
+  for (let k = 0; k < 3 && game.rateWars.length; k++) advance(game, 31);
+  assert.equal(game.rateWars.length, 0, 'the war is over');
+  assert.equal(B.owner, 0, 'you held it');
+  assert.equal(lines(), 1, 'both its lines are gone');
+});
+
 test('one rate war at a time per station', () => {
   const { game, r, B, R } = contest();
   challenge({ game, r, R, B });
