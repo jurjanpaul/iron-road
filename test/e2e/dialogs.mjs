@@ -14,7 +14,7 @@ await closeModals(p);
 // checks the open dialog, closes it with `how`, and checks it is gone
 async function check(name, how) {
   await p.waitForSelector('#modal:not([hidden]) .sheet');
-  const x = p.locator('#modal .sheet > .close-x[data-close]');
+  const x = p.locator('#modal .sheet-head > .close-x[data-close]');
   assert.equal(await x.count(), 1, `${name}: a × at the top`);
   const box = await x.boundingBox(), sheet = await p.locator('#modal .sheet').boundingBox();
   assert.ok(box.x + box.width > sheet.x + sheet.width - 40 && box.y < sheet.y + 40, `${name}: the × is at the top right`);
@@ -22,9 +22,9 @@ async function check(name, how) {
   const hits = await p.evaluate(() => {
     const x = document.querySelector('#modal .close-x').getBoundingClientRect();
     const out = [];
-    const walker = document.createTreeWalker(document.querySelector('#modal .sheet-body'), NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(document.querySelector('#modal .sheet'), NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!n.textContent.trim()) continue;
+      if (!n.textContent.trim() || n.parentElement.closest('.close-x')) continue;
       const r = document.createRange(); r.selectNodeContents(n);
       for (const b of r.getClientRects()) if (b.right > x.left && b.left < x.right && b.bottom > x.top && b.top < x.bottom) out.push(n.textContent.trim().slice(0, 30));
     }
@@ -43,6 +43,18 @@ async function check(name, how) {
 }
 
 const api = f => p.evaluate(f);
+// the heading and the × stay at the top while a long dialog scrolls under them
+await p.keyboard.press('b');
+await p.waitForSelector('#modal .buy');
+const tops = () => p.evaluate(() => ['.close-x', '.sheet-head h1'].map(q => Math.round(document.querySelector(`#modal ${q}`).getBoundingClientRect().top)));
+const before = await tops();
+const scrolls = await p.evaluate(() => { const b = document.querySelector('#modal .sheet-body'); const can = b.scrollHeight > b.clientHeight; b.scrollTop = 300; return can; });
+if (device.viewport.width < 500) assert.ok(scrolls, 'on a phone the Buy dialog is long enough to scroll');
+assert.deepEqual(await tops(), before, 'the heading and the × stay put');
+const textUnder = await p.evaluate(() => { const h = document.querySelector('#modal .sheet-head').getBoundingClientRect(), f = document.querySelector('#modal .loco-card').getBoundingClientRect(); return f.top < h.bottom; });
+assert.ok(!scrolls || textUnder, 'the body scrolls beneath the head');
+await p.screenshot({ path: `shots/dialogs-buy-scrolled-${device.viewport.width}.png` });
+await p.click('#modal .close-x');
 // buy a train
 await p.keyboard.press('b'); await check('buy a train', 'x');
 await p.keyboard.press('b'); await check('buy a train', 'bottom');

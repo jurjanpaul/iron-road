@@ -8,3 +8,18 @@ export const money = n => `${n < 0 ? '−' : ''}${CURRENCY}${Math.abs(Math.round
 // lists of stations and towns are alphabetical (routes keep their own order)
 export const byName = (a, b) => a.name.localeCompare(b.name);
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Fills a dialog opened with openModal: a leading header or masthead (and the rule under it) goes into
+// the fixed head beside the ×; the rest into the body, which scrolls.
+export function fillSheet(body, html) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  const head = body.parentElement.querySelector(':scope > .sheet-head > .head-content');
+  const first = t.content.firstElementChild;
+  if (head && first?.matches('header, .masthead')) {
+    const parts = [first];
+    if (first.nextElementSibling?.matches('.rule')) parts.push(first.nextElementSibling);
+    head.replaceChildren(...parts);
+  }
+  body.replaceChildren(t.content);
+}

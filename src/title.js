@@ -15,7 +15,7 @@ export function showTitle({ map = 'us', seed = 'eastern-seaboard', company, onBe
 
   function render() {
     const sc = SCENARIOS[choice.map];
-    // (no × here: there is no game yet to go back to; the body scrolls, as in every dialog)
+    // (no × here: there is no game yet to go back to; it scrolls, as every dialog does)
     modal.innerHTML = `<div class="sheet paper intro-sheet"><div class="sheet-body"><div class="intro">
       <p class="kicker">A tribute to Sid Meier’s Railroad Tycoon (1990)</p>
       <h1>Iron Horse</h1><p class="year">— 1830 —</p>

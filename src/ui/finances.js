@@ -1,5 +1,5 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
-import { esc, hex, money, byName, currency } from './common.js';
+import { esc, hex, money, byName, currency, fillSheet } from './common.js';
 import { MONTHS, netWorth, rivalOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, servesTown } from '../rivals.js';
@@ -32,7 +32,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
           ${canTake ? `<button class="btn small" data-operate="${c.owner}">Operate</button><button class="btn small" data-take="${c.owner}">Take over</button>` : ''}${tenders}</td></tr>`;
     }).join('');
     const threat = Object.entries(game.stock.holders).filter(([k, n]) => k !== '0' && n >= game.stock.shares * 0.25);
-    sheet.innerHTML = `<div class="masthead"><span>Exchange</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
+    fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
       <table class="report summary">
         <tr><td>${esc(game.company)}’s cash</td><td>${money(game.cash)}</td></tr>
         <tr><td>Stock it holds in other railroads, if sold now</td><td>${money(holdingsValue(game, 0))}</td></tr>
@@ -41,7 +41,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       ${threat.map(([k, n]) => `<p class="danger-note">${esc(companyName(game, k))} holds ${pctOf(game.stock, n)} of ${esc(game.company)}. Above 50% it takes you over.</p>`).join('')}
       <table class="report stocks"><tr><th>Railroad</th><th>Share</th><th></th></tr>${rows}</table>
       <p class="fin-note"><i>Your railroad buys and sells stock with its own cash, in blocks of ${BLOCK.toLocaleString('en-US')}, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s assets and profits. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.</i></p>
-      <button class="btn ghost" data-close>Close the books</button>`;
+      <button class="btn ghost" data-close>Close the books</button>`);
     wireShareChart(sheet, currency());
   };
   const drawCompany = () => {
@@ -50,7 +50,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const interest = game.bondList.reduce((t, b) => t + b.amount * b.rate, 0);
     const dearest = game.bondList.reduce((a, b) => (!a || b.rate > a.rate ? b : a), null);
     const last = game.reports.at(-1);
-    sheet.innerHTML = `<div class="masthead"><span>Board of Directors</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
+    fillSheet(sheet, `<div class="masthead"><span>Board of Directors</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
       <table class="report"><tr><th>Bond</th><th style="text-align:center">Rate</th><th style="text-align:right">Interest / yr</th><th>Principal</th></tr>
       ${rows || '<tr><td colspan="4" class="c">No bonds outstanding — the railroad is debt-free.</td></tr>'}
       <tr class="total"><td>Total</td><td></td><td>${money(interest)}</td><td>${money(game.bonds)}</td></tr></table>
@@ -66,7 +66,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         <button class="btn ghost" data-repay ${dearest && game.cash >= BOND_SIZE ? '' : 'disabled'}>${dearest ? `Repay a ${pct(dearest.rate)} bond` : 'Repay a bond'}</button>
       </div>
       <p class="fin-note"><i>Bonds come in ${money(BOND_SIZE)} blocks, at most ${MAX_BONDS}. Each one outstanding raises the rate on the next; repaying retires the dearest first. Interest is paid at year end.</i></p>
-      <button class="btn ghost" data-close>Close the books</button>`;
+      <button class="btn ghost" data-close>Close the books</button>`);
   };
   // taking over is big and cannot be undone: first show what it brings and ask again
   const drawTakeover = owner => {
@@ -74,7 +74,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const pctOf = (c, n) => `${Math.round((100 * n) / (c === 0 ? game.stock : rivalOf(game, c).stock).shares)}%`;
     const others = t.holdings.filter(h => h.owner !== 0).map(h => `${pctOf(h.owner, h.shares)} of ${esc(h.name)}`).join(', ');
     const yours = t.holdings.find(h => h.owner === 0);
-    sheet.innerHTML = `<div class="masthead"><span>Exchange</span><h1>Take over?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Take over?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="takeover-confirm">
         <p class="dek">${esc(game.company)} would absorb <b>${esc(t.name)}</b>. This cannot be undone.</p>
         <table class="report summary">
@@ -89,7 +89,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         <div class="fin-actions"><button class="btn" data-confirm-take="${owner}">Take over ${esc(t.name)}</button>
         <button class="btn ghost" data-cancel-take>Cancel</button></div>
       <button class="btn ghost" data-close>Close the books</button>
-      </div>`;
+      </div>`);
   };
   // the chart is drawn at the room the dialog gives it
   const chartWidth = () => { const cs = getComputedStyle(sheet); return sheet.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
@@ -108,7 +108,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       .sort((a, b) => byName(a.c, b.c)) : []; // the nearest fourteen, alphabetically
     if (!targets.some(t => t.c.id === buildTo)) buildTo = targets[0]?.c.id ?? null;
     const profit = r.stock.months.reduce((a, b) => a + b, 0);
-    sheet.innerHTML = `<div class="masthead"><span>Exchange</span><h1>Operate</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Operate</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="operate">
         <p class="dek">You control <b>${esc(r.name)}</b>. It acts only on your orders: it builds when told to and issues no new bonds.</p>
         <table class="report summary">
@@ -128,7 +128,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         <p class="fin-note"><i>Building to one of its own towns links the two. Building into a town another competitor serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.</i></p>
         <button class="btn ghost" data-op-back>Back to the market</button>
       </div>
-      <button class="btn ghost" data-close>Close the books</button>`;
+      <button class="btn ghost" data-close>Close the books</button>`);
     sheet.querySelector('#op-from')?.addEventListener('change', e => { buildFrom = +e.target.value; buildTo = null; drawOperate(owner); });
     sheet.querySelector('#op-to')?.addEventListener('change', e => { buildTo = +e.target.value; });
   };

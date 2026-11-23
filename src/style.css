@@ -141,6 +141,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .paper { width: min(560px, 100%); padding: 26px 34px 28px; text-align: center; color: var(--ink);
   background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.5), transparent 60%), radial-gradient(ellipse at 80% 90%, rgba(150, 110, 50, 0.18), transparent 60%), var(--paper);
   border: 1px solid #b89a5a; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 0 60px rgba(120, 90, 40, 0.18); }
+.sheet.paper { padding: 0; }
+.paper .sheet-head { padding: 46px 34px 0; } /* room above the masthead for the ×, so it covers no text */
+.paper .sheet-body { padding: 0 34px 28px; }
+.intro-sheet .sheet-body { padding: 26px 34px 28px; }
 .masthead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; font: italic 13px var(--body); color: #5a4a30; }
 .masthead span:last-child { text-align: right; }
 .masthead span:first-child { text-align: left; }
@@ -234,7 +238,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .loco-card .art { width: 96px; height: 38px; }
   .loco-card span { font-size: 14px; }
   .paper { padding: 20px 18px; }
-  .sheet.paper:not(.intro-sheet) { padding-top: 46px; }
+  .sheet.paper { padding: 0; }
+  .paper .sheet-head { padding: 44px 18px 0; }
+  .paper .sheet-body { padding: 0 18px 20px; }
+  .intro-sheet .sheet-body { padding: 20px 18px; }
   .masthead h1 { font-size: 24px; }
   .headline { font-size: 26px; }
   .intro h1 { font-size: 46px; }
@@ -374,15 +381,15 @@ a.place:hover { text-decoration-color: currentColor; }
 .warn-note { display: block; color: var(--warn); font-size: 13px; margin-top: 4px; }
 .paper .warn-note { color: #a33a2a; }
 
-/* every dialog: a × at the top right that stays put while the body scrolls */
-.sheet-body { overflow: auto; min-height: 0; flex: 1 1 auto; }
+/* every dialog: a fixed head (its heading, and the × at the top right) over a body that scrolls */
+.sheet-head { flex: none; position: relative; }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .close-x { position: absolute; top: 8px; right: 10px; z-index: 2; width: 34px; height: 34px; border: 0; border-radius: 50%;
   background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--cream-dim); }
 .close-x:hover { background: rgba(255, 255, 255, 0.08); color: var(--cream); }
-.paper > .close-x { color: rgba(40, 30, 18, 0.55); }
-.paper > .close-x:hover { background: rgba(40, 30, 18, 0.08); color: var(--ink); }
+.paper .close-x { color: rgba(40, 30, 18, 0.55); }
+.paper .close-x:hover { background: rgba(40, 30, 18, 0.08); color: var(--ink); }
 .buy header { padding-right: 56px; }
 .footer-btns { display: flex; gap: 10px; }
 
-/* room above a paper dialog's masthead for the ×, so it never covers the text */
-.sheet.paper:not(.intro-sheet) { padding-top: 48px; }
+/* paper dialogs: room above the masthead for the ×, so it never covers the text */

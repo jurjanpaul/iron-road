@@ -11,7 +11,7 @@ import { saveGame } from './save.js';
 import { warBan, banEnds } from './rivals.js';
 import { STORE, savesHTML, wireSaves as wireSaveList } from './saves-ui.js';
 import { S } from './render/scene.js';
-import { $, hex, money, esc, setCurrency } from './ui/common.js';
+import { $, hex, money, esc, setCurrency, fillSheet } from './ui/common.js';
 import { bottomSheet } from './ui/bottom-sheet.js';
 import { createMinimap } from './ui/minimap.js';
 import { createNews } from './ui/news.js';
@@ -477,12 +477,14 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   // ---------- modals ----------
   const modal = $('#modal');
-  // Every dialog can be closed with the × at its top right (it stays put while the dialog scrolls) and with
-  // a button at its bottom. Callers fill and redraw the returned body.
+  // Every dialog has a fixed head (its heading, with the × to close it at the top right) over a body that
+  // scrolls, ending in a button that closes it too. Callers redraw the returned body with fillSheet.
   function openModal(html, cls = '') {
-    modal.innerHTML = `<div class="sheet ${cls}"><button class="close-x" data-close aria-label="Close" title="Close">×</button><div class="sheet-body">${html}</div></div>`;
+    modal.innerHTML = `<div class="sheet ${cls}"><div class="sheet-head"><div class="head-content"></div><button class="close-x" data-close aria-label="Close" title="Close">×</button></div><div class="sheet-body"></div></div>`;
     modal.hidden = false; st.modalOpen = true;
-    return modal.querySelector('.sheet-body');
+    const body = modal.querySelector('.sheet-body');
+    fillSheet(body, html);
+    return body;
   }
   function closeModal() { modal.hidden = true; modal.innerHTML = ''; st.modalOpen = false; }
   modal.addEventListener('click', e => { if (e.target === modal && !modal.querySelector('.intro')) closeModal(); if (e.target.closest('[data-close]')) closeModal(); }, sig);
