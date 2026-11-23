@@ -21,15 +21,14 @@
 <aside id="side">
   <button id="drawer-toggle" aria-label="Toggle panel"><span></span></button>
   <section class="ledger">
-    <button id="finance-btn" class="cash" title="Finances (F)"><small>Cash</small><b id="cash">$0</b><span>Finances ›</span></button>
+    <div class="cash-box"><small>Cash</small><b id="cash">$0</b></div>
     <button id="focus" title="Show details"><small id="focus-kind"></small><b id="focus-name"></b></button>
+    <nav class="ledger-links"><button id="finance-btn" title="Finances (F)">Finances ›</button><button id="trains-btn" title="Your trains">Trains ›</button><button id="news-btn" title="The news">News ›</button></nav>
   </section>
   <canvas id="minimap"></canvas>
   <nav id="tools"></nav>
   <div class="scroll">
     <section id="context"></section>
-    <section class="trains"><h3>Rolling Stock</h3><div id="train-list"></div></section>
-    <section class="news-entry"><button class="btn ghost" id="news-btn">News archive</button></section>
   </div>
 </aside>
 

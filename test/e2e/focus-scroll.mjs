@@ -1,7 +1,7 @@
 // Bringing something into focus (a train in the list, a place named in the panel, a click on the map)
 // scrolls the panel back to the top, where the focused item's details begin.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 520 } });
@@ -18,17 +18,25 @@ const toBottom = async () => {
   assert.ok(await scrolled() > 50, 'the panel is scrolled down (the case being tested)');
 };
 
-// 1. a train in the Rolling Stock list
+// (a station, whose details are long enough to scroll)
+const pos = await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[0]; scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.3); return null; });
+await p.waitForTimeout(150);
+const at0 = await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[0]; const v = scene.viewport(); const r = scene.app.canvas.getBoundingClientRect(); return { x: r.left + ((s.x + 0.5) * 32 - v.x) * scene.view.z, y: r.top + ((s.y + 0.5) * 32 - v.y) * scene.view.z }; });
+await p.mouse.click(at0.x, at0.y);
+assert.ok(pos === null);
+
+// 1. a train from the Trains pop-up
 await toBottom();
-await p.locator('#train-list [data-train]').last().click();
+await pickTrain(p, await p.evaluate(() => window.__game.game.trains.at(-1).id));
 await p.waitForTimeout(150);
 assert.equal(await scrolled(), 0, 'a train from the list: back at the top');
 assert.match(await p.textContent('#context'), /No\. \d/);
 
 // 2. a place named in the panel (the train's route)
-await toBottom();
-await p.evaluate(() => document.querySelector('#side .scroll').scrollTop = 120);
 await p.locator('#context [data-place]').first().click();
+await p.waitForTimeout(150);
+await toBottom();
+await p.locator('#context [data-place]').last().click();
 await p.waitForTimeout(150);
 assert.equal(await scrolled(), 0, 'a place link: back at the top');
 

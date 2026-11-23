@@ -1,7 +1,7 @@
 // Running costs in the UI: cars priced in the Buy dialog, a train's earnings against its maintenance,
 // a new engine for an old train, the economic climate, and the annual report's expense lines.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -29,7 +29,9 @@ await p.click('#modal [data-close]');
 // 2. the train panel: what it earned this year against its maintenance, and its age
 await p.evaluate(id => { const { game, advance } = window.__game; game.trains[id].wear = 3000; advance(game, 40); }, line.train);
 await closeModals(p);
-await p.click(`#train-list [data-train="${line.train}"]`);
+// from the Trains pop-up: picking a train closes it and brings the train into focus
+await pickTrain(p, line.train);
+assert.ok(await p.locator('#modal').isHidden(), 'the pop-up closes');
 await p.waitForSelector('#context .stats');
 const panel = await p.textContent('#context');
 assert.match(panel, /Maintenance a year\s*−\$[\d,]+/, 'maintenance shown');
@@ -75,14 +77,16 @@ await p.screenshot({ path: 'shots/costs-4-report.png' });
 
 // 6. retiring a train: asked first, then it is gone, from the list and the map
 await closeModals(p);
-await p.click(`#train-list [data-train="${line.train}"]`);
+await pickTrain(p, line.train);
 await p.click(`[data-retire="${line.train}"]`);
 await p.waitForSelector('[data-confirm-retire]');
 await p.screenshot({ path: 'shots/costs-5-retire.png' });
 await p.click('[data-confirm-retire]');
 await p.waitForTimeout(400);
 assert.equal(await p.evaluate(() => window.__game.game.trains.length), 0, 'retired');
-assert.equal(await p.locator('#train-list [data-train]').count(), 0, 'gone from the list');
+await pickTrain(p);
+assert.equal(await p.locator('#modal .train-list [data-train]').count(), 0, 'gone from the list');
+await p.click('#modal .close-x');
 assert.equal(await p.evaluate(id => window.__game.scene._view(id), line.train), undefined, 'and from the map');
 assert.deepEqual(errors, []);
 await browser.close();

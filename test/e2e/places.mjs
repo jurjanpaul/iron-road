@@ -1,6 +1,6 @@
 // Trains show their routes; every station or town they or the news mention is a link to it.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, closeModals, collectErrors } from '../browser.mjs';
+import { PAGE, launch, startGame, closeModals, collectErrors, pickTrain } from '../browser.mjs';
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1400, height: 900 } });
 const errors = collectErrors(p);
@@ -30,17 +30,18 @@ const centre = () => p.evaluate(() => { const { scene } = window.__game; const v
 const near = async (t, what) => { await p.waitForTimeout(300); const c = await centre(); assert.ok(Math.hypot(c.x - t.x - 0.5, c.y - t.y - 0.5) < 2, `${what}: map centred near (${t.x},${t.y}), at (${c.x.toFixed(1)},${c.y.toFixed(1)})`); };
 const focus = async () => [await p.textContent('#focus-kind'), await p.textContent('#focus-name')];
 
-// 1. a train's route is on its card in Rolling Stock
-const card = p.locator('#train-list .train-card').first();
-assert.match(await card.textContent(), new RegExp(`${setup.A.name}\\s*→\\s*${setup.B.name}`), 'the route on the card');
-// a station named on the card is a link to it
-await card.locator(`[data-place="s:${setup.B.id}"]`).first().click();
+// 1. a train's route is in the Trains pop-up
+await pickTrain(p);
+const row = p.locator('#modal .train-list tr[data-row]').first();
+assert.match(await row.textContent(), new RegExp(`${setup.A.name}\\s*→\\s*${setup.B.name}`), 'the route in the list');
+// a station named there is a link to it: it comes into focus, and the pop-up closes
+await row.locator(`[data-place="s:${setup.B.id}"]`).first().click();
+assert.ok(await p.locator('#modal').isHidden(), 'the pop-up closes');
 assert.deepEqual(await focus(), ['Depot', setup.B.name]);
-await near(setup.B, 'from the train card');
+await near(setup.B, 'from the Trains pop-up');
 
 // 2. the train panel: its route right under its name, every stop a link
-await p.scrollIntoViewIfNeeded?.('#train-list');
-await card.locator('b').click(); // the card itself selects the train
+await pickTrain(p, await p.evaluate(() => window.__game.game.trains[0].id)); // the train's name selects it
 assert.equal((await focus())[0], 'Train');
 assert.match(await p.textContent('#context .route-line'), new RegExp(`${setup.A.name}\\s*→\\s*${setup.B.name}`));
 await p.locator(`#context [data-place="s:${setup.A.id}"]`).first().click();
@@ -89,7 +90,7 @@ assert.match(built, new RegExp(`engine shop in ${setup.A.name}.*then runs to ${s
 await p.click('[data-buy]');
 const t = await p.evaluate(() => { const t = window.__game.game.trains.at(-1); return { state: t.state, builtAt: t.builtAt }; });
 assert.deepEqual(t, { state: 'shop', builtAt: setup.A.id });
-await p.click(`#train-list .train-card:last-child b`);
+await pickTrain(p, await p.evaluate(() => window.__game.game.trains.at(-1).id));
 assert.match(await p.textContent('#context'), new RegExp(`Leaving the engine shop at ${setup.A.name}`));
 assert.deepEqual(errors, []);
 console.log('places ok');

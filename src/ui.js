@@ -72,6 +72,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   }, sig);
   $('#date').onclick = openNewsLog;
   $('#news-btn').onclick = openNewsLog;
+  $('#trains-btn').onclick = () => openTrainList();
   $('#focus').onclick = () => { sheet.open(); $('#side .scroll').scrollTop = 0; };
   $('#drawer-toggle').onclick = () => sheet.toggle();
 
@@ -408,12 +409,20 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
   }
 
-  function renderTrains() {
-    const el = $('#train-list');
-    const html = game.trains.map(t => `<div class="train-card ${st.selected?.kind === 'train' && st.selected.id === t.id ? 'on' : ''}" data-train="${t.id}" role="button" tabindex="0">
-        <b>${esc(t.name)}</b>${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<small>${trainStatus(t)}</small><span>${money(t.revenueYear)}</span></div>`).join('')
-      || '<p class="muted">No trains yet. Connect two stations, then Buy Train.</p>';
-    if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+  // The Trains pop-up: every train with its route, what it earns and what it costs; a train's name or a
+  // station on its route brings it into focus (and closes the pop-up).
+  function openTrainList() {
+    const rows = game.trains.map(t => {
+      const cost = trainMaintenance(game, t), age = game.date.year - t.built, last = t.lastYear;
+      return `<tr data-row><td><button class="link train-name" data-train="${t.id}">${esc(t.name)}</button>
+          ${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<small>${trainStatus(t)}</small></td>
+        <td class="num" data-label="This year">${money(t.revenueYear)}</td><td class="num ${last && last.revenue < last.maint ? 'loss' : ''}" data-label="Upkeep a year">${money(-cost)}</td><td class="num" data-label="Age">${age} yr${age === 1 ? '' : 's'}</td></tr>`;
+    }).join('');
+    openModal(`<div class="masthead"><span>Rolling stock</span><h1>Trains</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+      ${rows ? `<table class="report train-list"><thead><tr><th>Train &amp; route</th><th>This year</th><th>Upkeep a year</th><th>Age</th></tr></thead><tbody>${rows}</tbody></table>
+        <p class="fin-note"><i>Upkeep in red: last year this train cost more to keep than it earned.</i></p>`
+        : '<p class="dek">No trains yet. Connect two stations, then Buy Train.</p>'}
+      <button class="btn ghost" data-close>Close</button>`, 'paper trains-sheet');
   }
 
   function renderLedger() {
@@ -427,9 +436,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   document.body.addEventListener('click', e => {
     const place = e.target.closest('[data-place]');
-    if (place) { e.preventDefault(); return focusPlace(place.dataset.place); }
+    // from a pop-up (the Trains list): close it, then bring the place or train into focus
+    if (place) { e.preventDefault(); if (place.closest('#modal')) closeModal(); return focusPlace(place.dataset.place); }
     const tr = e.target.closest('[data-train]');
-    if (tr) { const t = trainById(game, +tr.dataset.train); select({ kind: 'train', id: t.id }); setTool('inspect'); follow(t); return; }
+    if (tr) { if (tr.closest('#modal')) closeModal(); const t = trainById(game, +tr.dataset.train); select({ kind: 'train', id: t.id }); setTool('inspect'); follow(t); return; }
     const f = e.target.closest('[data-follow]');
     if (f) return follow(trainById(game, +f.dataset.follow));
     const ed = e.target.closest('[data-edit]');
@@ -563,7 +573,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     // the side panel needn't keep up with every frame: twice a second is plenty
     if (st.refresh <= 0 || st.dirty) {
       st.refresh = 0.5; st.dirty = false;
-      renderLedger(); renderContext(); renderTrains(); renderMini();
+      renderLedger(); renderContext(); renderMini();
     }
   }
 

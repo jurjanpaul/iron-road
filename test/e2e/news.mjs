@@ -42,9 +42,7 @@ for (const [vp, mobile] of [[{ width: 1440, height: 900 }, false], [{ width: 375
   await p.waitForSelector('.news-log');
   await p.click('#modal [data-close]');
 
-  // and the button at the bottom of the panel
-  if (mobile) await p.tap('#drawer-toggle');
-  await p.locator('#news-btn').scrollIntoViewIfNeeded();
+  // and the News button under Cash, always in view
   await p.waitForTimeout(400);
   await (mobile ? p.tap('#news-btn') : p.click('#news-btn'));
   await p.waitForSelector('.news-log');

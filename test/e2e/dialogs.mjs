@@ -1,6 +1,6 @@
 // Every pop-up dialog can be closed both ways: the × at its top right, and a text button at its bottom.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain } from '../browser.mjs';
 
 const browser = await launch();
 for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]) {
@@ -42,6 +42,16 @@ async function check(name, how) {
   assert.ok(await p.locator('#modal').isHidden(), `${name}: closed with the ${how === 'x' ? '×' : 'bottom button'}`);
 }
 
+// Finances, Trains and News: three buttons in a row under Cash and the focused item; no lists in the panel
+const boxes = await p.evaluate(() => ['#finance-btn', '#trains-btn', '#news-btn', '#focus', '.cash-box'].map(q => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left) }; }));
+const [fin, trn, nws, foc, cashBox] = boxes;
+assert.ok(fin && trn && nws, 'the three buttons');
+assert.ok(fin.top === trn.top && trn.top === nws.top && fin.left < trn.left && trn.left < nws.left, `in one row, in order ${JSON.stringify(boxes)}`);
+assert.ok(fin.top >= foc.bottom && fin.top >= cashBox.bottom, 'under Cash and the focused item');
+for (const q of ['#finance-btn', '#trains-btn', '#news-btn']) assert.match(await p.textContent(q), /›/, `${q} carries the ›`);
+assert.equal(await p.locator('#side #train-list, #side .news-entry').count(), 0, 'no train list or news button lower down the panel');
+await p.click('#trains-btn'); await check('trains', 'x');
+await p.click('#news-btn'); await check('news (button)', 'bottom');
 const api = f => p.evaluate(f);
 // the heading and the × stay at the top while a long dialog scrolls under them
 if (device.viewport.width < 500) await p.setViewportSize({ width: 375, height: 480 }); // a small phone: the dialog must scroll
@@ -62,7 +72,7 @@ await p.setViewportSize(device.viewport);
 await p.keyboard.press('b'); await check('buy a train', 'x');
 await p.keyboard.press('b'); await check('buy a train', 'bottom');
 // refit
-await p.click(`#train-list [data-train="${line.train}"]`);
+await pickTrain(p, line.train);
 await p.click(`[data-edit="${line.train}"]`); await check('refit', 'bottom');
 // retire (asks first)
 await p.click(`[data-retire="${line.train}"]`); await check('retire', 'x');

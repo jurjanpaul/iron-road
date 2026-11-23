@@ -1,6 +1,6 @@
 // Too little cash: what can't be paid for is greyed out, and the player is told why, in so many words.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, pickTrain } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -28,7 +28,7 @@ await p.click('#modal [data-close]');
 
 // 2. a refit that adds cars
 await setCash(1000);
-await p.click(`#train-list [data-train="${line.train}"]`);
+await pickTrain(p, line.train);
 await p.click(`[data-edit="${line.train}"]`);
 await p.waitForSelector('.buy');
 await p.click('.add-car[data-add="mail"]');

@@ -80,6 +80,10 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   and crossings as well as building cost, so they run nearly straight. Rivals and you build with `reuse`:
   follow their own track and branch off with smooth forks, avoiding crossings. Trains may reverse at any
   station on their way, so a branch is reachable from either direction.
+- **Side panel:** Cash and the focused item, then one row of three buttons — Finances ›, Trains ›, News ›
+  — each opening a pop-up. The Trains pop-up lists every train (route, this year's earnings, upkeep in red
+  when it lost money last year, age); a train or a station in it comes into focus and the pop-up closes.
+  Finances uses folder tabs (Company / Stock market). Focusing anything scrolls the panel to the top.
 - **Maps:** a large map with towns far apart, plus a Great Britain map with realistic topography, its own engines and pounds sterling.
 
 ## Open ideas (not agreed; ask before doing)
@@ -87,5 +91,6 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 - Union stations when building into a controlled railroad's station.
 - The annual report subtitle uses "… & Western" rather than the company name.
 - Half-resolution terrain on phones.
+- A pop-up for the station's improvements, and count badges on the Trains/News buttons (proposed in the mock-ups, not chosen).
 - One ban covering all rate wars, rather than one per station.
 - A different map sprite for each engine (a nice-to-have for later).

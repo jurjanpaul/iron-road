@@ -63,3 +63,10 @@ export const buildLine = (page, { ranges = [[10, 16]], bigTown = false, cars = [
     const town = t => ({ x: t.x, y: t.y, name: t.name });
     return { a: town(a), c: town(c), train: train.id };
   }, { ranges, bigTown, cars, zoom });
+
+// The Trains pop-up (from the button under Cash): opens it and, given a train's id, picks that train.
+export async function pickTrain(page, id) {
+  await page.click('#trains-btn');
+  await page.waitForSelector('#modal .trains-sheet');
+  if (id !== undefined) await page.click(`#modal .train-list [data-train="${id}"]`);
+}
