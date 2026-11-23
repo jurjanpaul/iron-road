@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld, flatWorld, T } from '../src/world.js';
 import { DIRS, opposite, turnOk } from '../src/dirs.js';
-import { segmentCost, findBuildPath, buildPath, findTrainPath, hasTrack } from '../src/track.js';
+import { canLeave, segmentCost, findBuildPath, buildPath, findTrainPath, hasTrack } from '../src/track.js';
 import { catchment, revenueFor } from '../src/economy.js';
 import { createGame, placeStation, buyTrain, advance, availableLocos } from '../src/game.js';
 
@@ -263,8 +263,9 @@ test('stations allow any departure direction (trains reverse there)', () => {
   const g = createGame({ world: flatWorld(20, 20) });
   placeStation(g, 10, 10);
   layTrack(g, findBuildPath(g.world, { x: 10, y: 10 }, { x: 16, y: 10 }));
-  const p = findBuildPath(g.world, { x: 10, y: 10 }, { x: 10, y: 4 });
-  assert.equal(p.dirs[0], 0, 'straight north out of the station');
+  assert.ok(canLeave(g.world, 10, 10, 0), 'straight north out of the station is allowed…');
+  assert.ok(!canLeave(g.world, 16, 10, 0), '…where the end of a plain line allows no right angle');
+  assert.ok(findBuildPath(g.world, { x: 10, y: 10 }, { x: 10, y: 4 }), '(the surveyor prefers a curve: test/track-routes.test.js)');
 });
 
 const runsAlongExisting = (w, p) => p.tiles.slice(0, -1).some(([x, y], i) => w.track[y * w.w + x] & (1 << p.dirs[i]));

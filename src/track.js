@@ -106,7 +106,17 @@ export const ROUTE = {
   bend: 2500,    // per 45° change of direction: straight lines, not zigzags
   join: 4000,    // new track meeting existing track
   crossing: 30000, // new track running straight across existing track (or diagonally across it)
+  stationAngle: 20000, // a new line meeting a station's line at a right angle or sharper
 };
+
+// At a station with track, a new branch is natural when a train coming in along one of the existing
+// branches could run straight on into it, or with a gentle curve.
+function naturalBranch(world, i, branch) {
+  const bits = world.track[i];
+  if (!bits || world.stationAt[i] < 0) return true;
+  for (let b = 0; b < 8; b++) if (bits & (1 << b) && b !== branch && turnOk(opposite(b), branch)) return true;
+  return !!(bits & (1 << branch)); // along an existing branch: nothing new
+}
 
 // The best route for new track from the railhead: short, straight and affordable. Without `reuse` it
 // may cross or join existing lines but never runs along them, so clicking your own network closes a
@@ -128,6 +138,9 @@ export function findBuildPath(world, from, to, owner = 0, { reuse = false } = {}
     if (build === Infinity) return Infinity;
     let extra = 0;
     const here = y * world.w + x;
+    // no unnatural angles where new track leaves or reaches a station
+    if (dirIn === NO_DIR && !naturalBranch(world, here, d)) extra += ROUTE.stationAngle;
+    if (ni === goal && !naturalBranch(world, ni, opposite(d))) extra += ROUTE.stationAngle;
     // passing straight through a square of existing track (in on new rails, out on new rails) crosses it
     if (dirIn !== NO_DIR && world.track[here] && world.stationAt[here] < 0 && !linked(world, x, y, opposite(dirIn))) extra += ROUTE.crossing;
     if (hasRails(ni) && ni !== goal) extra += ROUTE.join;

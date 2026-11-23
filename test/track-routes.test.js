@@ -95,3 +95,38 @@ test('nor diagonally across it, in an X between four squares', () => {
   });
   assert.equal(xs.length, 0);
 });
+
+// ---------- no right angles at stations, where it can be helped ----------
+// A station on an east–west line; a new line from it to the south.
+function stationOnLine() {
+  const w = flatWorld(50, 40);
+  buildPath(w, findBuildPath(w, { x: 15, y: 10 }, { x: 35, y: 10 }), 0);
+  w.stationAt[10 * 50 + 15] = 0;
+  return w;
+}
+const natural = (w, x, y, branch) => {
+  const bits = w.track[y * w.w + x];
+  return [...Array(8).keys()].some(b => bits & (1 << b) && b !== branch && turnOk(opposite(b), branch));
+};
+
+test('a new line leaves a station in a natural direction: a curve, not a right angle', () => {
+  for (const reuse of [false, true]) {
+    const w = stationOnLine();
+    const p = findBuildPath(w, { x: 15, y: 10 }, { x: 15, y: 30 }, 0, { reuse });
+    assert.ok(natural(w, 15, 10, p.dirs[0]), `leaves in direction ${p.dirs[0]} (reuse: ${reuse})`);
+  }
+});
+
+test('…and arrives at one the same way', () => {
+  const w = stationOnLine();
+  const p = findBuildPath(w, { x: 15, y: 30 }, { x: 15, y: 10 });
+  assert.ok(natural(w, 15, 10, opposite(p.dirs.at(-1))), `arrives in direction ${p.dirs.at(-1)}`);
+});
+
+test('but a right angle is still allowed when nothing else will do', () => {
+  const w = stationOnLine();
+  // water all round the station's west side
+  for (let y = 5; y < 16; y++) for (let x = 5; x < 15; x++) w.terrain[y * 50 + x] = T.LAKE;
+  const p = findBuildPath(w, { x: 15, y: 10 }, { x: 15, y: 30 });
+  assert.ok(p, 'still a route');
+});
