@@ -191,9 +191,13 @@ await p.evaluate(() => {
   game.stock.holders[r.id] = 60000;
   window.__game.advance(game, 31);
 });
-await p.waitForFunction(() => /taken over!/i.test(document.querySelector('#modal')?.textContent ?? ''), null, { timeout: 20000 }).catch(async () => { await dismiss(); });
-await dismiss();
-await p.waitForFunction(() => /taken over!/i.test(document.querySelector('#modal')?.textContent ?? ''), null, { timeout: 20000 });
+// close any other news until the one that matters (which can be closed too, now: so stop there)
+const overShown = () => p.evaluate(() => /taken over!/i.test(document.querySelector('#modal:not([hidden])')?.textContent ?? ''));
+for (let i = 0; i < 60 && !(await overShown()); i++) {
+  if (await p.locator('#modal:not([hidden]) .close-x').count()) await p.click('#modal .close-x', { noWaitAfter: true });
+  await p.waitForTimeout(300);
+}
+assert.ok(await overShown(), 'the takeover makes the front page');
 await p.screenshot({ path: 'shots/rival-06-over.png' });
 assert.ok(await p.locator('#modal [data-new]').count(), 'offers a new game');
 assert.deepEqual(errors, []);

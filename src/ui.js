@@ -477,10 +477,12 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   // ---------- modals ----------
   const modal = $('#modal');
+  // Every dialog can be closed with the × at its top right (it stays put while the dialog scrolls) and with
+  // a button at its bottom. Callers fill and redraw the returned body.
   function openModal(html, cls = '') {
-    modal.innerHTML = `<div class="sheet ${cls}">${html}</div>`;
+    modal.innerHTML = `<div class="sheet ${cls}"><button class="close-x" data-close aria-label="Close" title="Close">×</button><div class="sheet-body">${html}</div></div>`;
     modal.hidden = false; st.modalOpen = true;
-    return modal.firstElementChild;
+    return modal.querySelector('.sheet-body');
   }
   function closeModal() { modal.hidden = true; modal.innerHTML = ''; st.modalOpen = false; }
   modal.addEventListener('click', e => { if (e.target === modal && !modal.querySelector('.intro')) closeModal(); if (e.target.closest('[data-close]')) closeModal(); }, sig);
@@ -502,7 +504,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   function gameOver(n) {
     const sheet = openModal(`<div class="masthead"><span>Extra edition</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(n.date)}</span></div>
       <div class="rule"></div><h2 class="headline">${esc(n.headline)}</h2><p class="dek">${esc(n.body)}</p>
-      <div class="fin-actions"><button class="btn" data-new>New game</button><button class="btn ghost" data-saves>Load a saved game</button></div>`, 'paper');
+      <div class="fin-actions"><button class="btn" data-new>New game</button><button class="btn ghost" data-saves>Load a saved game</button></div>
+      <button class="btn ghost" data-close>Close</button>`, 'paper');
     sheet.querySelector('[data-new]').onclick = () => { closeModal(); onNewMap({ map: game.scenario.id }); };
     sheet.querySelector('[data-saves]').onclick = () => openGameMenu();
   }

@@ -1,0 +1,63 @@
+// Every pop-up dialog can be closed both ways: the × at its top right, and a text button at its bottom.
+import assert from 'node:assert/strict';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine } from '../browser.mjs';
+
+const browser = await launch();
+const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const errors = collectErrors(p, { console: true });
+await p.goto(PAGE);
+await startGame(p);
+const line = await buildLine(p, { zoom: 1.3 });
+await closeModals(p);
+
+// checks the open dialog, closes it with `how`, and checks it is gone
+async function check(name, how) {
+  await p.waitForSelector('#modal:not([hidden]) .sheet');
+  const x = p.locator('#modal .sheet > .close-x[data-close]');
+  assert.equal(await x.count(), 1, `${name}: a × at the top`);
+  const box = await x.boundingBox(), sheet = await p.locator('#modal .sheet').boundingBox();
+  assert.ok(box.x + box.width > sheet.x + sheet.width - 40 && box.y < sheet.y + 40, `${name}: the × is at the top right`);
+  const bottom = p.locator('#modal .sheet-body [data-close]').last();
+  assert.ok(await bottom.count(), `${name}: a close button at the bottom`);
+  const text = (await bottom.textContent()).trim();
+  assert.ok(text.length > 1 && !/read on/i.test(text), `${name}: the bottom button says what it does (${text})`);
+  const b = await bottom.boundingBox();
+  assert.ok(b.y > sheet.y + sheet.height / 2 || sheet.height < 200, `${name}: at the bottom`);
+  await (how === 'x' ? x : bottom).click();
+  await p.waitForTimeout(150);
+  assert.ok(await p.locator('#modal').isHidden(), `${name}: closed with the ${how === 'x' ? '×' : 'bottom button'}`);
+}
+
+const api = f => p.evaluate(f);
+// buy a train
+await p.keyboard.press('b'); await check('buy a train', 'x');
+await p.keyboard.press('b'); await check('buy a train', 'bottom');
+// refit
+await p.click(`#train-list [data-train="${line.train}"]`);
+await p.click(`[data-edit="${line.train}"]`); await check('refit', 'bottom');
+// retire (asks first)
+await p.click(`[data-retire="${line.train}"]`); await check('retire', 'x');
+// finances: company, stocks, take over, operate
+await p.click('#finance-btn'); await check('finances', 'x');
+await p.click('#finance-btn'); await p.click('[data-tab="stocks"]'); await check('stocks', 'bottom');
+// the newspaper
+await api(() => { const { game, api } = window.__game; api.announce(game, 'Extra!', 'Something happened.', 'economy'); });
+await check('gazette', 'bottom');
+await api(() => { const { game, api } = window.__game; api.announce(game, 'Extra!', 'Something else.', 'economy'); });
+await check('gazette', 'x');
+// the news archive
+await p.click('#date'); await check('news archive', 'bottom');
+// the game menu
+await p.click('#game-btn'); await check('game menu', 'x');
+// the annual report
+await api(() => { const { game, advance } = window.__game; advance(game, 360 - (game.day % 360) + 1); });
+for (let i = 0; i < 30 && !(await p.locator('#modal:not([hidden]) table.report').count()); i++) {
+  if (await p.locator('#modal:not([hidden]) [data-close]').count()) await p.click('#modal .close-x', { noWaitAfter: true });
+  await p.waitForTimeout(150);
+}
+await check('annual report', 'bottom');
+await p.screenshot({ path: 'shots/dialogs.png' });
+
+assert.deepEqual(errors, []);
+await browser.close();
+console.log('dialogs ok');

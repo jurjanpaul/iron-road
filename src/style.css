@@ -136,7 +136,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8, 12, 10, 0.62); padding: 16px; animation: fade 0.25s; }
 #modal[hidden] { display: none; }
 @keyframes fade { from { opacity: 0; } }
-.sheet { max-height: calc(100vh - 32px); overflow: auto; border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); animation: rise 0.35s cubic-bezier(.2, .9, .3, 1.1); }
+.sheet { position: relative; display: flex; flex-direction: column; max-height: calc(100vh - 32px); overflow: hidden; border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); animation: rise 0.35s cubic-bezier(.2, .9, .3, 1.1); }
 @keyframes rise { from { transform: translateY(20px) scale(0.97); opacity: 0; } }
 .paper { width: min(560px, 100%); padding: 26px 34px 28px; text-align: center; color: var(--ink);
   background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.5), transparent 60%), radial-gradient(ellipse at 80% 90%, rgba(150, 110, 50, 0.18), transparent 60%), var(--paper);
@@ -372,3 +372,13 @@ a.place:hover { text-decoration-color: currentColor; }
 /* too little cash: said in so many words */
 .warn-note { display: block; color: var(--warn); font-size: 13px; margin-top: 4px; }
 .paper .warn-note { color: #a33a2a; }
+
+/* every dialog: a × at the top right that stays put while the body scrolls */
+.sheet-body { overflow: auto; min-height: 0; flex: 1 1 auto; }
+.close-x { position: absolute; top: 8px; right: 10px; z-index: 2; width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--cream-dim); }
+.close-x:hover { background: rgba(255, 255, 255, 0.08); color: var(--cream); }
+.paper > .close-x { color: rgba(40, 30, 18, 0.55); }
+.paper > .close-x:hover { background: rgba(40, 30, 18, 0.08); color: var(--ink); }
+.buy header { padding-right: 56px; }
+.footer-btns { display: flex; gap: 10px; }

@@ -32,7 +32,7 @@ export function createNews({ game, openModal, linkPlaces }) {
   function gazette(item) {
     openModal(`<div class="masthead"><span>Est. 1830</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(item.date)}</span></div>
       <div class="rule"></div>${LOCO_SVG}<h2 class="headline">${linkPlaces(item.headline, { preferCity: item.kind === 'growth' })}</h2><p class="dek">${linkPlaces(item.body)}</p>
-      <button class="btn" data-close>Read on</button>`, 'paper');
+      <button class="btn" data-close>Close</button>`, 'paper');
   }
 
   function annualReport(r, { back } = {}) {

@@ -88,6 +88,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         <p class="fin-note"><i>Its trains ran unseen and do not come with it: run your own on its lines. Its rate wars with you end; those with other railroads become yours. The rest of its stock stays with its holders.</i></p>
         <div class="fin-actions"><button class="btn" data-confirm-take="${owner}">Take over ${esc(t.name)}</button>
         <button class="btn ghost" data-cancel-take>Cancel</button></div>
+      <button class="btn ghost" data-close>Close the books</button>
       </div>`;
   };
   // the chart is drawn at the room the dialog gives it
@@ -126,7 +127,8 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
           <button class="btn small" data-op-build>Order it to build</button></div>` : '<p class="muted">It serves no town to build from.</p>'}
         <p class="fin-note"><i>Building to one of its own towns links the two. Building into a town another competitor serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.</i></p>
         <button class="btn ghost" data-op-back>Back to the market</button>
-      </div>`;
+      </div>
+      <button class="btn ghost" data-close>Close the books</button>`;
     sheet.querySelector('#op-from')?.addEventListener('change', e => { buildFrom = +e.target.value; buildTo = null; drawOperate(owner); });
     sheet.querySelector('#op-to')?.addEventListener('change', e => { buildTo = +e.target.value; });
   };
