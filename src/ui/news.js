@@ -41,7 +41,7 @@ export function createNews({ game, openModal, linkPlaces }) {
       <table class="report">${row('Freight &amp; passenger revenue', r.revenue)}${row('Train maintenance', -r.trainMaint)}${row('Track maintenance', -r.trackMaint)}${row('Station maintenance', -r.stationMaint)}${row('Bond interest', -r.interest)}${row('Operating profit', r.net, 'total')}
       <tr class="gap"><td colspan="2">Capital invested</td></tr>${row('Track', r.track)}${row('Stations', r.stations)}${row('Rolling stock', r.trains)}</table>
       <p class="dek">Cash on hand ${money(r.cash)} · bonds outstanding ${money(r.bonds)}</p>
-      ${back ? '<button class="btn ghost" data-back-news>Back to the archive</button> ' : ''}<button class="btn" data-close>Adjourn</button>`, 'paper');
+      ${back ? '<button class="btn ghost" data-back-news>Back to the archive</button> ' : ''}<button class="btn" data-close>Close</button>`, 'paper');
     if (back) $('#modal [data-back-news]').onclick = back;
   }
 

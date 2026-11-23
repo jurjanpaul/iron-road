@@ -15,7 +15,8 @@ export function showTitle({ map = 'us', seed = 'eastern-seaboard', company, onBe
 
   function render() {
     const sc = SCENARIOS[choice.map];
-    modal.innerHTML = `<div class="sheet paper intro-sheet"><div class="intro">
+    // (no × here: there is no game yet to go back to; the body scrolls, as in every dialog)
+    modal.innerHTML = `<div class="sheet paper intro-sheet"><div class="sheet-body"><div class="intro">
       <p class="kicker">A tribute to Sid Meier’s Railroad Tycoon (1990)</p>
       <h1>Iron Horse</h1><p class="year">— 1830 —</p>
       <p>The age of steam is dawning. You have <b>${sc.currency}1,000,000</b> in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities.</p>
@@ -24,7 +25,7 @@ export function showTitle({ map = 'us', seed = 'eastern-seaboard', company, onBe
       ${choice.map === 'us' ? `<div class="seed"><label>Map <input id="seed" value="${esc(choice.seed)}" spellcheck="false"></label><button class="btn ghost" id="reroll">New map</button></div>` : '<div class="seed"></div>'}
       <ol><li>Choose the <b>Station</b> tool and build in a busy town.</li><li><b>Lay Track</b> from it to a neighbouring town and build a second station on your line.</li><li><b>Buy a Train</b>, choose its cars and route, and watch the revenue roll in.</li></ol>
       <button class="btn big" data-begin>Begin</button>
-      ${hasSaves() ? `<h3 class="saves-title">Or continue a saved game</h3><div class="saves-slot">${savesHTML()}</div>` : ''}</div></div>`;
+      ${hasSaves() ? `<h3 class="saves-title">Or continue a saved game</h3><div class="saves-slot">${savesHTML()}</div>` : ''}</div></div></div>`;
     modal.hidden = false;
     const sheet = modal.firstElementChild;
     const company = sheet.querySelector('#company'), seedInput = sheet.querySelector('#seed');
