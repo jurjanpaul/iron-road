@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals, buildLine } from '../browser.mjs';
 
 const browser = await launch();
-const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]) {
+const p = await (await browser.newContext(device)).newPage();
 const errors = collectErrors(p, { console: true });
 await p.goto(PAGE);
 await startGame(p);
@@ -17,6 +18,19 @@ async function check(name, how) {
   assert.equal(await x.count(), 1, `${name}: a × at the top`);
   const box = await x.boundingBox(), sheet = await p.locator('#modal .sheet').boundingBox();
   assert.ok(box.x + box.width > sheet.x + sheet.width - 40 && box.y < sheet.y + 40, `${name}: the × is at the top right`);
+  // the × covers no text (any text in the dialog, scrolled to the top)
+  const hits = await p.evaluate(() => {
+    const x = document.querySelector('#modal .close-x').getBoundingClientRect();
+    const out = [];
+    const walker = document.createTreeWalker(document.querySelector('#modal .sheet-body'), NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent.trim()) continue;
+      const r = document.createRange(); r.selectNodeContents(n);
+      for (const b of r.getClientRects()) if (b.right > x.left && b.left < x.right && b.bottom > x.top && b.top < x.bottom) out.push(n.textContent.trim().slice(0, 30));
+    }
+    return out;
+  });
+  assert.deepEqual(hits, [], `${name}: the × covers text`);
   const bottom = p.locator('#modal .sheet-body [data-close]').last();
   assert.ok(await bottom.count(), `${name}: a close button at the bottom`);
   const text = (await bottom.textContent()).trim();
@@ -56,8 +70,8 @@ for (let i = 0; i < 30 && !(await p.locator('#modal:not([hidden]) table.report')
   await p.waitForTimeout(150);
 }
 await check('annual report', 'bottom');
-await p.screenshot({ path: 'shots/dialogs.png' });
-
+await p.screenshot({ path: `shots/dialogs-${device.viewport.width}.png` });
 assert.deepEqual(errors, []);
+}
 await browser.close();
 console.log('dialogs ok');

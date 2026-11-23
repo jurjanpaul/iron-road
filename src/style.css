@@ -234,6 +234,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .loco-card .art { width: 96px; height: 38px; }
   .loco-card span { font-size: 14px; }
   .paper { padding: 20px 18px; }
+  .sheet.paper:not(.intro-sheet) { padding-top: 46px; }
   .masthead h1 { font-size: 24px; }
   .headline { font-size: 26px; }
   .intro h1 { font-size: 46px; }
@@ -382,3 +383,6 @@ a.place:hover { text-decoration-color: currentColor; }
 .paper > .close-x:hover { background: rgba(40, 30, 18, 0.08); color: var(--ink); }
 .buy header { padding-right: 56px; }
 .footer-btns { display: flex; gap: 10px; }
+
+/* room above a paper dialog's masthead for the ×, so it never covers the text */
+.sheet.paper:not(.intro-sheet) { padding-top: 48px; }
