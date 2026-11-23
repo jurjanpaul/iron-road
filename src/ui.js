@@ -124,6 +124,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const theirs = competitorAreaAt(game, t.x, t.y, 0);
     if (theirs) return `Inside the area of ${theirs.name}, a competitor’s station`;
     if (game.stations.some(s => Math.max(Math.abs(s.x - t.x), Math.abs(s.y - t.y)) < 3)) return 'Too close to another station';
+    const spec = STATION_TYPES[st.tool] ?? STATION_TYPES.depot;
+    if (spec.cost > game.cash) return `Not enough cash: a ${spec.name} costs ${money(spec.cost)}, you have ${money(game.cash)}`;
     return null;
   }
 
@@ -148,6 +150,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       if (sameTile(t, st.railhead)) return;
       previewTrack(t);
       if (!st.preview) return toast('No buildable route there — remember trains need gentle curves to join a line', 'warn');
+      if (!st.preview.affordable) return toast(`Not enough cash: this track costs ${money(st.preview.cost)}, you have ${money(game.cash)}`, 'warn');
       if (!st.preview.path.cost) { // all along existing track: just carry on from there
         st.railhead = t; scene.setRailhead(t); st.pending = null; scene.setPreview(null); st.preview = null; st.dirty = true;
         return toast('Already connected: carry on from here');
@@ -163,6 +166,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     }
     if (STATION_TYPES[st.tool]) {
       scene.setCatchment({ ...t, r: STATION_TYPES[st.tool].radius, ok: !stationCheck(t) });
+      const why = stationCheck(t);
+      if (why) { st.lastTile = t; st.pending = null; st.dirty = true; return toast(why, 'warn'); }
       if (confirmFirst) { st.pending = t; st.lastTile = t; st.dirty = true; return toast(`Tap again to build a ${STATION_TYPES[st.tool].name} for ${money(STATION_TYPES[st.tool].cost)}`); }
       const first = game.stations.length === 0;
       const r = placeStation(game, t.x, t.y);
@@ -239,7 +244,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const next = nextStationType(s);
     const upCost = next && STATION_TYPES[next].cost - STATION_TYPES[s.type].cost;
     const upgrade = next
-      ? `<button class="btn small" data-upgrade="${s.id}" ${upCost > game.cash ? 'disabled' : ''}>Upgrade to ${STATION_TYPES[next].name} · ${money(upCost)}</button><small class="muted"> reaches ${STATION_TYPES[next].radius * 2 + 1}×${STATION_TYPES[next].radius * 2 + 1}</small>`
+      ? `<button class="btn small" data-upgrade="${s.id}" ${upCost > game.cash ? 'disabled' : ''}>Upgrade to ${STATION_TYPES[next].name} · ${money(upCost)}</button>${upCost > game.cash ? '<small class="warn-note">Not enough cash</small>' : ''}<small class="muted"> reaches ${STATION_TYPES[next].radius * 2 + 1}×${STATION_TYPES[next].radius * 2 + 1}</small>`
       : '';
     const war = game.rateWars.find(w => w.stations.includes(s.id));
     if (s.owner) {
@@ -257,7 +262,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       <h4>Trains calling</h4>${calling.map(t => `<div class="calling"><button class="link" data-train="${t.id}">${esc(t.name)}</button><p class="route-line">${routeLine(t, s.id)}</p></div>`).join('') || '<p class="muted">None — buy a train to serve this station.</p>'}
       <h4>Improvements</h4><div class="imps">${Object.entries(IMPROVEMENTS).map(([id, imp]) => s.improvements.includes(id)
         ? `<div class="imp owned" title="${esc(imp.desc)}"><b>✓ ${imp.name}</b><small>${esc(imp.desc)}</small></div>`
-        : `<button class="imp" data-imp="${id}" data-st="${s.id}" ${imp.cost > game.cash ? 'disabled' : ''}><b>${imp.name}</b><span>${money(imp.cost)}</span><small>${esc(imp.desc)}</small></button>`).join('')}</div>`;
+        : `<button class="imp" data-imp="${id}" data-st="${s.id}" ${imp.cost > game.cash ? 'disabled' : ''}><b>${imp.name}</b><span>${money(imp.cost)}${imp.cost > game.cash ? ' · not enough cash' : ''}</span><small>${esc(imp.desc)}</small></button>`).join('')}</div>`;
   }
 
   function rateWarHTML(w) {

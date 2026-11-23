@@ -14,6 +14,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   const sheet = openModal('', 'buy');
   const draw = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
+    // too little cash: say so, and don't offer the button
+    const short = (existing ? refitCost() : loco.price + d.cars.length * CAR_PRICE) > game.cash;
     const speed = Math.round(trainSpeed({ loco, cars: d.cars }, T.CLEAR) * 25);
     sheet.innerHTML = `<header><h1>${existing ? `Refit ${esc(existing.name)}` : 'Buy a Train'}</h1><button class="x" data-close>×</button></header>
       <div class="cols">
@@ -31,8 +33,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           ${builtAt()}
         </section>
       </div>
-      <footer><span>${existing ? refitNote() : `Price <b>${money(loco.price + d.cars.length * CAR_PRICE)}</b> <small>engine ${money(loco.price)} + ${d.cars.length} car${d.cars.length === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}</span>
-        <button class="btn" data-buy ${d.stops.length >= 2 && d.cars.length && (existing || shopFor()) ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></footer>`;
+      <footer><span>${existing ? refitNote() : `Price <b>${money(loco.price + d.cars.length * CAR_PRICE)}</b> <small>engine ${money(loco.price)} + ${d.cars.length} car${d.cars.length === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}
+          ${short ? `<small class="warn-note">Not enough cash: you have ${money(game.cash)}</small>` : ''}</span>
+        <button class="btn" data-buy ${d.stops.length >= 2 && d.cars.length && (existing || shopFor()) && !short ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></footer>`;
   };
   // only cars added are paid for
   const refitCost = () => Math.max(0, d.cars.length - existing.cars.length) * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);
