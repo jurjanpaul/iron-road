@@ -104,7 +104,7 @@ test("book value counts the stock a railroad holds in other railroads, at what s
   const before = bookValue(g);
   buyShares(g, 0, r.id); buyShares(g, 0, r.id); // two blocks of a rival
   const held = liquidationValue(r.stock, 20000);
-  assert.equal(bookValue(g), g.cash - g.bonds + g.capital + held);
+  assert.equal(bookValue(g), g.cash - g.bonds + held, 'nothing built: cash less bonds, and the stock');
   assert.ok(held > 0 && bookValue(g) < before, 'the broker fee is lost, the rest is still worth something');
   // selling it all would fetch exactly that
   const cash = g.cash;
@@ -195,10 +195,10 @@ test('book value counts what the railroad has built, at cost: building turns cas
   assert.equal(bookValue(g), before, 'and is all still there, as track, stations and a train');
 });
 
-test("a rival's book value: its cash less its bonds, plus what it has built", () => {
+test("a new rival's book value: its cash less its bonds", () => {
   const g = game();
   const r = addRival(g);
-  assert.equal(bookValue(g, r.id), r.cash - r.bonds + (r.invested ?? 0));
+  assert.equal(bookValue(g, r.id), r.cash - r.bonds);
 });
 
 test("the share price heads for book value plus four years' profit, in the market's mood", () => {

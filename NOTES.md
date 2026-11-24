@@ -80,10 +80,14 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   and crossings as well as building cost, so they run nearly straight. Rivals and you build with `reuse`:
   follow their own track and branch off with smooth forks, avoiding crossings. Trains may reverse at any
   station on their way, so a branch is reachable from either direction.
-- **Book value** (`bookValue` in `src/game.js`): cash − bonds + track, stations and trains at cost
-  (`g.capital`, a rival's `invested`) + other railroads' stock at what selling it would fetch; treasury
-  stock not at all. The share price heads for book value + 4 years' profit, × the climate. Finances shows
-  book value on both tabs and, on the Stock market tab, market value (all shares at today's price).
+- **Book value** (`bookValue` in `src/game.js`): cash − bonds + what the railroad still has, at what it
+  cost: each station's `cost` (placement, upgrades, improvements; a first engine shop is free), each train
+  (engine price + $5,000 a car) and each stretch of track (`world.trackValue`, one slot per square and
+  direction N/NE/E/SE, set when built; only stretches still there count) + other railroads' stock at
+  what selling it would fetch; treasury stock not at all. So retired trains, replaced engines, dropped
+  cars, torn-up track and lost stations are written off by themselves. The share price heads for book
+  value + 4 years' profit, × the climate. SAVE_FORMAT 7: older saves get their books estimated
+  (`estimateBooks`) at normal building prices.
 - **Side panel:** Cash and the focused item, then one row of three buttons — Finances ›, Trains ›, News ›
   — each opening a pop-up. The Trains pop-up lists every train (route, this year's earnings, upkeep in red
   when it lost money last year, age); a train or a station in it comes into focus and the pop-up closes.
@@ -96,6 +100,5 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 - The annual report subtitle uses "… & Western" rather than the company name.
 - Half-resolution terrain on phones.
 - A pop-up for the station's improvements, and count badges on the Trains/News buttons (proposed in the mock-ups, not chosen).
-- Write-downs: retired trains, replaced engines, removed track and stations lost in a rate war still count in book value at cost.
 - One ban covering all rate wars, rather than one per station.
 - A different map sprite for each engine (a nice-to-have for later).

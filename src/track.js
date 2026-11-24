@@ -78,7 +78,7 @@ function unwind(prev, s, cost, w) {
   return { tiles: tiles.reverse(), dirs: dirs.reverse(), cost };
 }
 
-const linked = (world, x, y, d) => (world.track[y * world.w + x] & (1 << d)) !== 0;
+export const linked = (world, x, y, d) => (world.track[y * world.w + x] & (1 << d)) !== 0;
 
 // May new track leave (x,y) in direction d? Stations allow anything (trains
 // reverse there); elsewhere a train arriving on existing rails must be able
@@ -162,6 +162,33 @@ export function findBuildPath(world, from, to, owner = 0, { reuse = false } = {}
     if (!linked(world, x, y, res.dirs[i])) cost += segmentCost(world, x, y, res.dirs[i]);
   });
   return { ...res, cost };
+}
+
+// Where a stretch of track's cost is kept: each stretch once, under the square it leaves going N, NE, E or SE.
+export function segmentSlot(world, x, y, d) {
+  if (d < 4) return (y * world.w + x) * 4 + d;
+  return ((y + DIRS[d][1]) * world.w + x + DIRS[d][0]) * 4 + opposite(d);
+}
+
+// What a railroad's track is on the books for: the stretches that are still there, at what they cost.
+// A stretch belongs to the railroad that owns the square at its plain end (not a station: a line into
+// a competitor's station is the builder's).
+export function trackBookValue(world, owner) {
+  const { w, track, trackOwner, stationAt, trackValue } = world;
+  let total = 0;
+  for (let i = 0; i < track.length; i++) {
+    const bits = track[i];
+    if (!bits) continue;
+    for (let d = 0; d < 4; d++) {
+      if (!(bits & (1 << d))) continue;
+      const v = trackValue[i * 4 + d];
+      if (!v) continue;
+      const j = i + DIRS[d][1] * w + DIRS[d][0];
+      const end = stationAt[i] >= 0 && stationAt[j] < 0 ? j : i;
+      if (trackOwner[end] === owner) total += v;
+    }
+  }
+  return total;
 }
 
 export function buildPath(world, path, owner = 0) {

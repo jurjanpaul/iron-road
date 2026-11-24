@@ -147,7 +147,6 @@ export function takeOver(g, owner) {
   for (const st of g.stations) if (st.owner === owner) { st.owner = 0; st.visited = true; } // no first-train news for these
   g.cash += r.cash;
   if (r.bonds > 0) g.bondList.push({ amount: r.bonds, rate: 0.06, issued: g.date.year });
-  g.capital += r.invested;
   // the stock it held in other railroads passes to you
   for (const c of companies(g)) {
     const n = c.stock.holders[owner];

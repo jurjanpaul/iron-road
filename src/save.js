@@ -6,7 +6,7 @@
 // grown towns, stations, industry levels...) are kept. Large typed arrays travel as
 // raw bytes after the JSON, and the lot is deflate-compressed, then base64'd for
 // localStorage.
-import { createGame, SCENARIOS, MONTHS } from './game.js';
+import { createGame, SCENARIOS, MONTHS, estimateBooks } from './game.js';
 import { generateWorld, flatWorld } from './world.js';
 import { generateGB } from './maps/gb.js';
 
@@ -16,7 +16,7 @@ const FORMAT = 'IH1:'; // container: deflated bytes, base64
 // SAVE_FORMAT whenever saved state changes shape, and add a migration from the
 // previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
 export const GAME_VERSION = '0.19.0';
-export const SAVE_FORMAT = 6;
+export const SAVE_FORMAT = 7;
 export const MIN_SAVE_FORMAT = 5; // earlier saves are no longer supported
 // MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
 // it also gets the map size { w, h }.
@@ -34,8 +34,13 @@ export const MIGRATIONS = {
       ...(state.ledger ? { ledger: split(state.ledger) } : {}),
     };
   },
+  // 6 → 7: the books are kept per asset, no longer as a running total (which never wrote anything off).
+  // What each station and stretch of track cost is filled in once the map is rebuilt: see AFTER.
+  6: ({ capital, ...state }) => state,
 };
-const CURRENT = { format: SAVE_FORMAT, min: MIN_SAVE_FORMAT, migrations: MIGRATIONS };
+// Steps that need the rebuilt game: AFTER[n] runs after loading a format-n save (or older).
+const AFTER = { 6: g => estimateBooks(g) };
+const CURRENT = { format: SAVE_FORMAT, min: MIN_SAVE_FORMAT, migrations: MIGRATIONS, after: AFTER };
 const TRANSIENT = new Set(['routeCache']); // rebuilt as needed
 const TYPED = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array };
 const isTyped = v => ArrayBuffer.isView(v) && !(v instanceof DataView);
@@ -149,6 +154,7 @@ export async function decodeGame(text, current = CURRENT) {
   const g = createGame({ world, map: state.scenario });
   for (const [k, v] of Object.entries(state)) if (k !== 'world' && k !== 'scenario') g[k] = v;
   g.scenario = SCENARIOS[state.scenario] ?? SCENARIOS.us;
+  for (let f = data.format; f < current.format; f++) current.after?.[f]?.(g);
   return g;
 }
 

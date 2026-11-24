@@ -24,6 +24,9 @@ export function emptyWorld(w, h) {
     river: new Uint8Array(n), rivers: [],
     wet: new Float32Array(n).fill(0.4), shore: new Float32Array(n).fill(9),
     track: new Uint8Array(n), trackOwner: new Uint8Array(n).fill(NO_OWNER),
+    // what each stretch of track cost to build, for the books: one entry per square and direction N, NE,
+    // E, SE (the other four are the same stretches seen from the other end; see segmentSlot in track.js)
+    trackValue: new Int32Array(n * 4),
     cityAt: minus(), industryAt: minus(), stationAt: minus(),
     cities: [], industries: [],
   };

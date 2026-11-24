@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, issueBond, buyImprovement, upgradeStation, announce } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, issueBond, buyImprovement, upgradeStation, announce, bookValue } from '../src/game.js';
 import { findBuildPath } from '../src/track.js';
 import { encodeGame, decodeGame, saveGame, listSaves, loadSave, deleteSave } from '../src/save.js';
 
@@ -149,4 +149,21 @@ test('format-5 saves, from before running costs, get trains of their age and a l
   assert.equal(g2.ledger.trainMaint + g2.ledger.trackMaint + g2.ledger.stationMaint, g.ledger.upkeep);
   advance(g2, 400); // and it plays on
   assert.ok(g2.reports.at(-1).trainMaint > 0);
+});
+
+test('the books survive a save: book value comes back the same', async () => {
+  const g = busyGame();
+  const g2 = await decodeGame(await encodeGame(g));
+  assert.equal(bookValue(g2), bookValue(g));
+});
+
+test('format-6 saves, from before the books were kept per asset, get them from what was built', async () => {
+  const g = busyGame();
+  const book = bookValue(g);
+  for (const s of g.stations) delete s.cost;
+  g.world.trackValue.fill(0);
+  g.capital = 12345; // the old running total, no longer used
+  const g2 = await decodeGame(await encodeGame(g, { format: 6 }));
+  assert.equal(bookValue(g2), book, 'built at normal prices: the same');
+  assert.equal(g2.capital, undefined);
 });

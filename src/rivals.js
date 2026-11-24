@@ -33,7 +33,7 @@ export function addRival(g, { cash = 1000000 } = {}) {
   const r = {
     id, name: spec.name, color: spec.color, active: true,
     president: { name: spec.president },
-    cash, bonds: 500000, invested: 0, revenueYear: 0, costYear: 0,
+    cash, bonds: 500000, revenueYear: 0, costYear: 0,
     stock: newStock(),
   };
   g.rivals.push(r);

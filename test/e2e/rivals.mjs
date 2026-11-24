@@ -50,12 +50,14 @@ await p.waitForFunction(t => document.querySelector('.share-chart .readout').tex
 assert.match(await p.textContent('.share-chart .readout'), /\$/, 'hovering reads that month');
 await p.screenshot({ path: 'shots/rival-03a-chart.png' });
 const cash0 = await p.evaluate(() => window.__game.game.cash);
+const book0 = await p.evaluate(() => window.__game.api.bookValue(window.__game.game));
 await p.click(`[data-buy="${rivals[0].id}"]`);
 assert.equal(await p.evaluate(id => window.__game.game.rivals[id - 1].stock.holders[0], rivals[0].id), 10000, 'bought a block');
-assert.ok(await p.evaluate(() => window.__game.game.cash) < cash0, 'paid by the railroad');
+const BLOCK_COST = cash0 - await p.evaluate(() => window.__game.game.cash);
+assert.ok(BLOCK_COST > 0, 'paid by the railroad');
 assert.match(await p.textContent('.report.stocks'), /you 10%/);
 assert.doesNotMatch(await p.textContent('#modal'), /fortune|personal|your own money/i, "no personal money");
-assert.ok(await p.evaluate(() => { const { game, api } = window.__game; return api.bookValue(game) > game.cash - game.bonds + game.capital; }), 'the block counts in book value');
+assert.ok(await p.evaluate(({ b0, cost }) => window.__game.api.bookValue(window.__game.game) > b0 - 0.5 * cost, { b0: book0, cost: BLOCK_COST }), 'the block counts in book value: it lost less than half its cost');
 // no public stock left: a tender offer for its treasury's shares
 await p.click('#modal [data-close]');
 await p.evaluate(id => { const { game } = window.__game; game.cash = 1e9; game.rivals[id - 1].stock.holders = { 0: 40000, [id]: 60000 }; }, rivals[0].id);

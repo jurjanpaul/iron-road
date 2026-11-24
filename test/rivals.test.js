@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity, NO_OWNER } from '../src/world.js';
 import { findBuildPath, findTrainPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, callable } from '../src/game.js';
-import { takeOver } from '../src/stocks.js';
+import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, callable, bookValue, STATION_TYPES, CAR_PRICE } from '../src/game.js';
+import { takeOver, holdingsValue } from '../src/stocks.js';
 import { addRival, servesTown } from '../src/rivals.js';
 
 // One shared game on a generated map, played for several years without the player doing anything.
@@ -656,4 +656,40 @@ test('a station won in a rate war brings no first-train news', () => {
   runTrain(game, R, S);
   assert.ok(S.visited, 'the train got there');
   assert.equal(firstTrainNews(game, S).length, 0);
+});
+
+// ---------- the books after rate wars and takeovers ----------
+const assetsOf = (game, owner = 0) => bookValue(game, owner) - (owner === 0 ? game.cash - game.bonds : game.rivals[owner - 1].cash - game.rivals[owner - 1].bonds) -
+  holdingsValue(game, owner);
+
+test('a station and line lost in a rate war are written off', () => {
+  const ctx = contest();
+  const { game, A, B, R } = ctx;
+  const loco = availableLocos(game)[0];
+  buyTrain(game, loco.id, ['passengers'], [A.id, B.id]);
+  challenge(ctx);
+  R.type = 'terminal'; R.improvements.push('hotel', 'restaurant', 'postoffice');
+  advance(game, 30 * 13);
+  assert.notEqual(B.owner, 0, 'you lost B');
+  assert.equal(assetsOf(game), STATION_TYPES.depot.cost + loco.price + CAR_PRICE, 'what is left: A (its engine shop came free) and the train');
+});
+
+test('a station won in a rate war comes onto your books at what it cost', () => {
+  const { game, S } = inheritedWar();
+  const before = assetsOf(game);
+  const R = game.stations[2];
+  R.type = 'terminal'; R.improvements.push('hotel', 'restaurant', 'postoffice');
+  advance(game, 30 * 13);
+  assert.equal(S.owner, 0);
+  assert.equal(assetsOf(game), before + STATION_TYPES.depot.cost);
+});
+
+test('taking over a railroad brings its stations and track onto your books', () => {
+  const { game, r } = contest();
+  assert.ok(layTrack(game, findBuildPath(game.world, { x: 46, y: 10 }, { x: 50, y: 18 }, r.id), r.id).ok);
+  const yours = assetsOf(game), theirs = assetsOf(game, r.id);
+  assert.ok(theirs > STATION_TYPES.depot.cost, 'a station and some track');
+  r.stock.holders = { 0: 60000 };
+  assert.ok(takeOver(game, r.id).ok);
+  assert.equal(assetsOf(game), yours + theirs);
 });

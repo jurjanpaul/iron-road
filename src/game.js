@@ -1,6 +1,6 @@
 import { generateWorld, isWater, T, NO_OWNER } from './world.js';
 import { generateGB } from './maps/gb.js';
-import { findTrainPath, hasTrack, buildPath, segmentCost, removeTrackAt, canLeave } from './track.js';
+import { findTrainPath, hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segmentSlot, trackBookValue } from './track.js';
 import { DIRS } from './dirs.js';
 import { stationAngle } from './trackshape.js';
 import { seedState } from './rng.js';
@@ -99,7 +99,6 @@ export function createGame({ seed = 'rails', w = 144, h = 96, world, map = 'us',
     rivals: [], rateWars: [], warBans: [], over: null,
     economy: newEconomy(),
     stock: newStock(),
-    capital: 0, // invested in track, stations and trains, for valuing the company
     rngState: seedState(`${seed}-business`),
   };
 }
@@ -123,13 +122,11 @@ export function spend(g, amount, category, owner = 0) {
     const r = rivalOf(g, owner);
     if (!r || amount > r.cash) return false;
     r.cash -= amount;
-    r.invested = (r.invested ?? 0) + amount;
     return true;
   }
   if (amount > g.cash) return false;
   g.cash -= amount;
   g.ledger[category] += amount;
-  if (category === 'track' || category === 'stations' || category === 'trains') g.capital += amount;
   return true;
 }
 
@@ -152,7 +149,9 @@ export function upgradeStation(g, id) {
   const s = g.stations[id];
   const next = s && nextStationType(s);
   if (!next) return { ok: false, error: `${s?.name ?? 'It'} is already a Terminal` };
-  if (!spend(g, STATION_TYPES[next].cost - STATION_TYPES[s.type].cost, 'stations', s.owner)) return { ok: false, error: 'Not enough cash' };
+  const cost = STATION_TYPES[next].cost - STATION_TYPES[s.type].cost;
+  if (!spend(g, cost, 'stations', s.owner)) return { ok: false, error: 'Not enough cash' };
+  s.cost = (s.cost ?? 0) + cost;
   s.type = next;
   s.radius = STATION_TYPES[next].radius;
   refreshStation(g, s);
@@ -170,6 +169,7 @@ export function buyImprovement(g, stationId, id) {
   if (!s || !imp) return { ok: false, error: 'Unknown improvement' };
   if (hasImp(s, id)) return { ok: false, error: `${s.name} already has a ${imp.name}` };
   if (!spend(g, imp.cost, 'stations')) return { ok: false, error: 'Not enough cash' };
+  s.cost = (s.cost ?? 0) + imp.cost;
   s.improvements.push(id);
   return { ok: true };
 }
@@ -225,6 +225,7 @@ export function placeStation(g, x, y, owner = 0) {
   const station = {
     id: g.stations.length, name: stationName(g, x, y, type), type, x, y, radius: spec.radius,
     waiting: {}, visited: false, built: fmtDate(g), improvements: first ? ['engineshop'] : [], owner, traffic: 0,
+    cost: spec.cost, // on the books: what was paid for it, upgrades and improvements included (a first engine shop is free)
     // fixed for good: later track never turns the building. A first station on bare ground (null)
     // takes the direction of the first track laid from it.
     angle: world.track[i] ? stationAngle(world.track[i]) : null,
@@ -597,12 +598,31 @@ export function advance(g, days) {
 // cash less bonds, plus the stock the railroad holds in other railroads at what it would fetch.
 // Its own (treasury) stock is not an asset: counting it would count the railroad twice.
 // Book value (net worth): what a railroad owns less what it owes. Track, stations and trains count at
-// what they cost, as in the original's balance sheet; stock in other railroads at what selling it would
-// fetch; its own (treasury) stock not at all.
+// what they cost, as in the original's balance sheet, for as long as the railroad still has them: what is
+// retired, replaced, torn up or lost is written off. Stock in other railroads counts at what selling it
+// would fetch; its own (treasury) stock not at all.
+export const trainBookValue = t => t.loco.price + t.cars.length * CAR_PRICE; // only cars added are paid for
+// For games saved before the books were kept per asset: stations at the price of their type and
+// improvements (a railroad's first station's engine shop free), track at normal building prices.
+export function estimateBooks(g) {
+  const first = new Set();
+  for (const s of g.stations) {
+    if (s.cost != null) continue;
+    const free = !first.has(s.owner) && s.improvements.includes('engineshop');
+    first.add(s.owner);
+    s.cost = STATION_TYPES[s.type].cost + s.improvements.reduce((n, id) => n + (IMPROVEMENTS[id]?.cost ?? 0), 0) - (free ? IMPROVEMENTS.engineshop.cost : 0);
+  }
+  const { world } = g;
+  for (let i = 0; i < world.track.length; i++) for (let d = 0; d < 4; d++)
+    if (world.track[i] & (1 << d) && !world.trackValue[i * 4 + d]) world.trackValue[i * 4 + d] = segmentCost(world, i % world.w, Math.floor(i / world.w), d);
+}
+
 export function bookValue(g, owner = 0) {
   const r = owner === 0 ? null : rivalOf(g, owner);
-  const own = r ? r.cash - r.bonds + (r.invested ?? 0) : g.cash - g.bonds + g.capital;
-  return own + holdingsValue(g, owner);
+  const money = r ? r.cash - r.bonds : g.cash - g.bonds;
+  const stations = g.stations.reduce((n, s) => n + (s.owner === owner ? s.cost ?? 0 : 0), 0);
+  const trains = owner === 0 ? g.trains.reduce((n, t) => n + trainBookValue(t), 0) : 0; // rivals' trains are not modelled
+  return money + stations + trains + trackBookValue(g.world, owner) + holdingsValue(g, owner);
 }
 
 export function layTrack(g, path, owner = 0) {
@@ -629,7 +649,11 @@ export function layTrack(g, path, owner = 0) {
     if (target !== 'joined' && target.owner === 0 && controlledBy(g, owner)) return { ok: false, error: `${rivalOf(g, owner).name} is under your control` };
   }
   if (!spend(g, trackCost(g, path), 'track', owner)) return { ok: false, error: 'Not enough cash' };
+  // on the books: each new stretch at what it cost (stretches already there cost nothing)
+  const build = climate(g).build;
+  const fresh = path.dirs.map((d, k) => { const [x, y] = path.tiles[k]; return linked(world, x, y, d) ? null : [segmentSlot(world, x, y, d), Math.round(segmentCost(world, x, y, d) * build)]; });
   buildPath(world, path, owner);
+  for (const f of fresh) if (f) world.trackValue[f[0]] = f[1];
   settleStations(g);
   g.trackVersion++;
   if (target && target !== 'joined') startRateWar(g, target, owner);
