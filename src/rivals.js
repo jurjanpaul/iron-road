@@ -322,6 +322,7 @@ function clearUp(g, owner, cuts) {
 function transfer(g, station, owner) {
   const was = station.owner;
   station.owner = owner;
+  station.visited = true; // served by its former owner: its first train came long ago
   station.linked = owner === 0 ? undefined : false;
   g.world.trackOwner[station.y * g.world.w + station.x] = owner;
   g.trackVersion++;

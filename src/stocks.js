@@ -149,7 +149,7 @@ export function takeOver(g, owner) {
   if (controller(r.stock) !== '0') return { ok: false, error: `You need a majority of ${r.name}'s stock` };
   const { world } = g;
   for (let i = 0; i < world.trackOwner.length; i++) if (world.trackOwner[i] === owner) world.trackOwner[i] = 0;
-  for (const st of g.stations) if (st.owner === owner) st.owner = 0;
+  for (const st of g.stations) if (st.owner === owner) { st.owner = 0; st.visited = true; } // no first-train news for these
   g.cash += r.cash;
   if (r.bonds > 0) g.bondList.push({ amount: r.bonds, rate: 0.06, issued: g.date.year });
   g.capital += r.invested;

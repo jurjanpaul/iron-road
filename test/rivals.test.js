@@ -629,3 +629,31 @@ test('…and track of the loser cut off from all its stations goes too', () => {
   }
   assert.deepEqual(ownedTiles(game, r.id).filter(i => !seen.has(i)), [], 'no orphaned track');
 });
+
+// A station that changes hands has had its first train long ago: no "First train arrives" news for it.
+const firstTrainNews = (game, s) => game.news.filter(n => n.kind === 'first' && n.headline.includes(s.name));
+const runTrain = (game, from, to) => {
+  assert.ok(buyTrain(game, availableLocos(game)[0].id, ['passengers', 'mail'], [from.id, to.id]).ok);
+  advance(game, 120);
+};
+
+test('a station you take over with its railroad brings no first-train news', () => {
+  const { game, r, B, R } = contest();
+  r.stock.holders = { 0: 60000 };
+  assert.ok(takeOver(game, r.id).ok);
+  assert.ok(layTrack(game, findBuildPath(game.world, B, R)).ok);
+  runTrain(game, B, R);
+  assert.ok(R.visited, 'the train got there');
+  assert.equal(firstTrainNews(game, R).length, 0);
+});
+
+test('a station won in a rate war brings no first-train news', () => {
+  const { game, R, S } = inheritedWar();
+  R.type = 'terminal'; R.improvements.push('hotel', 'restaurant', 'postoffice');
+  advance(game, 30 * 13);
+  assert.equal(S.owner, 0);
+  game.news.length = 0;
+  runTrain(game, R, S);
+  assert.ok(S.visited, 'the train got there');
+  assert.equal(firstTrainNews(game, S).length, 0);
+});
