@@ -11,6 +11,10 @@ await p.waitForSelector('.intro', { timeout: 90000 });
 const begin = p.locator('[data-begin]');
 const out = await begin.evaluate(el => el.getBoundingClientRect().top > innerHeight);
 assert.ok(out, 'Begin starts below the fold (the case being tested)');
+// the year sits centred under the title, its text too (not just its box)
+const centre = q => p.evaluate(sel => { const el = document.querySelector(sel), r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.left + b.width / 2; }, q);
+const [title, year] = [await centre('.intro h1'), await centre('.intro .year')];
+assert.ok(Math.abs(title - year) < 6, `— 1830 — centred under the title: ${year} vs ${title}`);
 // scroll as a finger would: a swipe up over the sheet
 const sheet = await p.locator('#modal .sheet').boundingBox();
 await p.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height / 2);

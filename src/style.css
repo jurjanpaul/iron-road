@@ -158,7 +158,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .intro-sheet { width: min(600px, 100%); }
 .intro .kicker { font: italic 15px var(--body); letter-spacing: 0.08em; color: #6a5634; margin: 0; }
 .intro h1 { font: 900 64px/1 var(--head); margin: 8px 0 0; letter-spacing: 0.02em; }
-.intro .year { font: italic 400 20px var(--head); margin: 2px 0 14px; color: #6a5634; letter-spacing: 0.3em; }
+.intro .year { font: italic 400 20px var(--head); margin: 2px 0 14px; color: #6a5634; letter-spacing: 0.3em; text-indent: 0.3em; } /* the spacing after the last letter, matched before the first */
+.intro p.year { text-align: center; }
 .intro p, .intro ol { font-size: 17.5px; text-align: left; }
 .intro ol { padding-left: 22px; }
 .intro li { margin: 4px 0; }
