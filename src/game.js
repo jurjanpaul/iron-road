@@ -439,8 +439,9 @@ function arrive(g, train) {
   g.cash += earned; g.revenueTotal += earned; g.ledger.revenue += earned;
   if (!station.visited) {
     station.visited = true;
-    // news only when it is the town's first railway: not where a competitor's trains already call
-    if (!servedByOthers(g, station)) announce(g, `First train arrives in ${station.name}!`,
+    // news only when it is the town's first railway: not at a competitor's station (yours call there only
+    // in a rate war), nor where a competitor's trains already call
+    if (station.owner === 0 && !servedByOthers(g, station)) announce(g, `First train arrives in ${station.name}!`,
       `Crowds cheer as the ${train.loco.name} steams into town. Revenue: ${g.scenario.currency}${earned.toLocaleString('en-US')}.`, 'first');
   }
   if (earned) train.lastEarned = { amount: earned, day: g.day };

@@ -693,3 +693,13 @@ test('taking over a railroad brings its stations and track onto your books', () 
   assert.ok(takeOver(game, r.id).ok);
   assert.equal(assetsOf(game), yours + theirs);
 });
+
+test("your train calling at a competitor's station in a rate war you started brings no first-train news", () => {
+  const { game, B, R } = yourChallenge();
+  assert.equal(game.rateWars.length, 1, 'the war is on');
+  runTrain(game, B, R);
+  assert.equal(game.rateWars.length, 1, 'still on');
+  assert.notEqual(R.owner, 0, 'and it is still theirs');
+  assert.ok(R.visited, 'the train got there');
+  assert.equal(firstTrainNews(game, R).length, 0, 'their station has had trains long before yours');
+});
