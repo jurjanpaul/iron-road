@@ -1,0 +1,32 @@
+// Suggested company names for the title screen: random, in the manner of the early railway companies of
+// each country (places joined by "&", a "Great" this or a "Central" that), never a real company on purpose.
+const NAMES = {
+  gb: {
+    places: ['Albion', 'Avon', 'Bristol', 'Carlisle', 'Cheshire', 'Clyde', 'Cornwall', 'Derby', 'Dover', 'Durham', 'Exeter', 'Forth', 'Hull',
+      'Kendal', 'Kent', 'Lancaster', 'Leeds', 'Lincoln', 'Mersey', 'Norfolk', 'Oxford', 'Severn', 'Solent', 'Stafford', 'Tees', 'Thames',
+      'Trent', 'Tyne', 'Wessex', 'Whitby', 'York'],
+    regions: ['Midland', 'Northern', 'Western', 'Eastern', 'Southern', 'Pennine', 'Border'],
+    compass: ['Northern', 'Western', 'Eastern', 'Southern', 'Midland'],
+    suffix: ['Railway', 'Railway', 'Junction Railway', 'Union Railway', 'Direct Railway'],
+    patterns: ['{p} & {q} {s}', '{p} & {q} {s}', 'Great {c} Railway', '{p} & {r} Railway', '{p} {r} Railway', '{c} Counties Railway'],
+  },
+  us: {
+    places: ['Albany', 'Allegheny', 'Atlantic', 'Berkshire', 'Brandywine', 'Catskill', 'Champlain', 'Chesapeake', 'Delaware', 'Erie',
+      'Genesee', 'Hudson', 'Lackawanna', 'Lehigh', 'Mohawk', 'Monongahela', 'Ohio', 'Ontario', 'Potomac', 'Raritan', 'Saratoga',
+      'Schuylkill', 'Susquehanna', 'Shenandoah', 'Wabash', 'Western'],
+    regions: ['Central', 'Northern', 'Southern', 'Valley', 'Western', 'Union', 'Mountain', 'Tidewater', 'Lake Shore'],
+    compass: ['Northern', 'Southern', 'Western', 'Eastern', 'Central'],
+    suffix: ['Rail Road', 'Railroad', 'Railroad'],
+    patterns: ['{p} & {q} {s}', '{p} & {q} {s}', '{p} {r} {s}', '{p} {r} {s}', 'Great {c} {s}', '{p} Valley {s}'],
+  },
+};
+
+export function suggestCompany(map, rand = Math.random) {
+  const n = NAMES[map] ?? NAMES.us;
+  const pick = list => list[Math.floor(rand() * list.length)];
+  for (;;) {
+    const p = pick(n.places), q = pick(n.places), r = pick(n.regions);
+    const name = pick(n.patterns).replace('{p}', p).replace('{q}', q).replace('{r}', r).replace('{c}', pick(n.compass)).replace('{s}', pick(n.suffix));
+    if (p !== q && p !== r && name.length <= 40 && !/\b(\w+) \1\b/.test(name)) return name; // no "Western Western"
+  }
+}

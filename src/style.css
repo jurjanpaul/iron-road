@@ -259,13 +259,22 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .level i.on { background: var(--brass-hi); }
 .level span { margin-left: 6px; font-style: italic; color: var(--cream-dim); }
 
-.maps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 0; }
-.map-card { text-align: left; padding: 10px 14px; border-radius: 10px; border: 1px solid #b89a5a; background: rgba(255, 255, 255, 0.45); color: var(--ink); }
-.map-card b { display: block; font: 700 18px var(--head); }
-.map-card small { font-style: italic; color: #5a4a30; font-size: 14.5px; }
-.map-card.on { background: #3a2e1c; color: var(--paper); border-color: #3a2e1c; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); }
-.map-card.on small { color: #e3d4b0; }
-.intro .seed:empty { display: none; }
+.intro-art { margin: 0 0 14px; line-height: 0; }
+.intro-art svg { width: 100%; height: auto; aspect-ratio: 560 / 210; display: block; }
+/* the map: a choice of one, as radio buttons */
+.intro .maps { border: 0; padding: 0; margin: 14px 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; text-align: left; }
+.intro .maps legend { padding: 0; margin-bottom: 4px; font: 600 15px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #6a5634; }
+.map-option { display: flex; gap: 10px; align-items: flex-start; padding: 6px 4px; cursor: pointer; }
+.map-option input { appearance: none; flex: none; width: 20px; height: 20px; margin: 3px 0 0; border: 2px solid #3a2e1c; border-radius: 50%; background: #fbf6e8; display: grid; place-content: center; cursor: pointer; }
+.map-option input::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #3a2e1c; transform: scale(0); transition: transform 0.12s; }
+.map-option input:checked::before { transform: scale(1); }
+.map-option input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.map-option b { display: block; font: 700 18px var(--head); }
+.map-option small { font-style: italic; color: #5a4a30; font-size: 14.5px; }
+.intro .seed.off { opacity: 0.4; } /* only for the Eastern US; there, greyed out, so nothing below moves */
+.intro .seed small { flex-basis: 100%; text-align: center; font-style: italic; font-size: 14px; color: #6a5634; margin-top: -4px; }
+.intro .seed { flex-wrap: wrap; }
+
 
 .load-row { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 8px; font-size: 14px; margin: 3px 0; }
 .load-row i { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); position: relative; overflow: hidden; }
@@ -408,3 +417,8 @@ a.place:hover { text-decoration-color: currentColor; }
 .footer-btns { display: flex; gap: 10px; }
 
 /* paper dialogs: room above the masthead for the ×, so it never covers the text */
+
+@media (max-width: 560px) { /* phones: the label above a box as wide as the page */
+  .company-field { flex-direction: column; align-items: stretch; gap: 4px; text-align: left; }
+  .company-field input { width: 100%; max-width: none; box-sizing: border-box; }
+}

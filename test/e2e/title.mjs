@@ -21,13 +21,31 @@ assert.equal(await p.locator('#stage canvas').count(), 0, 'no map drawn');
 assert.equal(await p.locator('#side').isVisible(), false, 'no game interface behind the title');
 await p.waitForTimeout(600);
 await p.screenshot({ path: 'shots/title-01.png' });
-assert.ok(await p.locator('[data-map="gb"].on').count(), 'Great Britain is chosen to begin with');
-assert.equal(await p.getAttribute('.maps .map-card:first-child', 'data-map'), 'gb', 'and comes first, on the left');
+// the maps are a choice of one: radio buttons, in a group of their own
+assert.equal(await p.locator('fieldset.maps input[type=radio][name=map]').count(), 2, 'a radio button for each map');
+assert.ok(await p.isChecked('[data-map="gb"] input'), 'Great Britain is chosen to begin with');
+assert.equal(await p.getAttribute('.maps [data-map]:first-of-type', 'data-map'), 'gb', 'and comes first, on the left');
+// with a picture to set the scene
+assert.ok(await p.locator('.intro .intro-art svg').isVisible(), 'an intro picture');
+assert.ok((await p.locator('.intro .intro-art').boundingBox()).height > 120, 'of some size');
+// a suggested company name, picked at random
+const suggested = await p.inputValue('#company');
+assert.match(suggested, /Railway$/, `a British name: ${suggested}`);
 
-// 2. choosing a map, a seed or a name only records the choice
+// 2. choosing a map, a seed or a name only records the choice; and nothing on the page jumps
 await p.click('[data-map="gb"]');
-assert.ok(await p.locator('[data-map="gb"].on').count(), 'Great Britain chosen');
-assert.equal(await p.locator('#seed').count(), 0, 'no seed for the real island');
+assert.ok(await p.isChecked('[data-map="gb"] input'), 'Great Britain chosen');
+assert.ok(await p.isDisabled('#seed') && await p.isDisabled('#reroll'), 'no map name for the real island');
+const layout = () => p.evaluate(() => ({ same: document.querySelector('.intro').dataset.mark === 'x', scroll: document.querySelector('#modal .sheet-body').scrollTop,
+  begin: Math.round(document.querySelector('[data-begin]').getBoundingClientRect().top), maps: Math.round(document.querySelector('.maps').getBoundingClientRect().top) }));
+await p.evaluate(() => { document.querySelector('.intro').dataset.mark = 'x'; document.querySelector('#modal .sheet-body').scrollTop = 80; });
+const before = await layout();
+await p.click('[data-map="us"]');
+assert.deepEqual(await layout(), before, 'the page stays put: not redrawn, not scrolled, nothing moved');
+assert.ok(await p.isChecked('[data-map="us"] input'), 'the Eastern United States chosen');
+assert.match(await p.inputValue('#company'), /Rail ?[Rr]oad$/, 'the suggested name follows the map');
+await p.click('[data-map="gb"]');
+assert.equal(await p.inputValue('#company'), suggested, 'and back again: the same suggestion');
 await p.click('[data-map="us"]');
 await p.fill('#seed', 'river-bend');
 await p.click('#reroll');
