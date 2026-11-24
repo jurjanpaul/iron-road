@@ -88,7 +88,8 @@ await p.waitForTimeout(400);
 await p.keyboard.press('t');
 await click(target.from);
 await click(target.to);
-const war = await p.evaluate(() => window.__game.game.rateWars.map(w => ({ stations: w.stations, owners: w.owners })));
+// (the rival may be fighting for one of ours already: the war we look for is the one we started)
+const war = await p.evaluate(() => window.__game.game.rateWars.filter(w => w.owners[0] === 0).map(w => ({ stations: w.stations, owners: w.owners })));
 assert.equal(war.length, 1, 'a rate war started');
 assert.deepEqual([war[0].stations[1], war[0].owners[0], war[0].owners[1]], [target.to.id, 0, target.to.owner], 'we challenge their station');
 await p.waitForTimeout(300);

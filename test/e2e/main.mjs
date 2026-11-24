@@ -72,10 +72,12 @@ assert.equal(await segs(), before, 'already connected: no new track');
 // a branch to a point beside the far end of the line follows the line, then forks off it
 const branch = await page.evaluate(([a, b]) => {
   const { game, api } = window.__game, w = game.world;
-  const dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y);
+  // along the line's true direction (a unit vector), whichever way it runs: back 3 from b, then off to a side
+  const len = Math.hypot(b.x - a.x, b.y - a.y), dx = (b.x - a.x) / len, dy = (b.y - a.y) / len;
   for (const k of [5, 6, 7, 4, 8]) for (const [ox, oy] of [[-dy, dx], [dy, -dx]]) {
-    const t = { x: b.x - dx * 3 + ox * k, y: b.y - dy * 3 + oy * k };
+    const t = { x: Math.round(b.x - dx * 3 + ox * k), y: Math.round(b.y - dy * 3 + oy * k) };
     if (t.x < 1 || t.y < 1 || t.x >= w.w - 1 || t.y >= w.h - 1) continue;
+    if (Math.hypot(t.x - a.x, t.y - a.y) < len * 0.6) continue; // beside the far end, not back near the start
     const reuse = api.findBuildPath(w, a, t, 0, { reuse: true }), fresh = api.findBuildPath(w, a, t, 0);
     if (reuse && fresh && reuse.cost > 0 && reuse.cost < fresh.cost * 0.75 && reuse.cost <= game.cash) return { t, fresh: fresh.dirs.length };
   }

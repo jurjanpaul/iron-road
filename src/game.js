@@ -1,7 +1,7 @@
 import { generateWorld, isWater, T, NO_OWNER } from './world.js';
 import { generateGB } from './maps/gb.js';
 import { generateUS } from './maps/us.js';
-import { findTrainPath, hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segmentSlot, trackBookValue } from './track.js';
+import { findTrainPath, hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segmentSlot, trackBookValue, crossesCompetitor } from './track.js';
 import { DIRS } from './dirs.js';
 import { stationAngle } from './trackshape.js';
 import { seedState } from './rng.js';
@@ -643,7 +643,8 @@ export function layTrack(g, path, owner = 0) {
   if (!hasTrack(g.world, sx, sy, owner)) return { ok: false, error: 'Track must start from your railway' };
   const { world } = g;
   const others = ([x, y]) => world.trackOwner[y * world.w + x] !== NO_OWNER && world.trackOwner[y * world.w + x] !== owner;
-  if (path.tiles.slice(0, -1).some(others)) return { ok: false, error: 'You cannot cross a competitor’s track' };
+  if (path.tiles.slice(0, -1).some(others) || path.dirs.some((d, k) => crossesCompetitor(world, ...path.tiles[k], d, owner)))
+    return { ok: false, error: 'You cannot cross a competitor’s track' };
   // track may end in a competitor's station: that starts a rate war over it, as in the original
   const [ex, ey] = path.tiles.at(-1);
   let target = null;

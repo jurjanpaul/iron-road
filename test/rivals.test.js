@@ -703,3 +703,55 @@ test("your train calling at a competitor's station in a rate war you started bri
   assert.ok(R.visited, 'the train got there');
   assert.equal(firstTrainNews(game, R).length, 0, 'their station has had trains long before yours');
 });
+
+// ---------- a competitor's track may not be crossed: not straight, and not diagonally either ----------
+import { layStep } from '../src/game.js';
+
+// A diagonal line from (10,10) to (20,20), and another railroad's spur from (30,8) to (16,15), just beside it.
+function diagonal(lineOwner, spurOwner) {
+  const game = createGame({ world: flatWorld(40, 30) });
+  const r = addRival(game);
+  const id = o => (o === 'rival' ? r.id : 0);
+  assert.ok(placeStation(game, 10, 10, id(lineOwner)).ok);
+  assert.ok(layTrack(game, findBuildPath(game.world, { x: 10, y: 10 }, { x: 20, y: 20 }, id(lineOwner)), id(lineOwner)).ok);
+  for (let k = 11; k < 20; k++) assert.equal(game.world.trackOwner[k * 40 + k], id(lineOwner), 'a straight diagonal line');
+  // the spur: from the other railroad's first station at (30,8), or for the same railroad from its line
+  if (lineOwner === spurOwner) assert.ok(layTrack(game, findBuildPath(game.world, { x: 10, y: 10 }, { x: 30, y: 8 }, id(spurOwner)), id(spurOwner)).ok);
+  else assert.ok(placeStation(game, 30, 8, id(spurOwner)).ok);
+  assert.ok(layTrack(game, findBuildPath(game.world, { x: 30, y: 8 }, { x: 16, y: 15 }, id(spurOwner)), id(spurOwner)).ok);
+  return { game, r };
+}
+const SW = DIRS.findIndex(([dx, dy]) => dx === -1 && dy === 1);
+// Does a route step diagonally across another railroad's diagonal track (an X between four squares)?
+const crossesDiagonally = (world, path, owner) => path.dirs.some((d, k) => {
+  if (!(d % 2)) return false;
+  const [x, y] = path.tiles[k], [dx, dy] = DIRS[d];
+  const a = world.trackOwner[y * world.w + x + dx], b = world.trackOwner[(y + dy) * world.w + x];
+  return a !== NO_OWNER && a === b && a !== owner;
+});
+
+test("you cannot step diagonally across a competitor's diagonal track", () => {
+  const { game } = diagonal('rival', 'you');
+  const r = layStep(game, { x: 16, y: 15 }, SW);
+  assert.equal(r.ok, false);
+  assert.match(r.error, /cannot cross a competitor/);
+});
+
+test("a suggested route goes round a competitor's diagonal line, not through it", () => {
+  const { game } = diagonal('rival', 'you');
+  const path = findBuildPath(game.world, { x: 30, y: 8 }, { x: 12, y: 18 });
+  assert.ok(path, 'there is a way round');
+  assert.equal(crossesDiagonally(game.world, path, 0), false);
+});
+
+test('nor may the rivals cross yours diagonally', () => {
+  const { game, r } = diagonal('you', 'rival');
+  const path = findBuildPath(game.world, { x: 30, y: 8 }, { x: 12, y: 18 }, r.id);
+  assert.ok(path, 'there is a way round');
+  assert.equal(crossesDiagonally(game.world, path, r.id), false);
+});
+
+test('your own diagonal track you may still cross', () => {
+  const { game } = diagonal('you', 'you');
+  assert.ok(layStep(game, { x: 16, y: 15 }, SW).ok);
+});

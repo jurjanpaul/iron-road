@@ -29,6 +29,15 @@ export const hasTrack = (world, x, y, owner = 0) => {
 const othersOwn = (world, i, owner) => world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner;
 const nextIndex = (world, x, y, d) => (y + DIRS[d][1]) * world.w + x + DIRS[d][0];
 
+// A diagonal step from (x, y) in direction d crosses the other diagonal between the same four squares,
+// if there is track along it: an X with no square of its own. Its direction, from (x + dx, y):
+const crossDir = d => DIRS.findIndex(([dx, dy]) => dx === -DIRS[d][0] && dy === DIRS[d][1]);
+const crossesDiagonal = (world, x, y, d) => isDiagonal(d) && linked(world, x + DIRS[d][0], y, crossDir(d));
+// As in the original, a competitor's track may not be crossed at all: not through a square of it, and
+// not diagonally across it either (between its squares).
+export const crossesCompetitor = (world, x, y, d, owner) =>
+  crossesDiagonal(world, x, y, d) && (othersOwn(world, y * world.w + x + DIRS[d][0], owner) || othersOwn(world, (y + DIRS[d][1]) * world.w + x, owner));
+
 const octile = (ax, ay, bx, by) => {
   const dx = Math.abs(ax - bx), dy = Math.abs(ay - by);
   return Math.max(dx, dy) + 0.414 * Math.min(dx, dy);
@@ -134,7 +143,7 @@ export function findBuildPath(world, from, to, owner = 0, { reuse = false } = {}
   const hasRails = i => world.track[i] !== 0 || world.stationAt[i] >= 0;
   const step = (x, y, d, dirIn) => {
     const ni = nextIndex(world, x, y, d);
-    if (blocked(ni)) return Infinity;
+    if (blocked(ni) || crossesCompetitor(world, x, y, d, owner)) return Infinity;
     const len = isDiagonal(d) ? Math.SQRT2 : 1;
     const bend = dirIn === NO_DIR || dirIn === d ? 0 : ROUTE.bend;
     if (linked(world, x, y, d)) return reuse ? ROUTE.length * len + bend : Infinity; // along existing track
@@ -149,7 +158,7 @@ export function findBuildPath(world, from, to, owner = 0, { reuse = false } = {}
     if (dirIn !== NO_DIR && world.track[here] && world.stationAt[here] < 0 && !linked(world, x, y, opposite(dirIn))) extra += ROUTE.crossing;
     if (hasRails(ni) && ni !== goal) extra += ROUTE.join;
     // a diagonal step across another diagonal (an X between four squares)
-    if (isDiagonal(d) && linked(world, x + DIRS[d][0], y, DIRS.findIndex(([dx, dy]) => dx === -DIRS[d][0] && dy === DIRS[d][1]))) extra += 2 * ROUTE.crossing; // (worse: there is no square for a crossing)
+    if (crossesDiagonal(world, x, y, d)) extra += 2 * ROUTE.crossing; // your own: allowed, but worse (there is no square for a crossing)
     return build + ROUTE.length * len + bend + extra;
   };
   const res = search(world, from, to, step,

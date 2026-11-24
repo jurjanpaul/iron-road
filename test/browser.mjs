@@ -25,8 +25,10 @@ export const ready = page =>
 
 // From the title screen: pick a map (the generated United States unless told otherwise: the tests are
 // written for it), Begin, wait for the game; paused unless { pause: false }.
-export async function startGame(page, { map = 'us', pause = true } = {}) {
+// A new game; its map's variation fixed (`vary`), so a test plays the same map every run.
+export async function startGame(page, { map = 'us', pause = true, vary = 'e2e' } = {}) {
   await page.waitForSelector('.intro', { timeout: 90000 });
+  await page.evaluate(v => (window.__vary = v), vary);
   await page.click(`[data-map="${map}"]`);
   await page.click('text=Begin');
   await ready(page);
