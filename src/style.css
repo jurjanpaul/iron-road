@@ -46,7 +46,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* sidebar */
 #side { position: fixed; z-index: 6; top: 0; right: 0; bottom: 0; width: var(--side); background: linear-gradient(180deg, #1d2420, #151a17); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -10px 0 40px rgba(0, 0, 0, 0.35); }
 #drawer-toggle { display: none; }
-.ledger { display: grid; grid-template-columns: auto 1fr; align-items: stretch; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(201, 162, 74, 0.1), transparent); }
+.ledger { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(201, 162, 74, 0.1), transparent); }
 .ledger button { text-align: left; border: 1px solid transparent; border-radius: 10px; background: none; padding: 4px 8px; min-width: 0; }
 .ledger button:hover { border-color: var(--line); background: rgba(255, 255, 255, 0.04); }
 .cash-box { padding: 4px 8px; }

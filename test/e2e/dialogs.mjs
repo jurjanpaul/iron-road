@@ -46,8 +46,9 @@ async function check(name, how) {
 const boxes = await p.evaluate(() => ['#finance-btn', '#trains-btn', '#news-btn', '#focus', '.cash-box'].map(q => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left) }; }));
 const [fin, trn, nws, foc, cashBox] = boxes;
 assert.ok(fin && trn && nws, 'the three buttons');
-assert.ok(fin.top === trn.top && trn.top === nws.top && fin.left < trn.left && trn.left < nws.left, `in one row, in order ${JSON.stringify(boxes)}`);
+assert.ok(fin.top === trn.top && trn.top === nws.top && trn.left < fin.left && fin.left < nws.left, `in one row, in order ${JSON.stringify(boxes)}`);
 assert.ok(fin.top >= foc.bottom && fin.top >= cashBox.bottom, 'under Cash and the focused item');
+assert.ok(foc.left < cashBox.left, 'the focused item first, on the left; Cash on its right');
 for (const q of ['#finance-btn', '#trains-btn', '#news-btn']) assert.match(await p.textContent(q), /›/, `${q} carries the ›`);
 assert.equal(await p.locator('#side #train-list, #side .news-entry').count(), 0, 'no train list or news button lower down the panel');
 await p.click('#trains-btn'); await check('trains', 'x');
