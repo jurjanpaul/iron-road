@@ -1,6 +1,6 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
 import { esc, hex, money, byName, currency, fillSheet } from './common.js';
-import { MONTHS, netWorth, rivalOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
+import { MONTHS, bookValue, rivalOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, servesTown } from '../rivals.js';
 import { shareChartHTML, wireShareChart } from '../sharechart.js';
@@ -36,11 +36,13 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       <table class="report summary">
         <tr><td>${esc(game.company)}’s cash</td><td>${money(game.cash)}</td></tr>
         <tr><td>Stock it holds in other railroads, if sold now</td><td>${money(holdingsValue(game, 0))}</td></tr>
+        <tr><td>Book value <small>what it owns less what it owes</small></td><td>${money(bookValue(game))}</td></tr>
+        <tr><td>Market value <small>all ${game.stock.shares.toLocaleString('en-US')} shares at today’s price</small></td><td>${money(game.stock.price * game.stock.shares)}</td></tr>
       </table>
       ${shareChartHTML(game, currency(), chartWidth())}
       ${threat.map(([k, n]) => `<p class="danger-note">${esc(companyName(game, k))} holds ${pctOf(game.stock, n)} of ${esc(game.company)}. Above 50% it takes you over.</p>`).join('')}
       <table class="report stocks"><tr><th>Railroad</th><th>Share</th><th></th></tr>${rows}</table>
-      <p class="fin-note"><i>Your railroad buys and sells stock with its own cash, in blocks of ${BLOCK.toLocaleString('en-US')}, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s assets and profits. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.</i></p>
+      <p class="fin-note"><i>Your railroad buys and sells stock with its own cash, in blocks of ${BLOCK.toLocaleString('en-US')}, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.</i></p>
       <button class="btn ghost" data-close>Close the books</button>`);
     wireShareChart(sheet, currency());
   };
@@ -57,7 +59,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       <table class="report summary">
         <tr><td>Economic climate</td><td>${climate(game).name}</td></tr>
         <tr><td>Cash</td><td>${money(game.cash)}</td></tr>
-        <tr><td>Net worth</td><td>${money(netWorth(game))}</td></tr>
+        <tr><td>Book value <small>what it owns (track, stations and trains at cost) less what it owes</small></td><td>${money(bookValue(game))}</td></tr>
         <tr><td>Revenue so far in ${game.date.year}</td><td>${money(game.ledger.revenue)}</td></tr>
         ${last ? `<tr><td>Operating profit ${last.year}</td><td>${money(last.net)}</td></tr>` : ''}
       </table>

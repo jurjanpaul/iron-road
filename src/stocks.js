@@ -1,7 +1,7 @@
 // The stock market, as in the original: railroads buy and sell stock with their own cash.
 // A railroad may hold its own stock (treasury stock) and other railroads' stock.
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
-import { rivalOf, announce, annualCosts } from './game.js';
+import { rivalOf, announce, annualCosts, bookValue } from './game.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
 
@@ -84,22 +84,17 @@ export function tender(g, buyer, target, holder) {
 export const nextPrice = (price, fundamental, noise) =>
   Math.max(0.5, price + (fundamental - price) * 0.2) * (1 + (noise - 0.5) * 0.06);
 
-// What a share is worth: net assets (including stock held in others) plus four years of profit.
+// What a share is worth: the railroad's book value plus four years of profit.
 export function fundamentalValue(g, owner) {
   const s = stockOf(g, owner);
   const months = s.months.reduce((a, b) => a + b, 0);
-  let net, profit;
+  let profit = months;
   if (owner === 0) {
     const { upkeep, interest } = annualCosts(g);
-    net = g.cash - g.bonds + g.capital;
-    profit = months - (upkeep + interest) * Math.min(1, s.months.length / 12);
-  } else {
-    const r = rivalOf(g, owner);
-    net = r.cash - r.bonds + r.invested;
-    profit = months;
+    profit -= (upkeep + interest) * Math.min(1, s.months.length / 12);
   }
   // and the market's mood: it pays more in good times, less in bad
-  return (Math.max(0, net + holdingsValue(g, owner) + 4 * profit) * climate(g).shares) / s.shares;
+  return (Math.max(0, bookValue(g, owner) + 4 * profit) * climate(g).shares) / s.shares;
 }
 
 export function monthlyMarket(g) {

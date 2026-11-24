@@ -596,7 +596,14 @@ export function advance(g, days) {
 
 // cash less bonds, plus the stock the railroad holds in other railroads at what it would fetch.
 // Its own (treasury) stock is not an asset: counting it would count the railroad twice.
-export const netWorth = g => g.cash - g.bonds + holdingsValue(g, 0);
+// Book value (net worth): what a railroad owns less what it owes. Track, stations and trains count at
+// what they cost, as in the original's balance sheet; stock in other railroads at what selling it would
+// fetch; its own (treasury) stock not at all.
+export function bookValue(g, owner = 0) {
+  const r = owner === 0 ? null : rivalOf(g, owner);
+  const own = r ? r.cash - r.bonds + (r.invested ?? 0) : g.cash - g.bonds + g.capital;
+  return own + holdingsValue(g, owner);
+}
 
 export function layTrack(g, path, owner = 0) {
   if (!path) return { ok: false, error: 'No route there' };

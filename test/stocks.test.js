@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, advance } from '../src/game.js';
-import { BLOCK, stockOf, floatOf, buyShares, buyCost, sellProceeds, sellShares, controller, takeOver, nextPrice, holdingsValue } from '../src/stocks.js';
+import { createGame, placeStation, layTrack, advance, buyTrain, availableLocos } from '../src/game.js';
+import { climate } from '../src/climate.js';
+import { BLOCK, stockOf, floatOf, buyShares, buyCost, sellProceeds, sellShares, controller, takeOver, nextPrice, holdingsValue, fundamentalValue } from '../src/stocks.js';
 import { addRival } from '../src/rivals.js';
 
 // As in the original: railroads buy and sell stock with their own cash; there is no personal fortune.
@@ -94,28 +95,28 @@ test('with a majority of a rival you can take it over: its railway becomes yours
   assert.equal(r.active, false);
 });
 
-import { netWorth } from '../src/game.js';
+import { bookValue } from '../src/game.js';
 import { liquidationValue, tenderCost, tender, marketHistory } from '../src/stocks.js';
 
-test("net worth counts the stock a railroad holds in other railroads, at what selling it would fetch", () => {
+test("book value counts the stock a railroad holds in other railroads, at what selling it would fetch", () => {
   const g = game();
   const r = addRival(g);
-  const before = netWorth(g);
+  const before = bookValue(g);
   buyShares(g, 0, r.id); buyShares(g, 0, r.id); // two blocks of a rival
   const held = liquidationValue(r.stock, 20000);
-  assert.equal(netWorth(g), g.cash - g.bonds + held);
-  assert.ok(held > 0 && netWorth(g) < before, 'the broker fee is lost, the rest is still worth something');
+  assert.equal(bookValue(g), g.cash - g.bonds + g.capital + held);
+  assert.ok(held > 0 && bookValue(g) < before, 'the broker fee is lost, the rest is still worth something');
   // selling it all would fetch exactly that
   const cash = g.cash;
   sellShares(g, 0, r.id); sellShares(g, 0, r.id);
   assert.equal(g.cash - cash, held);
 });
 
-test('treasury stock is not an asset: buying it back lowers net worth by what it cost', () => {
+test('treasury stock is not an asset: buying it back lowers book value by what it cost', () => {
   const g = game();
-  const before = netWorth(g), cash = g.cash;
+  const before = bookValue(g), cash = g.cash;
   buyShares(g, 0, 0);
-  assert.equal(netWorth(g), before - (cash - g.cash));
+  assert.equal(bookValue(g), before - (cash - g.cash));
 });
 
 test('a tender offer is only possible once the public holds none of the stock', () => {
@@ -180,4 +181,28 @@ test('a railroad taken over keeps its history up to the takeover', () => {
   const theirs = marketHistory(g).find(x => x.owner === r.id);
   assert.ok(theirs.values.length >= 2 && theirs.values.length <= 4);
   assert.equal(marketHistory(g).find(x => x.owner === 0).values.length >= 5, true);
+});
+
+test('book value counts what the railroad has built, at cost: building turns cash into assets', () => {
+  const g = game();
+  const before = bookValue(g);
+  assert.equal(before, g.cash - g.bonds, 'at the start: cash less bonds');
+  assert.ok(placeStation(g, 5, 5).ok);
+  assert.ok(layTrack(g, findBuildPath(g.world, { x: 5, y: 5 }, { x: 20, y: 5 })).ok);
+  assert.ok(placeStation(g, 20, 5).ok);
+  assert.ok(buyTrain(g, availableLocos(g)[0].id, ['mail'], [0, 1]).ok);
+  assert.ok(g.cash < 1e6 - 100000, 'money was spent');
+  assert.equal(bookValue(g), before, 'and is all still there, as track, stations and a train');
+});
+
+test("a rival's book value: its cash less its bonds, plus what it has built", () => {
+  const g = game();
+  const r = addRival(g);
+  assert.equal(bookValue(g, r.id), r.cash - r.bonds + (r.invested ?? 0));
+});
+
+test("the share price heads for book value plus four years' profit, in the market's mood", () => {
+  const g = game();
+  const s = g.stock;
+  assert.ok(Math.abs(fundamentalValue(g, 0) * s.shares - bookValue(g) * climate(g).shares) < 1, 'no profit yet: book value');
 });

@@ -55,7 +55,7 @@ assert.equal(await p.evaluate(id => window.__game.game.rivals[id - 1].stock.hold
 assert.ok(await p.evaluate(() => window.__game.game.cash) < cash0, 'paid by the railroad');
 assert.match(await p.textContent('.report.stocks'), /you 10%/);
 assert.doesNotMatch(await p.textContent('#modal'), /fortune|personal|your own money/i, "no personal money");
-assert.ok(await p.evaluate(() => { const { game, api } = window.__game; return api.netWorth(game) > game.cash - game.bonds; }), 'the block counts in net worth');
+assert.ok(await p.evaluate(() => { const { game, api } = window.__game; return api.bookValue(game) > game.cash - game.bonds + game.capital; }), 'the block counts in book value');
 // no public stock left: a tender offer for its treasury's shares
 await p.click('#modal [data-close]');
 await p.evaluate(id => { const { game } = window.__game; game.cash = 1e9; game.rivals[id - 1].stock.holders = { 0: 40000, [id]: 60000 }; }, rivals[0].id);
