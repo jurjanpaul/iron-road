@@ -6,9 +6,8 @@
 // grown towns, stations, industry levels...) are kept. Large typed arrays travel as
 // raw bytes after the JSON, and the lot is deflate-compressed, then base64'd for
 // localStorage.
-import { createGame, SCENARIOS, MONTHS, estimateBooks } from './game.js';
-import { generateWorld, flatWorld } from './world.js';
-import { generateGB } from './maps/gb.js';
+import { createGame, SCENARIOS, MONTHS, estimateBooks, worldFor } from './game.js';
+import { flatWorld } from './world.js';
 
 const FORMAT = 'IH1:'; // container: deflated bytes, base64
 
@@ -51,7 +50,7 @@ function freshWorld(spec, w, h) {
   const key = JSON.stringify(spec ?? { flat: [w, h] });
   if (!freshCache.has(key)) {
     freshCache.clear();
-    freshCache.set(key, !spec ? flatWorld(w, h) : spec.map === 'gb' ? generateGB() : generateWorld({ seed: spec.seed, w: spec.w, h: spec.h }));
+    freshCache.set(key, !spec ? flatWorld(w, h) : worldFor(spec));
   }
   return freshCache.get(key);
 }

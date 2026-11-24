@@ -32,10 +32,12 @@ assert.ok((await p.locator('.intro .intro-art').boundingBox()).height > 120, 'of
 const suggested = await p.inputValue('#company');
 assert.match(suggested, /Railway$/, `a British name: ${suggested}`);
 
-// 2. choosing a map, a seed or a name only records the choice; and nothing on the page jumps
+// 2. choosing a map or a name only records the choice; and nothing on the page jumps
+// both maps are real places, chosen alike: no map name, no new-map button
+assert.equal(await p.locator('#seed, #reroll, .seed').count(), 0, 'nothing about making up a map');
+assert.match(await p.textContent('[data-map="us"]'), /Maine to Georgia/, 'the eastern United States: a real map too');
 await p.click('[data-map="gb"]');
 assert.ok(await p.isChecked('[data-map="gb"] input'), 'Great Britain chosen');
-assert.ok(await p.isDisabled('#seed') && await p.isDisabled('#reroll'), 'no map name for the real island');
 const layout = () => p.evaluate(() => ({ same: document.querySelector('.intro').dataset.mark === 'x', scroll: document.querySelector('#modal .sheet-body').scrollTop,
   begin: Math.round(document.querySelector('[data-begin]').getBoundingClientRect().top), maps: Math.round(document.querySelector('.maps').getBoundingClientRect().top) }));
 await p.evaluate(() => { document.querySelector('.intro').dataset.mark = 'x'; document.querySelector('#modal .sheet-body').scrollTop = 80; });
@@ -46,16 +48,10 @@ assert.ok(await p.isChecked('[data-map="us"] input'), 'the Eastern United States
 assert.match(await p.inputValue('#company'), /Rail ?[Rr]oad$/, 'the suggested name follows the map');
 await p.click('[data-map="gb"]');
 assert.equal(await p.inputValue('#company'), suggested, 'and back again: the same suggestion');
-await p.click('[data-map="us"]');
-await p.fill('#seed', 'river-bend');
-await p.click('#reroll');
-assert.notEqual(await p.inputValue('#seed'), 'river-bend', 'a new map name');
-await p.fill('#seed', 'river-bend');
 await p.click('[data-map="gb"]');
 await p.fill('#company', 'Midland Iron Way');
 await p.click('[data-map="us"]');
 assert.equal(await p.inputValue('#company'), 'Midland Iron Way', 'the name survives picking another map');
-assert.equal(await p.inputValue('#seed'), 'river-bend', 'so does the map name');
 assert.equal(surveys, 0, 'nothing surveyed yet');
 assert.equal(await p.evaluate(() => !!window.__game), false);
 
@@ -63,7 +59,10 @@ assert.equal(await p.evaluate(() => !!window.__game), false);
 await p.click('text=Begin');
 await p.waitForFunction(() => window.__game && document.getElementById('loading').hidden, null, { timeout: 60000 });
 assert.equal(surveys, 1, 'surveyed once');
-assert.deepEqual(await p.evaluate(() => [window.__game.game.company, window.__game.game.world.seed, window.__game.game.scenario.id]), ['Midland Iron Way', 'river-bend', 'us']);
+assert.deepEqual(await p.evaluate(() => [window.__game.game.company, window.__game.game.world.region, window.__game.game.scenario.id]), ['Midland Iron Way', 'us', 'us']);
+assert.ok(await p.evaluate(() => window.__game.game.world.cities.some(c => c.name === 'Philadelphia')), 'the real eastern United States');
+const firstVary = await p.evaluate(() => window.__game.game.worldSpec.vary);
+assert.ok(firstVary, 'this game has its own variation of town sizes and industry');
 assert.equal(await p.locator('#modal:not([hidden])').count(), 0, 'straight into the game');
 assert.equal(await p.locator('#side').isVisible(), true, 'the game interface is there');
 await p.screenshot({ path: 'shots/title-02-game.png' });
@@ -81,6 +80,7 @@ await p.click('[data-map="gb"]');
 await p.click('text=Begin');
 await p.waitForFunction(() => window.__game?.game.scenario.id === 'gb' && document.getElementById('loading').hidden, null, { timeout: 60000 });
 assert.equal(surveys, 2);
+assert.ok(await p.evaluate(v => { const s = window.__game.game.worldSpec; return s.map === 'gb' && s.vary && s.vary !== v; }, firstVary), 'Great Britain, varied too, differently');
 await p.click('#game-btn');
 await p.click('[data-new]');
 await p.waitForSelector('.intro');

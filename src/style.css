@@ -163,8 +163,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .intro p, .intro ol { font-size: 17.5px; text-align: left; }
 .intro ol { padding-left: 22px; }
 .intro li { margin: 4px 0; }
-.seed { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 16px 0 18px; }
-.seed input { font: 600 16px var(--body); border: 1px solid #b89a5a; background: rgba(255, 255, 255, 0.6); border-radius: 8px; padding: 6px 10px; width: 170px; color: var(--ink); margin-left: 6px; }
 .paper .btn.ghost { color: #6a4a1a; border-color: #b89a5a; }
 .btn.big { font-size: 20px; padding: 10px 44px; font-family: var(--head); font-weight: 700; letter-spacing: 0.04em; }
 
@@ -272,9 +270,6 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .map-option input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .map-option b { display: block; font: 700 18px var(--head); }
 .map-option small { font-style: italic; color: #5a4a30; font-size: 14.5px; }
-.intro .seed.off { opacity: 0.4; } /* only for the Eastern US; there, greyed out, so nothing below moves */
-.intro .seed small { flex-basis: 100%; text-align: center; font-style: italic; font-size: 14px; color: #6a5634; margin-top: -4px; }
-.intro .seed { flex-wrap: wrap; }
 
 
 .load-row { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 8px; font-size: 14px; margin: 3px 0; }
@@ -285,7 +280,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 
 .game-btn { border: 1px solid var(--line); background: rgba(0, 0, 0, 0.3); color: var(--brass-hi); border-radius: 9px; padding: 5px 12px; font: 600 15px var(--body); }
 .game-btn:hover { background: rgba(201, 162, 74, 0.15); }
-.company-field { display: flex; align-items: center; gap: 8px; justify-content: center; margin: 14px 0 0; font-size: 16px; }
+.company-field { display: flex; align-items: center; gap: 8px; justify-content: center; margin: 14px 0 18px; font-size: 16px; }
 .company-field input, .save-now input { font: 600 16px var(--body); border: 1px solid #b89a5a; background: rgba(255, 255, 255, 0.6); border-radius: 8px; padding: 6px 10px; width: 260px; max-width: 60vw; color: var(--ink); margin-left: 6px; }
 .save-now { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 6px 0 4px; }
 .saves-title { font: 700 15px var(--head); letter-spacing: 0.1em; text-transform: uppercase; color: #6a4a1a; margin: 18px 0 8px; text-align: left; }

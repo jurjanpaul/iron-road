@@ -37,13 +37,13 @@ function title(choice = {}) {
   showTitle({ ...choice, onBegin: opts => boot(opts), onLoad: g => boot({ game: g }) });
 }
 
-async function boot({ map = 'us', seed = 'eastern-seaboard', company, game: saved } = {}) {
+async function boot({ map = 'gb', vary, company, game: saved } = {}) {
   const loading = document.getElementById('loading');
   loading.hidden = false;
   await nextFrame();
   teardown();
   document.body.classList.remove('on-title');
-  const game = saved ?? createGame({ seed, map, company });
+  const game = saved ?? createGame({ map, vary, company });
   const label = loading.querySelector('p');
   const terrain = await bakeTerrain(game.world, S, f => (label.textContent = `Surveying the land… ${Math.round(f * 100)}%`));
   label.textContent = 'Surveying the land…';

@@ -1,24 +1,12 @@
 // Great Britain (and the north-east corner of Ireland) at about 6 km a square.
 // Coastline: Natural Earth 1:10m land (public domain), cut out by scripts/extract-gb.mjs.
-// Hills, rivers, towns and coalfields are placed from real coordinates.
-import { createNoise2D } from 'simplex-noise';
+// Hills, rivers, towns and coalfields are placed from real coordinates; see real.js for how.
 import LAND from './gb-land.json' with { type: 'json' };
-import { T, isWater, emptyWorld, fbm, growCity, computeShore, addCity, addIndustry, inBounds } from '../world.js';
-import { makeRng } from '../rng.js';
-import { DIRS } from '../dirs.js';
+import { generateReal, mapFrame } from './real.js';
 
-const BBOX = { west: -6.7, south: 49.85, east: 2.0, north: 58.75 };
-const KM = 6; // per square
-const KM_LON = 111.32 * Math.cos((54.3 * Math.PI) / 180), KM_LAT = 111.2;
-export const GB_W = Math.round(((BBOX.east - BBOX.west) * KM_LON) / KM);
-export const GB_H = Math.round(((BBOX.north - BBOX.south) * KM_LAT) / KM);
-
-// Continuous map coordinates, in squares.
-const project = (lat, lon) => [((lon - BBOX.west) * KM_LON) / KM, ((BBOX.north - lat) * KM_LAT) / KM];
-export function latLonToTile(lat, lon) {
-  const [x, y] = project(lat, lon);
-  return { x: Math.max(0, Math.min(GB_W - 1, Math.floor(x))), y: Math.max(0, Math.min(GB_H - 1, Math.floor(y))) };
-}
+const FRAME = { bbox: { west: -6.7, south: 49.85, east: 2.0, north: 58.75 }, km: 6, midLat: 54.3 };
+const { w: GB_W, h: GB_H, latLonToTile } = mapFrame(FRAME);
+export { GB_W, GB_H, latLonToTile };
 
 // [lat, lon] polylines; width in km; height in elevation units (hills > 0.44, mountains > 0.6).
 const RANGES = [
@@ -103,172 +91,10 @@ const COALFIELDS = [
 ];
 const IRONWORKS = [[51.73, -3.3], [52.63, -2.48], [52.55, -1.98], [53.42, -1.4], [56.03, -3.8], [55.86, -4.02], [53.75, -1.75], [54.57, -1.22]];
 
-// ---------- geometry helpers (in squares) ----------
-function segDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay;
-  const t = dx || dy ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))) : 0;
-  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
-}
-function lineDist(px, py, pts) {
-  if (pts.length === 1) return Math.hypot(px - pts[0][0], py - pts[0][1]);
-  let d = Infinity;
-  for (let k = 1; k < pts.length; k++) d = Math.min(d, segDist(px, py, pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]));
-  return d;
-}
-const projLine = line => line.map(([lat, lon]) => project(lat, lon));
-const RINGS = LAND.map(ring => ring.map(([lon, lat]) => project(lat, lon)));
+export const GB = {
+  id: 'gb', seed: 'great-britain', ...FRAME, land: LAND, lakes: { lines: LAKES }, ranges: RANGES, rivers: RIVERS,
+  cities: GB_CITIES, coal: COALFIELDS, iron: IRONWORKS, farms: 26,
+};
 
-// Even-odd scanline fill of the coastline polygons at each row's centre.
-function paintLand(world) {
-  for (let y = 0; y < world.h; y++) {
-    const cy = y + 0.5, xs = [];
-    for (const ring of RINGS) for (let k = 0; k < ring.length; k++) {
-      const [ax, ay] = ring[k], [bx, by] = ring[(k + 1) % ring.length];
-      if ((ay <= cy) !== (by <= cy)) xs.push(ax + ((cy - ay) / (by - ay)) * (bx - ax));
-    }
-    xs.sort((a, b) => a - b);
-    for (let x = 0; x < world.w; x++) world.terrain[y * world.w + x] = T.OCEAN;
-    for (let k = 0; k + 1 < xs.length; k += 2)
-      for (let x = Math.max(0, Math.ceil(xs[k] - 0.5)); x < Math.min(world.w, Math.ceil(xs[k + 1] - 0.5)); x++) world.terrain[y * world.w + x] = T.CLEAR;
-  }
-}
-
-function shapeRelief(world, rng) {
-  const nBase = createNoise2D(rng), nMod = createNoise2D(rng), nWet = createNoise2D(rng);
-  const ranges = RANGES.map(r => ({ ...r, pts: projLine(r.line), w: r.w / KM }));
-  for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
-    const i = y * world.w + x;
-    if (isWater(world.terrain[i])) { world.elev[i] = 0; continue; }
-    const px = x + 0.5, py = y + 0.5;
-    const m = 0.85 + 0.3 * (fbm(nMod, px * 0.15, py * 0.15) - 0.5);
-    let e = 0.1 + 0.16 * fbm(nBase, px * 0.08, py * 0.08);
-    for (const r of ranges) e += r.h * m * Math.exp(-((lineDist(px, py, r.pts) / r.w) ** 2));
-    world.elev[i] = e;
-    const wet = fbm(nWet, px * 0.12, py * 0.12);
-    world.wet[i] = wet;
-    world.terrain[i] = e > 0.6 ? T.MOUNTAINS : e > 0.44 ? T.HILLS : wet > 0.63 ? T.WOODS : T.CLEAR;
-  }
-}
-
-function paintLakes(world) {
-  for (const lake of LAKES) {
-    const pts = projLine(lake.line), r = (lake.radius ?? 0) / KM;
-    for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
-      const d = lineDist(x + 0.5, y + 0.5, pts);
-      if (d <= Math.max(0.55, r)) world.terrain[y * world.w + x] = T.LAKE;
-    }
-  }
-}
-
-// Rasterise a river into a chain of 4-adjacent land squares, stopping at the sea.
-function paintRivers(world) {
-  for (const river of RIVERS) {
-    const pts = projLine(river.line), course = [];
-    const push = (x, y) => {
-      const i = y * world.w + x, last = course.at(-1);
-      if (last === i) return true;
-      if (last !== undefined) {
-        const lx = last % world.w, ly = Math.floor(last / world.w);
-        if (lx !== x && ly !== y && !push(x, ly)) return false; // turn a diagonal step into two
-      }
-      if (!inBounds(world, x, y) || isWater(world.terrain[i])) return false;
-      course.push(i);
-      return true;
-    };
-    outer: for (let k = 1; k < pts.length; k++) {
-      const [ax, ay] = pts[k - 1], [bx, by] = pts[k];
-      const steps = Math.ceil(Math.hypot(bx - ax, by - ay) * 4);
-      for (let s = 0; s <= steps; s++)
-        if (!push(Math.floor(ax + ((bx - ax) * s) / steps), Math.floor(ay + ((by - ay) * s) / steps))) break outer;
-    }
-    if (course.length < 3) continue;
-    for (const i of course) world.river[i] = 1;
-    world.rivers.push(course);
-  }
-}
-
-// Sub-square accuracy along the sea coast, so the painted shoreline follows the real one.
-function refineShore(world) {
-  // bucket coastline segments into 4×4-square cells so each square checks only its neighbourhood
-  const C = 4, cw = Math.ceil(world.w / C) + 2, ch = Math.ceil(world.h / C) + 2;
-  const cells = Array.from({ length: cw * ch }, () => []);
-  for (const ring of RINGS) for (let k = 0; k < ring.length; k++) {
-    const [ax, ay] = ring[k], [bx, by] = ring[(k + 1) % ring.length];
-    const x0 = Math.floor(Math.min(ax, bx) / C), x1 = Math.floor(Math.max(ax, bx) / C);
-    const y0 = Math.floor(Math.min(ay, by) / C), y1 = Math.floor(Math.max(ay, by) / C);
-    for (let cy = Math.max(0, y0); cy <= Math.min(ch - 1, y1); cy++)
-      for (let cx = Math.max(0, x0); cx <= Math.min(cw - 1, x1); cx++) cells[cy * cw + cx].push(ax, ay, bx, by);
-  }
-  for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
-    const i = y * world.w + x;
-    if (Math.abs(world.shore[i]) > 3) continue;
-    let lake = world.terrain[i] === T.LAKE;
-    for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (inBounds(world, nx, ny) && world.terrain[ny * world.w + nx] === T.LAKE) lake = true; }
-    if (lake) continue;
-    let d = Infinity;
-    const cx = Math.floor((x + 0.5) / C), cy = Math.floor((y + 0.5) / C);
-    for (let yy = Math.max(0, cy - 1); yy <= Math.min(ch - 1, cy + 1); yy++)
-      for (let xx = Math.max(0, cx - 1); xx <= Math.min(cw - 1, cx + 1); xx++) {
-        const e = cells[yy * cw + xx];
-        for (let k = 0; k < e.length; k += 4) d = Math.min(d, segDist(x + 0.5, y + 0.5, e[k], e[k + 1], e[k + 2], e[k + 3]));
-      }
-    if (d === Infinity) continue;
-    world.shore[i] = (isWater(world.terrain[i]) ? -1 : 1) * Math.max(0.03, Math.min(d, Math.abs(world.shore[i]) + 0.5));
-  }
-}
-
-function nearestSite(world, x, y, ok, r = 3) {
-  let best = null, bd = Infinity;
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-    const nx = x + dx, ny = y + dy;
-    if (!inBounds(world, nx, ny) || !ok(ny * world.w + nx)) continue;
-    const d = Math.hypot(dx, dy);
-    if (d < bd) { bd = d; best = { x: nx, y: ny }; }
-  }
-  return best;
-}
-
-function placeTowns(world, rng) {
-  for (const [name, lat, lon, size] of GB_CITIES) {
-    const t = latLonToTile(lat, lon);
-    const site = nearestSite(world, t.x, t.y, i => !isWater(world.terrain[i]) && world.cityAt[i] < 0);
-    if (!site) continue;
-    const city = addCity(world, { name, ...site, size });
-    city.tiles = [];
-    world.cityAt[site.y * world.w + site.x] = -1;
-    growCity(world, city, rng);
-  }
-}
-
-function placeIndustry(world, rng) {
-  const free = i => !isWater(world.terrain[i]) && world.cityAt[i] < 0 && world.industryAt[i] < 0 && !world.river[i];
-  for (const [list, type] of [[COALFIELDS, 'coalmine'], [IRONWORKS, 'steelmill']])
-    for (const [lat, lon] of list) {
-      const t = latLonToTile(lat, lon);
-      const site = nearestSite(world, t.x, t.y, free);
-      if (site) addIndustry(world, type, site.x, site.y);
-    }
-  for (let n = 0, tries = 0; n < 26 && tries < 20000; tries++) {
-    const x = rng.int(1, world.w - 2), y = rng.int(1, world.h - 2), i = y * world.w + x;
-    if (world.terrain[i] !== T.CLEAR || !free(i)) continue;
-    if (world.industries.some(o => Math.hypot(o.x - x, o.y - y) < 4)) continue;
-    addIndustry(world, 'farm', x, y);
-    n++;
-  }
-}
-
-export function generateGB() {
-  const rng = makeRng('great-britain');
-  const world = emptyWorld(GB_W, GB_H);
-  world.seed = 'gb';
-  world.region = 'gb';
-  paintLand(world);
-  shapeRelief(world, rng);
-  paintLakes(world);
-  paintRivers(world);
-  placeTowns(world, rng);
-  computeShore(world);
-  refineShore(world);
-  placeIndustry(world, rng);
-  return world;
-}
+// Great Britain; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
+export const generateGB = ({ vary } = {}) => generateReal(GB, { vary });

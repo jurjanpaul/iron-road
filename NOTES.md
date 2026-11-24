@@ -26,7 +26,14 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   - control and Operate Railroad.
 - `src/stocks.js`: shares, the 10% broker fee, tender offers, takeovers and share-price history.
 - `src/save.js`: saves (localStorage only). The map is regenerated from its seed and only the differences are stored. Saves carry `SAVE_FORMAT` and `GAME_VERSION`. When saved state changes shape, bump `SAVE_FORMAT` and add a migration. Older saves were dropped on purpose (`MIN_SAVE_FORMAT`).
-- `src/world.js`, `src/track.js`, `src/trackshape.js`, `src/economy.js`, `src/maps/gb.js`: map generation, pathfinding, track shapes, cargo, and the Great Britain map.
+- `src/maps/real.js`: builds real maps from a description (coast, lakes, rivers, ranges, towns, coal, iron).
+  `src/maps/gb.js` (Great Britain, 6 km squares) and `src/maps/us.js` (eastern United States, 11 km squares,
+  Lake Michigan to the Atlantic, the St. Lawrence to Georgia; data from `scripts/extract-us.mjs`, Natural Earth).
+  A game's `worldSpec` is `{ map, vary }`: `vary` (random per new game) shifts town sizes and which pits and
+  ironworks are open, and moves the farms; the land never changes. Without `vary` a map is always the same
+  (Great Britain's is byte-for-byte the map older saves were made on). A seed without a map still gives
+  `generateWorld`'s made-up map: used by unit tests and by American games saved before the real map.
+- `src/world.js`, `src/track.js`, `src/trackshape.js`, `src/economy.js`: the generated test map, pathfinding, track shapes, cargo.
 - `src/render/`: PixiJS v8 drawing.
   - Destroy removed drawings with `{ children: true, context: true }`, or GPU memory leaks.
 - `src/ui.js` and `src/ui/`: the side panel and the dialogs (finances, buy train, news, minimap, phone bottom panel).
@@ -92,7 +99,7 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   — each opening a pop-up. The Trains pop-up lists every train (route, this year's earnings, upkeep in red
   when it lost money last year, age); a train or a station in it comes into focus and the pop-up closes.
   Finances uses folder tabs (Company / Stock market). Focusing anything scrolls the panel to the top.
-- **Maps:** a large map with towns far apart, plus a Great Britain map with realistic topography, its own engines and pounds sterling.
+- **Maps:** two real maps, Great Britain (its own engines, pounds sterling) and the eastern United States; town sizes and industry vary a little each game. A fantasy-map option may come later (not now).
 
 ## Open ideas (not agreed; ask before doing)
 

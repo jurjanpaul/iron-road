@@ -1,5 +1,6 @@
 import { generateWorld, isWater, T, NO_OWNER } from './world.js';
 import { generateGB } from './maps/gb.js';
+import { generateUS } from './maps/us.js';
 import { findTrainPath, hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segmentSlot, trackBookValue } from './track.js';
 import { DIRS } from './dirs.js';
 import { stationAngle } from './trackshape.js';
@@ -39,7 +40,7 @@ export const LOCOS_GB = [
 ];
 
 export const SCENARIOS = {
-  us: { id: 'us', name: 'Eastern United States', blurb: 'A new map of the eastern seaboard every game', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS },
+  us: { id: 'us', name: 'Eastern United States', blurb: 'The real states, from Maine to Georgia, and the Great Lakes', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS },
   gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB },
 };
 
@@ -79,12 +80,22 @@ const GRADE_FACTOR = { [T.HILLS]: 0.8, [T.MOUNTAINS]: 0.6 };
 
 export const DEFAULT_COMPANY = { us: 'Atlantic & Western Railroad', gb: 'Albion & Northern Railway' };
 
-export function createGame({ seed = 'rails', w = 144, h = 96, world, map = 'us', company } = {}) {
+// The map for a game. A real map (Great Britain or the eastern United States) when a map is named without
+// a seed, its town sizes and industries shifted by `vary` (a seed for the game; none: always the same);
+// with a seed and no map, the generated map: for tests, and American games saved before the map was real.
+export function worldFor(spec) {
+  if (spec.seed !== undefined) return generateWorld({ seed: spec.seed, w: spec.w, h: spec.h });
+  return spec.map === 'gb' ? generateGB({ vary: spec.vary }) : generateUS({ vary: spec.vary });
+}
+
+export function createGame({ seed, w = 144, h = 96, world, map, company, vary } = {}) {
+  const spec = world ? null : map && seed === undefined ? { map, ...(vary != null ? { vary } : {}) } : { map: 'us', seed: seed ?? 'rails', w, h };
+  map = spec?.map ?? map ?? 'us';
   return {
     // how to regenerate the map when loading a saved game (null: a hand-made world)
-    worldSpec: world ? null : { map, seed, w, h },
+    worldSpec: spec,
     company: company || DEFAULT_COMPANY[map] || DEFAULT_COMPANY.us,
-    world: world ?? (map === 'gb' ? generateGB() : generateWorld({ seed, w, h })),
+    world: world ?? worldFor(spec),
     scenario: SCENARIOS[map] ?? SCENARIOS.us,
     day: 0,
     date: { year: 1830, month: 0, day: 1 },
@@ -99,7 +110,7 @@ export function createGame({ seed = 'rails', w = 144, h = 96, world, map = 'us',
     rivals: [], rateWars: [], warBans: [], over: null,
     economy: newEconomy(),
     stock: newStock(),
-    rngState: seedState(`${seed}-business`),
+    rngState: seedState(`${seed ?? vary ?? 'rails'}-business`), // the business news of this game
   };
 }
 
