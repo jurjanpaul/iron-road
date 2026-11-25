@@ -11,7 +11,7 @@ import { saveGame } from './save.js';
 import { warBan, banEnds } from './rivals.js';
 import { STORE, savesHTML, wireSaves as wireSaveList } from './saves-ui.js';
 import { S } from './render/scene.js';
-import { $, hex, money, esc, setCurrency, fillSheet } from './ui/common.js';
+import { $, hex, money, esc, setCurrency, fillSheet, dialogNote } from './ui/common.js';
 import { bottomSheet } from './ui/bottom-sheet.js';
 import { createMinimap } from './ui/minimap.js';
 import { createNews } from './ui/news.js';
@@ -529,7 +529,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
 
   // ---------- saved games ----------
-  const wireSaves = root => wireSaveList(root, { onLoad: g => { closeModal(); onLoad(g); }, warn: msg => toast(msg, 'warn') });
+  const wireSaves = root => wireSaveList(root, { onLoad: g => { closeModal(); onLoad(g); }, warn: msg => dialogNote(msg, 'warn') });
 
   function openGameMenu() {
     const sheet = openModal(`<div class="masthead"><span>${esc(game.scenario.name)}</span><h1>Game</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
@@ -543,9 +543,9 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       const v = scene.viewport();
       game.view = { cx: v.x + v.w / 2, cy: v.y + v.h / 2, z: scene.view.z, speed: st.speedIdx };
       const r = await saveGame(STORE, game);
-      if (!r.ok) return toast(r.error, 'warn');
+      if (!r.ok) return dialogNote(r.error, 'warn');
       sheet.querySelector('.saves-slot').innerHTML = savesHTML();
-      toast(`Saved: ${game.company}, ${r.date}`);
+      dialogNote(`Saved: ${game.company}, ${r.date}`);
     };
     sheet.querySelector('[data-new]').onclick = () => { closeModal(); onNewMap({ map: game.scenario.id }); };
     wireSaves(sheet);

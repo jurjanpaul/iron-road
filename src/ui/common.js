@@ -23,3 +23,18 @@ export function fillSheet(body, html) {
   }
   body.replaceChildren(t.content);
 }
+
+// An action's outcome inside the dialog where it was taken: a line pinned to the bottom of the dialog's
+// scrolling body, so it is seen however far the dialog is scrolled; green (ok) or red (warn), with the reason.
+// Replaces any earlier one. (A toast would be drawn behind the dialog's backdrop.)
+export function dialogNote(text, kind = 'ok') {
+  const body = document.querySelector('#modal:not([hidden]) .sheet-body');
+  if (!body) return false;
+  body.querySelector('.dialog-note')?.remove();
+  const p = document.createElement('p');
+  p.className = `dialog-note ${kind}`;
+  p.setAttribute('role', 'status');
+  p.textContent = text;
+  body.append(p);
+  return true;
+}

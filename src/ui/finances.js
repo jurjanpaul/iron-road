@@ -1,5 +1,5 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
-import { esc, hex, money, byName, currency, fillSheet } from './common.js';
+import { esc, hex, money, byName, currency, fillSheet, dialogNote } from './common.js';
 import { MONTHS, bookValue, rivalOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, operateTargets, servesTown } from '../rivals.js';
@@ -166,8 +166,8 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       : b('[data-buy]') ? buyShares(game, 0, +b('[data-buy]').dataset.buy) : b('[data-sell]') ? sellShares(game, 0, +b('[data-sell]').dataset.sell)
       : b('[data-confirm-take]') ? takeOver(game, +b('[data-confirm-take]').dataset.confirmTake) : null;
     if (!r) return;
-    if (!r.ok) toast(r.error, 'warn');
     draw(); renderLedger();
+    if (!r.ok) dialogNote(r.error, 'warn');
   };
   draw();
 }

@@ -1,5 +1,5 @@
 // Buy a Train, or refit one: locomotive, consist and route.
-import { esc, money, byName, fillSheet } from './common.js';
+import { esc, money, byName, fillSheet, dialogNote } from './common.js';
 import { buyTrain, refitTrain, replaceEngine, CAR_PRICE, availableLocos, MAX_CARS, trainSpeed, callable, engineShopFor } from '../game.js';
 import { CARGO, CARGO_TYPES } from '../economy.js';
 import { T } from '../world.js';
@@ -62,15 +62,15 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       if (n >= 0) d.stops.splice(n, 1); else if (d.stops.length < 4) d.stops.push(id);
     } else if ('buy' in b.dataset) {
       if (existing) {
-        if (game.cash < refitCost()) return toast('Not enough cash', 'warn');
-        if (d.newEngine) { const e = replaceEngine(game, existing, d.loco); if (!e.ok) return toast(e.error, 'warn'); }
+        if (game.cash < refitCost()) return dialogNote(`Not enough cash: this costs ${money(refitCost())}, you have ${money(game.cash)}`, 'warn');
+        if (d.newEngine) { const e = replaceEngine(game, existing, d.loco); if (!e.ok) return dialogNote(e.error, 'warn'); }
         const r = refitTrain(game, existing, { cars: d.cars, stops: d.stops });
-        if (!r.ok) return toast(r.error, 'warn');
+        if (!r.ok) return dialogNote(r.error, 'warn');
         closeModal(); toast(`${existing.name} refitted`);
         return;
       }
       const r = buyTrain(game, d.loco, d.cars, d.stops);
-      if (!r.ok) return toast(r.error, 'warn');
+      if (!r.ok) return dialogNote(r.error, 'warn');
       closeModal();
       select({ kind: 'train', id: r.train.id });
       setTool('inspect');
