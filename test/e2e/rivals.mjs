@@ -147,14 +147,28 @@ await p.evaluate(id => { window.__game.game.rivals[id - 1].cash = Math.max(windo
 const theirs0 = await p.evaluate(id => window.__game.game.rivals[id - 1].cash, rivals[0].id);
 await p.click('[data-op-take="100000"]');
 assert.deepEqual(await p.evaluate(id => [window.__game.game.cash, window.__game.game.rivals[id - 1].cash], rivals[0].id), [before[0] + 100000, theirs0 - 100000], 'took $100,000 from its treasury');
-// order it to build: from one of its towns to the nearest town it does not serve
-const options = await p.locator('#op-to option').count();
-const alphabetical = async sel => { const towns = await p.locator(sel).evaluateAll(els => els.map(e => e.textContent.split(' · ')[0])); assert.deepEqual(towns, [...towns].sort((x, y) => x.localeCompare(y)), `${sel} alphabetical`); };
-await alphabetical('#op-from option');
+// order it to build: From and To start empty, and the order waits for both
+const value = sel => p.locator(sel).evaluate(e => e.value);
+const cleared = async when => {
+  assert.deepEqual([await value('#op-from'), await value('#op-to')], ['', ''], `From and To empty ${when}`);
+  assert.ok(await p.locator('[data-op-build]').isDisabled(), `no order to give ${when}`);
+};
+await cleared('to begin with');
+const pickFrom = () => p.selectOption('#op-from', { index: 1 }); // the first town (after the empty choice)
+await pickFrom();
+assert.equal(await value('#op-to'), '', 'To still empty once From is chosen');
+assert.ok(await p.locator('[data-op-build]').isDisabled());
+const towns = '#op-to option:not([value=""])';
+const options = await p.locator(towns).count();
+const alphabetical = async sel => { const names = await p.locator(sel).evaluateAll(els => els.map(e => e.textContent.split(' · ')[0])); assert.deepEqual(names, [...names].sort((x, y) => x.localeCompare(y)), `${sel} alphabetical`); };
+await alphabetical('#op-from option:not([value=""])');
 // the nearest towns and the towns and cities further afield: one list, alphabetical, with distances in miles
 assert.equal(await p.locator('#op-to optgroup').count(), 0, 'one list, not groups');
-await alphabetical('#op-to option');
-assert.ok(await p.locator('#op-to option').evaluateAll(els => els.every(e => / · \d+ miles/.test(e.textContent))), 'each with its distance');
+await alphabetical(towns);
+assert.ok(await p.locator(towns).evaluateAll(els => els.every(e => / · \d+ miles/.test(e.textContent))), 'each with its distance');
+const pickTo = k => p.selectOption('#op-to', { index: k + 1 });
+await pickTo(0);
+assert.ok(await p.locator('[data-op-build]').isEnabled(), 'From and To chosen: the order can be given');
 assert.ok(options > 0, 'towns to build to');
 await p.screenshot({ path: 'shots/rival-04d-operate.png' });
 // the outcome shows right there, under the button: why not…
@@ -162,6 +176,7 @@ await p.evaluate(id => { window.__game.game.rivals[id - 1].cash = 0; }, rivals[0
 await p.click('[data-op-build]');
 const failed = p.locator('.operate .op-result');
 assert.ok(await failed.isVisible(), 'the outcome is shown in the dialog');
+await cleared('after a failed order');
 assert.match(await failed.getAttribute('class'), /\bwarn\b/);
 assert.match(await failed.textContent(), /cash|way|room|linked|yours/i, 'and why it could not');
 // …or what was built
@@ -170,7 +185,7 @@ const [stationsBefore, warsBefore] = await counts(rivals[0].id);
 await p.evaluate(id => { window.__game.game.rivals[id - 1].cash = 5e6; }, rivals[0].id);
 let built = false;
 for (let k = 0; k < Math.min(options, 6) && !built; k++) {
-  await p.selectOption('#op-to', { index: k });
+  await pickFrom(); await pickTo(k);
   await p.click('[data-op-build]');
   const [st, wars] = await counts(rivals[0].id);
   built = st > stationsBefore || wars > warsBefore; // a new station, or a new rate war
@@ -180,6 +195,7 @@ await p.screenshot({ path: 'shots/rival-04e-operate-built.png' });
 const done = p.locator('.operate .op-result');
 assert.match(await done.getAttribute('class'), /\bok\b/);
 assert.match(await done.textContent(), /built|rate war/i, `what was built: ${await done.textContent()}`);
+await cleared('after a successful order');
 await p.screenshot({ path: 'shots/rival-04e-operate-built.png' });
 await p.click('[data-op-back]');
 // …or taken over

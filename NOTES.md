@@ -80,7 +80,7 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   - Rate wars start by laying track into a competitor's existing station.
   - The loser's line into the station is torn up, back to the next station or junction.
   - The loser waits 18 months before challenging that station again.
-- **Control:** a controlled railroad (Operate Railroad) acts only on your orders and never fights rate wars with you.
+- **Control:** a controlled railroad (Operate Railroad) acts only on your orders and never fights rate wars with you. In its Build track form From and To start empty (Order disabled until both are chosen) and are emptied after each order, built or not; the outcome stays shown under it.
 - **Stations:**
   - Every station starts as a depot and is upgraded.
   - A station never turns after it is built. The one exception is a first station built on bare ground: it turns once, to the first track laid from it.
