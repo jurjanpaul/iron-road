@@ -259,16 +259,18 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (s.owner) {
       const r = rivalOf(game, s.owner);
       return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} of <span class="co" style="--c:${hex(r.color)}"><i class="co-dot"></i>${companyLink(game, s.owner, r.name)}</span> · opened ${s.built}</p>
-        ${controller(r.stock) === '0' ? earnedHTML(s) : ''}${war ? rateWarHTML(war) : ''}
+        ${war ? rateWarHTML(war) : ''}
         <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
         <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
+        ${controller(r.stock) === '0' ? earnedHTML(s) : ''}
         <p class="muted">${companyLink(game, s.owner, r.name)}'s trains run unseen. ${warBan(game, s, 0) ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, 0))}.` : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
     }
-    return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${earnedHTML(s)}${upgrade}${war ? rateWarHTML(war) : ''}
+    return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}
       <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
       <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
       <h4>Waiting on the platform</h4>${waiting || '<p class="muted">Nothing waiting yet</p>'}
       <h4>Trains calling</h4>${calling.map(t => `<div class="calling"><button class="link" data-train="${t.id}">${esc(t.name)}</button><p class="route-line">${routeLine(t, s.id)}</p></div>`).join('') || '<p class="muted">None — buy a train to serve this station.</p>'}
+      ${earnedHTML(s)}
       <h4>Improvements</h4><div class="imps">${Object.entries(IMPROVEMENTS).map(([id, imp]) => s.improvements.includes(id)
         ? `<div class="imp owned" title="${esc(imp.desc)}"><b>✓ ${imp.name}</b><small>${esc(imp.desc)}</small></div>`
         : `<button class="imp" data-imp="${id}" data-st="${s.id}" ${imp.cost > game.cash ? 'disabled' : ''}><b>${imp.name}</b><span>${money(imp.cost)}${imp.cost > game.cash ? ' · not enough cash' : ''}</span><small>${esc(imp.desc)}</small></button>`).join('')}</div>`;
@@ -276,7 +278,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   // what a station has earned its railroad: half of each fare picked up there, half of each delivered (yours,
   // or a railroad you control)
-  const earnedHTML = s => `<div class="stats"><div><small>Earned so far</small><b>${money(s.earned ?? 0)}</b></div></div>`;
+  const earnedHTML = s => `<h4>Earned so far</h4><p class="earned">${money(s.earned ?? 0)}</p>`;
 
   function rateWarHTML(w) {
     const side = k => { const o = w.owners[k]; return { owner: o, name: o === 0 ? game.company : rivalOf(game, o).name, color: o === 0 ? '#c9a24a' : hex(rivalOf(game, o).color), score: w.score[k] }; };

@@ -77,6 +77,9 @@ await p.click('#modal [data-close]');
 await p.click('#trains-btn');
 await goesToMain(p.locator(`#modal .train-list [data-place="s:${ownMain}"]`).first(), 0, 'your station, from the Trains list');
 assert.deepEqual(await earnedShown(0), { shown: true, right: true }, 'your station: earned so far');
+const heads = await p.locator('#context h4').evaluateAll(hs => hs.map(h => h.firstChild.textContent.trim().toLowerCase()));
+assert.deepEqual(heads.slice(heads.indexOf('trains calling'), heads.indexOf('trains calling') + 3), ['trains calling', 'earned so far', 'improvements'], `between Trains calling and Improvements: ${heads}`);
+assert.equal(await p.locator('#context .stats').count(), 0, 'a plain item, no box');
 await p.click('#finance-btn');
 await p.click('[data-tab="stocks"]');
 // one chart: each railroad's total share value since the start, a line each
