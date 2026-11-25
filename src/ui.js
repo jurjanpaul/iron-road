@@ -3,6 +3,7 @@ import { catchment, CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity } from './econom
 import {
   placeStation, layTrack, layStep, tearUp, STATION_TYPES, MONTHS, advance, upgradeStation, nextStationType,
   loadByType, rivalOf, competitorAreaAt, buyImprovement, IMPROVEMENTS, trainMaintenance, trackCost, trainById, retireTrain,
+  daysPerSecond, GAME_SPEEDS,
 } from './game.js';
 import { T } from './world.js';
 import { pickAt } from './pick.js';
@@ -18,7 +19,6 @@ import { createNews } from './ui/news.js';
 import { openFinances as showFinances } from './ui/finances.js';
 import { openTrainDialog as showTrainDialog } from './ui/train-dialog.js';
 
-const SPEEDS = [0, 3, 7]; // game days per real second: pause, play, fast
 // drawn, not typed: iOS shows the ❚❚ and ▶ characters as emoji
 const icon = d => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
 const SPEED_ICONS = [icon('M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z'), icon('M4 2.2 13.5 8 4 13.8z'), icon('M1 2.5 8 8 1 13.5zM8 2.5 15 8 8 13.5z')];
@@ -80,7 +80,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     st.speedIdx = i;
     document.querySelectorAll('#speed button').forEach(b => b.classList.toggle('on', +b.dataset.speed === i));
   }
-  setSpeed(Math.min(game.view?.speed ?? st.speedIdx, SPEEDS.length - 1)); // a loaded game resumes at the speed it was saved at
+  setSpeed(Math.min(game.view?.speed ?? st.speedIdx, GAME_SPEEDS - 1)); // a loaded game resumes at the speed it was saved at
 
   function setTool(tool) {
     if (tool === 'train') { openTrainDialog(); return; }
@@ -556,10 +556,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   // ---------- main tick ----------
   function tick(dtReal) {
-    const days = st.modalOpen || game.over ? 0 : SPEEDS[st.speedIdx] * dtReal;
+    const days = st.modalOpen || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
     const earnedBefore = game.trains.map(t => t.lastEarned);
     if (days) advance(game, Math.min(days, 5));
-    scene.frame(dtReal, st.modalOpen ? 0 : SPEEDS[st.speedIdx]);
+    scene.frame(dtReal, st.modalOpen ? 0 : daysPerSecond(game.scenario, st.speedIdx));
     game.trains.forEach((t, k) => {
       if (t.lastEarned && t.lastEarned !== earnedBefore[k]) {
         const h = scene.trainHead(t.id);

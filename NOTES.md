@@ -115,7 +115,7 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   when it lost money last year, age); a train or a station in it comes into focus and the pop-up closes.
   Finances uses folder tabs (Company / Stock market). Focusing anything scrolls the panel to the top.
 - **Maps:** three real maps, Great Britain (its own engines, pounds sterling), the eastern United States, and Europe 1900–2000 as in the original (pounds; `LOCOS_EU` steam to TGV, with electric and diesel `traction`: no tender or smoke); town sizes and industry vary a little each game. A fantasy-map option may come later (not now).
-- **Eras:** `SCENARIOS[id].startYear` (1830, Europe 1900) sets the date, the first bond and `g.startYear`; freight rates fall from it (`rateFactor(year, first)`, the original's formula).
+- **Eras:** `SCENARIOS[id].startYear` (1830, Europe 1900) sets the date, the first bond and `g.startYear`; freight rates fall from it (`rateFactor(year, first)`, the original's formula). **Europe's pace:** its calendar runs at a third (`clock: 1/3`, `daysPerSecond`) and speed rises with √mph from the S 3 (`mphFrom: 56` in `trainSpeed`; TGV ≈ 1.7× an S 3), so trains can be watched; an S 3 covers about a square a second at Play. Other maps: speed ∝ mph, clock [0, 3, 7] days a second.
 
 ## Open ideas (not agreed; ask before doing)
 
