@@ -62,7 +62,7 @@ export const SCENARIOS = {
   us: { id: 'us', name: 'Eastern United States', blurb: 'The real states, from Maine to Georgia, and the Great Lakes', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS, startYear: 1830 },
   gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB, startYear: 1830 },
   eu: { id: 'eu', name: 'Europe, 1900', blurb: 'Lisbon to Moscow, Sicily to Trondheim. Very large: best on a computer', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900,
-    clock: 1 / 3, mphFrom: 56 }, // a calendar at a third of the pace, and speeds compressed (see trainSpeed)
+    clock: 1 / 3, mphFrom: 56, trainPace: 0.5 }, // a calendar at a third of the pace, and speeds compressed (see trainSpeed)
 };
 
 export const CAR_PRICE = 5000; // each car, as in the original
@@ -274,12 +274,13 @@ export function placeStation(g, x, y, owner = 0) {
 
 // Squares a day. In proportion to the engine's mph; except in Europe (scenario.mphFrom), where engines from
 // 1900 to the TGV would race across the screen: there the speed rises with the square root of mph, counted
-// from the first engine's (the S 3 runs as its mph says, the TGV about 1.7 times as fast instead of 3).
+// from the first engine's (the TGV about 1.7 times as fast as the S 3 instead of 3), and all trains run at
+// scenario.trainPace (half) of that: patience. Fewer trips a year, so less income than elsewhere.
 export function trainSpeed(train, terrain, scenario) {
   const loaded = train.cars.length;
   const pull = Math.min(1, (train.loco.power + 1) / (loaded + 1));
   const base = scenario?.mphFrom, mph = base ? base * Math.sqrt(train.loco.mph / base) : train.loco.mph;
-  return (mph * pull * (GRADE_FACTOR[terrain] ?? 1)) / 25;
+  return (mph * pull * (GRADE_FACTOR[terrain] ?? 1) * (scenario?.trainPace ?? 1)) / 25;
 }
 
 // Game days per real second at each speed (pause, play, fast); Europe's calendar runs at its own pace

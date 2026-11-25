@@ -117,18 +117,31 @@ export function locoArt(loco) {
     + body + '</svg>';
 }
 
-function engine(loco, look) {
-  const c = look.colors;
+// a steam engine's wheels, front to back, and where its frame ends at the back (the tender behind that)
+function layout(loco, look) {
   const [nLead, nDrv, nTrail] = loco.wheels.split('-').map(n => +n / 2);
-  const front = 184;
-  // wheels, front to back
   const wheels = [];
-  let x = front - (look.pilot ? 13 : 5);
+  let x = FRONT - (look.pilot ? 13 : 5);
   const place = (cls, n, r, gap) => { for (let k = 0; k < n; k++) { x -= r; wheels.push({ cls, x, r }); x -= r + gap; } x += gap; };
   if (nLead) { place('lead', nLead, look.leadR, look.bogie ? 1.5 : 5); x -= 6; }
   place('drv', nDrv, look.drvR, 3);
   if (nTrail) { x -= 5; place('trail', nTrail, look.trailR, 3); }
-  const rear = x - (look.cab === 'wood' || look.cab === 'iron' ? 9 : 4);
+  return { wheels, rear: x - (look.cab === 'wood' || look.cab === 'iron' ? 9 : 4) };
+}
+const FRONT = 184;
+
+// Where the picture starts on the left (the back of the tender), so wagons can be coupled on behind it.
+export function locoLeft(loco) {
+  const look = LOCO_LOOKS[loco.id];
+  if (look.special === 'modern') return 5;
+  const tenderEnd = look.special === 'grasshopper' ? 124 : layout(loco, look).rear - 2;
+  return tenderEnd - look.tender.w - 1;
+}
+
+function engine(loco, look) {
+  const c = look.colors;
+  const front = FRONT;
+  const { wheels, rear } = layout(loco, look);
   const plate = RAIL - Math.min(2 * look.drvR, 26) - 4; // running board
   const R = 8.5, bTop = plate - 2 * R; // the boiler sits on the running board
   const cabW = look.cab === 'wood' ? 22 : look.cab === 'iron' ? 18 : 0;

@@ -21,7 +21,7 @@ assert.ok(await p.evaluate(() => window.__game.game.world.cities.some(c => c.nam
 const line = await buildLine(p, { ranges: [[8, 14]] });
 assert.ok(line.train !== undefined, 'a train bought');
 
-// at Play the train can be followed: it covers at most a couple of squares a real second
+// at Play the train can be followed: it covers about half a square a real second
 await p.click('[data-speed="1"]');
 const moved = await p.evaluate(() => new Promise(done => {
   const t = window.__game.game.trains[0];
@@ -34,7 +34,7 @@ const moved = await p.evaluate(() => new Promise(done => {
   })();
 }));
 await p.click('[data-speed="0"]');
-assert.ok(moved > 0.3 && moved < 2.5, `squares a second at Play: ${moved.toFixed(2)}`);
+assert.ok(moved > 0.15 && moved < 0.8, `squares a second at Play: ${moved.toFixed(2)}`);
 console.log(`S 3 at Play: ${moved.toFixed(2)} squares a second`);
 
 // the engines of 1900 in the Buy Train dialog

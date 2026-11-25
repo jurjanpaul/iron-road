@@ -91,7 +91,7 @@ const flat = (scenario, id) => trainSpeed({ loco: loco(id), cars: ['mail'] }, un
 
 test("in Europe a train's speed rises with the square root of its engine's mph, from the S 3", () => {
   const s3 = flat('eu', 's3');
-  assert.equal(s3, trainSpeed({ loco: loco('s3'), cars: ['mail'] }, undefined, SCENARIOS.us), 'the S 3 as fast as its mph says');
+  assert.equal(s3, trainSpeed({ loco: loco('s3'), cars: ['mail'] }, undefined, SCENARIOS.us) / 2, 'the S 3 at half its mph: patience');
   assert.ok(Math.abs(flat('eu', 'tgv') / s3 - Math.sqrt(170 / 56)) < 0.01, 'the TGV about 1.7× an S 3, not 3×');
   assert.ok(flat('eu', 'g81') < s3, 'a slow goods engine still slower');
   const order = LOCOS_EU.map(l => [l.mph, flat('eu', l.id)]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -107,7 +107,7 @@ test("Europe's calendar runs at a third of the pace, so its trains can be watche
   assert.deepEqual([0, 1, 2].map(i => daysPerSecond(SCENARIOS.us, i)), [0, 3, 7]);
   assert.deepEqual([0, 1, 2].map(i => daysPerSecond(SCENARIOS.gb, i)), [0, 3, 7]);
   assert.deepEqual([0, 1, 2].map(i => Math.round(daysPerSecond(SCENARIOS.eu, i) * 1000) / 1000), [0, 1, 2.333]);
-  // on screen at Play: an S 3 no faster than about 2.5 squares a second, a TGV under 4.5
-  assert.ok(flat('eu', 's3') * daysPerSecond(SCENARIOS.eu, 1) < 2.5);
-  assert.ok(flat('eu', 'tgv') * daysPerSecond(SCENARIOS.eu, 1) < 4.5);
+  // on screen at Play: an S 3 about half a square a second at most, a TGV under 2
+  assert.ok(flat('eu', 's3') * daysPerSecond(SCENARIOS.eu, 1) < 1.2);
+  assert.ok(flat('eu', 'tgv') * daysPerSecond(SCENARIOS.eu, 1) < 2);
 });

@@ -331,12 +331,13 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .report.train-list a.place { text-decoration-color: #b89a5a; }
 @media (max-width: 560px) { /* phones: name and route on top, the figures labelled underneath */
   .report.train-list thead { display: none; }
-  .report.train-list tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px dotted #b89a5a; padding: 6px 0; }
+  .report.train-list tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; border-bottom: 1px dotted #b89a5a; padding: 6px 0; }
   .report.train-list td { border: 0; padding: 2px 4px; }
   .report.train-list td:first-child { grid-column: 1 / -1; }
   .report.train-list td.num { text-align: left; }
   .report.train-list td.num::before { content: attr(data-label); display: block; font: 600 11px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #7a5a2a; }
 }
+.report.train-list .train-art { display: block; max-width: 100%; height: auto; margin: 4px 0 2px; }
 .report.train-list small { display: block; font-size: 13.5px; color: #5a4a30; font-style: italic; }
 .report.summary td:last-child { white-space: nowrap; }
 .report.summary td small { display: block; font-size: 13.5px; font-style: italic; color: #5a4a30; }

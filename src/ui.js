@@ -5,6 +5,7 @@ import {
   loadByType, rivalOf, competitorAreaAt, buyImprovement, IMPROVEMENTS, trainMaintenance, trackCost, trainById, retireTrain,
   daysPerSecond, GAME_SPEEDS,
 } from './game.js';
+import { trainArt } from './render/carart.js';
 import { T } from './world.js';
 import { pickAt } from './pick.js';
 import { focusOf } from './focus.js';
@@ -417,6 +418,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const rows = game.trains.map(t => {
       const cost = trainMaintenance(game, t), age = game.date.year - t.built, last = t.lastYear;
       return `<tr data-row><td><button class="link train-name" data-train="${t.id}">${esc(t.name)}</button>
+          ${trainArt(t.loco, t.cars, t.cargo)}
           ${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<small>${trainStatus(t)}</small></td>
         <td class="num" data-label="This year">${money(t.revenueYear)}</td><td class="num ${last && last.revenue < last.maint ? 'loss' : ''}" data-label="Upkeep a year">${money(-cost)}</td><td class="num" data-label="Age">${age} yr${age === 1 ? '' : 's'}</td></tr>`;
     }).join('');

@@ -24,7 +24,7 @@ export const AREAS = {
   'src/track.js': ['main', 'trail', 'rivals', 'places'], 'src/trackshape.js': ['main', 'trail'], 'src/dirs.js': ['main', 'trail'],
   // drawing
   'src/render/terrain.js': ['main', 'memory', 'phone-europe', 'scroll-edges'], 'src/render/chunks.js': ['memory', 'phone-europe', 'scroll-edges'],
-  'src/render/sharpen.js': ['phone-europe'], 'src/render/geometry.js': ['main', 'trail'], 'src/render/locoart.js': ['costs', 'europe', 'gb'],
+  'src/render/sharpen.js': ['phone-europe'], 'src/render/geometry.js': ['main', 'trail'], 'src/render/locoart.js': ['costs', 'europe', 'gb', 'train-list'], 'src/render/carart.js': ['train-list'],
   'src/render/gestures.js': ['mobile', 'phone-panel', 'scroll-edges'],
   // the maps
   'src/maps/real.js': ['gb', 'europe', 'phone-europe'], 'src/maps/gb.js': ['gb'], 'src/maps/gb-land.json': ['gb'],
