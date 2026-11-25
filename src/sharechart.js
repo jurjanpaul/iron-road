@@ -2,7 +2,6 @@
 // Each line wears its company's hue (as on the map), in shades validated for the cream paper.
 import { marketHistory } from './stocks.js';
 import { MONTHS } from './game.js';
-import { companyLink } from './ui/common.js';
 
 // map colour → chart shade (deeper, more saturated: readable on paper, told apart under colour blindness)
 const SHADES = { 0xc9a24a: '#a0700f', 0x2f5fa8: '#2563c2', 0x8a3a8a: '#a1348f', 0x2f8a6a: '#0f9460' };
@@ -52,7 +51,7 @@ export function shareChartHTML(game, currency = '$', width = 520) {
     <g class="dots"></g>
     <rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>
   </svg>`;
-  const legend = series.map(s => `<span class="legend-item"><i style="background:${s.color}"></i>${companyLink(game, s.owner, s.name)}${s.active ? '' : ' <small>(taken over)</small>'}</span>`).join('');
+  const legend = series.map(s => `<span class="legend-item"><i style="background:${s.color}"></i>${esc(s.name)}${s.active ? '' : ' <small>(taken over)</small>'}</span>`).join('');
   const data = JSON.stringify({ start, end, top, L, R, T, B, W, H, series: series.map(s => ({ name: s.name, color: s.color, from: s.from, values: s.values.map(Math.round) })) });
   return `<figure class="share-chart" data-chart='${esc(data)}'>
     <figcaption><b>Total share value</b> <small>price × shares, month by month</small></figcaption>

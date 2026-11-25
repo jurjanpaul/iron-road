@@ -16,7 +16,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const pctOf = (s, n) => `${Math.round((100 * n) / s.shares)}%`;
     const rows = companies(game).map(c => {
       const s = c.stock;
-      const who = k => (+k === c.owner ? 'treasury' : +k === 0 ? 'you' : companyLink(game, +k, companyName(game, k)));
+      const who = k => (+k === c.owner ? 'treasury' : +k === 0 ? 'you' : esc(companyName(game, k)));
       const holders = [...Object.entries(s.holders).map(([k, n]) => `${who(k)} ${pctOf(s, n)}`), `public ${pctOf(s, floatOf(s))}`].join(' · ');
       const trend = s.prev == null ? '' : s.price > s.prev * 1.005 ? '<span class="up">▲</span>' : s.price < s.prev * 0.995 ? '<span class="down">▼</span>' : '';
       const president = c.owner === 0 ? 'You' : esc(rivalOf(game, c.owner).president.name);
@@ -74,11 +74,11 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   const drawTakeover = owner => {
     const t = takeoverSummary(game, owner);
     const pctOf = (c, n) => `${Math.round((100 * n) / (c === 0 ? game.stock : rivalOf(game, c).stock).shares)}%`;
-    const others = t.holdings.filter(h => h.owner !== 0).map(h => `${pctOf(h.owner, h.shares)} of ${companyLink(game, h.owner, h.name)}`).join(', ');
+    const others = t.holdings.filter(h => h.owner !== 0).map(h => `${pctOf(h.owner, h.shares)} of ${esc(h.name)}`).join(', ');
     const yours = t.holdings.find(h => h.owner === 0);
     fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Take over?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="takeover-confirm">
-        <p class="dek">${companyLink(game, 0, game.company)} would absorb <b>${companyLink(game, owner, t.name)}</b>. This cannot be undone.</p>
+        <p class="dek">${esc(game.company)} would absorb <b>${esc(t.name)}</b>. This cannot be undone.</p>
         <table class="report summary">
           <tr><td>Its cash, added to yours</td><td>${money(t.cash)}</td></tr>
           <tr><td>Its bonds, owed by you from then on</td><td>${money(t.bonds)}</td></tr>

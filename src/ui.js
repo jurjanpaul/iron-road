@@ -11,6 +11,7 @@ import { pickAt } from './pick.js';
 import { focusOf } from './focus.js';
 import { saveGame } from './save.js';
 import { warBan, banEnds } from './rivals.js';
+import { controller } from './stocks.js';
 import { STORE, savesHTML, wireSaves as wireSaveList } from './saves-ui.js';
 import { S } from './render/scene.js';
 import { $, hex, money, esc, setCurrency, fillSheet, dialogNote, companyLink } from './ui/common.js';
@@ -258,12 +259,12 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (s.owner) {
       const r = rivalOf(game, s.owner);
       return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} of <span class="co" style="--c:${hex(r.color)}"><i class="co-dot"></i>${companyLink(game, s.owner, r.name)}</span> · opened ${s.built}</p>
-        ${war ? rateWarHTML(war) : ''}
+        ${controller(r.stock) === '0' ? earnedHTML(s) : ''}${war ? rateWarHTML(war) : ''}
         <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
         <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
         <p class="muted">${companyLink(game, s.owner, r.name)}'s trains run unseen. ${warBan(game, s, 0) ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, 0))}.` : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
     }
-    return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}
+    return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${earnedHTML(s)}${upgrade}${war ? rateWarHTML(war) : ''}
       <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
       <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
       <h4>Waiting on the platform</h4>${waiting || '<p class="muted">Nothing waiting yet</p>'}
@@ -272,6 +273,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
         ? `<div class="imp owned" title="${esc(imp.desc)}"><b>✓ ${imp.name}</b><small>${esc(imp.desc)}</small></div>`
         : `<button class="imp" data-imp="${id}" data-st="${s.id}" ${imp.cost > game.cash ? 'disabled' : ''}><b>${imp.name}</b><span>${money(imp.cost)}${imp.cost > game.cash ? ' · not enough cash' : ''}</span><small>${esc(imp.desc)}</small></button>`).join('')}</div>`;
   }
+
+  // what a station has earned its railroad: half of each fare picked up there, half of each delivered (yours,
+  // or a railroad you control)
+  const earnedHTML = s => `<div class="stats"><div><small>Earned so far</small><b>${money(s.earned ?? 0)}</b></div></div>`;
 
   function rateWarHTML(w) {
     const side = k => { const o = w.owners[k]; return { owner: o, name: o === 0 ? game.company : rivalOf(game, o).name, color: o === 0 ? '#c9a24a' : hex(rivalOf(game, o).color), score: w.score[k] }; };

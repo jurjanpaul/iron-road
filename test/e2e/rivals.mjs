@@ -46,6 +46,12 @@ const goesToMain = async (link, id, what) => {
   assert.ok(Math.hypot(c.x - main.x - 0.5, c.y - main.y - 0.5) < 2, `${what}: the map brought to it`);
 };
 await goesToMain(p.locator(`#context [data-company="${rivals[0].id}"]`).first(), rivals[0].id, 'from a rival station');
+const earnedShown = async id => {
+  const s = await p.evaluate(i => { const { game, api } = window.__game; const s = api.mainStation(game, i); return { earned: Math.round(s.earned ?? 0) }; }, id);
+  const text = await p.textContent('#context');
+  return { shown: /Earned so far/.test(text), right: text.includes(`$${s.earned.toLocaleString('en-US')}`) };
+};
+assert.equal((await earnedShown(rivals[0].id)).shown, false, "a rival's earnings are its own business");
 // in the news
 await p.click('#news-btn');
 const newsLink = p.locator(`#modal [data-company="${rivals[0].id}"]`).first();
@@ -59,6 +65,14 @@ await p.click('[data-tab="stocks"]');
 for (const r of rivals) assert.ok(await p.locator(`#modal .stocks [data-company="${r.id}"]`).count(), `${r.name} a link`);
 assert.ok(await p.locator('#modal .stocks [data-company="0"]').count(), 'yours a link');
 await goesToMain(p.locator(`#modal .stocks [data-company="${rivals[0].id}"]`).first(), rivals[0].id, 'from the stock market');
+await p.click('#finance-btn');
+await p.click('[data-tab="stocks"]');
+// not every name, though: not in the chart's legend, nor who holds the shares
+assert.equal(await p.locator('#modal .legend [data-company]').count(), 0, 'no links in the legend');
+assert.equal(await p.locator('#modal .stocks small [data-company]').count(), 0, 'no links in who holds the shares');
+// your own station's panel: what it has earned so far
+await goesToMain(p.locator('#modal .stocks [data-company="0"]').first(), 0, 'yours, from the stock market');
+assert.deepEqual(await earnedShown(0), { shown: true, right: true }, 'your station: earned so far');
 await p.click('#finance-btn');
 await p.click('[data-tab="stocks"]');
 // one chart: each railroad's total share value since the start, a line each
@@ -222,6 +236,11 @@ assert.match(await done.textContent(), /built|rate war/i, `what was built: ${awa
 await cleared('after a successful order');
 await p.screenshot({ path: 'shots/rival-04e-operate-built.png' });
 await p.click('[data-op-back]');
+// a railroad you control: its stations show what they earned too
+await goesToMain(p.locator(`#modal .stocks [data-company="${rivals[0].id}"]`).first(), rivals[0].id, 'controlled, from the stock market');
+assert.deepEqual(await earnedShown(rivals[0].id), { shown: true, right: true }, 'a controlled railroad\'s station: earned so far');
+await p.click('#finance-btn');
+await p.click('[data-tab="stocks"]');
 // …or taken over
 await p.click(`[data-take="${rivals[0].id}"]`);
 // first what it brings, and a chance to think again
@@ -232,6 +251,7 @@ assert.match(confirmText, /cannot be undone/i);
 assert.match(confirmText, new RegExp(`\\$${facts.cash.toLocaleString('en-US')}`), 'its cash');
 assert.match(confirmText, new RegExp(`\\$${facts.bonds.toLocaleString('en-US')}`), 'its bonds');
 assert.match(confirmText, new RegExp(`${facts.stations} station`), 'its stations');
+assert.equal(await p.locator('.takeover-confirm [data-company]').count(), 0, 'no links in the takeover confirmation');
 await p.screenshot({ path: 'shots/rival-04c-takeover-confirm.png' });
 await p.click('[data-cancel-take]');
 assert.equal(await p.evaluate(id => window.__game.game.rivals[id - 1].active, rivals[0].id), true, 'cancel changes nothing');
