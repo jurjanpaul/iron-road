@@ -22,6 +22,11 @@ const RIVALS = {
     { name: 'Western Valleys Railway', president: 'Thaddeus Grey', color: 0x8a3a8a },
     { name: 'Albion Midland Line', president: 'Lord Ashcombe', color: 0x2f8a6a },
   ],
+  eu: [
+    { name: 'Rhenish Continental', president: 'Baron Konrad von Elmshorn', color: 0x2f5fa8 },
+    { name: 'Compagnie du Midi-Orient', president: 'Émile Duvernay', color: 0x8a3a8a },
+    { name: 'Danube & Adriatic Line', president: 'Count Ferenc Szalay', color: 0x2f8a6a },
+  ],
 };
 export const rivalRoster = g => RIVALS[g.scenario?.id] ?? RIVALS.us;
 const SPAWN_DAYS = [180, 720, 1440]; // rivals appear after six months, two years and four years
@@ -151,7 +156,7 @@ function modelMonth(g, r, dist) {
         if (t === s || !t.demand.has(type)) continue;
         const d = dist(s, t), straight = Math.hypot(t.x - s.x, t.y - s.y);
         if (d === Infinity || straight < 3) continue;
-        const p = revenueFor(type, straight, d * 3, g.date.year + g.date.month / 12);
+        const p = revenueFor(type, straight, d * 3, g.date.year + g.date.month / 12, g.startYear);
         if (p - d * RIVAL_RUN > net) { best = t; route = d; pay = p; net = p - d * RIVAL_RUN; }
       }
       if (!best) continue;

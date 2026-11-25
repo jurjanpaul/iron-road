@@ -261,7 +261,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .intro-art { margin: 0 0 14px; line-height: 0; }
 .intro-art svg { width: 100%; height: auto; aspect-ratio: 560 / 210; display: block; }
 /* the map: a choice of one, as radio buttons */
-.intro .maps { border: 0; padding: 0; margin: 14px 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; text-align: left; }
+.intro .maps { border: 0; padding: 0; margin: 14px 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 16px; text-align: left; }
 .intro .maps legend { padding: 0; margin-bottom: 4px; font: 600 15px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #6a5634; }
 .map-option { display: flex; gap: 10px; align-items: flex-start; padding: 6px 4px; cursor: pointer; }
 .map-option input { appearance: none; flex: none; width: 20px; height: 20px; margin: 3px 0 0; border: 2px solid #3a2e1c; border-radius: 50%; background: #fbf6e8; display: grid; place-content: center; cursor: pointer; }

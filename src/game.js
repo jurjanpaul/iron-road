@@ -1,6 +1,7 @@
 import { generateWorld, isWater, T, NO_OWNER } from './world.js';
 import { generateGB } from './maps/gb.js';
 import { generateUS } from './maps/us.js';
+import { generateEU } from './maps/eu.js';
 import { findTrainPath, hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segmentSlot, trackBookValue, crossesCompetitor } from './track.js';
 import { DIRS } from './dirs.js';
 import { stationAngle } from './trackshape.js';
@@ -39,9 +40,28 @@ export const LOCOS_GB = [
   { id: 'gladstone', name: 'Gladstone', wheels: '0-4-2', year: 1882, mph: 50, power: 6, price: 70000, upkeep: 8000 },
 ];
 
+// The European roster, from 1900 (as in the original's Europe, which ran to 2000 and ended with the TGV):
+// steam, then electric and diesel. `traction` other than steam: no tender, no smoke.
+export const LOCOS_EU = [
+  { id: 's3', name: 'S 3', wheels: '4-4-0', year: 1893, mph: 56, power: 5, price: 60000, upkeep: 7000 },
+  { id: 'deglehn', name: 'de Glehn Atlantic', wheels: '4-4-2', year: 1900, mph: 70, power: 5, price: 75000, upkeep: 8500 },
+  { id: 'p8', name: 'P 8', wheels: '4-6-0', year: 1906, mph: 62, power: 8, price: 80000, upkeep: 9000 },
+  { id: 's36', name: 'S 3/6', wheels: '4-6-2', year: 1908, mph: 75, power: 8, price: 95000, upkeep: 10000 },
+  { id: 'g81', name: 'G 8.1', wheels: '0-8-0', year: 1913, mph: 34, power: 12, price: 80000, upkeep: 9000 },
+  { id: 'crocodile', name: 'Crocodile', wheels: 'C-C', year: 1919, mph: 40, power: 14, price: 120000, upkeep: 9000, traction: 'electric' },
+  { id: 'br01', name: 'Class 01', wheels: '4-6-2', year: 1926, mph: 80, power: 10, price: 110000, upkeep: 11000 },
+  { id: 'hamburger', name: 'Flying Hamburger', wheels: '2-car', year: 1933, mph: 100, power: 4, price: 130000, upkeep: 10000, traction: 'diesel' },
+  { id: 'br05', name: 'Class 05', wheels: '4-6-4', year: 1935, mph: 110, power: 9, price: 140000, upkeep: 13000 },
+  { id: 'cc7100', name: 'CC 7100', wheels: 'C-C', year: 1952, mph: 100, power: 14, price: 160000, upkeep: 11000, traction: 'electric' },
+  { id: 'v200', name: 'V 200', wheels: 'B-B', year: 1953, mph: 87, power: 12, price: 150000, upkeep: 11000, traction: 'diesel' },
+  { id: 'br103', name: 'Class 103', wheels: 'C-C', year: 1965, mph: 125, power: 14, price: 200000, upkeep: 12000, traction: 'electric' },
+  { id: 'tgv', name: 'TGV', wheels: 'Bo-Bo', year: 1981, mph: 170, power: 12, price: 300000, upkeep: 15000, traction: 'electric' },
+];
+
 export const SCENARIOS = {
-  us: { id: 'us', name: 'Eastern United States', blurb: 'The real states, from Maine to Georgia, and the Great Lakes', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS },
-  gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB },
+  us: { id: 'us', name: 'Eastern United States', blurb: 'The real states, from Maine to Georgia, and the Great Lakes', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS, startYear: 1830 },
+  gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB, startYear: 1830 },
+  eu: { id: 'eu', name: 'Europe, 1900', blurb: 'Lisbon to Moscow, Sicily to Trondheim. Very large: for a computer, not a phone', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900 },
 };
 
 export const CAR_PRICE = 5000; // each car, as in the original
@@ -85,21 +105,23 @@ export const DEFAULT_COMPANY = { us: 'Atlantic & Western Railroad', gb: 'Albion 
 // with a seed and no map, the generated map: for tests, and American games saved before the map was real.
 export function worldFor(spec) {
   if (spec.seed !== undefined) return generateWorld({ seed: spec.seed, w: spec.w, h: spec.h });
-  return spec.map === 'gb' ? generateGB({ vary: spec.vary }) : generateUS({ vary: spec.vary });
+  return (spec.map === 'gb' ? generateGB : spec.map === 'eu' ? generateEU : generateUS)({ vary: spec.vary });
 }
 
 export function createGame({ seed, w = 144, h = 96, world, map, company, vary } = {}) {
   const spec = world ? null : map && seed === undefined ? { map, ...(vary != null ? { vary } : {}) } : { map: 'us', seed: seed ?? 'rails', w, h };
   map = spec?.map ?? map ?? 'us';
+  const scenario = SCENARIOS[map] ?? SCENARIOS.us, year = scenario.startYear;
   return {
     // how to regenerate the map when loading a saved game (null: a hand-made world)
     worldSpec: spec,
     company: company || DEFAULT_COMPANY[map] || DEFAULT_COMPANY.us,
     world: world ?? worldFor(spec),
-    scenario: SCENARIOS[map] ?? SCENARIOS.us,
+    scenario,
+    startYear: year, // the map's era: 1830, or 1900 for Europe; freight rates fall from it
     day: 0,
-    date: { year: 1830, month: 0, day: 1 },
-    cash: 1000000, bondList: [{ amount: BOND_SIZE, rate: 0.05, issued: 1830 }],
+    date: { year, month: 0, day: 1 },
+    cash: 1000000, bondList: [{ amount: BOND_SIZE, rate: 0.05, issued: year }],
     get bonds() { return this.bondList.reduce((t, b) => t + b.amount, 0); },
     stations: [], trains: [], trainSeq: 0,
     news: [], newsSeq: 0,
@@ -189,7 +211,7 @@ export function deliveryRevenue(g, station, load) {
   const from = g.stations[load.from];
   const dist = Math.hypot(from.x - station.x, from.y - station.y);
   const bonus = station.improvements.reduce((b, id) => b + (IMPROVEMENTS[id].bonus?.[load.type] ?? 0), 0);
-  return Math.round((revenueFor(load.type, dist, g.day - load.loadedDay, g.date.year + g.date.month / 12) * (1 + bonus)) / 10) * 10;
+  return Math.round((revenueFor(load.type, dist, g.day - load.loadedDay, g.date.year + g.date.month / 12, g.startYear) * (1 + bonus)) / 10) * 10;
 }
 
 // Credit the towns and industries around a station for traffic, so they can grow.

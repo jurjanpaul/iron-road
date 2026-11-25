@@ -27,8 +27,10 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 - `src/stocks.js`: shares, the 10% broker fee, tender offers, takeovers and share-price history.
 - `src/save.js`: saves (localStorage only). The map is regenerated from its seed and only the differences are stored. Saves carry `SAVE_FORMAT` and `GAME_VERSION`. When saved state changes shape, bump `SAVE_FORMAT` and add a migration. Older saves were dropped on purpose (`MIN_SAVE_FORMAT`).
 - `src/maps/real.js`: builds real maps from a description (coast, lakes, rivers, ranges, towns, coal, iron).
-  `src/maps/gb.js` (Great Britain, 6 km squares) and `src/maps/us.js` (eastern United States, 11 km squares,
-  Lake Michigan to the Atlantic, the St. Lawrence to Georgia; data from `scripts/extract-us.mjs`, Natural Earth).
+  `src/maps/gb.js` (Great Britain, 6 km squares), `src/maps/us.js` (eastern United States, 11 km squares,
+  Lake Michigan to the Atlantic, the St. Lawrence to Georgia) and `src/maps/eu.js` (Europe in 1900, 12 km squares,
+  293×261: Ireland and Lisbon to Moscow, Sicily to Trondheim; for computers, too big for phones). Data from
+  `scripts/extract-real.mjs us|eu` (Natural Earth; natural lakes only, major rivers; Europe thinned to 0.05°).
   A game's `worldSpec` is `{ map, vary }`: `vary` (random per new game) shifts town sizes and which pits and
   ironworks are open, and moves the farms; the land never changes. Without `vary` a map is always the same
   (Great Britain's is byte-for-byte the map older saves were made on). A seed without a map still gives
@@ -99,7 +101,8 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   — each opening a pop-up. The Trains pop-up lists every train (route, this year's earnings, upkeep in red
   when it lost money last year, age); a train or a station in it comes into focus and the pop-up closes.
   Finances uses folder tabs (Company / Stock market). Focusing anything scrolls the panel to the top.
-- **Maps:** two real maps, Great Britain (its own engines, pounds sterling) and the eastern United States; town sizes and industry vary a little each game. A fantasy-map option may come later (not now).
+- **Maps:** three real maps, Great Britain (its own engines, pounds sterling), the eastern United States, and Europe 1900–2000 as in the original (pounds; `LOCOS_EU` steam to TGV, with electric and diesel `traction`: no tender or smoke); town sizes and industry vary a little each game. A fantasy-map option may come later (not now).
+- **Eras:** `SCENARIOS[id].startYear` (1830, Europe 1900) sets the date, the first bond and `g.startYear`; freight rates fall from it (`rateFactor(year, first)`, the original's formula).
 
 ## Open ideas (not agreed; ask before doing)
 

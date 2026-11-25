@@ -19,6 +19,15 @@ const NAMES = {
     suffix: ['Rail Road', 'Railroad', 'Railroad'],
     patterns: ['{p} & {q} {s}', '{p} & {q} {s}', '{p} {r} {s}', '{p} {r} {s}', 'Great {c} {s}', '{p} Valley {s}'],
   },
+  eu: {
+    places: ['Rhine', 'Danube', 'Elbe', 'Oder', 'Vistula', 'Baltic', 'Adriatic', 'Alpine', 'Orient', 'Lombard', 'Bavarian', 'Saxon', 'Silesian',
+      'Flanders', 'Normandy', 'Burgundy', 'Provence', 'Iberian', 'Castile', 'Piedmont', 'Tyrol', 'Bohemian', 'Moravian', 'Galician', 'Pomeranian',
+      'Hanseatic', 'Nordic', 'Carpathian', 'Dalmatian', 'Thracian', 'Lusitanian'],
+    regions: ['Northern', 'Southern', 'Western', 'Eastern', 'Central', 'Imperial', 'Royal', 'Continental', 'International'],
+    compass: ['Northern', 'Southern', 'Western', 'Eastern', 'Central', 'Continental'],
+    suffix: ['Railway', 'Railway', 'Railways', 'Railway Company'],
+    patterns: ['{p} & {q} {s}', '{p} & {q} {s}', '{r} {p} {s}', 'Great {c} {s}', '{p} {r} {s}', 'Trans-{p} {s}'],
+  },
 };
 
 export function suggestCompany(map, rand = Math.random) {

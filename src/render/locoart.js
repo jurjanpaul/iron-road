@@ -32,6 +32,22 @@ export const LOCO_LOOKS = {
   stirling: { leadR: 6, bogie: true, drvR: 18, trailR: 6.5, firebox: 'round', stack: 'copper', domes: [], valves: true, cab: 'iron', cyl: true, splasher: 'slotted', colors: { boiler: '#4f7a3a', band: '#1a2a18', wheel: '#4f7a3a', frame: '#5a2a1e', cab: '#4f7a3a', tender: '#4f7a3a' }, tender: { axles: 3, load: 'coal', w: 42 } },
   // Stroudley's Gladstone 0-4-2 (1882): big coupled wheels in front, LB&SCR "improved engine green" (ochre)
   gladstone: { drvR: 14.5, trailR: 7.5, firebox: 'round', stack: 'copper', domes: [0.5], cab: 'iron', splasher: 'plain', colors: { boiler: '#c99a3a', band: '#2e4a2a', wheel: '#c99a3a', frame: '#6a2a1e', cab: '#c99a3a', tender: '#c99a3a' }, tender: { axles: 3, load: 'coal', w: 42 } },
+  // Europe, from 1900: Prussian S 3, the Nord de Glehn Atlantic, Prussian P 8 and G 8.1, Bavarian S 3/6, the Reichsbahn's 01 (steam)
+  s3: { leadR: 6, bogie: true, drvR: 14, firebox: 'round', stack: 'straight', domes: [0.35, 0.7], cab: 'iron', cyl: true, colors: { boiler: '#2f4a3a', band: '#c9a24a', wheel: '#9a2f24', frame: '#1d1d1d', cab: '#2f4a3a', tender: '#2f4a3a' }, tender: { axles: 3, load: 'coal', w: 40 } },
+  deglehn: { leadR: 6, bogie: true, drvR: 14, trailR: 7, firebox: 'round', stack: 'straight', domes: [0.55], cab: 'iron', cyl: true, colors: { boiler: '#5a4a2f', band: '#d8b04a', wheel: '#5a4a2f', frame: '#1d1d1d', cab: '#5a4a2f', tender: '#5a4a2f' }, tender: { axles: 4, load: 'coal', w: 44 } },
+  p8: { leadR: 6, bogie: true, drvR: 12, firebox: 'round', stack: 'straight', domes: [0.3, 0.6], cab: 'iron', cyl: true, colors: { boiler: '#1f2a24', band: '#9a3a2a', wheel: '#9a2f24', frame: '#1a1a1a', cab: '#1f2a24', tender: '#1f2a24' }, tender: { axles: 3, load: 'coal', w: 42 } },
+  s36: { leadR: 6, bogie: true, drvR: 13, trailR: 6.5, firebox: 'round', stack: 'straight', domes: [0.35, 0.62], cab: 'iron', cyl: true, colors: { boiler: '#2e4f3a', band: '#d8b04a', wheel: '#2e4f3a', frame: '#5a2a1e', cab: '#2e4f3a', tender: '#2e4f3a' }, tender: { axles: 3, load: 'coal', w: 34 } },
+  g81: { drvR: 9.5, firebox: 'round', stack: 'straight', domes: [0.3, 0.6], cab: 'iron', cyl: true, colors: { boiler: '#1c1d1f', band: '#7a2a20', wheel: '#9a2f24', frame: '#151515', cab: '#1c1d1f', tender: '#1c1d1f' }, tender: { axles: 3, load: 'coal', w: 42 } },
+  br01: { leadR: 6, bogie: true, drvR: 13, trailR: 7, firebox: 'round', stack: 'straight', domes: [0.3, 0.55], cab: 'iron', cyl: true, colors: { boiler: '#17181a', band: '#9a2a20', wheel: '#a82a20', frame: '#a82a20', cab: '#17181a', tender: '#17181a' }, tender: { axles: 3, load: 'coal', w: 34 } },
+  // ...and the streamliners, electrics and diesels: a body on bogies (see modern())
+  br05: { special: 'modern', shape: 'streamliner', bogies: [2, 3, 2], body: '#8a2a24', stripe: '#e8dcc0', roof: '#2a2a2c' },
+  crocodile: { special: 'modern', shape: 'crocodile', bogies: [3, 3], body: '#4f6b3a', stripe: '#2f3f24', roof: '#3a3a3a', pantograph: true },
+  hamburger: { special: 'modern', shape: 'railcar', bogies: [2, 2, 2], body: '#4a3a6e', stripe: '#e8dcc0', roof: '#3a3a44' },
+  cc7100: { special: 'modern', shape: 'box', bogies: [3, 3], body: '#2f5a7a', stripe: '#c9c9c9', roof: '#5a6a72', pantograph: true },
+  v200: { special: 'modern', shape: 'round', bogies: [2, 2], body: '#8a2a24', stripe: '#d9d4c4', roof: '#2a2a2c' },
+  br103: { special: 'modern', shape: 'round', bogies: [3, 3], body: '#9a2a24', stripe: '#e8dcc0', roof: '#5a5a5e', pantograph: true },
+  tgv: { special: 'modern', shape: 'tgv', bogies: [2, 2], body: '#e8873a', stripe: '#e8e4dc', roof: '#8a8e94', pantograph: true },
+
 };
 
 function wheel(cls, cx, r, color) {
@@ -95,7 +111,7 @@ function grasshopper(look) {
 
 export function locoArt(loco) {
   const look = LOCO_LOOKS[loco.id];
-  const body = look.special === 'grasshopper' ? grasshopper(look) : engine(loco, look);
+  const body = look.special === 'grasshopper' ? grasshopper(look) : look.special === 'modern' ? modern(look) : engine(loco, look);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" role="img" aria-label="${loco.name}, ${loco.wheels}">`
     + `<rect x="0" y="${RAIL}" width="200" height="2.4" fill="#8b8f93"/><rect x="0" y="${RAIL + 2.4}" width="200" height="2" fill="#3a3430" opacity="0.6"/>`
     + body + '</svg>';
@@ -180,5 +196,77 @@ function engine(loco, look) {
   }
   // handrail for the crew on open footplates
   if (!cabW) s += `<line x1="${f(rear + 1)}" y1="${f(plate - 9)}" x2="${f(rear + 1)}" y2="${f(plate)}" stroke="#c9a24a" stroke-width="1"/>`;
+  return s;
+}
+
+// Streamliners, electrics, diesels and railcars: a body on bogies (or a shrouded steam engine), with a
+// pantograph on the electrics. Shapes: box, round (rounded cab ends), crocodile (a centre cab between two long
+// low hoods, coupling rods outside), railcar (two articulated cars, streamlined ends), streamliner (a steam
+// engine under a full casing) and tgv (a power car with a long sloping nose, and the first carriage behind).
+function modern(look) {
+  const top = RAIL - 40, bottom = RAIL - 13, x0 = 14, x1 = 186;
+  let s = '';
+  // bogies under the body: k wheels each, spread along it
+  const bogie = (cx, n) => {
+    const r = 5.5, gap = 13;
+    let b = `<rect x="${f(cx - (n * gap) / 2 - 2)}" y="${f(RAIL - 2 * r - 3)}" width="${f(n * gap + 4)}" height="5" rx="1.5" fill="#2a2a2c" stroke="#141210" stroke-width="0.8"/>`;
+    for (let k = 0; k < n; k++) b += wheel('drv', cx - ((n - 1) * gap) / 2 + k * gap, r, '#2a2a2c');
+    return b;
+  };
+  const n = look.bogies.length, span = x1 - x0;
+  look.bogies.forEach((w, k) => (s += bogie(x0 + span * ((k + 0.5) / n), w)));
+  const panto = cx => `<path d="M${f(cx - 10)} ${top - 1} L${f(cx)} ${top - 12} L${f(cx + 10)} ${top - 1} M${f(cx - 10)} ${top - 12} L${f(cx + 10)} ${top - 12}" stroke="#2a2a2c" stroke-width="1.6" fill="none"/>`;
+  const win = (x, y, w = 8, h = 7) => `<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" rx="1" fill="#cfe0e8" stroke="#141210" stroke-width="0.8"/>`;
+  const stripe = (a, b) => `<rect x="${f(a)}" y="${f(bottom - 8)}" width="${f(b - a)}" height="3" fill="${look.stripe}"/>`;
+  switch (look.shape) {
+    case 'crocodile': {
+      // the long low hoods at each end, the cab in the middle, coupling rods on the outside
+      s += `<path d="M${x0} ${bottom} L${x0} ${top + 18} Q${x0 + 4} ${top + 12} ${x0 + 14} ${top + 12} L70 ${top + 12} L70 ${bottom} Z" fill="${look.body}" stroke="#141210" stroke-width="1.2"/>`;
+      s += `<path d="M${x1} ${bottom} L${x1} ${top + 18} Q${x1 - 4} ${top + 12} ${x1 - 14} ${top + 12} L130 ${top + 12} L130 ${bottom} Z" fill="${look.body}" stroke="#141210" stroke-width="1.2"/>`;
+      for (const x of [30, 45, 155, 170]) s += `<rect x="${x}" y="${top + 15}" width="5" height="9" fill="${look.stripe}" opacity="0.6"/>`;
+      s += `<rect x="66" y="${top}" width="68" height="${bottom - top}" rx="3" fill="${look.body}" stroke="#141210" stroke-width="1.2"/>`;
+      s += win(72, top + 6) + win(118, top + 6) + `<rect x="92" y="${top + 6}" width="16" height="${bottom - top - 10}" fill="${look.stripe}" stroke="#141210" stroke-width="0.8"/>`;
+      s += `<rect x="64" y="${top - 2}" width="72" height="3" fill="${look.roof}"/>` + panto(100);
+      s += `<line x1="38" y1="${RAIL - 6}" x2="78" y2="${RAIL - 6}" stroke="#c0c4c8" stroke-width="2"/><line x1="122" y1="${RAIL - 6}" x2="162" y2="${RAIL - 6}" stroke="#c0c4c8" stroke-width="2"/>`;
+      break;
+    }
+    case 'railcar': {
+      // two cars on a shared middle bogie, rounded at both ends
+      for (const [a, b] of [[x0, 100], [100, x1]]) {
+        s += `<rect x="${f(a)}" y="${top}" width="${f(b - a - 1)}" height="${bottom - top}" rx="${a === x0 || b === x1 ? 12 : 2}" fill="${look.body}" stroke="#141210" stroke-width="1.2"/>`;
+        for (let x = a + 14; x < b - 14; x += 12) s += win(x, top + 8, 9, 8);
+      }
+      s += `<rect x="${x0 + 4}" y="${bottom - 9}" width="${x1 - x0 - 8}" height="3" fill="${look.stripe}"/>`;
+      s += `<path d="M${x0 + 6} ${top + 2} Q${x0 + 40} ${top - 4} 99 ${top} L101 ${top} Q${x1 - 40} ${top - 4} ${x1 - 6} ${top + 2}" fill="${look.roof}" stroke="#141210" stroke-width="0.8"/>`;
+      break;
+    }
+    case 'streamliner': {
+      // a steam engine under a full casing: rounded nose, a skirt down over the wheels
+      s += `<path d="M${x0} ${bottom + 4} L${x0} ${top + 4} L${x1 - 30} ${top + 4} Q${x1 + 2} ${top + 6} ${x1} ${bottom + 4} Z" fill="${look.body}" stroke="#141210" stroke-width="1.2"/>`;
+      s += `<path d="M${x0} ${bottom - 3} L${x1 - 6} ${bottom - 3}" stroke="${look.stripe}" stroke-width="3"/>`;
+      s += win(x0 + 8, top + 9) + win(x0 + 20, top + 9);
+      s += `<rect x="${x1 - 38}" y="${top - 1}" width="10" height="6" rx="2" fill="${look.roof}"/>`; // the chimney's slot
+      s += `<circle cx="${x1 - 6}" cy="${top + 18}" r="3" fill="#f3e2a0" stroke="#141210" stroke-width="0.8"/>`;
+      break;
+    }
+    case 'tgv': {
+      // the power car's long sloping nose, and the first carriage behind it
+      s += `<path d="M${x0} ${bottom} L${x0} ${top} L100 ${top} L100 ${bottom} Z" fill="${look.stripe}" stroke="#141210" stroke-width="1.2"/>`;
+      for (let x = x0 + 8; x < 92; x += 13) s += win(x, top + 9, 9, 8);
+      s += `<path d="M104 ${bottom} L104 ${top} L150 ${top} Q${x1 - 4} ${top + 6} ${x1 + 4} ${bottom} Z" fill="${look.body}" stroke="#141210" stroke-width="1.2"/>`;
+      s += `<path d="M150 ${top + 2} Q166 ${top + 7} 174 ${top + 16} L158 ${top + 16} Z" fill="#2a3440" stroke="#141210" stroke-width="0.8"/>`; // windscreen
+      s += `<rect x="104" y="${bottom - 9}" width="74" height="3" fill="${look.stripe}"/>` + `<rect x="${x0}" y="${bottom - 9}" width="86" height="3" fill="${look.body}"/>`;
+      s += panto(120);
+      break;
+    }
+    default: { // box, round
+      const rx = look.shape === 'round' ? 9 : 3;
+      s += `<rect x="${x0}" y="${top}" width="${x1 - x0}" height="${bottom - top}" rx="${rx}" fill="${look.body}" stroke="#141210" stroke-width="1.2"/>`;
+      s += win(x0 + 5, top + 6, 10, 9) + win(x1 - 15, top + 6, 10, 9);
+      for (let x = x0 + 30; x < x1 - 30; x += 16) s += `<rect x="${x}" y="${top + 8}" width="9" height="6" fill="${look.roof}" opacity="0.7"/>`;
+      s += stripe(x0 + 2, x1 - 2) + `<rect x="${x0 + 6}" y="${top - 2}" width="${x1 - x0 - 12}" height="3" fill="${look.roof}"/>`;
+      if (look.pantograph) s += panto(x0 + 40) + panto(x1 - 40);
+    }
+  }
   return s;
 }

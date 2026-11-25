@@ -88,6 +88,18 @@ function drawLoco(g) {
   g.circle(10.2, 0, 0.9).fill(0xffe9a8);
 }
 
+// Electric and diesel engines from above: a long body with a roof, cab windows at both ends (a pantograph
+// on the electrics); no tender, no smoke.
+function drawModernLoco(g, traction) {
+  const body = traction === 'electric' ? 0x2f5a7a : 0x8a2a24;
+  g.roundRect(-9.5, -3.6, 21, 9, 2).fill({ color: 0x000000, alpha: 0.28 }); // shadow
+  g.roundRect(-11, -3.6, 23, 7.2, 2.4).fill(body);
+  g.rect(-8.5, -2.4, 17, 4.8).fill({ color: 0xffffff, alpha: 0.1 }); // roof
+  g.rect(9.2, -2.6, 1.6, 5.2).fill(0xcfe0e8).rect(-10.2, -2.6, 1.6, 5.2).fill(0xcfe0e8); // cab windows
+  if (traction === 'electric') for (const x of [-4, 4]) g.rect(x - 1.5, -2.2, 3, 4.4).stroke({ width: 0.7, color: 0x1a1a1a });
+  g.circle(11.6, 0, 0.9).fill(0xffe9a8);
+}
+
 function drawTender(g) {
   g.roundRect(-5, -3.2, 11.5, 8, 1.5).fill({ color: 0x000000, alpha: 0.28 });
   g.roundRect(-5.5, -3.4, 11, 6.8, 1).fill(0x1d1d1d);
@@ -440,16 +452,20 @@ export async function createScene(host, game, terrain) {
 
   function trainView(train) {
     let v = trainViews.get(train.id);
-    if (v && v.consist === train.cars.join()) return v;
+    const consist = `${train.loco?.id}:${train.cars.join()}`; // a new engine may change the look
+    if (v && v.consist === consist) return v;
     if (v) v.root.destroy({ children: true, context: true, texture: false });
     const root = new Container();
     const parts = [];
-    parts.push({ g: vehicleSprite('loco', drawLoco), len: VEHICLE.loco });
-    parts.push({ g: vehicleSprite('tender', drawTender), len: VEHICLE.tender });
+    const traction = train.loco?.traction ?? 'steam';
+    if (traction === 'steam') {
+      parts.push({ g: vehicleSprite('loco', drawLoco), len: VEHICLE.loco });
+      parts.push({ g: vehicleSprite('tender', drawTender), len: VEHICLE.tender });
+    } else parts.push({ g: vehicleSprite(`loco-${traction}`, g => drawModernLoco(g, traction)), len: VEHICLE.loco });
     train.cars.forEach((type, k) => parts.push({ g: vehicleSprite(`${type}-0`, g => drawCar(g, type, false)), len: VEHICLE.car, type, k, loaded: false }));
     parts.slice().reverse().forEach(p => root.addChild(p.g));
     layers.trains.addChild(root);
-    v = { root, parts, consist: train.cars.join(), trail: v?.trail ?? null, legPath: v?.legPath ?? null, puff: 0 };
+    v = { root, parts, consist, steam: traction === 'steam', trail: v?.trail ?? null, legPath: v?.legPath ?? null, puff: 0 };
     trainViews.set(train.id, v);
     return v;
   }
@@ -508,7 +524,7 @@ export async function createScene(host, game, terrain) {
     const stack = { x: head.x - Math.cos(head.a) * 4.5, y: head.y - Math.sin(head.a) * 4.5 };
     const moving = train.state === 'moving' && speedMul > 0;
     v.puff -= dtReal * (moving ? 1 : 0.15) * (speedMul > 0 ? 1 : 0);
-    if (v.puff <= 0) { v.puff = moving ? puffEvery : 0.6; emitSmoke(stack.x, stack.y, moving ? 1 : 0.6); }
+    if (v.steam && v.puff <= 0) { v.puff = moving ? puffEvery : 0.6; emitSmoke(stack.x, stack.y, moving ? 1 : 0.6); }
     v.head = head;
   }
 
