@@ -40,6 +40,6 @@ export function dialogNote(text, kind = 'ok') {
   return true;
 }
 
-// A railroad's name, as a link to its main station (the one that earned it most): the click is handled for the
-// whole page (ui.js). Plain text for a railroad without stations.
-export const companyLink = (g, owner, name) => (mainStation(g, owner) ? `<a class="place co-link" data-company="${owner}">${esc(name)}</a>` : esc(name));
+// A rival railroad's name, as a link to its main station (the one that earned it most): the click is handled for
+// the whole page (ui.js). Plain text for your own railroad, and for one without stations.
+export const companyLink = (g, owner, name) => (owner !== 0 && mainStation(g, owner) ? `<a class="place co-link" data-company="${owner}">${esc(name)}</a>` : esc(name));

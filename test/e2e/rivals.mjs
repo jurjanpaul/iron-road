@@ -61,9 +61,10 @@ await goesToMain(newsLink, rivals[0].id, 'from the news');
 // the stock market: our railroad buys a block of the rival with its own cash
 await p.click('#finance-btn');
 await p.click('[data-tab="stocks"]');
-// on the stock market: each railroad with a station, a link (yours too)
+// on the stock market: each rival railroad with a station, a link (never yours)
 for (const r of rivals) assert.ok(await p.locator(`#modal .stocks [data-company="${r.id}"]`).count(), `${r.name} a link`);
-assert.ok(await p.locator('#modal .stocks [data-company="0"]').count(), 'yours a link');
+assert.equal(await p.locator('[data-company="0"]').count(), 0, 'yours is never a link');
+assert.match(await p.textContent('#modal .stocks'), new RegExp(await p.evaluate(() => window.__game.game.company)), 'though named');
 await goesToMain(p.locator(`#modal .stocks [data-company="${rivals[0].id}"]`).first(), rivals[0].id, 'from the stock market');
 await p.click('#finance-btn');
 await p.click('[data-tab="stocks"]');
@@ -71,7 +72,10 @@ await p.click('[data-tab="stocks"]');
 assert.equal(await p.locator('#modal .legend [data-company]').count(), 0, 'no links in the legend');
 assert.equal(await p.locator('#modal .stocks small [data-company]').count(), 0, 'no links in who holds the shares');
 // your own station's panel: what it has earned so far
-await goesToMain(p.locator('#modal .stocks [data-company="0"]').first(), 0, 'yours, from the stock market');
+const ownMain = await p.evaluate(() => { const { game, api } = window.__game; return api.mainStation(game, 0).id; });
+await p.click('#modal [data-close]');
+await p.click('#trains-btn');
+await goesToMain(p.locator(`#modal .train-list [data-place="s:${ownMain}"]`).first(), 0, 'your station, from the Trains list');
 assert.deepEqual(await earnedShown(0), { shown: true, right: true }, 'your station: earned so far');
 await p.click('#finance-btn');
 await p.click('[data-tab="stocks"]');

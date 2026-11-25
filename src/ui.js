@@ -298,7 +298,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const add = (name, code) => { if (name && (!byName.has(name) || (preferCity ? code[0] === 'c' : code[0] === 's'))) byName.set(name, code); };
     for (const c of game.world.cities) add(c.name, `c:${c.id}`);
     for (const st of game.stations) add(st.name, `s:${st.id}`);
-    // railroads' names too (longer than the towns in them, so matched first): links while they have stations
+    // railroads' names too (longer than the towns in them, so matched first): rivals' are links while they have
+    // stations; yours is matched only so no town inside it becomes a link
     for (const [owner, name] of [[0, game.company], ...game.rivals.map(r => [r.id, r.name])]) byName.set(name, `k:${owner}`);
     const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const html = esc(text ?? '');
@@ -308,7 +309,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     return html.replace(re, (m, pre, name) => {
       const code = byName.get(unesc(name));
       if (code[0] !== 'k') return `${pre}<a class="place" data-place="${code}">${name}</a>`;
-      return pre + (mainStation(game, +code.slice(2)) ? `<a class="place co-link" data-company="${code.slice(2)}">${name}</a>` : name);
+      return pre + (+code.slice(2) !== 0 && mainStation(game, +code.slice(2)) ? `<a class="place co-link" data-company="${code.slice(2)}">${name}</a>` : name);
     });
   }
   // make a place the focus, and bring the map to it
