@@ -31,6 +31,9 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   Lake Michigan to the Atlantic, the St. Lawrence to Georgia) and `src/maps/eu.js` (Europe in 1900, 12 km squares,
   293×261: Ireland and Lisbon to Moscow, Sicily to Trondheim; for computers, too big for phones). Data from
   `scripts/extract-real.mjs us|eu` (Natural Earth; natural lakes only, major rivers; Europe thinned to 0.05°).
+- **Drawing resolution** (`bakeScale` in `src/render/chunks.js`): on a phone or tablet (coarse pointer, or
+  `deviceMemory` ≤ 4) the landscape gets 150 MB; a map that needs more is drawn at 0.75, 0.5 or 0.25 resolution
+  and stretched to size (Europe: 0.5, ~78 MB; the US map, ~130 MB, stays sharp). Computers: always full.
   A game's `worldSpec` is `{ map, vary }`: `vary` (random per new game) shifts town sizes and which pits and
   ironworks are open, and moves the farms; the land never changes. Without `vary` a map is always the same
   (Great Britain's is byte-for-byte the map older saves were made on). A seed without a map still gives

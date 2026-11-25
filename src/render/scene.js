@@ -274,6 +274,7 @@ export async function createScene(host, game, terrain) {
     chunkTex.set(c, tex);
     const sp = new Sprite(tex);
     sp.position.set(c.tx * S, c.ty * S);
+    sp.scale.set(1 / (terrain.k ?? 1)); // drawn coarser on a phone (see bakeScale): stretched to full size
     return sp;
   });
   const frameG = new Graphics();

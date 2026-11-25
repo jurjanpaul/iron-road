@@ -61,7 +61,7 @@ export const LOCOS_EU = [
 export const SCENARIOS = {
   us: { id: 'us', name: 'Eastern United States', blurb: 'The real states, from Maine to Georgia, and the Great Lakes', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS, startYear: 1830 },
   gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB, startYear: 1830 },
-  eu: { id: 'eu', name: 'Europe, 1900', blurb: 'Lisbon to Moscow, Sicily to Trondheim. Very large: for a computer, not a phone', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900 },
+  eu: { id: 'eu', name: 'Europe, 1900', blurb: 'Lisbon to Moscow, Sicily to Trondheim. Very large: best on a computer', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900 },
 };
 
 export const CAR_PRICE = 5000; // each car, as in the original

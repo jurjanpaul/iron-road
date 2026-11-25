@@ -12,6 +12,7 @@ import { addRival } from './rivals.js';
 import { tilePieces } from './trackshape.js';
 import { samplePiece } from './render/geometry.js';
 import { bakeTerrain } from './render/terrain.js';
+import { bakeScale, limitedDevice } from './render/chunks.js';
 import { createScene, S } from './render/scene.js';
 import { createUI } from './ui.js';
 import { showTitle } from './title.js';
@@ -45,7 +46,9 @@ async function boot({ map = 'gb', vary, company, game: saved } = {}) {
   document.body.classList.remove('on-title');
   const game = saved ?? createGame({ map, vary, company });
   const label = loading.querySelector('p');
-  const terrain = await bakeTerrain(game.world, S, f => (label.textContent = `Surveying the land… ${Math.round(f * 100)}%`));
+  // on a phone or tablet, a map too big for its memory is drawn coarser (Europe at half resolution)
+  const k = bakeScale({ w: game.world.w, h: game.world.h, S, limited: limitedDevice() });
+  const terrain = await bakeTerrain(game.world, S, f => (label.textContent = `Surveying the land… ${Math.round(f * 100)}%`), { k });
   label.textContent = 'Surveying the land…';
   const host = document.getElementById('stage');
   host.innerHTML = '';
@@ -53,7 +56,7 @@ async function boot({ map = 'gb', vary, company, game: saved } = {}) {
   const ui = createUI({ game, scene, terrain, onNewMap: opts => title(opts), onLoad: g => boot({ game: g }) });
   if (game.view) scene.centerOn(game.view.cx, game.view.cy, game.view.z); // where the player was looking
   scene.app.ticker.add(t => ui.tick(Math.min(0.1, t.deltaMS / 1000)));
-  current = { game, scene, ui };
+  current = { game, scene, ui, terrain };
   window.__game = { ...current, advance, api: { ...api, findBuildPath, tilePieces, samplePiece, addRival, takeoverSummary, marketHistory, takeOver } };
   window.__game.scene.W = scene.W; window.__game.scene.H = scene.H; // handy for tests and tinkering
   loading.hidden = true;
