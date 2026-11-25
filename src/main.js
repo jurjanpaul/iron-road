@@ -38,13 +38,13 @@ function title(choice = {}) {
   showTitle({ ...choice, onBegin: opts => boot(opts), onLoad: g => boot({ game: g }) });
 }
 
-async function boot({ map = 'gb', vary, company, game: saved } = {}) {
+async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {}) {
   const loading = document.getElementById('loading');
   loading.hidden = false;
   await nextFrame();
   teardown();
   document.body.classList.remove('on-title');
-  const game = saved ?? createGame({ map, vary, company });
+  const game = saved ?? createGame(seed ? { seed, w, h, company } : { map, vary, company }); // (seed: tests' small map)
   const label = loading.querySelector('p');
   // on a phone or tablet, a map too big for its memory is drawn coarser (Europe at half resolution)
   const k = bakeScale({ w: game.world.w, h: game.world.h, S, limited: limitedDevice() });

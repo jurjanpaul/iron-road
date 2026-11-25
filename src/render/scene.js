@@ -290,6 +290,7 @@ export async function createScene(host, game, terrain) {
   const lastSeen = new Map(); // piece → when last in view (sharp pieces only)
   let job = null; // the piece being painted: { chunk, steps }
   const SLICE_MS = 6; // painting time a frame, so the view keeps moving smoothly
+  const sharpFrames = []; // over how many frames each sharp piece was painted (for tests)
   function addSharp(c, canvas) {
     const tex = new Texture({ source: new CanvasSource({ resource: canvas, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode: 'clamp-to-edge' }) });
     const sprite = new Sprite(tex);
@@ -316,12 +317,13 @@ export async function createScene(host, game, terrain) {
     const plan = planSharp({ wanted, have: lastSeen, now });
     for (const c of plan.evict) dropSharp(c);
     if (job && !wanted.slice(0, SHARP_MAX).includes(job.chunk)) job = null; // out of view before it was done
-    if (!job && plan.next) job = { chunk: plan.next, steps: paintPiece(terrain.paint, game.world, S, plan.next, 1) };
+    if (!job && plan.next) job = { chunk: plan.next, steps: paintPiece(terrain.paint, game.world, S, plan.next, 1), frames: 0 };
     if (!job) return;
+    job.frames++;
     const t0 = performance.now();
     let step;
     do step = job.steps.next(); while (!step.done && performance.now() - t0 < SLICE_MS);
-    if (step.done) { addSharp(job.chunk, step.value); lastSeen.set(job.chunk, now); job = null; }
+    if (step.done) { addSharp(job.chunk, step.value); lastSeen.set(job.chunk, now); sharpFrames.push(job.frames); job = null; }
   }
 
   // ---------- track ----------
@@ -736,6 +738,7 @@ export async function createScene(host, game, terrain) {
     on(name, fn) { handlers[name] = fn; },
     redrawTrack, redrawStations, frame, centerOn, floatText, growCity,
     sharpPieces: () => [...sharp].map(([c, s]) => ({ tx: c.tx, ty: c.ty, canvas: s.canvas })), // (for tests)
+    sharpFrames: () => [...sharpFrames],
     zoomBy: f => zoomAt(app.screen.width / 2, app.screen.height / 2, f),
     pan: panBy,
     trainHead: id => trainViews.get(id)?.head,

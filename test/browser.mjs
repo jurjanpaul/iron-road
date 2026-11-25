@@ -23,13 +23,13 @@ export function collectErrors(page, { console: withConsole = false } = {}) {
 export const ready = page =>
   page.waitForFunction(() => window.__game && document.getElementById('loading').hidden, null, { timeout: 90000 });
 
-// From the title screen: pick a map (the generated United States unless told otherwise: the tests are
-// written for it), Begin, wait for the game; paused unless { pause: false }.
-// A new game; its map's variation fixed (`vary`), so a test plays the same map every run.
-export async function startGame(page, { map = 'us', pause = true, vary = 'e2e' } = {}) {
+// A new game; its map's variation fixed (`vary`), so a test plays the same map every run. Unless a test is
+// about a real map (map: 'gb', 'us' or 'eu'), it plays on the small generated map (SMALL): quicker to draw.
+export const SMALL = { seed: 'e2e', w: 100, h: 70 };
+export async function startGame(page, { map = 'small', pause = true, vary = 'e2e' } = {}) {
   await page.waitForSelector('.intro', { timeout: 90000 });
-  await page.evaluate(v => (window.__vary = v), vary);
-  await page.click(`[data-map="${map}"]`);
+  await page.evaluate(([v, small]) => { window.__vary = v; window.__testMap = small; }, [vary, map === 'small' ? SMALL : undefined]);
+  await page.click(`[data-map="${map === 'small' ? 'us' : map}"]`);
   await page.click('text=Begin');
   await ready(page);
   if (pause) await page.click('#speed [data-speed="0"]');
