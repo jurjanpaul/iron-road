@@ -68,9 +68,9 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   parts in `src/ui/`: `panel.js` (views of what is in focus), `map-tools.js` (track, stations, removing; previews and
   checks), `places.js` (links to stations, towns, railroads), `trains.js` (Trains pop-up, retiring), `game-menu.js`,
   `finances.js`, `train-dialog.js`, `news.js`, `minimap.js`, `bottom-sheet.js`, `common.js` (money, chips, …).
-- **Refactoring check**: a fixed ten-year game per map must give the same final state before and after (hash of
-  stations, trains, rivals, news, stock, track); written in this session as a scratch script; worth adding as a test
-  if refactoring continues.
+- **The same game, every time** (`test/golden.test.js`): a fixed ten-year game on the test map and on Great Britain
+  must end in exactly the same state (a fingerprint of money, stations, trains, rivals, news, shares, track). Guards
+  refactoring; after an intended rule change, check the change and put the new fingerprints in (the failure says which).
 - `src/title.js`, `src/saves-ui.js`: the title screen; the map is only generated after Begin.
 
 ## How JP wants to work
