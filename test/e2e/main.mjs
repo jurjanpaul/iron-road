@@ -121,9 +121,13 @@ const dismissFn = async () => { while (await page.locator('#modal:not([hidden]) 
 const dismiss = dismissFn;
 const safeClick = async sel => { for (let i = 0; i < 10; i++) { await dismiss(); try { await page.click(sel, { timeout: 8000, noWaitAfter: true }); return; } catch {} } await page.screenshot({ path: "shots/fail.png" }); throw new Error(`could not click ${sel}`); };
 await safeClick('#speed [data-speed="1"]');
+// a focused train is always followed: no Follow button, the map keeps it in the middle
+assert.equal(await page.textContent('#focus-kind'), 'Train', 'the new train in focus');
+assert.equal(await page.locator('[data-follow]').count(), 0, 'no Follow button');
 await page.evaluate(() => window.__game.scene.centerOn(0, 0, 2.2));
-await safeClick('[data-follow]');
 await page.waitForTimeout(1500);
+const off = await page.evaluate(() => { const { scene, game } = window.__game; const h = scene.trainHead(game.trains[0].id), v = scene.viewport(); return Math.hypot(h.x - (v.x + v.w / 2), h.y - (v.y + v.h / 2)) / 32; });
+assert.ok(off < 1.5, `the map follows the train (${off.toFixed(1)} squares off)`);
 await dismiss();
 await page.screenshot({ path: 'shots/08-follow.png' });
 // the train panel shows how full the wagons are, per type

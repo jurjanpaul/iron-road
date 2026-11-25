@@ -200,6 +200,9 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   function select(sel) {
     st.selected = sel;
+    // a train in focus is always followed (until the map is dragged or clicked); anything else, not
+    const train = sel?.kind === 'train' && trainById(game, sel.id);
+    if (train) follow(train); else st.following = null;
     scene.setSelectedStation(sel?.kind === 'station' ? game.stations[sel.id] : null);
     st.dirty = true;
     if (st.tool === 'inspect') sheet.open();
@@ -336,7 +339,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       <h4>Route</h4><ol class="route">${route}</ol>
       <div class="stats"><div><small>This year</small><b>${money(t.revenueYear)}</b></div><div><small>Lifetime</small><b>${money(t.revenueTotal)}</b></div><div><small>Last trip</small><b>${money(t.lastTrip)}</b></div></div>
       ${maintenanceHTML(t)}
-      <div class="row"><button class="btn" data-follow="${t.id}">Follow</button><button class="btn ghost" data-edit="${t.id}">Change route &amp; cars</button></div>
+      <div class="row"><button class="btn ghost" data-edit="${t.id}">Change route &amp; cars</button></div>
       <button class="btn ghost danger" data-retire="${t.id}">Retire this train</button>`;
   }
 
@@ -443,9 +446,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     // from a pop-up (the Trains list): close it, then bring the place or train into focus
     if (place) { e.preventDefault(); if (place.closest('#modal')) closeModal(); return focusPlace(place.dataset.place); }
     const tr = e.target.closest('[data-train]');
-    if (tr) { if (tr.closest('#modal')) closeModal(); const t = trainById(game, +tr.dataset.train); select({ kind: 'train', id: t.id }); setTool('inspect'); follow(t); return; }
-    const f = e.target.closest('[data-follow]');
-    if (f) return follow(trainById(game, +f.dataset.follow));
+    if (tr) { if (tr.closest('#modal')) closeModal(); const t = trainById(game, +tr.dataset.train); select({ kind: 'train', id: t.id }); setTool('inspect'); return; }
     const ed = e.target.closest('[data-edit]');
     if (ed) return openTrainDialog(trainById(game, +ed.dataset.edit));
     const rt = e.target.closest('[data-retire]');
