@@ -149,21 +149,39 @@ await p.click('[data-op-take="100000"]');
 assert.deepEqual(await p.evaluate(id => [window.__game.game.cash, window.__game.game.rivals[id - 1].cash], rivals[0].id), [before[0] + 100000, theirs0 - 100000], 'took $100,000 from its treasury');
 // order it to build: from one of its towns to the nearest town it does not serve
 const options = await p.locator('#op-to option').count();
-for (const sel of ['#op-from', '#op-to']) {
-  const towns = await p.locator(`${sel} option`).evaluateAll(els => els.map(e => e.textContent.split(' · ')[0]));
-  assert.deepEqual(towns, [...towns].sort((x, y) => x.localeCompare(y)), `${sel} alphabetical`);
-}
+const alphabetical = async sel => { const towns = await p.locator(sel).evaluateAll(els => els.map(e => e.textContent.split(' · ')[0])); assert.deepEqual(towns, [...towns].sort((x, y) => x.localeCompare(y)), `${sel} alphabetical`); };
+await alphabetical('#op-from option');
+// the nearest towns alphabetically; the towns and cities further afield (if any), nearest first, in miles
+assert.equal(await p.locator('#op-to optgroup').first().getAttribute('label'), 'Nearby');
+await alphabetical('#op-to optgroup[label="Nearby"] option');
+const far = await p.locator('#op-to optgroup[label="Further afield"] option').evaluateAll(els => els.map(e => +e.textContent.match(/(\d+) miles/)[1]));
+assert.deepEqual(far, [...far].sort((a, b) => a - b), 'further afield: nearest first');
 assert.ok(options > 0, 'towns to build to');
 await p.screenshot({ path: 'shots/rival-04d-operate.png' });
-const stationsBefore = await p.evaluate(id => window.__game.game.stations.filter(s => s.owner === id).length, rivals[0].id);
+// the outcome shows right there, under the button: why not…
+await p.evaluate(id => { window.__game.game.rivals[id - 1].cash = 0; }, rivals[0].id);
+await p.click('[data-op-build]');
+const failed = p.locator('.operate .op-result');
+assert.ok(await failed.isVisible(), 'the outcome is shown in the dialog');
+assert.match(await failed.getAttribute('class'), /\bwarn\b/);
+assert.match(await failed.textContent(), /cash|way|room|linked|yours/i, 'and why it could not');
+// …or what was built
+const counts = id => p.evaluate(i => [window.__game.game.stations.filter(s => s.owner === i).length, window.__game.game.rateWars.length], id);
+const [stationsBefore, warsBefore] = await counts(rivals[0].id);
 await p.evaluate(id => { window.__game.game.rivals[id - 1].cash = 5e6; }, rivals[0].id);
 let built = false;
 for (let k = 0; k < Math.min(options, 6) && !built; k++) {
   await p.selectOption('#op-to', { index: k });
   await p.click('[data-op-build]');
-  built = await p.evaluate(([id, n]) => window.__game.game.stations.filter(s => s.owner === id).length > n || window.__game.game.rateWars.length > 0, [rivals[0].id, stationsBefore]);
+  const [st, wars] = await counts(rivals[0].id);
+  built = st > stationsBefore || wars > warsBefore; // a new station, or a new rate war
 }
 assert.ok(built, 'it built where it was ordered to');
+await p.screenshot({ path: 'shots/rival-04e-operate-built.png' });
+const done = p.locator('.operate .op-result');
+assert.match(await done.getAttribute('class'), /\bok\b/);
+assert.match(await done.textContent(), /built|rate war/i, `what was built: ${await done.textContent()}`);
+await p.screenshot({ path: 'shots/rival-04e-operate-built.png' });
 await p.click('[data-op-back]');
 // …or taken over
 await p.click(`[data-take="${rivals[0].id}"]`);

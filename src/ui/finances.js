@@ -2,7 +2,7 @@
 import { esc, hex, money, byName, currency, fillSheet } from './common.js';
 import { MONTHS, bookValue, rivalOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
-import { operate, operateLimits, servesTown } from '../rivals.js';
+import { operate, operateLimits, operateTargets, servesTown } from '../rivals.js';
 import { shareChartHTML, wireShareChart } from '../sharechart.js';
 import { climate } from '../climate.js';
 
@@ -96,7 +96,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   // the chart is drawn at the room the dialog gives it
   const chartWidth = () => { const cs = getComputedStyle(sheet); return sheet.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
   // Operate Railroad, as in the original: run a railroad you control at arm's length
-  let operating = null, buildFrom = null, buildTo = null;
+  let operating = null, buildFrom = null, buildTo = null, opResult = null; // opResult: the last order's outcome, shown under the buttons
   const drawOperate = owner => {
     operating = owner;
     const r = rivalOf(game, owner), lim = operateLimits(game, owner);
@@ -104,11 +104,12 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const served = game.world.cities.filter(c => own.some(s => servesTown(game, s, c.id))).sort(byName);
     if (!served.some(c => c.id === buildFrom)) buildFrom = served[0]?.id ?? null;
     const from = game.world.cities[buildFrom];
-    // towns to build to: new ones, or its own (a link between two of its towns)
-    const targets = from ? game.world.cities.filter(c => c !== from)
-      .map(c => ({ c, d: Math.hypot(c.x - from.x, c.y - from.y), own: served.includes(c) })).sort((a, b) => a.d - b.d).slice(0, 14)
-      .sort((a, b) => byName(a.c, b.c)) : []; // the nearest fourteen, alphabetically
-    if (!targets.some(t => t.c.id === buildTo)) buildTo = targets[0]?.c.id ?? null;
+    // towns to build to: new ones, or its own (a link between two of its towns): the nearest, alphabetically,
+    // then the towns and cities further afield, nearest first
+    const { near, far } = from ? operateTargets(game, owner, from.id) : { near: [], far: [] };
+    near.sort((a, b) => byName(a.city, b.city));
+    if (![...near, ...far].some(t => t.city.id === buildTo)) buildTo = near[0]?.city.id ?? null;
+    const option = t => `<option value="${t.city.id}" ${t.city.id === buildTo ? 'selected' : ''}>${esc(t.city.name)} · ${t.miles} miles${t.own ? ' · link' : ''}</option>`;
     const profit = r.stock.months.reduce((a, b) => a + b, 0);
     fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Operate</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="operate">
@@ -125,30 +126,36 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
           <button class="btn ghost small" data-op-buyback ${r.bonds >= 500000 && r.cash >= 500000 ? '' : 'disabled'}>Buy back a $500,000 bond</button></div>
         <h3>Build track</h3>
         ${from ? `<div class="op-build"><label>From <select id="op-from">${served.map(c => `<option value="${c.id}" ${c.id === buildFrom ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-          <label>to <select id="op-to">${targets.map(t => `<option value="${t.c.id}" ${t.c.id === buildTo ? 'selected' : ''}>${esc(t.c.name)} · ${Math.round(t.d)} miles${t.own ? ' · link' : ''}</option>`).join('')}</select></label>
+          <label>to <select id="op-to"><optgroup label="Nearby">${near.map(option).join('')}</optgroup>${far.length ? `<optgroup label="Further afield">${far.map(option).join('')}</optgroup>` : ''}</select></label>
           <button class="btn small" data-op-build>Order it to build</button></div>` : '<p class="muted">It serves no town to build from.</p>'}
+        ${opResult ? `<p class="op-result ${opResult.ok ? 'ok' : 'warn'}" role="status">${esc(opResult.text)}</p>` : ''}
         <p class="fin-note"><i>Building to one of its own towns links the two. Building into a town another competitor serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.</i></p>
         <button class="btn ghost" data-op-back>Back to the market</button>
       </div>
       <button class="btn ghost" data-close>Close the books</button>`);
-    sheet.querySelector('#op-from')?.addEventListener('change', e => { buildFrom = +e.target.value; buildTo = null; drawOperate(owner); });
-    sheet.querySelector('#op-to')?.addEventListener('change', e => { buildTo = +e.target.value; });
+    sheet.querySelector('#op-from')?.addEventListener('change', e => { buildFrom = +e.target.value; buildTo = null; opResult = null; drawOperate(owner); });
+    sheet.querySelector('#op-to')?.addEventListener('change', e => { buildTo = +e.target.value; sheet.querySelector('.op-result')?.remove(); opResult = null; });
   };
   sheet.onclick = e => {
     const t = e.target.closest('[data-tab]');
     if (t) { tab = t.dataset.tab; return draw(); }
     const b = sel => e.target.closest(sel);
-    if (b('[data-operate]')) return drawOperate(+b('[data-operate]').dataset.operate);
-    if (b('[data-op-back]')) { operating = null; return draw(); }
+    if (b('[data-operate]')) { opResult = null; return drawOperate(+b('[data-operate]').dataset.operate); }
+    if (b('[data-op-back]')) { operating = null; opResult = null; return draw(); }
     if (operating != null) {
       const sel = sheet.querySelector('#op-to');
       if (sel) buildTo = +sel.value;
       const order = b('[data-op-take]') ? { take: +b('[data-op-take]').dataset.opTake } : b('[data-op-give]') ? { give: +b('[data-op-give]').dataset.opGive }
         : b('[data-op-buyback]') ? { buyBack: true } : b('[data-op-build]') ? { build: { from: buildFrom, to: buildTo } } : null;
       if (!order) return;
+      const r = rivalOf(game, operating), before = r.cash;
       const res = operate(game, operating, order);
-      if (!res.ok) toast(res.error, 'warn');
-      else if (order.build) toast(res.rateWar ? 'It has built into a competitor’s station: a rate war begins' : `Built to ${game.world.cities[buildTo].name}`);
+      // the outcome, right under the buttons: what was built and what it cost, or why not
+      const to = order.build && game.world.cities[order.build.to], spent = money(before - r.cash);
+      opResult = !res.ok ? { ok: false, text: res.error }
+        : !order.build ? null
+        : res.rateWar ? { ok: true, text: `Built into a competitor’s station in ${to.name}, for ${spent}: a rate war begins` }
+        : { ok: true, text: `Built to ${to.name}, for ${spent}` };
       drawOperate(operating); renderLedger();
       return;
     }

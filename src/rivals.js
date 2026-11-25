@@ -9,6 +9,9 @@ import { NO_OWNER } from './world.js';
 import { revenueFor } from './economy.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
+import { GB } from './maps/gb.js';
+import { US } from './maps/us.js';
+import { EU } from './maps/eu.js';
 
 // Fictional companies and presidents for each map.
 const RIVALS = {
@@ -435,6 +438,23 @@ export function rivalsYearly(g) {
 }
 
 // ---------- Operate Railroad: a railroad you control by majority, run at arm's length ----------
+// Distances in miles, by each map's scale (the generated map: about 10 miles a square).
+const KM_A_SQUARE = { gb: GB.km, us: US.km, eu: EU.km };
+export const milesBetween = (world, a, b) => Math.round((Math.hypot(a.x - b.x, a.y - b.y) * (KM_A_SQUARE[world.region] ?? 16)) / 1.609);
+
+// Where a railroad you control can be ordered to build from one of its towns (not into yours): the fourteen
+// nearest towns (`near`), and further off, the towns and cities (not villages) within about 600 km, nearest first (`far`).
+const NEAR = 14, FAR_MILES = 373;
+export function operateTargets(g, owner, fromId) {
+  const from = g.world.cities[fromId];
+  const own = g.stations.filter(s => s.owner === owner);
+  const yours = c => g.stations.some(s => s.owner === 0 && servesTown(g, s, c.id)); // never built into
+  const all = g.world.cities.filter(c => c !== from && !yours(c))
+    .map(city => ({ city, d: Math.hypot(city.x - from.x, city.y - from.y), miles: milesBetween(g.world, city, from), own: own.some(s => servesTown(g, s, city.id)) }))
+    .sort((a, b) => a.d - b.d);
+  return { near: all.slice(0, NEAR), far: all.slice(NEAR).filter(t => t.city.size >= 2 && t.miles <= FAR_MILES) };
+}
+
 export const controlledBy = (g, owner) => owner !== 0 && !!rivalOf(g, owner)?.active && controller(rivalOf(g, owner).stock) === '0';
 
 const TRANSFER = 100000, BIG_TRANSFER = 250000, RICH = 1000000;
@@ -468,6 +488,9 @@ export function operate(g, owner, order) {
   return { ok: false, error: 'Unknown order' };
 }
 
+const cash = (g, n) => `${g.scenario?.currency ?? '$'}${Math.round(n).toLocaleString('en-US')}`;
+const tooLittle = (g, r, what, cost) => ({ ok: false, error: `${r.name} has too little cash to build ${what}: it needs ${cash(g, cost)} and has ${cash(g, r.cash)}` });
+
 // Ordered to build from one of its towns to another: a new station there, or (where a competitor
 // other than you serves it) a line into that station, which starts a rate war.
 function buildTo(g, r, { from, to }) {
@@ -482,7 +505,7 @@ function buildTo(g, r, { from, to }) {
     if (dist(start, there) <= straight * 1.4 + 2) return { ok: false, error: `${origin.name} and ${city.name} are linked well already` };
     const path = findBuildPath(g.world, start, there, r.id, { reuse: true });
     if (!path) return { ok: false, error: `${r.name} attempts to link ${origin.name} and ${city.name}, but cannot find a way` };
-    if (trackCost(g, path) > r.cash) return { ok: false, error: `${r.name} has too little cash to build that link` };
+    if (trackCost(g, path) > r.cash) return tooLittle(g, r, 'that link', trackCost(g, path));
     return layTrack(g, path, r.id);
   }
   if (g.stations.some(s => s.owner === 0 && servesTown(g, s, to))) return { ok: false, error: `${city.name} is yours already` };
@@ -491,7 +514,7 @@ function buildTo(g, r, { from, to }) {
   if (!target) return { ok: false, error: `No room for a station in ${city.name}` };
   const path = findBuildPath(g.world, start, target, r.id, { reuse: true });
   if (!path) return { ok: false, error: `${r.name} attempts to build to ${city.name}, but cannot find a way` };
-  if (trackCost(g, path) + (theirs ? 0 : 25000) > r.cash) return { ok: false, error: `${r.name} has too little cash to build to ${city.name}` };
+  if (trackCost(g, path) + (theirs ? 0 : 25000) > r.cash) return tooLittle(g, r, `to ${city.name}`, trackCost(g, path) + (theirs ? 0 : 25000));
   const laid = layTrack(g, path, r.id);
   if (!laid.ok) return laid;
   if (!theirs) {

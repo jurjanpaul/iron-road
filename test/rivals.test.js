@@ -755,3 +755,45 @@ test('your own diagonal track you may still cross', () => {
   const { game } = diagonal('you', 'you');
   assert.ok(layStep(game, { x: 16, y: 15 }, SW).ok);
 });
+
+// ---------- Operate: where it can be ordered to build ----------
+import { operateTargets, milesBetween } from '../src/rivals.js';
+
+test('Operate offers the nearest towns, and the bigger towns and cities further off: Barcelona from Madrid', () => {
+  const game = createGame({ map: 'eu' });
+  const r = addRival(game);
+  const madrid = game.world.cities.find(c => c.name === 'Madrid');
+  assert.ok(placeStation(game, madrid.x, madrid.y, r.id).ok || placeStation(game, madrid.x + 1, madrid.y, r.id).ok);
+  const { near, far } = operateTargets(game, r.id, madrid.id);
+  assert.equal(near.length, 14, 'the nearest fourteen');
+  const names = far.map(t => t.city.name), all = [...near, ...far].map(t => t.city.name);
+  assert.ok(names.includes('Barcelona'), `Barcelona among the further ones: ${names}`);
+  for (const n of ['Valencia', 'Seville', 'Lisbon']) assert.ok(all.includes(n), `${n} offered: ${all}`);
+  assert.ok(far.every(t => t.city.size >= 2), 'further off: towns and cities only');
+  assert.ok(far.every(t => !near.some(n => n.city === t.city)), 'none twice');
+  assert.deepEqual(far.map(t => t.miles), far.map(t => t.miles).toSorted((a, b) => a - b), 'nearest first');
+  assert.ok(far.every(t => t.miles <= 380), 'within about 600 km');
+});
+
+test('distances in real miles, by the map’s own scale', () => {
+  const game = createGame({ map: 'eu' });
+  const city = n => game.world.cities.find(c => c.name === n);
+  const m = milesBetween(game.world, city('Madrid'), city('Barcelona'));
+  // (miles on the map: Europe is drawn with one east–west scale, set at 50° north, so in Spain a little short)
+  assert.ok(m > 255 && m < 330, `Madrid–Barcelona ${m} miles (about 315 as the crow flies)`);
+  const gb = createGame({ map: 'gb' }), g = n => gb.world.cities.find(c => c.name === n);
+  const l = milesBetween(gb.world, g('London'), g('Birmingham'));
+  assert.ok(l > 90 && l < 115, `London–Birmingham ${l} miles (about 100)`);
+});
+
+test('Operate does not offer your own towns: it may never build into them', () => {
+  const game = createGame({ map: 'eu' });
+  const r = addRival(game);
+  const city = n => game.world.cities.find(c => c.name === n);
+  assert.ok(placeStation(game, city('Madrid').x, city('Madrid').y, r.id).ok);
+  const yours = city('Valladolid');
+  assert.ok(placeStation(game, yours.x, yours.y).ok, 'your station in Valladolid');
+  const { near, far } = operateTargets(game, r.id, city('Madrid').id);
+  assert.ok(![...near, ...far].some(t => t.city === yours), 'Valladolid is not offered');
+  assert.equal(near.length, 14, 'still fourteen nearby');
+});

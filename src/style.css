@@ -352,6 +352,9 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 
 .operate h3 { font: 700 14px var(--head); letter-spacing: .12em; text-transform: uppercase; margin: 16px 0 6px; color: #6b5a3a; }
 .operate .fin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.operate .op-result { margin: 10px 0 4px; padding: 8px 12px; border-radius: 6px; font-size: 15.5px; border: 1px solid; }
+.operate .op-result.ok { color: #24502f; background: rgba(60, 130, 80, 0.12); border-color: rgba(60, 130, 80, 0.45); }
+.operate .op-result.warn { color: #7a2418; background: rgba(170, 60, 40, 0.1); border-color: rgba(170, 60, 40, 0.45); }
 .op-build { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .op-build select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(60, 40, 20, .35); background: #fbf5e6; max-width: 100%; }
 button.news-item { width: 100%; background: none; border: 0; border-bottom: 1px dotted rgba(60, 40, 20, .25); font: inherit; color: inherit; cursor: pointer; }
