@@ -176,7 +176,9 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       scene.redrawStations(); scene.setCatchment(null);
       toast(`${r.station.name} depot opened`);
       select({ kind: 'station', id: r.station.id });
+      // the first station: on to laying track from it; any later one: back to Survey, with the station in focus
       if (first) { setTool('track'); st.railhead = t; scene.setRailhead(t); toast('Now lay track from your new station to the next town'); }
+      else setTool('inspect');
       st.pending = null;
       return;
     }

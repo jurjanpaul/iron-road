@@ -60,6 +60,8 @@ await page.keyboard.press('s');
 await clickTile(pair.b);
 st = await page.evaluate(() => window.__game.game.stations.map(s => s.name));
 assert.equal(st.length, 2, `second station on the line: ${st}`);
+assert.equal(await page.evaluate(() => document.body.dataset.tool), 'inspect', 'after a later station: back to Survey');
+assert.deepEqual(await page.evaluate(() => [document.getElementById('focus-kind').textContent, document.getElementById('focus-name').textContent]), ['Depot', st[1]], 'with the new station in focus');
 
 // back to the first station: the route follows the line already there, so nothing is built
 const segs = () => page.evaluate(() => window.__game.game.world.track.reduce((n, b) => n + b.toString(2).split('1').length - 1, 0));
