@@ -409,11 +409,22 @@ function loadCars(g, train, station) {
   });
 }
 
+// A company's main station: the one that has earned it the most; before anything is earned, its oldest.
+// None for a company without stations. (Company names link to it.)
+export function mainStation(g, owner) {
+  let best = null;
+  for (const s of g.stations) if (s.owner === owner && (!best || (s.earned ?? 0) > (best.earned ?? 0))) best = s;
+  return best;
+}
+
 function unloadCars(g, train, station) {
   let earned = 0;
   train.cargo.forEach((load, k) => {
     if (!load || load.from === station.id || !station.demand.has(load.type)) return;
-    earned += deliveryRevenue(g, station, load);
+    const fare = deliveryRevenue(g, station, load);
+    earned += fare;
+    // what each of your stations has earned you: half a fare where a load is picked up, half where delivered
+    for (const s of [station, g.stations[load.from]]) if (s?.owner === 0) s.earned = (s.earned ?? 0) + fare / 2;
     train.cargo[k] = null;
     train.delivered++;
     station.traffic++;

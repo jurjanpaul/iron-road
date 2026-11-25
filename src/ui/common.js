@@ -1,4 +1,5 @@
 // Small helpers shared by the panel and its dialogs.
+import { mainStation } from '../game.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const hex = c => `#${c.toString(16).padStart(6, '0')}`;
 let CURRENCY = '$';
@@ -38,3 +39,7 @@ export function dialogNote(text, kind = 'ok') {
   body.append(p);
   return true;
 }
+
+// A railroad's name, as a link to its main station (the one that earned it most): the click is handled for the
+// whole page (ui.js). Plain text for a railroad without stations.
+export const companyLink = (g, owner, name) => (mainStation(g, owner) ? `<a class="place co-link" data-company="${owner}">${esc(name)}</a>` : esc(name));

@@ -1,5 +1,5 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
-import { esc, hex, money, byName, currency, fillSheet, dialogNote } from './common.js';
+import { esc, hex, money, byName, currency, fillSheet, dialogNote, companyLink } from './common.js';
 import { MONTHS, bookValue, rivalOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, operateTargets, servesTown } from '../rivals.js';
@@ -16,7 +16,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const pctOf = (s, n) => `${Math.round((100 * n) / s.shares)}%`;
     const rows = companies(game).map(c => {
       const s = c.stock;
-      const who = k => (+k === c.owner ? 'treasury' : +k === 0 ? 'you' : esc(companyName(game, k)));
+      const who = k => (+k === c.owner ? 'treasury' : +k === 0 ? 'you' : companyLink(game, +k, companyName(game, k)));
       const holders = [...Object.entries(s.holders).map(([k, n]) => `${who(k)} ${pctOf(s, n)}`), `public ${pctOf(s, floatOf(s))}`].join(' · ');
       const trend = s.prev == null ? '' : s.price > s.prev * 1.005 ? '<span class="up">▲</span>' : s.price < s.prev * 0.995 ? '<span class="down">▼</span>' : '';
       const president = c.owner === 0 ? 'You' : esc(rivalOf(game, c.owner).president.name);
@@ -25,7 +25,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       const canTake = c.owner !== 0 && controller(s) === '0';
       const tenders = floatOf(s) >= BLOCK ? '' : Object.entries(s.holders).filter(([k]) => k !== '0').map(([k, n]) =>
         `<button class="btn small" data-tender="${c.owner}" data-holder="${k}" ${game.cash < tenderCost(s, k) ? 'disabled' : ''}>Tender for ${+k === c.owner ? 'its treasury' : esc(companyName(game, k))}’s ${pctOf(s, n)} · ${money(tenderCost(s, k))}</button>`).join('');
-      return `<tr><td><b class="co" style="--c:${color}"><i class="co-dot"></i>${esc(c.name)}</b><small>President: ${president}</small><small>${holders}</small></td>
+      return `<tr><td><b class="co" style="--c:${color}"><i class="co-dot"></i>${companyLink(game, c.owner, c.name)}</b><small>President: ${president}</small><small>${holders}</small></td>
         <td class="price">${money(s.price)}${trend}</td>
         <td class="acts"><button class="btn small" data-buy="${c.owner}" ${floatOf(s) < BLOCK || game.cash < cost ? 'disabled' : ''}>Buy ${money(cost)}</button>
           <button class="btn ghost small" data-sell="${c.owner}" ${(s.holders[0] ?? 0) < BLOCK ? 'disabled' : ''}>Sell ${money(sellProceeds(s))}</button>
@@ -34,13 +34,13 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const threat = Object.entries(game.stock.holders).filter(([k, n]) => k !== '0' && n >= game.stock.shares * 0.25);
     fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
       <table class="report summary">
-        <tr><td>${esc(game.company)}’s cash</td><td>${money(game.cash)}</td></tr>
+        <tr><td>${companyLink(game, 0, game.company)}’s cash</td><td>${money(game.cash)}</td></tr>
         <tr><td>Stock it holds in other railroads, if sold now</td><td>${money(holdingsValue(game, 0))}</td></tr>
         <tr><td>Book value <small>what it owns less what it owes</small></td><td>${money(bookValue(game))}</td></tr>
         <tr><td>Market value <small>all ${game.stock.shares.toLocaleString('en-US')} shares at today’s price</small></td><td>${money(game.stock.price * game.stock.shares)}</td></tr>
       </table>
       ${shareChartHTML(game, currency(), chartWidth())}
-      ${threat.map(([k, n]) => `<p class="danger-note">${esc(companyName(game, k))} holds ${pctOf(game.stock, n)} of ${esc(game.company)}. Above 50% it takes you over.</p>`).join('')}
+      ${threat.map(([k, n]) => `<p class="danger-note">${companyLink(game, +k, companyName(game, k))} holds ${pctOf(game.stock, n)} of ${companyLink(game, 0, game.company)}. Above 50% it takes you over.</p>`).join('')}
       <table class="report stocks"><tr><th>Railroad</th><th>Share</th><th></th></tr>${rows}</table>
       <p class="fin-note"><i>Your railroad buys and sells stock with its own cash, in blocks of ${BLOCK.toLocaleString('en-US')}, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.</i></p>
       <button class="btn ghost" data-close>Close the books</button>`);
@@ -74,11 +74,11 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   const drawTakeover = owner => {
     const t = takeoverSummary(game, owner);
     const pctOf = (c, n) => `${Math.round((100 * n) / (c === 0 ? game.stock : rivalOf(game, c).stock).shares)}%`;
-    const others = t.holdings.filter(h => h.owner !== 0).map(h => `${pctOf(h.owner, h.shares)} of ${esc(h.name)}`).join(', ');
+    const others = t.holdings.filter(h => h.owner !== 0).map(h => `${pctOf(h.owner, h.shares)} of ${companyLink(game, h.owner, h.name)}`).join(', ');
     const yours = t.holdings.find(h => h.owner === 0);
     fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Take over?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="takeover-confirm">
-        <p class="dek">${esc(game.company)} would absorb <b>${esc(t.name)}</b>. This cannot be undone.</p>
+        <p class="dek">${companyLink(game, 0, game.company)} would absorb <b>${companyLink(game, owner, t.name)}</b>. This cannot be undone.</p>
         <table class="report summary">
           <tr><td>Its cash, added to yours</td><td>${money(t.cash)}</td></tr>
           <tr><td>Its bonds, owed by you from then on</td><td>${money(t.bonds)}</td></tr>
@@ -115,7 +115,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const profit = r.stock.months.reduce((a, b) => a + b, 0);
     fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Operate</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="operate">
-        <p class="dek">You control <b>${esc(r.name)}</b>. It acts only on your orders: it builds when told to and issues no new bonds.</p>
+        <p class="dek">You control <b>${companyLink(game, owner, r.name)}</b>. It acts only on your orders: it builds when told to and issues no new bonds.</p>
         <table class="report summary">
           <tr><td>Its cash</td><td>${money(r.cash)}</td></tr>
           <tr><td>Its bonds</td><td>${money(r.bonds)}</td></tr>

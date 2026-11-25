@@ -17,7 +17,8 @@ await p.evaluate(() => {
 // each dot: left of the name's first letter, centred within the first letter's line
 const dots = () => p.evaluate(() => [...document.querySelectorAll('.co')].map(co => {
   const dot = co.querySelector('.co-dot');
-  const text = [...co.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+  const walk = document.createTreeWalker(co, NodeFilter.SHOW_TEXT); // the name's first text (it may be a link)
+  let text; while ((text = walk.nextNode()) && !text.textContent.trim());
   const range = document.createRange();
   const start = text.textContent.search(/\S/);
   range.setStart(text, start); range.setEnd(text, start + 1);

@@ -33,8 +33,32 @@ await click(rs);
 assert.match(await p.textContent('#focus-kind'), new RegExp(`Rival .*${rivals[0].name}`));
 assert.match(await p.textContent('#context'), new RegExp(`of\\s+${rivals[0].name}`));
 await p.screenshot({ path: 'shots/rival-02-station.png' });
+// a company's name is a link to its main station (the one that earned it most; at first its oldest)
+const mainOf = id => p.evaluate(i => { const { game, api } = window.__game; const s = api.mainStation(game, i); return s && { name: s.name, x: s.x, y: s.y }; }, id);
+const goesToMain = async (link, id, what) => {
+  await p.evaluate(() => window.__game.scene.centerOn(0, 0, 1.5));
+  await link.click();
+  await p.waitForTimeout(400);
+  const main = await mainOf(id);
+  assert.equal(await p.textContent('#focus-name'), main.name, `${what}: its main station in focus`);
+  assert.ok(await p.locator('#modal').isHidden(), `${what}: any pop-up closed`);
+  const c = await p.evaluate(() => { const { scene } = window.__game; const v = scene.viewport(); return { x: (v.x + v.w / 2) / 32, y: (v.y + v.h / 2) / 32 }; });
+  assert.ok(Math.hypot(c.x - main.x - 0.5, c.y - main.y - 0.5) < 2, `${what}: the map brought to it`);
+};
+await goesToMain(p.locator(`#context [data-company="${rivals[0].id}"]`).first(), rivals[0].id, 'from a rival station');
+// in the news
+await p.click('#news-btn');
+const newsLink = p.locator(`#modal [data-company="${rivals[0].id}"]`).first();
+assert.ok(await newsLink.count(), 'the company named in the news is a link');
+await goesToMain(newsLink, rivals[0].id, 'from the news');
 
 // the stock market: our railroad buys a block of the rival with its own cash
+await p.click('#finance-btn');
+await p.click('[data-tab="stocks"]');
+// on the stock market: each railroad with a station, a link (yours too)
+for (const r of rivals) assert.ok(await p.locator(`#modal .stocks [data-company="${r.id}"]`).count(), `${r.name} a link`);
+assert.ok(await p.locator('#modal .stocks [data-company="0"]').count(), 'yours a link');
+await goesToMain(p.locator(`#modal .stocks [data-company="${rivals[0].id}"]`).first(), rivals[0].id, 'from the stock market');
 await p.click('#finance-btn');
 await p.click('[data-tab="stocks"]');
 // one chart: each railroad's total share value since the start, a line each
@@ -216,6 +240,11 @@ await p.click('[data-confirm-take]');
 await dismiss();
 const after = await p.evaluate(id => ({ theirs: window.__game.game.stations.filter(s => s.owner === id).length, track: window.__game.game.world.trackOwner.filter(o => o === id).length }), rivals[0].id);
 assert.deepEqual(after, { theirs: 0, track: 0 }, 'their railway is ours');
+// a railroad without stations: its name is no link
+await p.click('#news-btn');
+assert.equal(await p.locator(`#modal [data-company="${rivals[0].id}"]`).count(), 0, 'no link for a railroad with no station');
+assert.match(await p.textContent('#modal'), new RegExp(rivals[0].name), 'though still named');
+await dismiss(); await closeModals(p);
 await p.evaluate(() => window.__game.scene.centerOn(window.__game.scene.W / 2, window.__game.scene.H / 2, 0.3));
 await p.waitForTimeout(400);
 await p.screenshot({ path: 'shots/rival-05-takeover.png' });

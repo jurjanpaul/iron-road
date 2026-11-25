@@ -150,7 +150,7 @@ function network(g, r) {
 function modelMonth(g, r, dist) {
   const own = ownStations(g, r);
   let revenue = 0, loads = 0;
-  const service = new Map();
+  const service = new Map(), earned = new Map();
   for (const s of own) {
     for (const [type, rate] of Object.entries(s.supply)) {
       // the destination that pays best per load, after running costs, as a player would choose
@@ -166,19 +166,22 @@ function modelMonth(g, r, dist) {
       const carried = rate * RIVAL_CARRY * climate(g).supply; // good times bring more cargo, for them too
       revenue += carried * pay;
       loads += carried * route;
+      // earned half where picked up, half where delivered, as your stations count it
+      earned.set(s, (earned.get(s) ?? 0) + (carried * pay) / 2);
+      earned.set(best, (earned.get(best) ?? 0) + (carried * pay) / 2);
       // loads handled at both ends, as your stations' traffic counts them
       service.set(s, (service.get(s) ?? 0) + carried);
       service.set(best, (service.get(best) ?? 0) + carried);
     }
   }
-  return { revenue, loads, service };
+  return { revenue, loads, service, earned };
 }
 const modelProfit = m => m.revenue - m.loads * RIVAL_RUN;
 
 function earnings(g, r, controlled = false) {
   const own = ownStations(g, r);
-  const { revenue, loads, service } = modelMonth(g, r, network(g, r));
-  for (const s of own) s.service = service.get(s) ?? 0;
+  const { revenue, loads, service, earned } = modelMonth(g, r, network(g, r));
+  for (const s of own) { s.service = service.get(s) ?? 0; s.earned = (s.earned ?? 0) + (earned.get(s) ?? 0); }
   const costs = own.reduce((n, s) => n + (stationUpkeep(s) + RIVAL_TRAIN) / 12, 0) + loads * RIVAL_RUN + (trackSegments(g.world, r.id) * TRACK_UPKEEP) / 12 + (r.bonds * 0.06) / 12;
   const profit = Math.round(revenue - costs);
   r.cash += profit;

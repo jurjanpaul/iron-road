@@ -3,7 +3,7 @@ import { catchment, CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity } from './econom
 import {
   placeStation, layTrack, layStep, tearUp, STATION_TYPES, MONTHS, advance, upgradeStation, nextStationType,
   loadByType, rivalOf, competitorAreaAt, buyImprovement, IMPROVEMENTS, trainMaintenance, trackCost, trainById, retireTrain,
-  daysPerSecond, GAME_SPEEDS,
+  daysPerSecond, GAME_SPEEDS, mainStation,
 } from './game.js';
 import { trainArt } from './render/carart.js';
 import { T } from './world.js';
@@ -13,7 +13,7 @@ import { saveGame } from './save.js';
 import { warBan, banEnds } from './rivals.js';
 import { STORE, savesHTML, wireSaves as wireSaveList } from './saves-ui.js';
 import { S } from './render/scene.js';
-import { $, hex, money, esc, setCurrency, fillSheet, dialogNote } from './ui/common.js';
+import { $, hex, money, esc, setCurrency, fillSheet, dialogNote, companyLink } from './ui/common.js';
 import { bottomSheet } from './ui/bottom-sheet.js';
 import { createMinimap } from './ui/minimap.js';
 import { createNews } from './ui/news.js';
@@ -257,11 +257,11 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const war = game.rateWars.find(w => w.stations.includes(s.id));
     if (s.owner) {
       const r = rivalOf(game, s.owner);
-      return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} of <span class="co" style="--c:${hex(r.color)}"><i class="co-dot"></i>${esc(r.name)}</span> · opened ${s.built}</p>
+      return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} of <span class="co" style="--c:${hex(r.color)}"><i class="co-dot"></i>${companyLink(game, s.owner, r.name)}</span> · opened ${s.built}</p>
         ${war ? rateWarHTML(war) : ''}
         <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
         <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
-        <p class="muted">${esc(r.name)}'s trains run unseen. ${warBan(game, s, 0) ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, 0))}.` : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
+        <p class="muted">${companyLink(game, s.owner, r.name)}'s trains run unseen. ${warBan(game, s, 0) ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, 0))}.` : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
     }
     return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}
       <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
@@ -274,12 +274,12 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   }
 
   function rateWarHTML(w) {
-    const side = k => { const o = w.owners[k]; return { name: o === 0 ? game.company : rivalOf(game, o).name, color: o === 0 ? '#c9a24a' : hex(rivalOf(game, o).color), score: w.score[k] }; };
+    const side = k => { const o = w.owners[k]; return { owner: o, name: o === 0 ? game.company : rivalOf(game, o).name, color: o === 0 ? '#c9a24a' : hex(rivalOf(game, o).color), score: w.score[k] }; };
     const [a, b] = [side(0), side(1)];
     const total = Math.max(1, a.score + b.score);
     return `<div class="war"><h4>Rate war for ${esc(game.world.cities[w.city].name)} <small class="h4note">month ${w.months} of 12</small></h4>
       <div class="war-bar"><i style="--w:${(100 * a.score) / total}%;--c:${a.color}"></i><i style="--w:${(100 * b.score) / total}%;--c:${b.color}"></i></div>
-      <div class="war-names"><span>${esc(a.name)} ${a.score.toFixed(0)}</span><span>${b.score.toFixed(0)} ${esc(b.name)}</span></div>
+      <div class="war-names"><span>${companyLink(game, a.owner, a.name)} ${a.score.toFixed(0)}</span><span>${b.score.toFixed(0)} ${companyLink(game, b.owner, b.name)}</span></div>
       ${w.owners.includes(0) ? '<p class="muted">Each month, station size, improvements and loads handled at each side’s station score points; the challenger’s trains may call here and their loads count too. If the challenger wins, this station passes to it. The loser’s line into this station is torn up.</p>' : ''}</div>`;
   }
 
@@ -293,12 +293,18 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const add = (name, code) => { if (name && (!byName.has(name) || (preferCity ? code[0] === 'c' : code[0] === 's'))) byName.set(name, code); };
     for (const c of game.world.cities) add(c.name, `c:${c.id}`);
     for (const st of game.stations) add(st.name, `s:${st.id}`);
+    // railroads' names too (longer than the towns in them, so matched first): links while they have stations
+    for (const [owner, name] of [[0, game.company], ...game.rivals.map(r => [r.id, r.name])]) byName.set(name, `k:${owner}`);
     const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const html = esc(text ?? '');
     if (!names.length) return html;
     const re = new RegExp(`(^|[^\\p{L}])(${names.join('|')})(?![\\p{L}])`, 'gu');
     const unesc = h => h.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
-    return html.replace(re, (m, pre, name) => `${pre}<a class="place" data-place="${byName.get(unesc(name))}">${name}</a>`);
+    return html.replace(re, (m, pre, name) => {
+      const code = byName.get(unesc(name));
+      if (code[0] !== 'k') return `${pre}<a class="place" data-place="${code}">${name}</a>`;
+      return pre + (mainStation(game, +code.slice(2)) ? `<a class="place co-link" data-company="${code.slice(2)}">${name}</a>` : name);
+    });
   }
   // make a place the focus, and bring the map to it
   function focusPlace(code) {
@@ -444,6 +450,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   document.body.addEventListener('click', e => {
     const place = e.target.closest('[data-place]');
     // from a pop-up (the Trains list): close it, then bring the place or train into focus
+    const co = e.target.closest('[data-company]'), main = co && mainStation(game, +co.dataset.company);
+    if (main) { e.preventDefault(); return focusPlace(`s:${main.id}`); } // a railroad's name: its main station
     if (place) { e.preventDefault(); if (place.closest('#modal')) closeModal(); return focusPlace(place.dataset.place); }
     const tr = e.target.closest('[data-train]');
     if (tr) { if (tr.closest('#modal')) closeModal(); const t = trainById(game, +tr.dataset.train); select({ kind: 'train', id: t.id }); setTool('inspect'); return; }
