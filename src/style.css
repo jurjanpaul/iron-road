@@ -338,7 +338,8 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
   .report.train-list td.num { text-align: left; }
   .report.train-list td.num::before { content: attr(data-label); display: block; font: 600 11px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #7a5a2a; }
 }
-.report.train-list .train-art { display: block; max-width: 100%; height: auto; margin: 4px 0 2px; }
+.report.train-list .train-pic { cursor: pointer; margin: 0 0 2px; line-height: 0; }
+.report.train-list .train-art { display: block; max-width: 100%; height: auto; }
 .report.train-list small { display: block; font-size: 13.5px; color: #5a4a30; font-style: italic; }
 .report.summary td:last-child { white-space: nowrap; }
 .report.summary td small { display: block; font-size: 13.5px; font-style: italic; color: #5a4a30; }

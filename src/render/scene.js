@@ -674,7 +674,7 @@ export async function createScene(host, game, terrain) {
   const local = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const gestures = createGestures({
     tap: (p, ev) => { const t = toTile(p.x, p.y); if (t) (ev.button === 2 ? handlers.rightClick : handlers.click)(t, ev.pointerType); },
-    panStart: () => (canvas.style.cursor = 'grabbing'),
+    panStart: () => { canvas.style.cursor = 'grabbing'; handlers.panStart?.(); },
     pan: (dx, dy) => panBy(dx, dy),
     pinch: (cx, cy, f) => zoomAt(cx, cy, f),
     hover: (p, ev) => { if (ev.pointerType === 'mouse') handlers.hover(toTile(p.x, p.y)); },

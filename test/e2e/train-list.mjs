@@ -16,6 +16,7 @@ const order = await row.evaluate(r => { const pic = r.querySelector('.train-art'
 assert.equal(order, 'name first', 'the train drawn under its name');
 const box = await row.locator('.train-art').boundingBox(), nameBox = await row.locator('.train-name').boundingBox();
 assert.ok(box.y >= nameBox.y + nameBox.height - 1, 'below the name, not beside it');
+assert.ok(box.y - (nameBox.y + nameBox.height) <= 3, `close under the name (${(box.y - nameBox.y - nameBox.height).toFixed(1)}px)`);
 assert.ok(box.height >= 20 && box.height <= 44, `small: ${box.height}px high`);
 const parts = await row.locator('.train-art svg[aria-label]').evaluateAll(s => s.map(e => e.getAttribute('aria-label')));
 assert.deepEqual(parts.slice(0, 3), ['Coal, empty', 'Passengers, loaded', 'Mail, empty']);

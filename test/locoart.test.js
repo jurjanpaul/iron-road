@@ -51,3 +51,8 @@ test('electrics and diesels stand on bogies, the electrics with a pantograph', (
     if (l.traction === 'electric') assert.ok(LOCO_LOOKS[l.id].pantograph, `${l.name}: a pantograph`);
   }
 });
+
+test('every steam engine stands on a frame: plates behind the wheels, down from the running board', () => {
+  const steam = [...new Set([...LOCOS, ...LOCOS_GB, ...LOCOS_EU])].filter(l => LOCO_LOOKS[l.id].special !== 'modern');
+  for (const l of steam) assert.match(locoArt(l), /class="frame-plate"/, l.name);
+});

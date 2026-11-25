@@ -75,7 +75,11 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#date').onclick = openNewsLog;
   $('#news-btn').onclick = openNewsLog;
   $('#trains-btn').onclick = () => openTrainList();
-  $('#focus').onclick = () => { sheet.open(); $('#side .scroll').scrollTop = 0; };
+  $('#focus').onclick = () => {
+    sheet.open(); $('#side .scroll').scrollTop = 0;
+    const t = st.selected?.kind === 'train' && trainById(game, st.selected.id);
+    if (t) follow(t); // a train in focus: follow it (again)
+  };
   $('#drawer-toggle').onclick = () => sheet.toggle();
 
   function setSpeed(i) {
@@ -142,6 +146,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   }
 
   function click(t, pointerType) {
+    st.following = null; // a tap on the map stops following (a tap on the train itself follows it again)
     const touch = pointerType !== 'mouse';
     const confirmFirst = touch && !sameTile(st.pending, t);
     if (st.tool === 'inspect') return inspect(t);
@@ -435,7 +440,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const rows = game.trains.map(t => {
       const cost = trainMaintenance(game, t), age = game.date.year - t.built, last = t.lastYear;
       return `<tr data-row><td><button class="link train-name" data-train="${t.id}">${esc(t.name)}</button>
-          ${trainArt(t.loco, t.cars, t.cargo)}
+          <div class="train-pic" data-train="${t.id}">${trainArt(t.loco, t.cars, t.cargo)}</div>
           ${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<small>${trainStatus(t)}</small></td>
         <td class="num" data-label="This year">${money(t.revenueYear)}</td><td class="num ${last && last.revenue < last.maint ? 'loss' : ''}" data-label="Upkeep a year">${money(-cost)}</td><td class="num" data-label="Age">${age} yr${age === 1 ? '' : 's'}</td></tr>`;
     }).join('');
@@ -502,7 +507,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const h = scene.trainHead(t.id);
     if (h) scene.centerOn(h.x, h.y, Math.max(scene.view.z, 1.6));
   }
-  scene.app.canvas.addEventListener('pointerdown', () => (st.following = null), sig);
+  scene.on('panStart', () => (st.following = null)); // dragging the map stops following; zooming does not
 
   const { render: renderMini } = createMinimap({ game, scene, terrain, signal: ac.signal });
 

@@ -90,9 +90,18 @@ function stack(kind, x, base, c) {
   }
 }
 
+// the frame plates an engine stands on, seen between and behind its wheels (from the running board down to about
+// the small wheels' axles)
+function framePlate(x0, x1, y0, y1) {
+  let s = `<rect class="frame-plate" x="${f(x0)}" y="${f(y0)}" width="${f(x1 - x0)}" height="${f(y1 - y0)}" fill="#24211e" stroke="#141210" stroke-width="0.8"/>`;
+  s += `<rect x="${f(x0)}" y="${f(y0)}" width="${f(x1 - x0)}" height="1.2" fill="#4a4540"/>`;
+  return s;
+}
+
 function grasshopper(look) {
   const c = look.colors, plate = RAIL - 17;
   let s = '';
+  s += framePlate(130, 176, plate + 4, RAIL - look.drvR + 1);
   s += wheel('drv', 140, look.drvR, c.wheel) + wheel('drv', 166, look.drvR, c.wheel);
   s += `<rect x="128" y="${plate}" width="50" height="5" fill="${c.frame}" stroke="#141210" stroke-width="1"/>`;
   // the upright boiler with its stack
@@ -148,6 +157,7 @@ function engine(loco, look) {
   const fbx1 = rear + Math.max(cabW, 4), fbx0 = fbx1 + 16, smoke = front - 15;
   let s = tender(rear - 2, look);
   s += `<rect x="${f(rear - 3)}" y="${f(plate + 2)}" width="4" height="2" fill="#1a1816"/>`; // drawbar
+  s += framePlate(rear + 1, front - 2, plate + 3, RAIL - 8);
   for (const w of wheels) s += wheel(w.cls, w.x, w.r, w.cls === 'drv' ? c.wheel : '#2a2622');
   // coupling rods between drivers, and the main rod from the cylinder
   const drv = wheels.filter(w => w.cls === 'drv');
