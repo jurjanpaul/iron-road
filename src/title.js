@@ -30,7 +30,11 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
       <fieldset class="maps"><legend>Map</legend>${MAP_ORDER.map(id => SCENARIOS[id]).map(s => `<label class="map-option" data-map="${s.id}">
         <input type="radio" name="map" value="${s.id}" ${s.id === choice.map ? 'checked' : ''}><span><b>${s.name}</b><small>${s.blurb}</small></span></label>`).join('')}</fieldset>
       <label class="company-field">Company <input id="company" value="${esc(choice.company ?? suggested[choice.map])}" maxlength="60" spellcheck="false"></label>
-      <ol><li>Choose the <b>Station</b> tool and build in a busy town.</li><li><b>Lay Track</b> from it to a neighbouring town and build a second station on your line.</li><li><b>Buy a Train</b>, choose its cars and route, and watch the revenue roll in.</li></ol>
+      <ol>
+        <li>Choose the <b>Station</b> tool and build in a busy town.</li>
+        <li><b>Lay Track</b> from it to a neighbouring town and build a second station on your line.</li>
+        <li><b>Buy a Train</b>, choose its cars and route, and watch the revenue roll in.</li>
+      </ol>
       <button class="btn big" data-begin>Begin</button>
       ${hasSaves() ? `<h3 class="saves-title">Or continue a saved game</h3><div class="saves-slot">${savesHTML()}</div>` : ''}</div></div></div>`;
     modal.hidden = false;

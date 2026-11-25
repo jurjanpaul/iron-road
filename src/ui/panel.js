@@ -16,12 +16,14 @@ export function createPanel({ game, st, places, toolHTML }) {
   function stationHTML(s) {
     const supply = Object.fromEntries(Object.entries(s.supply).map(([k, v]) => [k, fmtRate(v)]));
     const waiting = Object.entries(s.waiting).filter(([, v]) => v > 0).map(([k, v]) =>
-      `<div class="bar"><span>${CARGO[k].name}</span><i style="--w:${Math.min(100, (v / 16) * 100)}%;--c:#${CARGO[k].color.toString(16).padStart(6, '0')}"></i><b>${Math.floor(v)}</b></div>`).join('');
+      `<div class="bar"><span>${CARGO[k].name}</span><i style="--w:${Math.min(100, (v / 16) * 100)}%;--c:${hex(CARGO[k].color)}"></i><b>${Math.floor(v)}</b></div>`).join('');
     const calling = game.trains.filter(t => t.stops.includes(s.id));
     const next = nextStationType(s);
     const upCost = next && STATION_TYPES[next].cost - STATION_TYPES[s.type].cost;
     const upgrade = next
-      ? `<button class="btn small" data-upgrade="${s.id}" ${upCost > game.cash ? 'disabled' : ''}>Upgrade to ${STATION_TYPES[next].name} · ${money(upCost)}</button>${upCost > game.cash ? '<small class="warn-note">Not enough cash</small>' : ''}<small class="muted"> reaches ${STATION_TYPES[next].radius * 2 + 1}×${STATION_TYPES[next].radius * 2 + 1}</small>`
+      ? `<button class="btn small" data-upgrade="${s.id}" ${upCost > game.cash ? 'disabled' : ''}>Upgrade to ${STATION_TYPES[next].name} · ${money(upCost)}</button>`
+        + (upCost > game.cash ? '<small class="warn-note">Not enough cash</small>' : '')
+        + `<small class="muted"> reaches ${STATION_TYPES[next].radius * 2 + 1}×${STATION_TYPES[next].radius * 2 + 1}</small>`
       : '';
     const war = game.rateWars.find(w => w.stations.includes(s.id));
     if (s.owner) {
@@ -31,17 +33,22 @@ export function createPanel({ game, st, places, toolHTML }) {
         <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
         <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
         ${controller(r.stock) === '0' ? earnedHTML(s) : ''}
-        <p class="muted">${companyLink(game, s.owner, r.name)}'s trains run unseen. ${warBan(game, s, 0) ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, 0))}.` : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
+        <p class="muted">${companyLink(game, s.owner, r.name)}'s trains run unseen. ${warBan(game, s, 0)
+          ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, 0))}.`
+          : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
     }
     return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}
       <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
       <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
       <h4>Waiting on the platform</h4>${waiting || '<p class="muted">Nothing waiting yet</p>'}
-      <h4>Trains calling</h4>${calling.map(t => `<div class="calling"><button class="link" data-train="${t.id}">${esc(t.name)}</button><p class="route-line">${routeLine(t, s.id)}</p></div>`).join('') || '<p class="muted">None — buy a train to serve this station.</p>'}
+      <h4>Trains calling</h4>${calling.map(t => `<div class="calling">
+          <button class="link" data-train="${t.id}">${esc(t.name)}</button><p class="route-line">${routeLine(t, s.id)}</p></div>`).join('')
+        || '<p class="muted">None — buy a train to serve this station.</p>'}
       ${earnedHTML(s)}
       <h4>Improvements</h4><div class="imps">${Object.entries(IMPROVEMENTS).map(([id, imp]) => s.improvements.includes(id)
         ? `<div class="imp owned" title="${esc(imp.desc)}"><b>✓ ${imp.name}</b><small>${esc(imp.desc)}</small></div>`
-        : `<button class="imp" data-imp="${id}" data-st="${s.id}" ${imp.cost > game.cash ? 'disabled' : ''}><b>${imp.name}</b><span>${money(imp.cost)}${imp.cost > game.cash ? ' · not enough cash' : ''}</span><small>${esc(imp.desc)}</small></button>`).join('')}</div>`;
+        : `<button class="imp" data-imp="${id}" data-st="${s.id}" ${imp.cost > game.cash ? 'disabled' : ''}><b>${imp.name}</b>`
+          + `<span>${money(imp.cost)}${imp.cost > game.cash ? ' · not enough cash' : ''}</span><small>${esc(imp.desc)}</small></button>`).join('')}</div>`;
   }
 
   // what a station has earned its railroad: half of each fare picked up there, half of each delivered (yours,
@@ -55,7 +62,9 @@ export function createPanel({ game, st, places, toolHTML }) {
     return `<div class="war"><h4>Rate war for ${esc(game.world.cities[w.city].name)} <small class="h4note">month ${w.months} of 12</small></h4>
       <div class="war-bar"><i style="--w:${(100 * a.score) / total}%;--c:${a.color}"></i><i style="--w:${(100 * b.score) / total}%;--c:${b.color}"></i></div>
       <div class="war-names"><span>${companyLink(game, a.owner, a.name)} ${a.score.toFixed(0)}</span><span>${b.score.toFixed(0)} ${companyLink(game, b.owner, b.name)}</span></div>
-      ${w.owners.includes(0) ? '<p class="muted">Each month, station size, improvements and loads handled at each side’s station score points; the challenger’s trains may call here and their loads count too. If the challenger wins, this station passes to it. The loser’s line into this station is torn up.</p>' : ''}</div>`;
+      ${w.owners.includes(0) ? `<p class="muted">Each month, station size, improvements and loads handled at each side’s station
+        score points; the challenger’s trains may call here and their loads count too. If the challenger wins, this station
+        passes to it. The loser’s line into this station is torn up.</p>` : ''}</div>`;
   }
 
   function trainStatus(t) {
@@ -72,11 +81,11 @@ export function createPanel({ game, st, places, toolHTML }) {
     const row = (label, full, cars, percent, color) =>
       `<div class="load-row"><span>${label}</span><i style="--w:${percent}%;--c:${color}"></i><b>${full}/${cars} · ${percent}%</b></div>`;
     return `<h4>Load <small class="h4note">${l.full} of ${l.cars} wagons full · ${l.percent}%</small></h4>
-      ${l.types.map(x => row(CARGO[x.type].name, x.full, x.cars, x.percent, `#${CARGO[x.type].color.toString(16).padStart(6, '0')}`)).join('')}`;
+      ${l.types.map(x => row(CARGO[x.type].name, x.full, x.cars, x.percent, `${hex(CARGO[x.type].color)}`)).join('')}`;
   }
 
   function trainHTML(t) {
-    const consist = t.cars.map((c, k) => `<span class="car ${t.cargo[k] ? 'full' : ''}" style="--c:#${CARGO[c].color.toString(16).padStart(6, '0')}" title="${CARGO[c].name}${t.cargo[k] ? ' (loaded)' : ''}"></span>`).join('');
+    const consist = t.cars.map((c, k) => `<span class="car ${t.cargo[k] ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${t.cargo[k] ? ' (loaded)' : ''}"></span>`).join('');
     const route = t.stops.map((id, k) => `<li class="${k === t.stopIdx ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('');
     return `<h2>${esc(t.name)}</h2>${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
       <div class="consist"><span class="loco"></span>${consist}</div>
@@ -94,7 +103,11 @@ export function createPanel({ game, st, places, toolHTML }) {
     const cost = trainMaintenance(game, t), age = game.date.year - t.built;
     const shop = t.stops.some(id => game.stations[id].improvements.some(i => IMPROVEMENTS[i].maintains));
     const last = t.lastYear, net = last && last.revenue - last.maint;
-    return `<div class="stats"><div><small>Maintenance a year</small><b>${money(-cost)}</b></div><div><small>Last year, after maintenance</small><b class="${net < 0 ? 'loss' : ''}">${last ? money(net) : '—'}</b></div><div><small>Engine age</small><b>${age} yr${age === 1 ? '' : 's'}</b></div></div>
+    return `<div class="stats">
+        <div><small>Maintenance a year</small><b>${money(-cost)}</b></div>
+        <div><small>Last year, after maintenance</small><b class="${net < 0 ? 'loss' : ''}">${last ? money(net) : '—'}</b></div>
+        <div><small>Engine age</small><b>${age} yr${age === 1 ? '' : 's'}</b></div>
+      </div>
       ${shop ? '' : '<p class="muted small-note">No stop on its route has an engine or maintenance shop: it pays full maintenance and wears out twice as fast.</p>'}`;
   }
 
@@ -102,7 +115,12 @@ export function createPanel({ game, st, places, toolHTML }) {
     const spec = INDUSTRY[ind.type];
     const out = Object.entries(spec.supply).map(([k, v]) => `${(v * LEVEL_OUTPUT[ind.level]).toFixed(1)} carloads of ${CARGO[k].name.toLowerCase()} a month`).join(', ');
     const pips = [1, 2, 3, 4].map(k => `<i class="${k <= ind.level ? 'on' : ''}"></i>`).join('');
-    const what = { coalmine: `Produces ${out}. Steel mills buy coal.`, farm: `Produces ${out}. Towns and cities buy livestock.`, steelmill: `Turns coal into steel, which cities buy. With a station covering it, it uses up to ${millCapacity(ind).toFixed(1)} loads a month from coal mines in the same area, and every load of coal delivered by train becomes another load of steel.` }[ind.type];
+    const what = {
+      coalmine: `Produces ${out}. Steel mills buy coal.`,
+      farm: `Produces ${out}. Towns and cities buy livestock.`,
+      steelmill: `Turns coal into steel, which cities buy. With a station covering it, it uses up to ${millCapacity(ind).toFixed(1)}
+        loads a month from coal mines in the same area, and every load of coal delivered by train becomes another load of steel.`,
+    }[ind.type];
     const grow = spec.demand.length ? 'Deliver 12 loads of coal by train in a year to expand it.' : 'Carry away half its yearly output to expand it; two idle years and it shrinks.';
     return `<p class="level">${pips} <span>${LEVEL_NAME[ind.level]}</span></p><p>${what}</p><p class="muted">${grow} This year so far: ${Math.floor(ind.carried)} loads.</p>`;
   }
@@ -118,7 +136,8 @@ export function createPanel({ game, st, places, toolHTML }) {
     return `<h2>${city ? esc(city.name) : ind ? esc(ind.name) : TERRAIN_NAME[world.terrain[i]]}</h2>
       <p class="sub">${bits.join(' · ')}${city ? ` · ${['', 'village', 'town', 'city'][city.size]}` : ''}</p>
       ${ind ? industryHTML(ind) : ''}
-      ${city ? `<p>Supplies and accepts passengers and mail${city.size >= 2 ? '; buys livestock' : ''}${city.size >= 3 ? ' and steel' : ''}.</p><p class="muted">Towns grow when your trains carry their passengers and mail. This year so far: ${Math.floor(city.served ?? 0)} loads.</p>` : ''}`;
+      ${city ? `<p>Supplies and accepts passengers and mail${city.size >= 2 ? '; buys livestock' : ''}${city.size >= 3 ? ' and steel' : ''}.</p>
+        <p class="muted">Towns grow when your trains carry their passengers and mail. This year so far: ${Math.floor(city.served ?? 0)} loads.</p>` : ''}`;
   }
 
   function renderContext() {

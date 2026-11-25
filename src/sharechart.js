@@ -1,14 +1,14 @@
 // One chart for the Stock market: each railroad's total share value since the start of the game.
 // Each line wears its company's hue (as on the map), in shades validated for the cream paper.
 import { marketHistory } from './stocks.js';
-import { MONTHS } from './game.js';
+import { MONTHS, rivalOf } from './game.js';
+import { esc, formatMoney } from './format.js';
 
 // map colour → chart shade (deeper, more saturated: readable on paper, told apart under colour blindness)
 const SHADES = { 0xc9a24a: '#a0700f', 0x2f5fa8: '#2563c2', 0x8a3a8a: '#a1348f', 0x2f8a6a: '#0f9460' };
 const PLAYER = 0xc9a24a;
 const H = 230, L = 48, T = 12, B = 26; // plot margins: room for axis labels (right: for the end labels)
 
-import { esc, formatMoney } from './format.js';
 const short = v => (v >= 1e9 ? `${+(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : `${Math.round(v)}`);
 // a round axis maximum, four steps of 1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 × 10^n
 function niceMax(v) {
@@ -21,7 +21,7 @@ function niceMax(v) {
 export function shareChartHTML(game, currency = '$', width = 520) {
   const W = Math.max(280, Math.round(width)), R = W < 420 ? 76 : 92;
   const series = marketHistory(game).map(s => {
-    const r = s.owner === 0 ? null : game.rivals[s.owner - 1];
+    const r = s.owner === 0 ? null : rivalOf(game, s.owner);
     return { ...s, color: SHADES[r ? r.color : PLAYER] ?? '#555', active: !r || r.active };
   });
   if (!series.length || Math.max(...series.map(s => s.values.length)) < 2) return '<p class="muted chart-empty">The chart of share values starts after the first month.</p>';

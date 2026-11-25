@@ -1,6 +1,6 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
 import { esc, hex, money, byName, currency, fillSheet, dialogNote, companyLink } from './common.js';
-import { MONTHS, bookValue, rivalOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
+import { MONTHS, bookValue, rivalOf, stationsOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, operateTargets, servesTown } from '../rivals.js';
 import { shareChartHTML, wireShareChart } from '../sharechart.js';
@@ -24,7 +24,8 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       const cost = buyCost(s);
       const canTake = c.owner !== 0 && controller(s) === '0';
       const tenders = floatOf(s) >= BLOCK ? '' : Object.entries(s.holders).filter(([k]) => k !== '0').map(([k, n]) =>
-        `<button class="btn small" data-tender="${c.owner}" data-holder="${k}" ${game.cash < tenderCost(s, k) ? 'disabled' : ''}>Tender for ${+k === c.owner ? 'its treasury' : esc(companyName(game, k))}’s ${pctOf(s, n)} · ${money(tenderCost(s, k))}</button>`).join('');
+        `<button class="btn small" data-tender="${c.owner}" data-holder="${k}" ${game.cash < tenderCost(s, k) ? 'disabled' : ''}>`
+        + `Tender for ${+k === c.owner ? 'its treasury' : esc(companyName(game, k))}’s ${pctOf(s, n)} · ${money(tenderCost(s, k))}</button>`).join('');
       return `<tr><td><b class="co" style="--c:${color}"><i class="co-dot"></i>${companyLink(game, c.owner, c.name)}</b><small>President: ${president}</small><small>${holders}</small></td>
         <td class="price">${money(s.price)}${trend}</td>
         <td class="acts"><button class="btn small" data-buy="${c.owner}" ${floatOf(s) < BLOCK || game.cash < cost ? 'disabled' : ''}>Buy ${money(cost)}</button>
@@ -42,7 +43,12 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       ${shareChartHTML(game, currency(), chartWidth())}
       ${threat.map(([k, n]) => `<p class="danger-note">${companyLink(game, +k, companyName(game, k))} holds ${pctOf(game.stock, n)} of ${companyLink(game, 0, game.company)}. Above 50% it takes you over.</p>`).join('')}
       <table class="report stocks"><tr><th>Railroad</th><th>Share</th><th></th></tr>${rows}</table>
-      <p class="fin-note"><i>Your railroad buys and sells stock with its own cash, in blocks of ${BLOCK.toLocaleString('en-US')}, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.</i></p>
+      <p class="fin-note"><i>Your railroad buys and sells stock with its own cash, in blocks of ${BLOCK.toLocaleString('en-US')},
+        through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other
+        railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds
+        none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the
+        market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over
+        half of yours, it takes you over.</i></p>
       <button class="btn ghost" data-close>Close the books</button>`);
     wireShareChart(sheet, currency());
   };
@@ -100,7 +106,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   const drawOperate = owner => {
     operating = owner;
     const r = rivalOf(game, owner), lim = operateLimits(game, owner);
-    const own = game.stations.filter(s => s.owner === owner);
+    const own = stationsOf(game, owner);
     const served = game.world.cities.filter(c => own.some(s => servesTown(game, s, c.id))).sort(byName);
     // From and To start empty, and are emptied again after each order to build
     if (!served.some(c => c.id === buildFrom)) buildFrom = null;
@@ -111,6 +117,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const targets = [...near, ...far].sort((a, b) => byName(a.city, b.city));
     if (!targets.some(t => t.city.id === buildTo)) buildTo = null;
     const option = t => `<option value="${t.city.id}" ${t.city.id === buildTo ? 'selected' : ''}>${esc(t.city.name)} · ${t.miles} miles${t.own ? ' · link' : ''}</option>`;
+    const fromOption = c => `<option value="${c.id}" ${c.id === buildFrom ? 'selected' : ''}>${esc(c.name)}</option>`;
     const blank = v => `<option value="" disabled ${v == null ? 'selected' : ''}>Choose a town</option>`;
     const profit = r.stock.months.reduce((a, b) => a + b, 0);
     fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Operate</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
@@ -127,11 +134,12 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
           ${lim.give.map(a => `<button class="btn ghost small" data-op-give="${a}" ${game.cash < a ? 'disabled' : ''}>Give ${money(a)}</button>`).join('')}
           <button class="btn ghost small" data-op-buyback ${r.bonds >= 500000 && r.cash >= 500000 ? '' : 'disabled'}>Buy back a $500,000 bond</button></div>
         <h3>Build track</h3>
-        ${served.length ? `<div class="op-build"><label>From <select id="op-from">${blank(buildFrom)}${served.map(c => `<option value="${c.id}" ${c.id === buildFrom ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        ${served.length ? `<div class="op-build"><label>From <select id="op-from">${blank(buildFrom)}${served.map(fromOption).join('')}</select></label>
           <label>to <select id="op-to" ${from ? '' : 'disabled'}>${blank(buildTo)}${targets.map(option).join('')}</select></label>
           <button class="btn small" data-op-build ${from && buildTo != null ? '' : 'disabled'}>Order it to build</button></div>` : '<p class="muted">It serves no town to build from.</p>'}
         ${opResult ? `<p class="op-result ${opResult.ok ? 'ok' : 'warn'}" role="status">${esc(opResult.text)}</p>` : ''}
-        <p class="fin-note"><i>Building to one of its own towns links the two. Building into a town another competitor serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.</i></p>
+        <p class="fin-note"><i>Building to one of its own towns links the two. Building into a town another competitor
+          serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.</i></p>
         <button class="btn ghost" data-op-back>Back to the market</button>
       </div>
       <button class="btn ghost" data-close>Close the books</button>`);

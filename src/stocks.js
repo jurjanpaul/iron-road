@@ -1,7 +1,7 @@
 // The stock market, as in the original: railroads buy and sell stock with their own cash.
 // A railroad may hold its own stock (treasury stock) and other railroads' stock.
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
-import { rivalOf, announce, annualCosts, bookValue } from './game.js';
+import { rivalOf, stationsOf, announce, annualCosts, bookValue } from './game.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
 
@@ -129,7 +129,7 @@ export function takeoverSummary(g, owner) {
     name: r.name,
     cash: r.cash,
     bonds: r.bonds,
-    stations: g.stations.filter(s => s.owner === owner).length,
+    stations: stationsOf(g, owner).length,
     track: g.world.trackOwner.reduce((n, o) => n + (o === owner), 0),
     holdings,
     // your own stock it holds would become treasury stock: no asset

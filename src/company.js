@@ -12,6 +12,8 @@ export function announce(g, headline, body = '', kind = 'news') {
 }
 
 // Company 0 is the player's; rivals are g.rivals[owner - 1].
+// a company's stations (owner 0: yours)
+export const stationsOf = (g, owner) => g.stations.filter(s => s.owner === owner);
 export const rivalOf = (g, owner) => g.rivals?.[owner - 1];
 
 export function spend(g, amount, category, owner = 0) {

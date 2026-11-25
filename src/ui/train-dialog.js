@@ -1,5 +1,5 @@
 // Buy a Train, or refit one: locomotive, consist and route.
-import { esc, money, byName, fillSheet, dialogNote } from './common.js';
+import { esc, hex, money, byName, fillSheet, dialogNote } from './common.js';
 import { buyTrain, refitTrain, replaceEngine, CAR_PRICE, availableLocos, MAX_CARS, trainSpeed, callable, engineShopFor } from '../game.js';
 import { CARGO, CARGO_TYPES } from '../economy.js';
 import { T } from '../world.js';
@@ -12,10 +12,16 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   // a refit keeps the engine unless a new one is fitted (which also sheds the old one's wear)
   const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...existing.cars] : ['mail', 'passengers', 'passengers'], stops: existing ? [...existing.stops] : [] };
   const sheet = openModal('', 'buy');
+  // a station the train may call at: numbered when chosen, in calling order
+  const stopButton = s => {
+    const n = d.stops.indexOf(s.id);
+    return `<button class="stop ${n >= 0 ? 'on' : ''}" data-stop="${s.id}"><i>${n >= 0 ? n + 1 : ''}</i>${esc(s.name)}${s.owner !== 0 ? ' <small>· rate war</small>' : ''}</button>`;
+  };
   const draw = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
     // too little cash: say so, and don't offer the button
     const short = (existing ? refitCost() : loco.price + d.cars.length * CAR_PRICE) > game.cash;
+    const ready = d.stops.length >= 2 && d.cars.length && (existing || shopFor()) && !short;
     const speed = Math.round(trainSpeed({ loco, cars: d.cars }, T.CLEAR) * 25);
     fillSheet(sheet, `<header><h1>${existing ? `Refit ${esc(existing.name)}` : 'Buy a Train'}</h1></header>
       <div class="cols">
@@ -24,16 +30,16 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           <div class="locos">${(existing && !d.newEngine ? [existing.loco] : locos).map(l => `<button class="loco-card ${l.id === d.loco ? 'on' : ''}" data-loco="${l.id}">
             <i class="art">${locoArt(l)}</i><b>${l.name}</b><small>${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed</small><span>${money(l.price)}</span></button>`).join('')}</div></section>
         <section><h4>Consist <small>${d.cars.length}/${MAX_CARS} cars · ${speed} mph on the level</small></h4>
-          <div class="consist big"><span class="loco"></span>${d.cars.map((c, k) => `<button class="car" data-del="${k}" title="Remove ${CARGO[c].name} car" style="--c:#${CARGO[c].color.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
-          <div class="add">${CARGO_TYPES.map(c => `<button class="chip add-car" data-add="${c}" style="--c:#${CARGO[c].color.toString(16).padStart(6, '0')}">+ ${CARGO[c].name}</button>`).join('')}</div>
+          <div class="consist big"><span class="loco"></span>${d.cars.map((c, k) => `<button class="car" data-del="${k}" title="Remove ${CARGO[c].name} car" style="--c:${hex(CARGO[c].color)}"></button>`).join('')}</div>
+          <div class="add">${CARGO_TYPES.map(c => `<button class="chip add-car" data-add="${c}" style="--c:${hex(CARGO[c].color)}">+ ${CARGO[c].name}</button>`).join('')}</div>
           <h4>Route <small>pick 2–4 stops in order</small></h4>
-          <div class="stops">${game.stations.filter(s => callable(game, s)).sort(byName).map(s => { const n = d.stops.indexOf(s.id); return `<button class="stop ${n >= 0 ? 'on' : ''}" data-stop="${s.id}"><i>${n >= 0 ? n + 1 : ''}</i>${esc(s.name)}${s.owner !== 0 ? ' <small>· rate war</small>' : ''}</button>`; }).join('')}</div>
+          <div class="stops">${game.stations.filter(s => callable(game, s)).sort(byName).map(stopButton).join('')}</div>
           ${builtAt()}
         </section>
       </div>
       <footer><span>${existing ? refitNote() : `Price <b>${money(loco.price + d.cars.length * CAR_PRICE)}</b> <small>engine ${money(loco.price)} + ${d.cars.length} car${d.cars.length === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}
           ${short ? `<small class="warn-note">Not enough cash: you have ${money(game.cash)}</small>` : ''}</span>
-        <span class="footer-btns"><button class="btn ghost" data-close>Close</button><button class="btn" data-buy ${d.stops.length >= 2 && d.cars.length && (existing || shopFor()) && !short ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></span></footer>`);
+        <span class="footer-btns"><button class="btn ghost" data-close>Close</button><button class="btn" data-buy ${ready ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></span></footer>`);
   };
   // only cars added are paid for
   const refitCost = () => Math.max(0, d.cars.length - existing.cars.length) * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);

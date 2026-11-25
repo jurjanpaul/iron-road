@@ -2,7 +2,7 @@
 // Their earnings are simulated from the network they own; their presidents trade shares;
 // and where two companies serve the same town, a rate war decides who keeps it.
 import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, companies, BLOCK, BROKER_FEE, companyName } from './stocks.js';
-import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, setRoute, announce, rivalOf, canPlaceStation, trackSegments, MONTHS } from './game.js';
+import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, setRoute, announce, rivalOf, stationsOf, canPlaceStation, trackSegments, MONTHS } from './game.js';
 import { findBuildPath, trainPathLength } from './track.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
 import { NO_OWNER } from './world.js';
@@ -11,6 +11,7 @@ import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
 import { GB } from './maps/gb.js';
 import { cash } from './format.js';
+import { distance, nearest } from './grid.js';
 import { US } from './maps/us.js';
 import { EU } from './maps/eu.js';
 
@@ -54,7 +55,7 @@ export function addRival(g, { cash = 1000000 } = {}) {
 export const servesTown = (g, s, cityId) =>
   g.world.cities[cityId].tiles.some(([x, y]) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius);
 const servedBy = (g, cityId, pred) => g.stations.some(s => pred(s) && servesTown(g, s, cityId));
-const ownStations = (g, r) => g.stations.filter(s => s.owner === r.id && s.linked !== false);
+const ownStations = (g, r) => stationsOf(g, r.id).filter(s => s.linked !== false);
 
 // A spot for a depot in a town: as near its centre as possible, as long as the depot serves it.
 function siteIn(g, city, owner) {
@@ -67,10 +68,10 @@ function siteIn(g, city, owner) {
 function spawn(g) {
   const next = g.rivals.length;
   if (next >= SPAWN_DAYS.length || g.day < SPAWN_DAYS[next]) return;
-  const mine = g.stations.filter(s => s.owner === 0);
+  const mine = stationsOf(g, 0);
   const towns = g.world.cities
     .filter(c => !servedBy(g, c.id, () => true))
-    .map(c => ({ c, far: mine.length ? Math.min(...mine.map(s => Math.hypot(s.x - c.x, s.y - c.y))) : 50 }))
+    .map(c => ({ c, far: mine.length ? Math.min(...mine.map(s => distance(s, c))) : 50 }))
     .filter(t => t.far >= 15)
     .sort((a, b) => b.c.size - a.c.size || b.far - a.far);
   const pick = towns[Math.floor(nextRandom(g) * Math.min(3, towns.length))];
@@ -89,7 +90,7 @@ function expand(g, r) {
   for (const c of g.world.cities) {
     if (own.some(s => servesTown(g, s, c.id))) continue;
     let from = null, d = Infinity;
-    for (const s of own) { const e = Math.hypot(s.x - c.x, s.y - c.y); if (e < d) { d = e; from = s; } }
+    for (const s of own) { const e = distance(s, c); if (e < d) { d = e; from = s; } }
     if (d < 6 || d > 24) continue;
     const contested = servedBy(g, c.id, s => s.owner !== r.id);
     if (contested && nextRandom(g) > 0.3) continue; // only sometimes picks a fight
@@ -97,8 +98,7 @@ function expand(g, r) {
   }
   for (const { c, from } of cands.sort((a, b) => b.score - a.score).slice(0, 3)) {
     // a town a competitor already serves: build into its station and fight a rate war for it
-    const theirs = g.stations.filter(s => s.owner !== r.id && isLive(g, s) && servesTown(g, s, c.id) && !warAt(g, s) && !warBan(g, s, r.id))
-      .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
+    const theirs = nearest(g.stations.filter(s => s.owner !== r.id && isLive(g, s) && servesTown(g, s, c.id) && !warAt(g, s) && !warBan(g, s, r.id)), from);
     if (theirs) {
       const path = findBuildPath(g.world, from, theirs, r.id, { reuse: true });
       if (!path || trackCost(g, path) > r.cash * 0.8) continue;
@@ -158,7 +158,7 @@ function modelMonth(g, r, dist) {
       let best = null, route = 0, pay = 0, net = 0;
       for (const t of own) {
         if (t === s || !t.demand.has(type)) continue;
-        const d = dist(s, t), straight = Math.hypot(t.x - s.x, t.y - s.y);
+        const d = dist(s, t), straight = distance(t, s);
         if (d === Infinity || straight < 3) continue;
         const p = revenueFor(type, straight, d * 3, g.date.year + g.date.month / 12, g.startYear);
         if (p - d * RIVAL_RUN > net) { best = t; route = d; pay = p; net = p - d * RIVAL_RUN; }
@@ -243,8 +243,7 @@ export const warBan = (g, station, owner) =>
 export const banEnds = b => `${MONTHS[b.until % 12]} ${Math.floor(b.until / 12)}`;
 
 export function startRateWar(g, station, challenger) {
-  const near = g.stations.filter(s => s.owner === challenger && s.id !== station.id)
-    .sort((a, b) => Math.hypot(a.x - station.x, a.y - station.y) - Math.hypot(b.x - station.x, b.y - station.y))[0];
+  const near = nearest(stationsOf(g, challenger).filter(s => s.id !== station.id), station);
   const city = nearestCity(g, station);
   const w = { city: city.id, stations: [(near ?? station).id, station.id], owners: [challenger, station.owner], score: [0, 0], months: 0 };
   g.rateWars.push(w);
@@ -253,7 +252,7 @@ export function startRateWar(g, station, challenger) {
   return w;
 }
 
-const nearestCity = (g, s) => g.world.cities.reduce((a, c) => (Math.hypot(c.x - s.x, c.y - s.y) < Math.hypot(a.x - s.x, a.y - s.y) ? c : a));
+const nearestCity = (g, s) => nearest(g.world.cities, s);
 
 // Tear up the loser's line(s) into a station: along each line out of it, up to the next station or
 // junction, so that lines running elsewhere survive. A plain crossing of another line is passed through.
@@ -320,7 +319,7 @@ function clearUp(g, owner, cuts) {
   stubs(); // from the cuts back
   // track cut off from all the owner's stations
   const reached = new Set();
-  const stack = g.stations.filter(s => s.owner === owner).map(s => s.y * w + s.x);
+  const stack = stationsOf(g, owner).map(s => s.y * w + s.x);
   stack.forEach(i => reached.add(i));
   while (stack.length) {
     const i = stack.pop();
@@ -389,7 +388,7 @@ export function planLink(g, r, onlyBetween = null) {
   for (const a of own) for (const b of own) {
     if (a.id >= b.id) continue;
     if (onlyBetween && !(onlyBetween.includes(a) && onlyBetween.includes(b))) continue;
-    const straight = Math.hypot(a.x - b.x, a.y - b.y), route = dist(a, b);
+    const straight = distance(a, b), route = dist(a, b);
     if (straight > 30 || route <= straight * 1.4 + 2) continue;
     pairs.push({ a, b, straight, detour: route - straight });
   }
@@ -444,17 +443,17 @@ export function rivalsYearly(g) {
 // ---------- Operate Railroad: a railroad you control by majority, run at arm's length ----------
 // Distances in miles, by each map's scale (the generated map: about 10 miles a square).
 const KM_A_SQUARE = { gb: GB.km, us: US.km, eu: EU.km };
-export const milesBetween = (world, a, b) => Math.round((Math.hypot(a.x - b.x, a.y - b.y) * (KM_A_SQUARE[world.region] ?? 16)) / 1.609);
+export const milesBetween = (world, a, b) => Math.round((distance(a, b) * (KM_A_SQUARE[world.region] ?? 16)) / 1.609);
 
 // Where a railroad you control can be ordered to build from one of its towns (not into yours): the fourteen
 // nearest towns (`near`), and further off, the towns and cities (not villages) within about 600 km (`far`).
 const NEAR = 14, FAR_MILES = 373;
 export function operateTargets(g, owner, fromId) {
   const from = g.world.cities[fromId];
-  const own = g.stations.filter(s => s.owner === owner);
+  const own = stationsOf(g, owner);
   const yours = c => g.stations.some(s => s.owner === 0 && servesTown(g, s, c.id)); // never built into
   const all = g.world.cities.filter(c => c !== from && !yours(c))
-    .map(city => ({ city, d: Math.hypot(city.x - from.x, city.y - from.y), miles: milesBetween(g.world, city, from), own: own.some(s => servesTown(g, s, city.id)) }))
+    .map(city => ({ city, d: distance(city, from), miles: milesBetween(g.world, city, from), own: own.some(s => servesTown(g, s, city.id)) }))
     .sort((a, b) => a.d - b.d);
   return { near: all.slice(0, NEAR), far: all.slice(NEAR).filter(t => t.city.size >= 2 && t.miles <= FAR_MILES) };
 }
@@ -499,12 +498,11 @@ const tooLittle = (g, r, what, cost) => ({ ok: false, error: `${r.name} has too 
 function buildTo(g, r, { from, to }) {
   const own = ownStations(g, r);
   const city = g.world.cities[to], origin = g.world.cities[from];
-  const start = own.filter(s => servesTown(g, s, from))
-    .sort((a, b) => Math.hypot(a.x - city.x, a.y - city.y) - Math.hypot(b.x - city.x, b.y - city.y))[0];
+  const start = nearest(own.filter(s => servesTown(g, s, from)), city);
   if (!start) return { ok: false, error: `${r.name} does not serve ${origin.name}` };
   const there = own.find(s => servesTown(g, s, to));
   if (there) { // a link between two of its own towns
-    const dist = network(g, r), straight = Math.hypot(there.x - start.x, there.y - start.y);
+    const dist = network(g, r), straight = distance(there, start);
     if (dist(start, there) <= straight * 1.4 + 2) return { ok: false, error: `${origin.name} and ${city.name} are linked well already` };
     const path = findBuildPath(g.world, start, there, r.id, { reuse: true });
     if (!path) return { ok: false, error: `${r.name} attempts to link ${origin.name} and ${city.name}, but cannot find a way` };

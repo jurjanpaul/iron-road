@@ -2,7 +2,7 @@
 import { climate } from './climate.js';
 import { holdingsValue } from './stocks.js';
 import { segmentCost, trackBookValue } from './track.js';
-import { rivalOf } from './company.js';
+import { rivalOf, stationsOf } from './company.js';
 import { trackSegments } from './construction.js';
 import { STATION_TYPES, TRACK_UPKEEP, BOND_SIZE, MAX_BONDS, IMPROVEMENTS } from './rules.js';
 import { stationUpkeep } from './stations.js';
@@ -12,7 +12,7 @@ import { trainMaintenance, trainBookValue } from './trains.js';
 export function annualCosts(g) {
   const trainMaint = g.trains.reduce((n, t) => n + trainMaintenance(g, t), 0);
   const trackMaint = trackSegments(g.world) * TRACK_UPKEEP;
-  const stationMaint = g.stations.filter(s => s.owner === 0).reduce((n, s) => n + stationUpkeep(s), 0);
+  const stationMaint = stationsOf(g, 0).reduce((n, s) => n + stationUpkeep(s), 0);
   const interest = Math.round(g.bondList.reduce((t, b) => t + b.amount * b.rate, 0));
   return { trainMaint, trackMaint, stationMaint, interest, upkeep: trainMaint + trackMaint + stationMaint };
 }

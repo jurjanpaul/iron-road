@@ -14,7 +14,9 @@ export function createTrains({ game, st, openModal, closeModal, toast, places, t
       return `<tr data-row><td><button class="link train-name" data-train="${t.id}">${esc(t.name)}</button>
           <div class="train-pic" data-train="${t.id}">${trainArt(t.loco, t.cars, t.cargo)}</div>
           ${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<small>${trainStatus(t)}</small></td>
-        <td class="num" data-label="This year">${money(t.revenueYear)}</td><td class="num ${last && last.revenue < last.maint ? 'loss' : ''}" data-label="Upkeep a year">${money(-cost)}</td><td class="num" data-label="Age">${age} yr${age === 1 ? '' : 's'}</td></tr>`;
+        <td class="num" data-label="This year">${money(t.revenueYear)}</td>
+        <td class="num ${last && last.revenue < last.maint ? 'loss' : ''}" data-label="Upkeep a year">${money(-cost)}</td>
+        <td class="num" data-label="Age">${age} yr${age === 1 ? '' : 's'}</td></tr>`;
     }).join('');
     openModal(`<div class="masthead"><span>Rolling stock</span><h1>Trains</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       ${rows ? `<table class="report train-list"><thead><tr><th>Train &amp; route</th><th>This year</th><th>Upkeep a year</th><th>Age</th></tr></thead><tbody>${rows}</tbody></table>

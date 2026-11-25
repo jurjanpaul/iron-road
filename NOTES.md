@@ -23,7 +23,17 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 
 ## Layout
 
-- `src/game.js`: the core rules: stations, track, trains, money, bonds, improvements, the calendar.
+- The rules, one module each; `src/game.js` is the one entry point the rest of the code (and the tests) import from:
+  it holds `createGame` and `advance` (each day the trains run; each month and year the economy, rivals, towns
+  and books move on) and re-exports the others' public names.
+  - `src/rules.js`: the tables: station types, engines per era, scenarios, costs and limits, improvements, clock.
+  - `src/company.js`: who is who (owner 0 is you, rivals 1…: `rivalOf`, `stationsOf`), `spend`, `announce`.
+  - `src/stations.js`: placing, naming, upgrading and improving stations; waiting cargo; fares; `mainStation`.
+  - `src/trains.js`: buying, refitting, routing, running, loading and unloading trains; speed; upkeep.
+  - `src/construction.js` (laying and tearing up track), `src/growth.js` (towns and industries), `src/finance.js`
+    (yearly costs, book value, bonds).
+  - Small shared helpers: `src/format.js` (`esc`, `formatMoney`, `cash` in the game's currency),
+    `src/grid.js` (`distance`, `nearest`).
 - `src/rivals.js`: rival railroads. Includes:
   - an earnings model, since rival trains are not simulated;
   - expansion and links;
@@ -49,9 +59,18 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   (Great Britain's is byte-for-byte the map older saves were made on). A seed without a map still gives
   `generateWorld`'s made-up map: used by unit tests and by American games saved before the real map.
 - `src/world.js`, `src/track.js`, `src/trackshape.js`, `src/economy.js`: the generated test map, pathfinding, track shapes, cargo.
-- `src/render/`: PixiJS v8 drawing.
+- `src/render/`: PixiJS v8 drawing. `scene.js` holds the layers, track, stations, labels, overlays and the frame loop;
+  its parts: `camera.js` (zoom, pan, what's in view), `input.js` (taps, drags, pinches, wheel), `train-sprites.js`,
+  `effects.js` (smoke, clouds, floating revenue), `sharp-layer.js` (phones); drawing helpers in `vehicles.js`,
+  `buildings.js`, `paths.js`, `text.js`, `textures.js`; `units.js` has `S` (pixels a square).
   - Destroy removed drawings with `{ children: true, context: true }`, or GPU memory leaks.
-- `src/ui.js` and `src/ui/`: the side panel and the dialogs (finances, buy train, news, minimap, phone bottom panel).
+- `src/ui.js`: the frame around the map (toolbar, focus and following, keys, clicks, pop-ups, news, the tick); its
+  parts in `src/ui/`: `panel.js` (views of what is in focus), `map-tools.js` (track, stations, removing; previews and
+  checks), `places.js` (links to stations, towns, railroads), `trains.js` (Trains pop-up, retiring), `game-menu.js`,
+  `finances.js`, `train-dialog.js`, `news.js`, `minimap.js`, `bottom-sheet.js`, `common.js` (money, chips, …).
+- **Refactoring check**: a fixed ten-year game per map must give the same final state before and after (hash of
+  stations, trains, rivals, news, stock, track); written in this session as a scratch script; worth adding as a test
+  if refactoring continues.
 - `src/title.js`, `src/saves-ui.js`: the title screen; the map is only generated after Begin.
 
 ## How JP wants to work

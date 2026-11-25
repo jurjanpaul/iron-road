@@ -5,6 +5,7 @@ import { hasTrack } from './track.js';
 import { stationAngle } from './trackshape.js';
 import { isWater, NO_OWNER } from './world.js';
 import { fmtDate, spend } from './company.js';
+import { distance, nearest } from './grid.js';
 import { STATION_TYPES, IMPROVEMENTS } from './rules.js';
 
 const LOAD_DAYS = 2;
@@ -18,9 +19,9 @@ export const capFor = (s, type) => WAITING_CAP * (keeps(s, type) && !['mail', 'p
 export const loadDays = (g, s) => LOAD_DAYS * (hasImp(s, 'yard') ? 0.5 : 1);
 function stationName(g, x, y, type) {
   const { world } = g;
-  const near = [...world.cities].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+  const near = nearest(world.cities, { x, y });
   const base = near ? near.name : 'Prairie';
-  const close = near && Math.hypot(near.x - x, near.y - y) <= 5;
+  const close = near && distance(near, { x, y }) <= 5;
   const used = n => g.stations.some(s => s.name === n);
   const candidates = close
     ? [base, `${base} ${STATION_TYPES[type].name}`, `${base} Junction`, `East ${base}`, `West ${base}`]
@@ -62,7 +63,7 @@ export function buyImprovement(g, stationId, id) {
 
 export function deliveryRevenue(g, station, load) {
   const from = g.stations[load.from];
-  const dist = Math.hypot(from.x - station.x, from.y - station.y);
+  const dist = distance(from, station);
   const bonus = station.improvements.reduce((b, id) => b + (IMPROVEMENTS[id].bonus?.[load.type] ?? 0), 0);
   return Math.round((revenueFor(load.type, dist, g.day - load.loadedDay, g.date.year + g.date.month / 12, g.startYear) * (1 + bonus)) / 10) * 10;
 }
