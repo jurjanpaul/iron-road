@@ -4,8 +4,8 @@
 export const ALL = '*';
 export const AREAS = {
   // the heart of the game and the page: everything
-  'src/game.js': ALL, 'src/ui.js': ALL, 'src/main.js': ALL, 'src/template.html': ALL, 'src/world.js': ALL,
-  'src/render/scene.js': ALL, 'src/save.js': ALL, 'src/style.css': ALL, 'src/format.js': ALL,
+  'src/game.js': ALL, 'src/ui.js': ALL, 'src/ui/places.js': ALL, 'src/ui/panel.js': ALL, 'src/ui/map-tools.js': ALL, 'src/ui/trains.js': ALL, 'src/ui/game-menu.js': ALL, 'src/main.js': ALL, 'src/template.html': ALL, 'src/world.js': ALL,
+  'src/render/scene.js': ALL, 'src/save.js': ALL, 'src/style.css': ALL, 'src/format.js': ALL, 'src/rules.js': ALL, 'src/company.js': ALL, 'src/stations.js': ALL, 'src/trains.js': ALL, 'src/growth.js': ALL, 'src/construction.js': ALL, 'src/finance.js': ALL,
   // the title screen
   'src/title.js': ['title', 'title-phone', 'gb'], 'src/names.js': ['title'], 'src/intro-art.js': ['title', 'title-phone'],
   'src/saves-ui.js': ['save', 'title', 'title-phone', 'feedback'],

@@ -1,0 +1,70 @@
+// Laying track (a surveyed route, or one segment at a time) and tearing it up, at the costs of the day.
+import { climate } from './climate.js';
+import { DIRS } from './dirs.js';
+import { startRateWar, warAt, controlledBy, warBan, banEnds, WAR_BAN_MONTHS } from './rivals.js';
+import { hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segmentSlot, crossesCompetitor } from './track.js';
+import { NO_OWNER } from './world.js';
+import { rivalOf, spend } from './company.js';
+import { settleStations } from './stations.js';
+
+// What building along a path costs now: land and labour follow the economic climate.
+export const trackCost = (g, path) => Math.round(path.cost * climate(g).build);
+
+export function trackSegments(world, owner = 0) {
+  let n = 0;
+  world.track.forEach((b, i) => { if (world.trackOwner[i] === owner) for (let d = 0; d < 8; d++) if (b & (1 << d)) n++; });
+  return n / 2;
+}
+
+export function layTrack(g, path, owner = 0) {
+  if (!path) return { ok: false, error: 'No route there' };
+  const [sx, sy] = path.tiles[0];
+  if (!hasTrack(g.world, sx, sy, owner)) return { ok: false, error: 'Track must start from your railway' };
+  const { world } = g;
+  const others = ([x, y]) => world.trackOwner[y * world.w + x] !== NO_OWNER && world.trackOwner[y * world.w + x] !== owner;
+  if (path.tiles.slice(0, -1).some(others) || path.dirs.some((d, k) => crossesCompetitor(world, ...path.tiles[k], d, owner)))
+    return { ok: false, error: 'You cannot cross a competitor’s track' };
+  // track may end in a competitor's station: that starts a rate war over it, as in the original
+  const [ex, ey] = path.tiles.at(-1);
+  let target = null;
+  if (others([ex, ey])) {
+    target = g.stations[world.stationAt[ey * world.w + ex]];
+    if (!target) return { ok: false, error: 'You cannot join a competitor’s track' };
+    const war = warAt(g, target);
+    // the challenger may link to the disputed station from another side too: it is still the one war
+    if (war && war.owners[0] === owner) target = 'joined';
+    else if (war) return { ok: false, error: `There is already a rate war over ${target.name}` };
+    const ban = target !== 'joined' && warBan(g, target, owner);
+    if (ban) return { ok: false, error: `Having lost the rate war over ${target.name}, ${owner === 0 ? 'you' : rivalOf(g, owner).name} may try again only after ${WAR_BAN_MONTHS} months: from ${banEnds(ban)}` };
+    // no rate war between you and a railroad you control
+    if (target !== 'joined' && owner === 0 && controlledBy(g, target.owner)) return { ok: false, error: `You control ${rivalOf(g, target.owner).name}: no rate war against yourself` };
+    if (target !== 'joined' && target.owner === 0 && controlledBy(g, owner)) return { ok: false, error: `${rivalOf(g, owner).name} is under your control` };
+  }
+  if (!spend(g, trackCost(g, path), 'track', owner)) return { ok: false, error: 'Not enough cash' };
+  // on the books: each new stretch at what it cost (stretches already there cost nothing)
+  const build = climate(g).build;
+  const fresh = path.dirs.map((d, k) => { const [x, y] = path.tiles[k]; return linked(world, x, y, d) ? null : [segmentSlot(world, x, y, d), Math.round(segmentCost(world, x, y, d) * build)]; });
+  buildPath(world, path, owner);
+  for (const f of fresh) if (f) world.trackValue[f[0]] = f[1];
+  settleStations(g);
+  g.trackVersion++;
+  if (target && target !== 'joined') startRateWar(g, target, owner);
+  return { ok: true, railhead: { x: ex, y: ey }, rateWar: !!target };
+}
+
+export function layStep(g, from, d) {
+  const cost = segmentCost(g.world, from.x, from.y, d);
+  if (cost === Infinity) return { ok: false, error: 'Cannot build there' };
+  if (!canLeave(g.world, from.x, from.y, d)) return { ok: false, error: 'Too sharp a corner — trains turn at most 45° per mile' };
+  const to = { x: from.x + DIRS[d][0], y: from.y + DIRS[d][1] };
+  return layTrack(g, { tiles: [[from.x, from.y], [to.x, to.y]], dirs: [d], cost: (g.world.track[from.y * g.world.w + from.x] & (1 << d)) ? 0 : cost });
+}
+
+export function tearUp(g, x, y) {
+  const i = y * g.world.w + x;
+  if (g.world.stationAt[i] >= 0) return { ok: false, error: 'Stations cannot be demolished' };
+  if (g.world.track[i] && g.world.trackOwner[i] !== 0) return { ok: false, error: 'That track is not yours' };
+  if (!removeTrackAt(g.world, x, y)) return { ok: false, error: 'No track here' };
+  g.trackVersion++;
+  return { ok: true };
+}
