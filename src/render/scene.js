@@ -2,7 +2,8 @@ import { Application, Container, Sprite, Graphics, Texture, CanvasSource, Text }
 import { samplePiece, routePolyline, pointAt, extendTrail } from './geometry.js';
 import { tilePieces } from '../trackshape.js';
 import { rivalOf } from '../game.js';
-import { paintGrowth } from './terrain.js';
+import { paintGrowth, paintPiece, growOnto } from './terrain.js';
+import { needsSharp, inView, planSharp, SHARP_MAX } from './sharpen.js';
 import { createGestures } from './gestures.js';
 
 export const S = 32; // world pixels per tile
@@ -282,6 +283,46 @@ export async function createScene(host, game, terrain) {
   frameG.rect(-10, -10, W + 20, H + 20).stroke({ width: 3, color: 0xc9a24a, alpha: 0.8 });
   frameG.rect(-16, -16, W + 32, H + 32).stroke({ width: 1, color: 0xc9a24a, alpha: 0.45 });
   layers.terrain.addChild(frameG, ...chunkSprites);
+  const coarseSprite = new Map(terrain.chunks.map((c, i) => [c, chunkSprites[i]]));
+
+  // ---------- sharp pieces (a coarsely drawn landscape, on a phone: see sharpen.js) ----------
+  const sharp = new Map(); // piece → { sprite, tex, canvas }
+  const lastSeen = new Map(); // piece → when last in view (sharp pieces only)
+  let job = null; // the piece being painted: { chunk, steps }
+  const SLICE_MS = 6; // painting time a frame, so the view keeps moving smoothly
+  function addSharp(c, canvas) {
+    const tex = new Texture({ source: new CanvasSource({ resource: canvas, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode: 'clamp-to-edge' }) });
+    const sprite = new Sprite(tex);
+    sprite.position.set(c.tx * S, c.ty * S);
+    const coarse = coarseSprite.get(c);
+    layers.terrain.addChildAt(sprite, layers.terrain.getChildIndex(coarse) + 1);
+    coarse.visible = false;
+    sharp.set(c, { sprite, tex, canvas });
+  }
+  function dropSharp(c) {
+    const s = sharp.get(c);
+    if (!s) return;
+    s.sprite.destroy();
+    s.tex.destroy(true);
+    s.canvas.width = s.canvas.height = 0; // let the browser have the memory back at once
+    coarseSprite.get(c).visible = true;
+    sharp.delete(c);
+    lastSeen.delete(c);
+  }
+  function stepSharp(now) {
+    if (!(terrain.k < 1)) return;
+    const v = { x: -cam.x / view.z, y: -cam.y / view.z, w: app.screen.width / view.z, h: app.screen.height / view.z };
+    const wanted = needsSharp({ z: view.z, dpr: app.renderer.resolution, k: terrain.k }) ? inView(terrain.chunks, v, S) : [];
+    const plan = planSharp({ wanted, have: lastSeen, now });
+    for (const c of plan.evict) dropSharp(c);
+    if (job && !wanted.slice(0, SHARP_MAX).includes(job.chunk)) job = null; // out of view before it was done
+    if (!job && plan.next) job = { chunk: plan.next, steps: paintPiece(terrain.paint, game.world, S, plan.next, 1) };
+    if (!job) return;
+    const t0 = performance.now();
+    let step;
+    do step = job.steps.next(); while (!step.done && performance.now() - t0 < SLICE_MS);
+    if (step.done) { addSharp(job.chunk, step.value); lastSeen.set(job.chunk, now); job = null; }
+  }
 
   // ---------- track ----------
   const trackG = new Graphics();
@@ -371,7 +412,12 @@ export async function createScene(host, game, terrain) {
   const CITY_FONT = [0, 15, 19, 24];
   function growCity(cityId, tiles) {
     const city = game.world.cities[cityId];
-    for (const c of paintGrowth(terrain, city, tiles)) chunkTex.get(c).source.update();
+    for (const c of paintGrowth(terrain, city, tiles)) {
+      chunkTex.get(c).source.update();
+      const s = sharp.get(c);
+      if (s) { growOnto(s.canvas, terrain, c, city, tiles, 1); s.tex.source.update(); }
+      if (job?.chunk === c) job = null; // start that one again, with the new blocks
+    }
     cityLabels[cityId].style.fontSize = CITY_FONT[city.size];
   }
 
@@ -650,6 +696,7 @@ export async function createScene(host, game, terrain) {
 
   let pulse = 0;
   function frame(dtReal, speedMul) {
+    stepSharp(performance.now());
     const m = 80 / view.z;
     vis = { x0: -cam.x / view.z - m, y0: -cam.y / view.z - m, x1: (app.screen.width - cam.x) / view.z + m, y1: (app.screen.height - cam.y) / view.z + m };
     const busy = Math.max(1, game.trains.length / 8);
@@ -688,6 +735,7 @@ export async function createScene(host, game, terrain) {
     app, view, W, H,
     on(name, fn) { handlers[name] = fn; },
     redrawTrack, redrawStations, frame, centerOn, floatText, growCity,
+    sharpPieces: () => [...sharp].map(([c, s]) => ({ tx: c.tx, ty: c.ty, canvas: s.canvas })), // (for tests)
     zoomBy: f => zoomAt(app.screen.width / 2, app.screen.height / 2, f),
     pan: panBy,
     trainHead: id => trainViews.get(id)?.head,

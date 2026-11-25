@@ -34,6 +34,11 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 - **Drawing resolution** (`bakeScale` in `src/render/chunks.js`): on a phone or tablet (coarse pointer, or
   `deviceMemory` ≤ 4) the landscape gets 150 MB; a map that needs more is drawn at 0.75, 0.5 or 0.25 resolution
   and stretched to size (Europe: 0.5, ~78 MB; the US map, ~130 MB, stays sharp). Computers: always full.
+  Sharp pieces (`src/render/sharpen.js`): when zoomed in so the coarse picture looks blurry, the pieces in view
+  are painted again at full resolution (`paintPiece`, a generator: ~6 ms of painting a frame) and shown on top;
+  at most 12 (~50 MB), the least recently seen freed at once (texture destroyed, canvas emptied). Growing towns
+  are painted onto them too. Start-up and sharp pieces share `paintPiece`, so a phone's sharp piece is
+  pixel-for-pixel a computer's (tested).
   A game's `worldSpec` is `{ map, vary }`: `vary` (random per new game) shifts town sizes and which pits and
   ironworks are open, and moves the farms; the land never changes. Without `vary` a map is always the same
   (Great Britain's is byte-for-byte the map older saves were made on). A seed without a map still gives

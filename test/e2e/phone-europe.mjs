@@ -28,9 +28,30 @@ const misfit = await phone.evaluate(() => {
   return terrain.chunks.filter(c => c.canvas.width / terrain.k !== c.tw * 32 || c.canvas.height / terrain.k !== c.th * 32).length;
 });
 assert.equal(misfit, 0, 'the landscape covers the map');
-await phone.evaluate(() => { const { game, scene } = window.__game; const c = game.world.cities.find(c => c.name === 'Paris'); scene.centerOn((c.x + 0.5) * 32, (c.y + 0.5) * 32, 1); });
-await phone.waitForTimeout(600);
+// zoomed out, the coarse picture is sharp enough: nothing more is painted
+await phone.waitForTimeout(500);
+assert.equal(await phone.evaluate(() => window.__game.scene.sharpPieces().length), 0, 'zoomed out: no sharp pieces');
+
+// zoomed in on a city, the pieces in view are painted sharp, a slice a frame (the view keeps moving smoothly)
+const goTo = name => phone.evaluate(n => { const { game, scene } = window.__game; const c = game.world.cities.find(c => c.name === n); scene.centerOn((c.x + 0.5) * 32, (c.y + 0.5) * 32, 1); }, name);
+const frames = () => phone.evaluate(() => new Promise(res => { const t = []; let last = performance.now(); const f = now => { t.push(now - last); last = now; t.length < 90 ? requestAnimationFrame(f) : res(Math.round(Math.max(...t.slice(2)))); }; requestAnimationFrame(f); }));
+await goTo('Paris');
+const slowest = await frames();
+await phone.waitForFunction(() => window.__game.scene.sharpPieces().length >= 2, null, { timeout: 30000 });
+assert.ok(slowest < 150, `frames stay short while painting: the slowest ${slowest} ms`);
+await phone.waitForTimeout(3000);
 await phone.screenshot({ path: 'shots/phone-europe.png' });
+const hashOf = `c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 61) h = (h * 31 + d[i]) >>> 0; return h; }`;
+const phonePiece = await phone.evaluate(src => { const hash = eval(src); const s = window.__game.scene.sharpPieces()[0]; return { tx: s.tx, ty: s.ty, w: s.canvas.width, hash: hash(s.canvas) }; }, hashOf);
+assert.equal(phonePiece.w, 1024, 'a sharp piece: full resolution');
+
+// a tour of the continent: never more than 12 sharp pieces (the least recently seen are freed)
+for (const name of ['Berlin', 'Vienna', 'Rome', 'Madrid', 'London', 'Warsaw', 'Moscow']) {
+  await goTo(name);
+  await phone.waitForTimeout(2500);
+  const n = await phone.evaluate(() => window.__game.scene.sharpPieces().length);
+  assert.ok(n >= 1 && n <= 12, `${name}: ${n} sharp pieces`);
+}
 assert.deepEqual(errors, []);
 
 // the US map on a phone, which fits: sharp as before
@@ -39,11 +60,13 @@ await us.goto(PAGE);
 await startGame(us, { map: 'us' });
 assert.equal((await sizes(us)).k, 1, 'the US map stays sharp on a phone');
 
-// a computer: Europe sharp
+// a computer: Europe sharp; and the phone's sharp piece is exactly the computer's piece
 const desk = await b.newPage({ viewport: { width: 1280, height: 800 } });
 await desk.goto(PAGE);
 await startGame(desk, { map: 'eu' });
 assert.equal((await sizes(desk)).k, 1, 'sharp on a computer');
+const deskHash = await desk.evaluate(([src, tx, ty]) => { const hash = eval(src); return hash(window.__game.terrain.chunks.find(c => c.tx === tx && c.ty === ty).canvas); }, [hashOf, phonePiece.tx, phonePiece.ty]);
+assert.equal(phonePiece.hash, deskHash, 'the same picture, pixel for pixel');
 
 await b.close();
 console.log('phone-europe ok');

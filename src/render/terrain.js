@@ -88,13 +88,13 @@ function groundFields(world, S, noise) {
   return { shore, wet, woods, relief, shadeAt, cell };
 }
 
-// k: the resolution, as a fraction of S pixels a square; each pixel is sampled at its centre in full-size units.
-function paintGround(ctx, S, noise, fields, r, k = 1) {
+// Paints rows ly0..ly1 of a piece's ground into its image. k: the resolution, as a fraction of S pixels a
+// square; each pixel is sampled at its centre in full-size units.
+function groundRows(img, S, noise, fields, r, k, ly0, ly1) {
   const { shore, wet, woods, relief, shadeAt, cell } = fields;
-  const W = Math.round(r.tw * S * k), H = Math.round(r.th * S * k), ox = r.tx * S, oy = r.ty * S;
-  const img = ctx.createImageData(W, H);
+  const W = img.width, ox = r.tx * S, oy = r.ty * S;
   const px = img.data;
-  for (let ly = 0; ly < H; ly++) {
+  for (let ly = ly0; ly < ly1; ly++) {
     const y = (ly + 0.5) / k - 0.5 + oy;
     const ty = (y + 0.5) / S;
     for (let lx = 0; lx < W; lx++) {
@@ -133,7 +133,6 @@ function paintGround(ctx, S, noise, fields, r, k = 1) {
       px[o] = col[0] * k2; px[o + 1] = col[1] * k2; px[o + 2] = col[2] * k2; px[o + 3] = 255;
     }
   }
-  ctx.putImageData(img, 0, 0);
 }
 
 function riverPaths(world, S) {
@@ -333,33 +332,47 @@ function paintIndustries(ctx, world, S, near) {
 const nextTick = () => new Promise(res => setTimeout(res, 0));
 const nearRect = r => (x, y) => x >= r.tx - 1 && x < r.tx + r.tw + 1 && y >= r.ty - 1 && y < r.ty + r.th + 1;
 
+// Paints one piece of the landscape at `k` times full resolution onto a new canvas, in steps: it yields after
+// each strip of rows of ground (the slow part), so the work can be spread over frames (see sharpen.js),
+// and returns the canvas. Everything is painted in full-size units, onto a canvas k times as fine.
+const STRIP = 64;
+export function* paintPiece(paint, world, S, r, k = 1) {
+  const { noise, fields, rivers } = paint;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(r.tw * S * k); canvas.height = Math.round(r.th * S * k);
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(canvas.width, canvas.height);
+  for (let ly = 0; ly < canvas.height; ly += STRIP) {
+    groundRows(img, S, noise, fields, r, k, ly, Math.min(canvas.height, ly + STRIP));
+    yield;
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.scale(k, k);
+  ctx.translate(-r.tx * S, -r.ty * S);
+  paintRivers(ctx, rivers, S);
+  const near = nearRect(r);
+  for (const city of world.cities) if (city.tiles.some(([x, y]) => near(x, y))) paintCityTiles(ctx, world, city, S);
+  paintIndustries(ctx, world, S, near);
+  paintTrees(ctx, world, S, r);
+  ctx.restore();
+  return canvas;
+}
+const finish = steps => { let s; do s = steps.next(); while (!s.done); return s.value; };
+
 // Bakes the landscape into pieces (see chunks.js), reporting progress as it goes; at `k` times full
-// resolution (see bakeScale): everything is painted in full-size units, onto a canvas k times as fine.
+// resolution (see bakeScale). The painting tools are kept, for sharp pieces later (see sharpen.js).
 export async function bakeTerrain(world, S, onProgress = () => {}, { k = 1 } = {}) {
   const noise = valueNoise(`${world.seed}-paint`);
-  const fields = groundFields(world, S, noise);
-  const rivers = riverPaths(world, S);
+  const paint = { noise, fields: groundFields(world, S, noise), rivers: riverPaths(world, S) };
   const chunks = [];
   const rects = chunkLayout(world.w, world.h);
   for (const [n, r] of rects.entries()) {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(r.tw * S * k); canvas.height = Math.round(r.th * S * k);
-    const ctx = canvas.getContext('2d');
-    paintGround(ctx, S, noise, fields, r, k);
-    ctx.save();
-    ctx.scale(k, k);
-    ctx.translate(-r.tx * S, -r.ty * S);
-    paintRivers(ctx, rivers, S);
-    const near = nearRect(r);
-    for (const city of world.cities) if (city.tiles.some(([x, y]) => near(x, y))) paintCityTiles(ctx, world, city, S);
-    paintIndustries(ctx, world, S, near);
-    paintTrees(ctx, world, S, r);
-    ctx.restore();
-    chunks.push({ ...r, canvas });
+    chunks.push({ ...r, canvas: finish(paintPiece(paint, world, S, r, k)) });
     onProgress((n + 1) / rects.length);
     await nextTick();
   }
-  const terrain = { world, S, k, chunks, mini: document.createElement('canvas') };
+  const terrain = { world, S, k, chunks, paint, mini: document.createElement('canvas') };
   terrain.mini.width = 320;
   terrain.mini.height = Math.round((320 * world.h) / world.w);
   chunks.forEach(c => drawMini(terrain, c));
@@ -373,17 +386,22 @@ function drawMini(terrain, c) {
   ctx.drawImage(c.canvas, c.tx * terrain.S * k, c.ty * terrain.S * k, c.tw * terrain.S * k, c.th * terrain.S * k);
 }
 
+// Paints new town blocks onto a piece's canvas, drawn at `k` times full resolution.
+export function growOnto(canvas, terrain, c, city, tiles, k) {
+  const { S } = terrain;
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(k, k);
+  ctx.translate(-c.tx * S, -c.ty * S);
+  paintCityTiles(ctx, terrain.world, city, S, tiles, { x: c.tx * S, y: c.ty * S });
+  ctx.restore();
+}
+
 // Paints new town blocks onto whichever pieces they touch; returns those pieces.
 export function paintGrowth(terrain, city, tiles) {
-  const { S } = terrain;
   const touched = terrain.chunks.filter(c => tiles.some(([x, y]) => nearRect(c)(x, y)));
   for (const c of touched) {
-    const ctx = c.canvas.getContext('2d');
-    ctx.save();
-    ctx.scale(terrain.k ?? 1, terrain.k ?? 1);
-    ctx.translate(-c.tx * S, -c.ty * S);
-    paintCityTiles(ctx, terrain.world, city, S, tiles, { x: c.tx * S, y: c.ty * S });
-    ctx.restore();
+    growOnto(c.canvas, terrain, c, city, tiles, terrain.k ?? 1);
     drawMini(terrain, c);
   }
   return touched;
