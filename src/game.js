@@ -10,6 +10,7 @@ import { newEconomy, climate, climateMonthly } from './climate.js';
 import { monthlyMarket, newStock, holdingsValue } from './stocks.js';
 import { rivalsMonthly, rivalsYearly, startRateWar, warAt, controlledBy, warBan, banEnds, WAR_BAN_MONTHS } from './rivals.js';
 import { catchment, revenueFor, INDUSTRY, LEVEL_OUTPUT } from './economy.js';
+import { cash } from './format.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS_PER_MONTH = 30;
@@ -487,7 +488,7 @@ function arrive(g, train) {
     // news only when it is the town's first railway: not at a competitor's station (yours call there only
     // in a rate war), nor where a competitor's trains already call
     if (station.owner === 0 && !servedByOthers(g, station)) announce(g, `First train arrives in ${station.name}!`,
-      `Crowds cheer as the ${train.loco.name} steams into town. Revenue: ${g.scenario.currency}${earned.toLocaleString('en-US')}.`, 'first');
+      `Crowds cheer as the ${train.loco.name} steams into town. Revenue: ${cash(g, earned)}.`, 'first');
   }
   if (earned) train.lastEarned = { amount: earned, day: g.day };
   train.state = 'loading'; train.timer = loadDays(g, station); train.path = null;

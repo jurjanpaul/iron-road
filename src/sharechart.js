@@ -8,7 +8,7 @@ const SHADES = { 0xc9a24a: '#a0700f', 0x2f5fa8: '#2563c2', 0x8a3a8a: '#a1348f', 
 const PLAYER = 0xc9a24a;
 const H = 230, L = 48, T = 12, B = 26; // plot margins: room for axis labels (right: for the end labels)
 
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+import { esc, formatMoney } from './format.js';
 const short = v => (v >= 1e9 ? `${+(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : `${Math.round(v)}`);
 // a round axis maximum, four steps of 1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 × 10^n
 function niceMax(v) {
@@ -65,7 +65,7 @@ export function wireShareChart(root, currency = '$') {
   if (!fig) return;
   const d = JSON.parse(fig.dataset.chart);
   const svg = fig.querySelector('svg'), out = fig.querySelector('.readout'), cross = svg.querySelector('.cross'), dots = svg.querySelector('.dots');
-  const money = v => `${currency}${Math.round(v).toLocaleString('en-US')}`;
+  const money = v => formatMoney(v, currency);
   // the values for one month, below the plot (never covering a line); the latest month by default
   const read = m => {
     const at = d.series.map(s => ({ s, v: s.values[m - s.from] })).filter(a => a.v != null).sort((a, b) => b.v - a.v);

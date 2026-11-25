@@ -5,6 +5,7 @@ import { rivalOf } from '../game.js';
 import { paintGrowth, paintPiece, growOnto } from './terrain.js';
 import { needsSharp, inView, planSharp, SHARP_MAX } from './sharpen.js';
 import { createGestures } from './gestures.js';
+import { cash } from '../format.js';
 
 export const S = 32; // world pixels per tile
 
@@ -464,7 +465,7 @@ export async function createScene(host, game, terrain) {
       from = i;
     }
     const [ex, ey] = preview.path.tiles.at(-1);
-    costTag.text = preview.path.cost ? `$${(preview.cost ?? preview.path.cost).toLocaleString('en-US')}` : 'existing line';
+    costTag.text = preview.path.cost ? cash(game, preview.cost ?? preview.path.cost) : 'existing line';
     costTag.style.fill = preview.affordable ? 0xfdf6e3 : 0xffb0a8;
     costTag.position.set((ex + 0.8) * S, (ey + 0.1) * S);
   }

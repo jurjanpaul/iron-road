@@ -16,6 +16,18 @@ await ready(page);
 await page.click('#speed [data-speed="0"]');
 assert.equal(await page.evaluate(() => window.__game.game.world.region), 'gb');
 assert.match(await page.textContent('#cash'), /^£1,000,000$/);
+// a track preview's cost tag, in pounds too
+const tag = await page.evaluate(() => {
+  const { game, scene, api: m } = window.__game;
+  const [a, b] = game.world.cities;
+  const path = m.findBuildPath(game.world, a, b);
+  scene.setPreview({ path, cost: path.cost, affordable: true });
+  const texts = [];
+  (function walk(o) { if (typeof o.text === 'string') texts.push(o.text); for (const c of o.children ?? []) walk(c); })(scene.app.stage);
+  scene.setPreview(null);
+  return texts.find(t => /\d,\d{3}/.test(t));
+});
+assert.match(tag, /^£\d/, `the cost tag in pounds: ${tag}`);
 
 // Manchester – Liverpool, as in 1830, laid directly: only the dialog is under test here
 await page.evaluate(() => {

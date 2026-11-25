@@ -1,7 +1,8 @@
 // The title screen. Choosing a map, its name or the company only records the choice:
 // the land is surveyed (the map generated) once the player clicks Begin.
 import { SCENARIOS } from './game.js';
-import { savesHTML, wireSaves, hasSaves, esc } from './saves-ui.js';
+import { savesHTML, wireSaves, hasSaves } from './saves-ui.js';
+import { esc } from './format.js';
 import { suggestCompany } from './names.js';
 import { introArt } from './intro-art.js';
 

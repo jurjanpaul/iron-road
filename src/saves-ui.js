@@ -3,7 +3,7 @@ import { listSaves, loadSave, deleteSave, saveCompatibility } from './save.js';
 
 // localStorage can be missing or refuse access (private modes, sandboxes)
 export const STORE = (() => { try { const s = window.localStorage; s.getItem('ironhorse:probe'); return s; } catch { return null; } })();
-export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+import { esc } from './format.js';
 const when = ms => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 export const hasSaves = () => !!STORE && listSaves(STORE).length > 0;

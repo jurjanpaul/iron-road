@@ -10,6 +10,7 @@ import { revenueFor } from './economy.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
 import { GB } from './maps/gb.js';
+import { cash } from './format.js';
 import { US } from './maps/us.js';
 import { EU } from './maps/eu.js';
 
@@ -491,7 +492,6 @@ export function operate(g, owner, order) {
   return { ok: false, error: 'Unknown order' };
 }
 
-const cash = (g, n) => `${g.scenario?.currency ?? '$'}${Math.round(n).toLocaleString('en-US')}`;
 const tooLittle = (g, r, what, cost) => ({ ok: false, error: `${r.name} has too little cash to build ${what}: it needs ${cash(g, cost)} and has ${cash(g, r.cash)}` });
 
 // Ordered to build from one of its towns to another: a new station there, or (where a competitor
