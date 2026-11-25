@@ -1,0 +1,50 @@
+// Which browser tests (test/e2e) cover which source files, for `npm run e2e:changed`: it runs the tests for
+// the files changed since the last commit (and any test file changed itself). A file marked ALL, or one
+// listed nowhere, runs them all. Keep every source file listed (test/e2e-areas.test.js checks).
+export const ALL = '*';
+export const AREAS = {
+  // the heart of the game and the page: everything
+  'src/game.js': ALL, 'src/ui.js': ALL, 'src/main.js': ALL, 'src/template.html': ALL, 'src/world.js': ALL,
+  'src/render/scene.js': ALL, 'src/save.js': ALL, 'src/style.css': ALL,
+  // the title screen
+  'src/title.js': ['title', 'title-phone', 'gb'], 'src/names.js': ['title'], 'src/intro-art.js': ['title', 'title-phone'],
+  'src/saves-ui.js': ['save', 'title', 'title-phone'],
+  // dialogs and panels
+  'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books'],
+  'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals'],
+  'src/ui/news.js': ['news', 'places', 'dialogs', 'europe'],
+  'src/ui/train-dialog.js': ['costs', 'cash', 'dialogs', 'trail', 'main'],
+  'src/ui/bottom-sheet.js': ['phone-panel', 'mobile', 'focus-scroll', 'title-phone'],
+  'src/ui/minimap.js': ['main', 'phone-panel', 'scroll-edges'],
+  'src/focus.js': ['focus-scroll', 'places'], 'src/pick.js': ['main', 'mobile'],
+  // the business
+  'src/economy.js': ['costs', 'main', 'books'], 'src/climate.js': ['costs'], 'src/stocks.js': ['rivals', 'books'],
+  'src/rivals.js': ['rivals', 'main'], 'src/sharechart.js': ['rivals'], 'src/heap.js': ['main'], 'src/rng.js': ['main', 'save'],
+  // track and trains
+  'src/track.js': ['main', 'trail', 'rivals', 'places'], 'src/trackshape.js': ['main', 'trail'], 'src/dirs.js': ['main', 'trail'],
+  // drawing
+  'src/render/terrain.js': ['main', 'memory', 'phone-europe', 'scroll-edges'], 'src/render/chunks.js': ['memory', 'phone-europe', 'scroll-edges'],
+  'src/render/sharpen.js': ['phone-europe'], 'src/render/geometry.js': ['main', 'trail'], 'src/render/locoart.js': ['costs', 'europe', 'gb'],
+  'src/render/gestures.js': ['mobile', 'phone-panel', 'scroll-edges'],
+  // the maps
+  'src/maps/real.js': ['gb', 'europe', 'phone-europe'], 'src/maps/gb.js': ['gb'], 'src/maps/gb-land.json': ['gb'],
+  'src/maps/us.js': ['phone-europe'], 'src/maps/us-geo.json': ['phone-europe'], 'src/maps/us-bbox.js': ['phone-europe'],
+  'src/maps/eu.js': ['europe', 'phone-europe'], 'src/maps/eu-geo.json': ['europe', 'phone-europe'], 'src/maps/eu-bbox.js': ['europe', 'phone-europe'],
+  // how the page is built and tested
+  'build.mjs': ALL, 'package.json': ALL, 'package-lock.json': ALL, 'test/browser.mjs': ALL, 'test/run-e2e.mjs': ALL,
+};
+
+// The tests to run for these changed files, and why: { tests: [...] | ALL, why: { test: [files] } }.
+export function testsFor(changed, allTests) {
+  const why = {};
+  const add = (test, file) => (why[test] ??= []).push(file);
+  for (const file of changed) {
+    const e2e = file.match(/^test\/e2e\/([\w-]+)\.mjs$/);
+    if (e2e) { add(e2e[1], file); continue; }
+    if (!file.startsWith('src/') && !(file in AREAS)) continue; // notes, unit tests, scripts: no browser test needed
+    const area = AREAS[file] ?? ALL; // a source file listed nowhere: to be safe, everything
+    if (area === ALL) return { tests: ALL, why: { [file]: 'runs everything' } };
+    for (const t of area) add(t, file);
+  }
+  return { tests: allTests.filter(t => t in why), why };
+}

@@ -1,13 +1,25 @@
 // Runs the browser tests in test/e2e against the built page (npm run e2e builds it first), as many at a time
 // as there are processors (E2E_JOBS to choose), the slowest first so they don't hold up the end.
-// Optional arguments pick tests by name: `npm run e2e -- news save`. Screenshot scripts live in test/visual.
-import { spawn } from 'node:child_process';
+// Optional arguments pick tests by name: `npm run e2e -- news save`; or `--changed` (npm run e2e:changed): the
+// tests for the files changed since the last commit (see test/e2e-areas.mjs). Screenshot scripts: test/visual.
+import { spawn, execSync } from 'node:child_process';
+import { testsFor, ALL } from './e2e-areas.mjs';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 
-const picks = process.argv.slice(2);
-const tests = readdirSync('test/e2e').filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4))
-  .filter(n => !picks.length || picks.some(p => n.includes(p))).sort();
+const args = process.argv.slice(2), changedOnly = args.includes('--changed'), picks = args.filter(a => a !== '--changed');
+const everyTest = readdirSync('test/e2e').filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)).sort();
+let tests = everyTest.filter(n => !picks.length || picks.some(p => n.includes(p)));
+if (changedOnly) {
+  // changed since the last commit, and new files not yet added
+  const git = cmd => execSync(cmd, { encoding: 'utf8' }).split('\n').filter(Boolean);
+  const changed = [...new Set([...git('git diff --name-only HEAD'), ...git('git ls-files --others --exclude-standard')])];
+  const pick = testsFor(changed, everyTest);
+  tests = pick.tests === ALL ? everyTest : pick.tests;
+  console.log(pick.tests === ALL ? `all tests: ${Object.keys(pick.why)[0]} changed` : tests.length
+    ? Object.entries(pick.why).map(([t, files]) => `${t}: ${files.join(', ')}`).join('\n') : 'no browser test covers these changes');
+  if (!tests.length) process.exit(0);
+}
 
 function run(name) {
   return new Promise(done => {

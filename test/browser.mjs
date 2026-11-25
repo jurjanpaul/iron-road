@@ -23,16 +23,15 @@ export function collectErrors(page, { console: withConsole = false } = {}) {
 export const ready = page =>
   page.waitForFunction(() => window.__game && document.getElementById('loading').hidden, null, { timeout: 90000 });
 
-// A new game; its map's variation fixed (`vary`), so a test plays the same map every run. Unless a test is
-// about a real map (map: 'gb', 'us' or 'eu'), it plays on the small generated map (SMALL): quicker to draw.
+// A new game, started directly (past the title screen, which test/e2e/title*.mjs and gb.mjs go through);
+// its map's variation fixed (`vary`), so a test plays the same map every run. Unless a test is about a real
+// map (map: 'gb', 'us' or 'eu'), it plays on the small generated map (SMALL): quicker to draw.
 export const SMALL = { seed: 'e2e', w: 100, h: 70 };
 export async function startGame(page, { map = 'small', pause = true, vary = 'e2e' } = {}) {
   await page.waitForSelector('.intro', { timeout: 90000 });
-  await page.evaluate(([v, small]) => { window.__vary = v; window.__testMap = small; }, [vary, map === 'small' ? SMALL : undefined]);
-  await page.click(`[data-map="${map === 'small' ? 'us' : map}"]`);
-  await page.click('text=Begin');
+  await page.evaluate(o => void window.__boot(o), map === 'small' ? SMALL : { map, vary });
   await ready(page);
-  if (pause) await page.click('#speed [data-speed="0"]');
+  if (pause) await page.evaluate(() => document.querySelector('#speed [data-speed="0"]').click()); // (no waiting for the busy scene to settle)
 }
 
 // Closes up to `max` dialogs (news, reports...) one after another, waiting `wait` ms between them.

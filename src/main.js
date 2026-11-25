@@ -65,4 +65,7 @@ async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {})
 await Promise.all(['700 20px "Playfair Display"', '900 20px "Playfair Display"', '600 16px "EB Garamond"', '400 16px "EB Garamond"']
   .map(f => document.fonts.load(f).catch(() => null)));
 document.getElementById('loading').hidden = true;
+// (tests start a game directly, past the title screen: a real map with a fixed variation, or the small
+// generated map: window.__boot({ map, vary }) or window.__boot({ seed, w, h }))
+window.__boot = opts => { const m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; return boot(opts); }; // (the title closed, as Begin does)
 title();

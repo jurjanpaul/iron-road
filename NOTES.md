@@ -9,8 +9,13 @@ Working name: Iron Horse 1830 (JP floated "Mogul of the Rails" as an alternative
 npm install
 npm test            # unit tests (node:test), a few seconds
 npm run build       # bundles everything into dist/index.html (one self-contained file)
-npm run e2e         # builds, then runs every browser test in test/e2e (about 8 minutes)
+npm run e2e         # builds, then runs every browser test in test/e2e (about 8½ minutes)
 npm run e2e -- save news       # only the browser tests whose names contain these words
+npm run e2e:changed # only the browser tests covering the files changed since the last commit (test/e2e-areas.mjs;
+                    # a change at the heart of the game runs them all). While working: unit tests + e2e:changed;
+                    # the full e2e once before publishing.
+# Browser tests start games directly (window.__boot, past the title screen) on a small generated map (100×70),
+# unless they are about a real map; two at a time, the slowest first (timings in test/.e2e-times.json).
 node test/visual/<name>.mjs    # screenshot scripts: write PNGs to shots/ to look at
 ```
 
