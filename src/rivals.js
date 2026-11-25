@@ -443,7 +443,7 @@ const KM_A_SQUARE = { gb: GB.km, us: US.km, eu: EU.km };
 export const milesBetween = (world, a, b) => Math.round((Math.hypot(a.x - b.x, a.y - b.y) * (KM_A_SQUARE[world.region] ?? 16)) / 1.609);
 
 // Where a railroad you control can be ordered to build from one of its towns (not into yours): the fourteen
-// nearest towns (`near`), and further off, the towns and cities (not villages) within about 600 km, nearest first (`far`).
+// nearest towns (`near`), and further off, the towns and cities (not villages) within about 600 km (`far`).
 const NEAR = 14, FAR_MILES = 373;
 export function operateTargets(g, owner, fromId) {
   const from = g.world.cities[fromId];

@@ -151,11 +151,10 @@ assert.deepEqual(await p.evaluate(id => [window.__game.game.cash, window.__game.
 const options = await p.locator('#op-to option').count();
 const alphabetical = async sel => { const towns = await p.locator(sel).evaluateAll(els => els.map(e => e.textContent.split(' · ')[0])); assert.deepEqual(towns, [...towns].sort((x, y) => x.localeCompare(y)), `${sel} alphabetical`); };
 await alphabetical('#op-from option');
-// the nearest towns alphabetically; the towns and cities further afield (if any), nearest first, in miles
-assert.equal(await p.locator('#op-to optgroup').first().getAttribute('label'), 'Nearby');
-await alphabetical('#op-to optgroup[label="Nearby"] option');
-const far = await p.locator('#op-to optgroup[label="Further afield"] option').evaluateAll(els => els.map(e => +e.textContent.match(/(\d+) miles/)[1]));
-assert.deepEqual(far, [...far].sort((a, b) => a - b), 'further afield: nearest first');
+// the nearest towns and the towns and cities further afield: one list, alphabetical, with distances in miles
+assert.equal(await p.locator('#op-to optgroup').count(), 0, 'one list, not groups');
+await alphabetical('#op-to option');
+assert.ok(await p.locator('#op-to option').evaluateAll(els => els.every(e => / · \d+ miles/.test(e.textContent))), 'each with its distance');
 assert.ok(options > 0, 'towns to build to');
 await p.screenshot({ path: 'shots/rival-04d-operate.png' });
 // the outcome shows right there, under the button: why not…

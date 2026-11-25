@@ -771,7 +771,6 @@ test('Operate offers the nearest towns, and the bigger towns and cities further 
   for (const n of ['Valencia', 'Seville', 'Lisbon']) assert.ok(all.includes(n), `${n} offered: ${all}`);
   assert.ok(far.every(t => t.city.size >= 2), 'further off: towns and cities only');
   assert.ok(far.every(t => !near.some(n => n.city === t.city)), 'none twice');
-  assert.deepEqual(far.map(t => t.miles), far.map(t => t.miles).toSorted((a, b) => a - b), 'nearest first');
   assert.ok(far.every(t => t.miles <= 380), 'within about 600 km');
 });
 

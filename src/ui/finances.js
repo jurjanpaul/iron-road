@@ -104,11 +104,11 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const served = game.world.cities.filter(c => own.some(s => servesTown(game, s, c.id))).sort(byName);
     if (!served.some(c => c.id === buildFrom)) buildFrom = served[0]?.id ?? null;
     const from = game.world.cities[buildFrom];
-    // towns to build to: new ones, or its own (a link between two of its towns): the nearest, alphabetically,
-    // then the towns and cities further afield, nearest first
+    // towns to build to: new ones, or its own (a link between two of its towns): the nearest, and the towns and
+    // cities further afield, in one list, alphabetically
     const { near, far } = from ? operateTargets(game, owner, from.id) : { near: [], far: [] };
-    near.sort((a, b) => byName(a.city, b.city));
-    if (![...near, ...far].some(t => t.city.id === buildTo)) buildTo = near[0]?.city.id ?? null;
+    const targets = [...near, ...far].sort((a, b) => byName(a.city, b.city));
+    if (!targets.some(t => t.city.id === buildTo)) buildTo = targets[0]?.city.id ?? null;
     const option = t => `<option value="${t.city.id}" ${t.city.id === buildTo ? 'selected' : ''}>${esc(t.city.name)} · ${t.miles} miles${t.own ? ' · link' : ''}</option>`;
     const profit = r.stock.months.reduce((a, b) => a + b, 0);
     fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Operate</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
@@ -126,7 +126,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
           <button class="btn ghost small" data-op-buyback ${r.bonds >= 500000 && r.cash >= 500000 ? '' : 'disabled'}>Buy back a $500,000 bond</button></div>
         <h3>Build track</h3>
         ${from ? `<div class="op-build"><label>From <select id="op-from">${served.map(c => `<option value="${c.id}" ${c.id === buildFrom ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-          <label>to <select id="op-to"><optgroup label="Nearby">${near.map(option).join('')}</optgroup>${far.length ? `<optgroup label="Further afield">${far.map(option).join('')}</optgroup>` : ''}</select></label>
+          <label>to <select id="op-to">${targets.map(option).join('')}</select></label>
           <button class="btn small" data-op-build>Order it to build</button></div>` : '<p class="muted">It serves no town to build from.</p>'}
         ${opResult ? `<p class="op-result ${opResult.ok ? 'ok' : 'warn'}" role="status">${esc(opResult.text)}</p>` : ''}
         <p class="fin-note"><i>Building to one of its own towns links the two. Building into a town another competitor serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.</i></p>
