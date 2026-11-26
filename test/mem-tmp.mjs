@@ -1,0 +1,10 @@
+import { PAGE, launch, startGame, closeModals } from './browser.mjs';
+const b = await launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const p = await ctx.newPage();
+await p.goto(PAGE); await startGame(p, { map: 'eu' }); await closeModals(p);
+const cdp = await ctx.newCDPSession(p);
+await p.waitForTimeout(2000);
+await cdp.send('HeapProfiler.collectGarbage');
+console.log(await p.evaluate(() => ({ heapMB: Math.round(performance.memory.usedJSHeapSize / 1e6) })));
+await b.close();

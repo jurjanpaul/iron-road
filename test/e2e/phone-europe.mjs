@@ -7,7 +7,7 @@ import { PAGE, launch, startGame, collectErrors, closeModals } from '../browser.
 const b = await launch();
 const sizes = async p => p.evaluate(() => {
   const { terrain, game } = window.__game;
-  const px = terrain.chunks.reduce((n, c) => n + c.canvas.width * c.canvas.height, 0);
+  const px = terrain.chunks.reduce((n, c) => n + c.pw * c.ph, 0);
   return { k: terrain.k, mb: Math.round((px * 4) / 1e6), full: game.world.w * game.world.h * 32 * 32, px, region: game.world.region };
 });
 
@@ -25,7 +25,7 @@ assert.ok(p.mb < 100, `${p.mb} MB for the landscape`);
 // stretched to full size: every piece, at 1/k, spans its share of the map exactly
 const misfit = await phone.evaluate(() => {
   const { terrain } = window.__game;
-  return terrain.chunks.filter(c => c.canvas.width / terrain.k !== c.tw * 32 || c.canvas.height / terrain.k !== c.th * 32).length;
+  return terrain.chunks.filter(c => c.pw / terrain.k !== c.tw * 32 || c.ph / terrain.k !== c.th * 32).length;
 });
 assert.equal(misfit, 0, 'the landscape covers the map');
 // zoomed out, the coarse picture is sharp enough: nothing more is painted
@@ -61,12 +61,13 @@ await us.goto(PAGE);
 await startGame(us, { map: 'us' });
 assert.equal((await sizes(us)).k, 1, 'the US map stays sharp on a phone');
 
-// a computer: Europe sharp; and the phone's sharp piece is exactly the computer's piece
+// a computer: Europe sharp; and the phone's sharp piece is exactly the computer's piece (painted again: the
+// landscape's pictures are not kept once on the GPU)
 const desk = await b.newPage({ viewport: { width: 1280, height: 800 } });
 await desk.goto(PAGE);
 await startGame(desk, { map: 'eu' });
 assert.equal((await sizes(desk)).k, 1, 'sharp on a computer');
-const deskHash = await desk.evaluate(([src, tx, ty]) => { const hash = eval(src); return hash(window.__game.terrain.chunks.find(c => c.tx === tx && c.ty === ty).canvas); }, [hashOf, phonePiece.tx, phonePiece.ty]);
+const deskHash = await desk.evaluate(([src, tx, ty]) => { const hash = eval(src); const { terrain } = window.__game; return hash(terrain.repaint(terrain.chunks.find(c => c.tx === tx && c.ty === ty))); }, [hashOf, phonePiece.tx, phonePiece.ty]);
 assert.equal(phonePiece.hash, deskHash, 'the same picture, pixel for pixel');
 
 await b.close();

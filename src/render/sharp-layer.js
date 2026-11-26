@@ -3,7 +3,7 @@
 // (see sharpen.js for the choices).
 import { Sprite, Texture, CanvasSource } from 'pixi.js';
 import { needsSharp, inView, planSharp, SHARP_MAX } from './sharpen.js';
-import { paintPiece, growOnto } from './terrain.js';
+import { paintPiece } from './terrain.js';
 import { S } from './units.js';
 
 export function createSharpLayer({ app, cam, view, game, terrain, layers, coarseSprite }) {
@@ -48,15 +48,8 @@ export function createSharpLayer({ app, cam, view, game, terrain, layers, coarse
   }
 
 
-  // a town grew over piece c: a sharp copy grows too, and one being painted starts again
-  function grown(c, city, tiles) {
-    const s = sharp.get(c);
-    if (s) { growOnto(s.canvas, terrain, c, city, tiles, 1); s.tex.source.update(); }
-    if (job?.chunk === c) job = null;
-  }
-
   return {
-    step: stepSharp, grown,
+    step: stepSharp,
     pieces: () => [...sharp].map(([c, s]) => ({ tx: c.tx, ty: c.ty, canvas: s.canvas })), // (for tests)
     frames: () => [...sharpFrames],
   };

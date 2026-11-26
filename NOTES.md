@@ -51,9 +51,19 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   and stretched to size (Europe: 0.5, ~78 MB; the US map, ~130 MB, stays sharp). Computers: always full.
   Sharp pieces (`src/render/sharpen.js`): when zoomed in so the coarse picture looks blurry, the pieces in view
   are painted again at full resolution (`paintPiece`, a generator: ~6 ms of painting a frame) and shown on top;
-  at most 12 (~50 MB), the least recently seen freed at once (texture destroyed, canvas emptied). Growing towns
-  are painted onto them too. Start-up and sharp pieces share `paintPiece`, so a phone's sharp piece is
-  pixel-for-pixel a computer's (tested).
+  at most 12 (~50 MB), the least recently seen freed at once (texture destroyed, canvas emptied). Start-up and
+  sharp pieces share `paintPiece`, so a phone's sharp piece is pixel-for-pixel a computer's (tested).
+- **The landscape never changes** (`src/render/landscape.js`): each piece is uploaded to the GPU and its canvas
+  freed at once (no copy in memory: 78 MB less on a phone in Europe); not garbage collected by PixiJS (it could
+  not upload it again); after a lost GPU context (`webglcontextrestored`) every piece is painted again
+  (`terrain.repaint`). Industries are still painted into it (they don't change yet; if they ever do, draw them
+  on top like towns).
+- **Towns** (`src/render/towns.js`) are drawn on top of the landscape from an atlas of town-square pictures painted
+  once (3.2 MB at 3× resolution): 16 designs per town size and 3 town centres per size 2 and 3, roof colours dealt
+  from an even deck. Each town square gets the design its position picks (`tileRng`, so always the same), on a
+  soft trodden patch; streets are lines between neighbouring squares. A town that grows is built again; squares it
+  grew onto get a patch of the ground's colour first (`terrain.groundAt`, recorded at bake time) to hide forest,
+  except on rivers. The minimap gets a dot per town square (`miniTown`).
   A game's `worldSpec` is `{ map, vary }`: `vary` (random per new game) shifts town sizes and which pits and
   ironworks are open, and moves the farms; the land never changes. Without `vary` a map is always the same
   (Great Britain's is byte-for-byte the map older saves were made on). A seed without a map still gives

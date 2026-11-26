@@ -1,13 +1,15 @@
 // The map on screen: the landscape, track, stations, town and industry labels, overlays for the tool in hand, and
 // the parts in ./ (camera, input, trains, effects, sharp pieces), drawn each frame.
-import { Application, Container, Sprite, Graphics, Texture, CanvasSource, Text } from 'pixi.js';
+import { Application, Container, Graphics, Text } from 'pixi.js';
 import { cash } from '../format.js';
 import { rivalOf } from '../game.js';
 import { tilePieces } from '../trackshape.js';
 import { drawStation, drawBadge } from './buildings.js';
 import { samplePiece, routePolyline } from './geometry.js';
 import { walk, offsetLine, strokePaths } from './paths.js';
-import { paintGrowth } from './terrain.js';
+import { miniTown } from './terrain.js';
+import { createLandscape } from './landscape.js';
+import { createTowns } from './towns.js';
 import { FONT_HEAD, FONT_BODY, plaque } from './text.js';
 import { S } from './units.js';
 import { createCamera } from './camera.js';
@@ -30,24 +32,17 @@ export async function createScene(host, game, terrain) {
   const cam = new Container();
   app.stage.addChild(cam);
   const layers = {};
-  for (const name of ['terrain', 'track', 'overlay', 'stations', 'trains', 'smoke', 'shadows', 'labels', 'fx', 'clouds', 'ui'])
-    cam.addChild((layers[name] = new Container()));
+  for (const name of ['terrain', 'towns', 'track', 'overlay', 'stations', 'trains', 'smoke', 'shadows', 'labels', 'fx', 'clouds', 'ui'])
+    cam.addChild((layers[name] = new Container({ label: name })));
 
-  const chunkTex = new Map();
-  const chunkSprites = terrain.chunks.map(c => {
-    const tex = new Texture({ source: new CanvasSource({ resource: c.canvas, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode: 'clamp-to-edge' }) });
-    chunkTex.set(c, tex);
-    const sp = new Sprite(tex);
-    sp.position.set(c.tx * S, c.ty * S);
-    sp.scale.set(1 / (terrain.k ?? 1)); // drawn coarser on a phone (see bakeScale): stretched to full size
-    return sp;
-  });
   const frameG = new Graphics();
   for (let k = 1; k <= 6; k++) frameG.rect(-k * 6, -k * 6, W + k * 12, H + k * 12).stroke({ width: 6, color: 0x000000, alpha: 0.09 });
   frameG.rect(-10, -10, W + 20, H + 20).stroke({ width: 3, color: 0xc9a24a, alpha: 0.8 });
   frameG.rect(-16, -16, W + 32, H + 32).stroke({ width: 1, color: 0xc9a24a, alpha: 0.45 });
-  layers.terrain.addChild(frameG, ...chunkSprites);
-  const coarseSprite = new Map(terrain.chunks.map((c, i) => [c, chunkSprites[i]]));
+  layers.terrain.addChild(frameG);
+  const landscape = createLandscape({ app, terrain, layer: layers.terrain });
+  const coarseSprite = new Map(terrain.chunks.map((c, i) => [c, landscape.sprites[i]]));
+  const towns = createTowns({ game, terrain, layer: layers.towns });
 
   // ---------- the parts ----------
   const camera = createCamera({ app, cam, game, W, H });
@@ -147,10 +142,8 @@ export async function createScene(host, game, terrain) {
   const CITY_FONT = [0, 15, 19, 24];
   function growCity(cityId, tiles) {
     const city = game.world.cities[cityId];
-    for (const c of paintGrowth(terrain, city, tiles)) {
-      chunkTex.get(c).source.update();
-      sharpLayer.grown(c, city, tiles);
-    }
+    towns.grow(city, tiles);
+    miniTown(terrain, tiles);
     cityLabels[cityId].style.fontSize = CITY_FONT[city.size];
   }
 
@@ -231,6 +224,9 @@ export async function createScene(host, game, terrain) {
     on(name, fn) { handlers[name] = fn; },
     redrawTrack, redrawStations, frame, centerOn, floatText, growCity,
     sharpPieces: sharpLayer.pieces, // (for tests)
+    townStats: towns.stats,
+    landscapeBusy: landscape.busy,
+    landscapeRepaints: landscape.repaints,
     sharpFrames: sharpLayer.frames,
     zoomBy: f => zoomAt(app.screen.width / 2, app.screen.height / 2, f),
     pan: panBy,

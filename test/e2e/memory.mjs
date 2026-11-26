@@ -14,7 +14,7 @@ const redraw = n => p.evaluate(n => { const { scene, game } = window.__game; for
 const stats = () => p.evaluate(() => {
   const { scene, game } = window.__game;
   let alive = 0;
-  const smoke = scene.app.stage.children[0].children[5]; // a pool of at most 260 puffs, reused: not a leak
+  const smoke = scene.app.stage.children[0].children.find(c => c.label === 'smoke'); // a pool of at most 260 puffs, reused: not a leak
   const count = o => { if (o === smoke) return; alive++; for (const c of o.children ?? []) count(c); };
   count(scene.app.stage);
   const r = scene.app.renderer;
