@@ -107,7 +107,7 @@ export function advance(g, days) {
 }
 
 // the game's rules, from its modules
-export { MONTHS, STATION_TYPES, LOCOS, LOCOS_GB, LOCOS_EU, SCENARIOS, CAR_PRICE, CAR_UPKEEP, WEAR, SERVICED_SHARE, TRACK_UPKEEP, OVERDRAFT_RATE, MAX_CARS, BOND_SIZE, MAX_BONDS, IMPROVEMENTS, DEFAULT_COMPANY, GAME_SPEEDS, daysPerSecond } from './rules.js';
+export { MONTHS, STATION_TYPES, LOCOS, LOCOS_GB, LOCOS_EU, SCENARIOS, CAR_PRICE, CAR_UPKEEP, WEAR, SERVICED_SHARE, TRACK_UPKEEP, OVERDRAFT_RATE, MAX_CARS, MAX_STOPS, BOND_SIZE, MAX_BONDS, IMPROVEMENTS, DEFAULT_COMPANY, GAME_SPEEDS, daysPerSecond } from './rules.js';
 export { fmtDate, announce, rivalOf, stationsOf, spend } from './company.js';
 export { loadDays, nextStationType, upgradeStation, refreshStation, buyImprovement, deliveryRevenue, canPlaceStation, competitorAreaAt, placeStation, callable, mainStation, stationUpkeep } from './stations.js';
 export { availableLocos, trainSpeed, engineShopFor, buyTrain, refitTrain, trainById, retireTrain, replaceEngine, setRoute, trainMaintenance, trainBookValue, loadByType } from './trains.js';

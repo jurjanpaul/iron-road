@@ -253,5 +253,6 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   }
 
   setTool('inspect');
+  renderLedger(); // the date and cash at once, in the game's currency (not the page's placeholder)
   return { tick, destroy: () => { ac.abort(); closeModal(); } };
 }

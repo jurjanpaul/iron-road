@@ -13,7 +13,7 @@ export const AREAS = {
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],
   'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback'],
   'src/ui/news.js': ['news', 'places', 'dialogs', 'europe'],
-  'src/ui/train-dialog.js': ['costs', 'cash', 'dialogs', 'trail', 'main', 'feedback'],
+  'src/ui/train-dialog.js': ['costs', 'cash', 'dialogs', 'trail', 'main', 'feedback', 'route'],
   'src/ui/bottom-sheet.js': ['phone-panel', 'mobile', 'focus-scroll', 'title-phone'],
   'src/ui/minimap.js': ['main', 'phone-panel', 'scroll-edges'],
   'src/focus.js': ['focus-scroll', 'places'], 'src/pick.js': ['main', 'mobile'],

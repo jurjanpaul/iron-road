@@ -65,6 +65,7 @@ export const SERVICED_SHARE = 0.25;
 export const TRACK_UPKEEP = 150; // a year, per segment
 export const OVERDRAFT_RATE = 0.12;
 export const MAX_CARS = 8;
+export const MAX_STOPS = 9; // stops on a train's route (the original allowed four)
 export const BOND_SIZE = 500000;
 export const MAX_BONDS = 8;
 // Station improvements, as in the original.

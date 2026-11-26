@@ -3,7 +3,7 @@
 import { cash } from './format.js';
 import { findTrainPath } from './track.js';
 import { announce, spend } from './company.js';
-import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, MAX_CARS, IMPROVEMENTS, GRADE_FACTOR } from './rules.js';
+import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, MAX_CARS, MAX_STOPS, IMPROVEMENTS, GRADE_FACTOR } from './rules.js';
 import { hasImp, capFor, loadDays, deliveryRevenue, credit, callable, convertCoal } from './stations.js';
 
 export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date.year);
@@ -36,7 +36,7 @@ export function buyTrain(g, locoId, cars, stops) {
   const loco = availableLocos(g).find(l => l.id === locoId);
   if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
   if (cars.length < 1 || cars.length > MAX_CARS) return { ok: false, error: `A train needs 1–${MAX_CARS} cars` };
-  if (stops.length < 2) return { ok: false, error: 'Choose at least two stations' };
+  if (stops.length < 2 || stops.length > MAX_STOPS) return { ok: false, error: `Choose 2–${MAX_STOPS} stations` };
   if (!stops.every(id => callable(g, g.stations[id]))) return { ok: false, error: 'Your trains can only call at your own stations' };
   const shop = engineShopFor(g, g.stations[stops[0]]);
   if (!shop) return { ok: false, error: `No engine shop is connected to ${g.stations[stops[0]].name}: build one on its line` };
@@ -61,7 +61,7 @@ export function buyTrain(g, locoId, cars, stops) {
 // A refit: new cars and route. As in the original, only cars added are paid for.
 export function refitTrain(g, train, { cars, stops }) {
   if (cars.length < 1 || cars.length > MAX_CARS) return { ok: false, error: `A train needs 1–${MAX_CARS} cars` };
-  if (stops.length < 2 || !stops.every(id => callable(g, g.stations[id]))) return { ok: false, error: 'Choose at least two of your stations' };
+  if (stops.length < 2 || stops.length > MAX_STOPS || !stops.every(id => callable(g, g.stations[id]))) return { ok: false, error: `Choose 2–${MAX_STOPS} of your stations` };
   const added = Math.max(0, cars.length - train.cars.length);
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
   train.cars = [...cars]; train.cargo = cars.map(() => null);
