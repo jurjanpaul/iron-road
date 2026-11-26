@@ -86,13 +86,64 @@ function groundFields(world, S, noise) {
     shadeGrid[y * gw + x] = Math.max(-0.55, Math.min(0.55, -(dx * 1.0 + dy * 0.8) * 11));
   }
   const shadeAt = (gx, gy) => shadeGrid[Math.max(0, Math.min(gh - 1, gy)) * gw + Math.max(0, Math.min(gw - 1, gx))];
-  return { shore, wet, woods, relief, shadeAt, cell };
+  return { shore, wet, woods, relief, shadeAt, cell, islet: isletField(world) };
+}
+
+// Small islands (no land squares: see real.js), as a signed distance in squares to the nearest one's outline
+// (positive inside), looked up only near them (-Infinity elsewhere): worked out once on a fine grid (GRID points a
+// square's side, near islands only) and read between its points.
+const ISLET_REACH = 1.5, GRID = 8;
+function isletField(world) {
+  const near = new Map(); // square → the islands within reach of it
+  const flag = new Uint8Array(world.w * world.h); // 1: near an island (a quick test for every pixel)
+  (world.islets ?? []).forEach(ring => {
+    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+    for (let y = Math.floor(Math.min(...ys) - ISLET_REACH); y <= Math.max(...ys) + ISLET_REACH; y++)
+      for (let x = Math.floor(Math.min(...xs) - ISLET_REACH); x <= Math.max(...xs) + ISLET_REACH; x++) {
+        if (x < 0 || y < 0 || x >= world.w || y >= world.h) continue;
+        const key = y * world.w + x;
+        flag[key] = 1;
+        if (!near.has(key)) near.set(key, []);
+        near.get(key).push(ring);
+      }
+  });
+  const grids = new Map(); // square → (GRID+1)² distances at its grid points, filled when first needed
+  const gridOf = key => {
+    let g = grids.get(key);
+    if (g) return g;
+    const rings = near.get(key), x0 = key % world.w, y0 = Math.floor(key / world.w);
+    g = new Float32Array((GRID + 1) ** 2);
+    for (let j = 0; j <= GRID; j++) for (let i = 0; i <= GRID; i++) {
+      let best = -Infinity;
+      for (const ring of rings) best = Math.max(best, signedDistance(ring, x0 + i / GRID, y0 + j / GRID));
+      g[j * (GRID + 1) + i] = best;
+    }
+    grids.set(key, g);
+    return g;
+  };
+  return (tx, ty) => {
+    const sx = Math.floor(tx), sy = Math.floor(ty), key = sy * world.w + sx;
+    if (sx < 0 || sy < 0 || sx >= world.w || sy >= world.h || !flag[key]) return -Infinity;
+    const g = gridOf(key), fx = (tx - sx) * GRID, fy = (ty - sy) * GRID;
+    const i = Math.min(GRID - 1, Math.floor(fx)), j = Math.min(GRID - 1, Math.floor(fy)), u = fx - i, v = fy - j, n = GRID + 1;
+    return lerp(lerp(g[j * n + i], g[j * n + i + 1], u), lerp(g[(j + 1) * n + i], g[(j + 1) * n + i + 1], u), v);
+  };
+}
+function signedDistance(ring, x, y) {
+  let d = Infinity, inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, ay] = ring[j], [bx, by] = ring[i];
+    if ((by > y) !== (ay > y) && x < ((ax - bx) * (y - by)) / (ay - by) + bx) inside = !inside;
+    const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1)));
+    d = Math.min(d, Math.hypot(x - ax - t * vx, y - ay - t * vy));
+  }
+  return inside ? d : -d;
 }
 
 // Paints rows ly0..ly1 of a piece's ground into its image. k: the resolution, as a fraction of S pixels a
 // square; each pixel is sampled at its centre in full-size units.
 function groundRows(img, S, noise, fields, r, k, ly0, ly1) {
-  const { shore, wet, woods, relief, shadeAt, cell } = fields;
+  const { shore, wet, woods, relief, shadeAt, cell, islet } = fields;
   const W = img.width, ox = r.tx * S, oy = r.ty * S;
   const px = img.data;
   for (let ly = ly0; ly < ly1; ly++) {
@@ -103,7 +154,15 @@ function groundRows(img, S, noise, fields, r, k, ly0, ly1) {
       const tx = (x + 0.5) / S;
       const grain = noise(x * 0.35, y * 0.35);
       const coarse = noise(tx * 0.9, ty * 0.9);
-      const sh = shore(tx, ty) + (noise(tx * 2.3, ty * 2.3) - 0.5) * 0.9;
+      let sh = shore(tx, ty) + (noise(tx * 2.3, ty * 2.3) - 0.5) * 0.9, beach = 0.22;
+      // a small island nearby: its outline, frayed finely (the mainland's coarser fraying would shred it), taken where
+      // it is nearer than the shore; fading out within a square or so at sea, so the water around has no seam
+      const isl = islet(tx, ty);
+      if (isl > -ISLET_REACH) {
+        let si = isl + (noise(tx * 7.1, ty * 7.1) - 0.5) * 0.1 + (noise(tx * 19, ty * 19) - 0.5) * 0.04;
+        if (si < 0) si *= 2.5; // the sea deepens quickly off a small island: a narrow band of shallows
+        if (si > sh) { sh += (si - sh) * smooth(-1.4, -0.4, si); if (si > 0) beach = 0.07; }
+      }
       // relief sample + gradient (bilinear over relief cells)
       const gxf = x / cell - 0.5, gyf = y / cell - 0.5;
       const gx = Math.floor(gxf), gy = Math.floor(gyf), fx = gxf - gx, fy = gyf - gy;
@@ -123,7 +182,7 @@ function groundRows(img, S, noise, fields, r, k, ly0, ly1) {
         col = mix(col, C.rock, smooth(0.5, 0.62, e));
         col = mix(col, C.rockLight, smooth(0.62, 0.72, e));
         col = mix(col, C.snow, smooth(0.82, 0.9, e + (grain - 0.5) * 0.05) * 0.9);
-        col = mix(col, C.sand, (1 - smooth(0, 0.22, sh)) * 0.8);
+        col = mix(col, C.sand, (1 - smooth(0, beach, sh)) * 0.8);
         // hill shading, light from the north-west
         const shade = lerp(lerp(shadeAt(gx, gy), shadeAt(gx + 1, gy), fx), lerp(shadeAt(gx, gy + 1), shadeAt(gx + 1, gy + 1), fx), fy);
         const k = 1 + shade * (0.55 + 0.5 * smooth(0.4, 0.65, e));
@@ -300,38 +359,12 @@ export function* paintPiece(paint, world, S, r, k = 1, ground = null) {
   ctx.save();
   ctx.scale(k, k);
   ctx.translate(-r.tx * S, -r.ty * S);
-  paintIslets(ctx, world, S, r);
   paintRivers(ctx, rivers, S);
   paintIndustries(ctx, world, S, nearRect(r));
   paintTrees(ctx, world, S, r);
   ctx.restore();
   return canvas;
 }
-// Small islands (no land squares: see real.js) painted from their outlines: a band of shallow water around them, a
-// sandy beach, dune grass within.
-function paintIslets(ctx, world, S, r) {
-  const near = ring => ring.some(([x, y]) => x > r.tx - 2 && x < r.tx + r.tw + 2 && y > r.ty - 2 && y < r.ty + r.th + 2);
-  ctx.save();
-  ctx.lineJoin = 'round';
-  for (const ring of world.islets ?? []) {
-    if (!near(ring)) continue;
-    const path = new Path2D();
-    ring.forEach(([x, y], k) => (k ? path.lineTo(x * S, y * S) : path.moveTo(x * S, y * S)));
-    path.closePath();
-    ctx.strokeStyle = 'rgba(176, 214, 214, 0.35)'; ctx.lineWidth = S * 0.45; ctx.stroke(path); // shallows
-    ctx.strokeStyle = 'rgba(232, 222, 186, 0.9)'; ctx.lineWidth = S * 0.12; ctx.stroke(path); // surf on the sand
-    ctx.fillStyle = '#d9c992'; ctx.fill(path); // beach
-    ctx.save(); ctx.clip(path);
-    ctx.globalAlpha = 0.95; // dune grass: the middle, inside the beach
-    ctx.fillStyle = '#93aa60';
-    ctx.fill(path);
-    ctx.globalAlpha = 1; ctx.strokeStyle = '#d9c992'; ctx.lineWidth = S * 0.12; ctx.stroke(path); // the beach again, along the edge
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(70, 64, 40, 0.35)'; ctx.lineWidth = 0.8; ctx.stroke(path);
-  }
-  ctx.restore();
-}
-
 const finish = steps => { let s; do s = steps.next(); while (!s.done); return s.value; };
 
 // the colour of the bare ground in the middle of each square of piece r (before rivers and trees), for towns

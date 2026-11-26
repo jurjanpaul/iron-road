@@ -17,7 +17,22 @@ assert.ok(at.w > 270 && at.h > 245, `extra large: ${at.w}×${at.h}`);
 // the Wadden islands north of Amsterdam: painted from their outlines, land-coloured in the middle
 const wadden = await p.evaluate(() => {
   const { game, scene } = window.__game, ams = game.world.cities.find(c => c.name === 'Amsterdam');
-  const centre = r => [r.reduce((n, [x]) => n + x, 0) / r.length, r.reduce((n, [, y]) => n + y, 0) / r.length];
+  // an island's deepest point: the one farthest inside from its shore (a long thin island's average may be at sea)
+  const centre = r => {
+    const xs = r.map(p => p[0]), ys = r.map(p => p[1]);
+    let best = null, bd = -Infinity;
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y += 0.02) for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.02) {
+      let inside = false, d = Infinity;
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+        const [ax, ay] = r[j], [bx, by] = r[i];
+        if ((by > y) !== (ay > y) && x < ((ax - bx) * (y - by)) / (ay - by) + bx) inside = !inside;
+        const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1)));
+        d = Math.min(d, Math.hypot(x - ax - t * vx, y - ay - t * vy));
+      }
+      if (inside && d > bd) { bd = d; best = [x, y]; }
+    }
+    return best;
+  };
   const isles = game.world.islets.map(centre).filter(([x, y]) => y < ams.y - 3 && y > ams.y - 10 && Math.abs(x - ams.x - 3) < 6);
   scene.centerOn((ams.x + 3) * 32, (ams.y - 6) * 32, 3);
   return isles;
