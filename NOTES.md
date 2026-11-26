@@ -65,6 +65,15 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   finely (the mainland's coarse fraying would shred them), with a narrower beach and a quickly deepening sea around
   them. Left out of `refineShore`, which had made pale specks on the sea near them. Only for games made since (`islets: true` in the world spec): saved games without it rebuild
   exactly the old map. Applies to all real maps (EU 151, US 71, GB 18 such islands).
+- **No train across the sea** (`separateCoasts` in `src/maps/real.js`): at 12 km a square an island's land squares
+  could touch the mainland's across a narrow strait (Sicily at Messina, the Danish islands, Euboea). Each land square
+  belongs to a coast (the smallest coastline ring around its centre, `world.coastOf`); where squares of two coasts
+  touch, side by side or diagonally, the smaller coast's square becomes sea, until none do. Islands left with no
+  squares join the small islands. Straits within one coastline are drawn in per map (`def.straits`: the Bosporus and
+  the Dardanelles), a channel 1.5 squares wide whose sides count as shore. Where a railway crossed by the map's start
+  the island stays joined (`def.joined`: Anglesey, the Britannia Bridge of 1850, on the Europe map only). A square or
+  two cut off from its coast becomes sea too; squares made sea are painted as open water though the outline says
+  land. Games made since only (`straits: true` in the world spec): EU 81 squares to sea, GB 19, US 15.
 - **Towns** (`src/render/towns.js`) are drawn on top of the landscape from an atlas of town-square pictures painted
   once (3.2 MB at 3× resolution): 16 designs per town size and 3 town centres per size 2 and 3, roof colours dealt
   from an even deck. Each town square gets the design its position picks (`tileRng`, so always the same), on a

@@ -21,12 +21,13 @@ import { stepTrain, trainMaintenance } from './trains.js';
 // with a seed and no map, the generated map: for tests, and American games saved before the map was real.
 export function worldFor(spec) {
   if (spec.seed !== undefined) return generateWorld({ seed: spec.seed, w: spec.w, h: spec.h });
-  return (spec.map === 'gb' ? generateGB : spec.map === 'eu' ? generateEU : generateUS)({ vary: spec.vary, islets: spec.islets });
+  return (spec.map === 'gb' ? generateGB : spec.map === 'eu' ? generateEU : generateUS)({ vary: spec.vary, islets: spec.islets, straits: spec.straits });
 }
 
 export function createGame({ seed, w = 144, h = 96, world, map, company, vary } = {}) {
-  // (islets: how small islands are drawn in games since November 2026; see real.js)
-  const spec = world ? null : map && seed === undefined ? { map, ...(vary != null ? { vary } : {}), islets: true } : { map: 'us', seed: seed ?? 'rails', w, h };
+  // (islets, straits: how small islands are drawn, and islands kept apart from other land, in games since November
+  // 2026; see real.js)
+  const spec = world ? null : map && seed === undefined ? { map, ...(vary != null ? { vary } : {}), islets: true, straits: true } : { map: 'us', seed: seed ?? 'rails', w, h };
   map = spec?.map ?? map ?? 'us';
   const scenario = SCENARIOS[map] ?? SCENARIOS.us, year = scenario.startYear;
   return {

@@ -77,6 +77,92 @@ function smoothRing(ring, times) {
   return ring;
 }
 
+// No train across the sea. At 12 km a square an island's land squares may touch the mainland's across a strait
+// a few km wide (Sicily at Messina); so where land squares of two coasts (rings) touch, side by side or diagonally,
+// the one of the smaller coast becomes sea, until none do. Where a railway crossed by the map's start the coasts
+// count as one (def.joined: a point on the island). Straits within one coast (def.straits: lines, e.g. the
+// Bosporus) are made sea along their length, a channel 1.5 squares wide. world.coastOf: each land square's coast.
+// Returns the coasts left with no squares at all (gone: to be painted from their outlines, like small islands) and
+// the channels' outlines (for the shore along them) and the squares made sea (cut).
+function separateCoasts(world, rings, def, frame) {
+  const { w, h } = world, n = w * h;
+  const areas = rings.map(ringArea);
+  const coastOf = new Int32Array(n).fill(-1);
+  // each land square's coast: the smallest one around its centre
+  rings.forEach((ring, k) => scanFill(world, [ring], i => {
+    if (world.terrain[i] !== T.OCEAN && (coastOf[i] < 0 || areas[k] < areas[coastOf[i]])) coastOf[i] = k;
+  }));
+  const main = areas.indexOf(Math.max(...areas));
+  // an island joined by rail counts as part of the (largest) coast it touches
+  for (const [lat, lon] of def.joined ?? []) {
+    const [px, py] = frame.project(lat, lon);
+    const k = rings.findIndex(r => pointIn(r, px, py));
+    if (k < 0) continue;
+    let to = -1;
+    for (let i = 0; i < n; i++) if (coastOf[i] === k) for (const [dx, dy] of DIRS) {
+      const x = (i % w) + dx, y = Math.floor(i / w) + dy, c = x >= 0 && y >= 0 && x < w && y < h ? coastOf[y * w + x] : -1;
+      if (c >= 0 && c !== k && (to < 0 || areas[c] > areas[to])) to = c;
+    }
+    if (to >= 0) for (let i = 0; i < n; i++) if (coastOf[i] === k) coastOf[i] = to;
+  }
+  const cut = [];
+  const sea = i => { world.terrain[i] = T.OCEAN; coastOf[i] = -1; cut.push(i); };
+  // straits within a coast: every square whose centre is within 0.75 of the line
+  const channels = [];
+  for (const line of def.straits ?? []) {
+    const [[ax, ay], [bx, by]] = line.map(([lat, lon]) => frame.project(lat, lon));
+    const len = Math.hypot(bx - ax, by - ay), nx = ((ay - by) / len) * 0.75, ny = ((bx - ax) / len) * 0.75;
+    channels.push([[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]]);
+    for (let y = Math.floor(Math.min(ay, by) - 2); y <= Math.max(ay, by) + 2; y++)
+      for (let x = Math.floor(Math.min(ax, bx) - 2); x <= Math.max(ax, bx) + 2; x++)
+        if (x >= 0 && y >= 0 && x < w && y < h && segDist(x + 0.5, y + 0.5, ax, ay, bx, by) < 0.75) sea(y * w + x);
+  }
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (coastOf[i] < 0) continue;
+      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
+        const nx = x + dx, ny = y + dy, j = ny * w + nx;
+        if (nx < 0 || nx >= w || ny >= h || coastOf[j] < 0 || coastOf[j] === coastOf[i]) continue;
+        sea(areas[coastOf[j]] < areas[coastOf[i]] ? j : i);
+        changed = true;
+        if (coastOf[i] < 0) break;
+      }
+    }
+  }
+  // crumbs: a square or two cut off from the rest of its coast by the above becomes sea too
+  const part = new Int32Array(n).fill(-1), sizes = [], biggest = new Map();
+  for (let i = 0; i < n; i++) {
+    if (coastOf[i] < 0 || part[i] >= 0) continue;
+    const id = sizes.length, todo = [i], k = coastOf[i];
+    let size = 0;
+    part[i] = id;
+    while (todo.length) {
+      const j = todo.pop(), x = j % w, y = Math.floor(j / w);
+      size++;
+      for (const [dx, dy] of DIRS) {
+        const nx = x + dx, ny = y + dy, m = ny * w + nx;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && part[m] < 0 && coastOf[m] === k) { part[m] = id; todo.push(m); }
+      }
+    }
+    sizes.push(size);
+    biggest.set(k, Math.max(biggest.get(k) ?? 0, size));
+  }
+  for (let i = 0; i < n; i++) if (part[i] >= 0 && sizes[part[i]] <= 2 && biggest.get(coastOf[i]) > 2) sea(i);
+  world.coastOf = Array.from(coastOf);
+  const left = new Set(coastOf);
+  return { gone: rings.filter((r, k) => !left.has(k) && k !== main), channels, cut };
+}
+function pointIn(ring, x, y) {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
 function paintLand(world, rings) {
   world.terrain.fill(T.OCEAN);
   scanFill(world, rings, i => (world.terrain[i] = T.CLEAR));
@@ -237,7 +323,8 @@ function placeIndustry(world, def, frame, rng, vrng) {
 
 // islets: small islands painted from their outlines (games since November 2026); without it, as maps were before,
 // so saved games load the very map they were played on
-export function generateReal(def, { vary, islets: outlines = false } = {}) {
+// straits: no land squares of an island touching other land (games since November 2026): see separateCoasts
+export function generateReal(def, { vary, islets: outlines = false, straits = false } = {}) {
   const frame = mapFrame(def);
   const proj = line => line.map(([lat, lon]) => frame.project(lat, lon));
   const rings = def.land.map(ring => ring.map(([lon, lat]) => frame.project(lat, lon)));
@@ -252,6 +339,8 @@ export function generateReal(def, { vary, islets: outlines = false } = {}) {
   const land = rings.filter(r => !islet(r));
   if (outlines) world.islets = rings.filter(islet).map(r => smoothRing(r, 3));
   paintLand(world, land);
+  const { gone = [], channels = [], cut = [] } = straits ? separateCoasts(world, land, def, frame) : {};
+  for (const ring of gone) world.islets?.push(smoothRing(ring, 3));
   shapeRelief(world, rng, def.ranges.map(r => ({ ...r, pts: proj(r.line), w: r.w / def.km })));
   paintLakes(world, {
     rings: def.lakes.rings?.map(ring => ring.map(([lon, lat]) => frame.project(lat, lon))),
@@ -260,7 +349,8 @@ export function generateReal(def, { vary, islets: outlines = false } = {}) {
   paintRivers(world, def.rivers.map(r => ({ ...r, pts: proj(r.line) })), !!def.riversThroughLakes);
   placeTowns(world, def.cities, frame, rng, vrng);
   computeShore(world);
-  refineShore(world, land);
+  refineShore(world, [...land, ...channels]); // (a strait's banks: its channel's sides)
+  for (const i of cut) world.shore[i] = Math.min(world.shore[i], -0.6); // open water, though the outline says land
   placeIndustry(world, def, frame, rng, vrng);
   return world;
 }

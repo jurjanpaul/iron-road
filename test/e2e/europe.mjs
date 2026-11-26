@@ -52,6 +52,28 @@ for (const [x, y] of wadden) {
   assert.ok(g > b + 20 && r > b, `an island at ${x.toFixed(1)},${y.toFixed(1)}: ${[r, g, b].map(Math.round)}`);
 }
 await p.screenshot({ path: 'shots/europe-wadden.png' });
+// the Bosporus: open water between Constantinople and Asia Minor (the coastline has none at this scale)
+const bosporus = await p.evaluate(() => {
+  const { game, scene } = window.__game, w = game.world, c = w.cities.find(c => c.name === 'Constantinople');
+  let best = null;
+  for (let x = c.x + 1; x < c.x + 5 && !best; x++) if (w.terrain[(c.y - 1) * w.w + x] === 0 && w.terrain[(c.y - 1) * w.w + x + 2] !== 0) best = [x, c.y - 1];
+  scene.centerOn((best[0] + 0.5) * 32, (best[1] + 0.5) * 32, 3);
+  return best;
+});
+await p.waitForTimeout(800);
+{
+  const pt = await p.evaluate(([x, y]) => { const { scene } = window.__game; const v = scene.viewport(); return { x: ((x + 0.5) * 32 - v.x) * scene.view.z, y: ((y + 0.5) * 32 - v.y) * scene.view.z }; }, bosporus);
+  const png = await p.screenshot({ clip: { x: pt.x - 2, y: pt.y - 2, width: 4, height: 4 } });
+  const [r, g, b] = await p.evaluate(async b64 => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = new OffscreenCanvas(4, 4), ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, 4, 4).data; const s = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
+    return s.map(v => v / 16);
+  }, png.toString('base64'));
+  assert.ok(b > r + 20 && b > g, `the Bosporus at ${bosporus}: water-coloured (${[r, g, b].map(Math.round)})`);
+}
+await p.screenshot({ path: 'shots/europe-bosporus.png' });
 
 const cashText = await p.textContent('#cash');
 assert.match(cashText, /^£/, `in pounds: ${cashText}`);

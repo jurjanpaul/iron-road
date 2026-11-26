@@ -103,7 +103,11 @@ const RIVERS = GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]
 export const EU = {
   id: 'eu', seed: 'europe', ...FRAME, land: GEO.land, lakes: LAKES, ranges: RANGES, rivers: RIVERS, riversThroughLakes: true,
   cities: EU_CITIES, coal: COALFIELDS, iron: IRONWORKS, farms: 160,
+  // (see separateCoasts in real.js) joined by rail by 1900: Anglesey (the Britannia Bridge, 1850);
+  // straits within one coast, open water in 1900: the Bosporus and the Dardanelles
+  joined: [[53.27, -4.35]],
+  straits: [[[41.23, 29.12], [41.0, 28.98]], [[40.45, 26.7], [40.02, 26.22]]],
 };
 
 // Europe; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateEU = ({ vary, islets } = {}) => generateReal(EU, { vary, islets });
+export const generateEU = ({ vary, islets, straits } = {}) => generateReal(EU, { vary, islets, straits });
