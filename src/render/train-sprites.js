@@ -57,6 +57,17 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
 
 
 
+  // any part of the train in view: points along it, from the engine back to the last wagon, a few squares' length
+  // apart at most (in view is with a margin, so nothing is missed between them)
+  function inView(poly, s, parts) {
+    const length = parts.reduce((n, p) => n + p.len + VEHICLE.gap, 0);
+    for (let d = 0; ; d = Math.min(length, d + 24)) {
+      const pt = pointAt(poly, s - d);
+      if (onScreen(pt.x, pt.y)) return true;
+      if (d >= length) return false;
+    }
+  }
+
   function placeTrain(train, dtReal, speedMul, puffEvery) {
     const v = trainView(train);
     let s;
@@ -87,7 +98,7 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
     let cursor = s;
     let head = null;
     const here = pointAt(poly, s);
-    v.root.visible = onScreen(here.x, here.y);
+    v.root.visible = inView(poly, s, v.parts);
     if (!v.root.visible) { v.head = { x: here.x, y: here.y, a: here.angle }; return; }
     for (const p of v.parts) {
       p.g.visible = cursor - p.len > poly.hiddenBefore - 4; // shown once pulled (all but) clear of the station
