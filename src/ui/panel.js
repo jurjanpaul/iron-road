@@ -88,13 +88,13 @@ export function createPanel({ game, st, places, toolHTML }) {
     const consist = t.cars.map((c, k) => `<span class="car ${t.cargo[k] ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${t.cargo[k] ? ' (loaded)' : ''}"></span>`).join('');
     const route = t.stops.map((id, k) => `<li class="${k === t.stopIdx ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('');
     return `<h2>${esc(t.name)}</h2>${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
+      <button class="btn small" data-edit="${t.id}">Change route &amp; cars</button>
       <div class="consist"><span class="loco"></span>${consist}</div>
       <p>${trainStatus(t)}</p>
       ${loadHTML(t)}
       <h4>Route</h4><ol class="route">${route}</ol>
       <div class="stats"><div><small>This year</small><b>${money(t.revenueYear)}</b></div><div><small>Lifetime</small><b>${money(t.revenueTotal)}</b></div><div><small>Last trip</small><b>${money(t.lastTrip)}</b></div></div>
       ${maintenanceHTML(t)}
-      <div class="row"><button class="btn ghost" data-edit="${t.id}">Change route &amp; cars</button></div>
       <button class="btn ghost danger" data-retire="${t.id}">Retire this train</button>`;
   }
 

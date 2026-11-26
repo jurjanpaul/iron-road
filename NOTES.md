@@ -58,6 +58,11 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   not upload it again); after a lost GPU context (`webglcontextrestored`) every piece is painted again
   (`terrain.repaint`). Industries are still painted into it (they don't change yet; if they ever do, draw them
   on top like towns).
+- **Small islands** (under 1.5 squares², e.g. the Wadden islands at 12 km a square): no land squares; their outlines
+  (Natural Earth gives them 4–9 points) smoothed (Chaikin ×3) into `world.islets` and painted at full detail
+  (`paintIslets` in terrain.js: shallows, beach, dune grass); left out of `refineShore`, which had made pale specks on
+  the sea near them. Only for games made since (`islets: true` in the world spec): saved games without it rebuild
+  exactly the old map. Applies to all real maps (EU 151, US 71, GB 18 such islands).
 - **Towns** (`src/render/towns.js`) are drawn on top of the landscape from an atlas of town-square pictures painted
   once (3.2 MB at 3× resolution): 16 designs per town size and 3 town centres per size 2 and 3, roof colours dealt
   from an even deck. Each town square gets the design its position picks (`tileRng`, so always the same), on a

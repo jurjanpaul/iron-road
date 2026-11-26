@@ -300,12 +300,38 @@ export function* paintPiece(paint, world, S, r, k = 1, ground = null) {
   ctx.save();
   ctx.scale(k, k);
   ctx.translate(-r.tx * S, -r.ty * S);
+  paintIslets(ctx, world, S, r);
   paintRivers(ctx, rivers, S);
   paintIndustries(ctx, world, S, nearRect(r));
   paintTrees(ctx, world, S, r);
   ctx.restore();
   return canvas;
 }
+// Small islands (no land squares: see real.js) painted from their outlines: a band of shallow water around them, a
+// sandy beach, dune grass within.
+function paintIslets(ctx, world, S, r) {
+  const near = ring => ring.some(([x, y]) => x > r.tx - 2 && x < r.tx + r.tw + 2 && y > r.ty - 2 && y < r.ty + r.th + 2);
+  ctx.save();
+  ctx.lineJoin = 'round';
+  for (const ring of world.islets ?? []) {
+    if (!near(ring)) continue;
+    const path = new Path2D();
+    ring.forEach(([x, y], k) => (k ? path.lineTo(x * S, y * S) : path.moveTo(x * S, y * S)));
+    path.closePath();
+    ctx.strokeStyle = 'rgba(176, 214, 214, 0.35)'; ctx.lineWidth = S * 0.45; ctx.stroke(path); // shallows
+    ctx.strokeStyle = 'rgba(232, 222, 186, 0.9)'; ctx.lineWidth = S * 0.12; ctx.stroke(path); // surf on the sand
+    ctx.fillStyle = '#d9c992'; ctx.fill(path); // beach
+    ctx.save(); ctx.clip(path);
+    ctx.globalAlpha = 0.95; // dune grass: the middle, inside the beach
+    ctx.fillStyle = '#93aa60';
+    ctx.fill(path);
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#d9c992'; ctx.lineWidth = S * 0.12; ctx.stroke(path); // the beach again, along the edge
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(70, 64, 40, 0.35)'; ctx.lineWidth = 0.8; ctx.stroke(path);
+  }
+  ctx.restore();
+}
+
 const finish = steps => { let s; do s = steps.next(); while (!s.done); return s.value; };
 
 // the colour of the bare ground in the middle of each square of piece r (before rivers and trees), for towns

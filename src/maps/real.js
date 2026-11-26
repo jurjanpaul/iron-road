@@ -56,6 +56,27 @@ function scanFill(world, rings, fill) {
   }
 }
 
+// Small islands (the Wadden islands, say, at 12 km a square): too narrow for a square of land, so painted at full
+// detail from their outline instead (terrain.js), and left out of the shore of the sea around them.
+const ISLET_MAX = 1.5; // squares²
+function ringArea(ring) {
+  let a = 0;
+  for (let k = 0; k < ring.length; k++) { const [x1, y1] = ring[k], [x2, y2] = ring[(k + 1) % ring.length]; a += x1 * y2 - x2 * y1; }
+  return Math.abs(a) / 2;
+}
+// Chaikin's corner cutting: a coarse outline (Natural Earth gives these islands 4–9 points) made round
+function smoothRing(ring, times) {
+  for (let t = 0; t < times; t++) {
+    const out = [];
+    for (let k = 0; k < ring.length; k++) {
+      const [x1, y1] = ring[k], [x2, y2] = ring[(k + 1) % ring.length];
+      out.push([0.75 * x1 + 0.25 * x2, 0.75 * y1 + 0.25 * y2], [0.25 * x1 + 0.75 * x2, 0.25 * y1 + 0.75 * y2]);
+    }
+    ring = out;
+  }
+  return ring;
+}
+
 function paintLand(world, rings) {
   world.terrain.fill(T.OCEAN);
   scanFill(world, rings, i => (world.terrain[i] = T.CLEAR));
@@ -214,7 +235,9 @@ function placeIndustry(world, def, frame, rng, vrng) {
   }
 }
 
-export function generateReal(def, { vary } = {}) {
+// islets: small islands painted from their outlines (games since November 2026); without it, as maps were before,
+// so saved games load the very map they were played on
+export function generateReal(def, { vary, islets: outlines = false } = {}) {
   const frame = mapFrame(def);
   const proj = line => line.map(([lat, lon]) => frame.project(lat, lon));
   const rings = def.land.map(ring => ring.map(([lon, lat]) => frame.project(lat, lon)));
@@ -224,7 +247,11 @@ export function generateReal(def, { vary } = {}) {
   world.seed = def.id;
   world.region = def.id;
   if (vary != null) world.vary = vary;
-  paintLand(world, rings);
+  // islands smaller than about a square and a half are no land squares: they are painted from their outlines
+  const islet = ring => outlines && ringArea(ring) < ISLET_MAX;
+  const land = rings.filter(r => !islet(r));
+  if (outlines) world.islets = rings.filter(islet).map(r => smoothRing(r, 3));
+  paintLand(world, land);
   shapeRelief(world, rng, def.ranges.map(r => ({ ...r, pts: proj(r.line), w: r.w / def.km })));
   paintLakes(world, {
     rings: def.lakes.rings?.map(ring => ring.map(([lon, lat]) => frame.project(lat, lon))),
@@ -233,7 +260,7 @@ export function generateReal(def, { vary } = {}) {
   paintRivers(world, def.rivers.map(r => ({ ...r, pts: proj(r.line) })), !!def.riversThroughLakes);
   placeTowns(world, def.cities, frame, rng, vrng);
   computeShore(world);
-  refineShore(world, rings);
+  refineShore(world, land);
   placeIndustry(world, def, frame, rng, vrng);
   return world;
 }

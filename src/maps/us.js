@@ -77,4 +77,4 @@ export const US = {
 };
 
 // The eastern United States; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateUS = ({ vary } = {}) => generateReal(US, { vary });
+export const generateUS = ({ vary, islets } = {}) => generateReal(US, { vary, islets });

@@ -14,6 +14,30 @@ const g = () => p.evaluate(() => { const { game } = window.__game; return { year
 const at = await g();
 assert.deepEqual([at.year, at.map], [1900, 'eu']);
 assert.ok(at.w > 270 && at.h > 245, `extra large: ${at.w}×${at.h}`);
+// the Wadden islands north of Amsterdam: painted from their outlines, land-coloured in the middle
+const wadden = await p.evaluate(() => {
+  const { game, scene } = window.__game, ams = game.world.cities.find(c => c.name === 'Amsterdam');
+  const centre = r => [r.reduce((n, [x]) => n + x, 0) / r.length, r.reduce((n, [, y]) => n + y, 0) / r.length];
+  const isles = game.world.islets.map(centre).filter(([x, y]) => y < ams.y - 3 && y > ams.y - 10 && Math.abs(x - ams.x - 3) < 6);
+  scene.centerOn((ams.x + 3) * 32, (ams.y - 6) * 32, 3);
+  return isles;
+});
+assert.ok(wadden.length >= 4, `Texel, Vlieland, Terschelling, Ameland (${wadden.length})`);
+await p.waitForTimeout(800);
+for (const [x, y] of wadden) {
+  const pt = await p.evaluate(([x, y]) => { const { scene } = window.__game; const v = scene.viewport(); return { x: (x * 32 - v.x) * scene.view.z, y: (y * 32 - v.y) * scene.view.z }; }, [x, y]);
+  const png = await p.screenshot({ clip: { x: pt.x - 2, y: pt.y - 2, width: 4, height: 4 } });
+  const [r, g, b] = await p.evaluate(async b64 => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = new OffscreenCanvas(4, 4), ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, 4, 4).data; const s = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
+    return s.map(v => v / 16);
+  }, png.toString('base64'));
+  assert.ok(g > b + 20 && r > b, `an island at ${x.toFixed(1)},${y.toFixed(1)}: ${[r, g, b].map(Math.round)}`);
+}
+await p.screenshot({ path: 'shots/europe-wadden.png' });
+
 const cashText = await p.textContent('#cash');
 assert.match(cashText, /^£/, `in pounds: ${cashText}`);
 assert.ok(await p.evaluate(() => window.__game.game.world.cities.some(c => c.name === 'Paris')));

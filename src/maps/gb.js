@@ -97,4 +97,4 @@ export const GB = {
 };
 
 // Great Britain; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateGB = ({ vary } = {}) => generateReal(GB, { vary });
+export const generateGB = ({ vary, islets } = {}) => generateReal(GB, { vary, islets });

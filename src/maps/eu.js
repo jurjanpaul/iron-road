@@ -106,4 +106,4 @@ export const EU = {
 };
 
 // Europe; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateEU = ({ vary } = {}) => generateReal(EU, { vary });
+export const generateEU = ({ vary, islets } = {}) => generateReal(EU, { vary, islets });
