@@ -28,7 +28,7 @@ test('a route of up to nine stops', () => {
   assert.deepEqual(g.trains.at(-1).stops, ids.slice(0, 9));
   const ten = buyTrain(g, engine(g), ['mail'], ids);
   assert.equal(ten.ok, false);
-  assert.match(ten.error, /2–9 stations/);
+  assert.match(ten.error, /2–9 stops/);
 });
 
 test('a new route on a refit: up to nine stops as well', () => {
@@ -42,4 +42,48 @@ test('a new route on a refit: up to nine stops as well', () => {
   assert.equal(r.ok, false);
   assert.match(r.error, /2–9/);
   assert.deepEqual(t.stops, ids.slice(1, 10), 'unchanged');
+});
+
+// ---- a station more than once on a route
+
+import { advance, tidyRoute } from '../src/game.js';
+
+test('a route may call at a station more than once: A, B, C, B (and back to A)', () => {
+  const g = tenStations();
+  const [a, b, c] = g.stations.map(s => s.id);
+  const r = buyTrain(g, engine(g), ['mail'], [a, b, c, b]);
+  assert.ok(r.ok, r.error);
+  const t = g.trains[0];
+  // the stations it stops at, in order, over some time
+  const calls = [];
+  let was = null;
+  for (let day = 0; day < 400; day++) {
+    advance(g, 1);
+    const here = t.state === 'loading' ? t.stops[t.stopIdx] : null;
+    if (here !== null && here !== was) calls.push(here);
+    was = here;
+  }
+  const seen = calls.slice(calls.indexOf(a)); // from its first call at A
+  assert.ok(seen.length >= 8, `enough calls (${seen.length})`);
+  assert.deepEqual(seen.slice(0, 8), [a, b, c, b, a, b, c, b], 'A B C B, and round again');
+});
+
+test('never the same station twice in a row, nor ending where it starts (it goes back there by itself)', () => {
+  const g = tenStations();
+  const [a, b, c] = g.stations.map(s => s.id);
+  for (const stops of [[a, a, b], [a, b, b, c], [a, b, c, a]]) {
+    const r = buyTrain(g, engine(g), ['mail'], stops);
+    assert.equal(r.ok, false, `${stops}`);
+    assert.match(r.error, /twice in a row|back to/, r.error);
+  }
+  assert.ok(buyTrain(g, engine(g), ['mail'], [a, b, a, c]).ok, 'A B A C is fine');
+  const t = g.trains[0];
+  assert.equal(refitTrain(g, t, { cars: ['mail'], stops: [b, c, c] }).ok, false);
+});
+
+test('a station dropped from a route: stops left side by side and the same are merged', () => {
+  assert.deepEqual(tidyRoute([1, 2, 2, 3]), [1, 2, 3]);
+  assert.deepEqual(tidyRoute([1, 2, 1]), [1, 2], 'not ending where it starts');
+  assert.deepEqual(tidyRoute([1, 1, 1]), [1]);
+  assert.deepEqual(tidyRoute([1, 2, 3, 2]), [1, 2, 3, 2], 'a good route is left alone');
 });

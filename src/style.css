@@ -191,6 +191,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stop i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--head); font-style: normal; border: 1px solid var(--line); flex: none; }
 .stop.on { border-color: var(--brass); background: rgba(201, 162, 74, 0.12); }
 .stop.on i { background: var(--brass); color: var(--ink); }
+.stop i { width: auto; min-width: 22px; padding: 0 5px; border-radius: 11px; }
+.stop:disabled { opacity: 0.45; }
+.route-list { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.route-list li { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 6px; border-radius: 999px; border: 1px solid var(--brass); background: rgba(201, 162, 74, 0.12); font-size: 15px; }
+.route-list li i { min-width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--head); font-style: normal; background: var(--brass); color: var(--ink); }
+.route-list .unstop { width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.08); color: inherit; font-size: 15px; line-height: 1; }
+.route-back, .route-note { margin: 0 0 8px; font-size: 14px; }
 .buy footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, 0.2); font-size: 16px; }
 .buy footer b { color: var(--brass-hi); font-family: var(--head); }
 

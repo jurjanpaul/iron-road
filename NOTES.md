@@ -129,7 +129,11 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   45° of the way the last one arrived, except at a station), marked with rings. Tapping the last square again
   builds; tapping an earlier waypoint cuts back to it; the railhead or lifting it clears them. A mouse click builds at
   once, as before.
-- **Routes:** 2–9 stops (`MAX_STOPS` in `src/rules.js`, checked when buying and refitting); the original allowed four.
+- **Routes:** 2–9 stops (`MAX_STOPS` in `src/rules.js`); the original allowed four. A station may come more than once
+  (A, B, C, B), never twice in a row, nor last when it is first (after the last stop a train goes back to the first by
+  itself): `routeProblem` in `src/trains.js`, checked when buying, refitting and setting a route. A station dropped
+  from routes (a lost rate war) leaves them tidied (`tidyRoute`: same stops side by side merged). The dialog shows the
+  route as a numbered list, each stop removable; a station's button adds it again and shows its places (2 · 4).
 - **Economic climate:** Panic, Recession, Normal, Prosperity, Boom, changing along the original's paths
   (a boom always ends in a panic), each lasting at least six months. It changes cargo supply, track costs (−33% to +33%), bond rates
   (6% to 2%, plus 1% per bond) and share prices, and each change is front-page news.

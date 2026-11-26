@@ -1,6 +1,6 @@
 // Buy a Train, or refit one: locomotive, consist and route.
 import { esc, hex, money, byName, fillSheet, dialogNote } from './common.js';
-import { buyTrain, refitTrain, replaceEngine, CAR_PRICE, availableLocos, MAX_CARS, MAX_STOPS, trainSpeed, callable, engineShopFor } from '../game.js';
+import { buyTrain, refitTrain, replaceEngine, CAR_PRICE, availableLocos, MAX_CARS, MAX_STOPS, trainSpeed, callable, engineShopFor, routeProblem } from '../game.js';
 import { CARGO, CARGO_TYPES } from '../economy.js';
 import { T } from '../world.js';
 import { locoArt } from '../render/locoart.js';
@@ -12,16 +12,27 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   // a refit keeps the engine unless a new one is fitted (which also sheds the old one's wear)
   const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...existing.cars] : ['mail', 'passengers', 'passengers'], stops: existing ? [...existing.stops] : [] };
   const sheet = openModal('', 'buy');
-  // a station the train may call at: numbered when chosen, in calling order
+  // a station the train may call at: a tap adds it to the route (again, if it is there already); marked with its
+  // places on the route; not straight after itself, nor once the route is full
   const stopButton = s => {
-    const n = d.stops.indexOf(s.id);
-    return `<button class="stop ${n >= 0 ? 'on' : ''}" data-stop="${s.id}"><i>${n >= 0 ? n + 1 : ''}</i>${esc(s.name)}${s.owner !== 0 ? ' <small>· rate war</small>' : ''}</button>`;
+    const at = d.stops.flatMap((id, k) => (id === s.id ? [k + 1] : []));
+    const no = d.stops.at(-1) === s.id || d.stops.length >= MAX_STOPS;
+    return `<button class="stop ${at.length ? 'on' : ''}" data-stop="${s.id}" ${no ? 'disabled' : ''}><i>${at.join(' · ')}</i>${esc(s.name)}${s.owner !== 0 ? ' <small>· rate war</small>' : ''}</button>`;
+  };
+  // the route so far, in calling order, each stop removable; then back to the first (or why not yet)
+  const routeList = () => {
+    if (!d.stops.length) return '<p class="muted">Tap stations in the order the train should call; a station may come more than once.</p>';
+    const items = d.stops.map((id, k) => `<li data-station="${id}"><i>${k + 1}</i>${esc(game.stations[id].name)}<button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove this stop">×</button></li>`).join('');
+    const problem = d.stops.length >= 2 && routeProblem(game, d.stops);
+    const after = problem ? `<p class="route-note warn-note">${esc(problem)}</p>`
+      : d.stops.length >= 2 ? `<p class="route-back muted">then back to ${esc(game.stations[d.stops[0]].name)}</p>` : '';
+    return `<ol class="route-list">${items}</ol>${after}`;
   };
   const draw = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
     // too little cash: say so, and don't offer the button
     const short = (existing ? refitCost() : loco.price + d.cars.length * CAR_PRICE) > game.cash;
-    const ready = d.stops.length >= 2 && d.cars.length && (existing || shopFor()) && !short;
+    const ready = !routeProblem(game, d.stops) && d.cars.length && (existing || shopFor()) && !short;
     const speed = Math.round(trainSpeed({ loco, cars: d.cars }, T.CLEAR) * 25);
     fillSheet(sheet, `<header><h1>${existing ? `Refit ${esc(existing.name)}` : 'Buy a Train'}</h1></header>
       <div class="cols">
@@ -32,7 +43,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
         <section><h4>Consist <small>${d.cars.length}/${MAX_CARS} cars · ${speed} mph on the level</small></h4>
           <div class="consist big"><span class="loco"></span>${d.cars.map((c, k) => `<button class="car" data-del="${k}" title="Remove ${CARGO[c].name} car" style="--c:${hex(CARGO[c].color)}"></button>`).join('')}</div>
           <div class="add">${CARGO_TYPES.map(c => `<button class="chip add-car" data-add="${c}" style="--c:${hex(CARGO[c].color)}">+ ${CARGO[c].name}</button>`).join('')}</div>
-          <h4>Route <small>pick 2–${MAX_STOPS} stops in order</small></h4>
+          <h4>Route <small>2–${MAX_STOPS} stops, in calling order</small></h4>
+          ${routeList()}
           <div class="stops">${game.stations.filter(s => callable(game, s)).sort(byName).map(stopButton).join('')}</div>
           ${builtAt()}
         </section>
@@ -64,8 +76,11 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     else if (b.dataset.add && d.cars.length < MAX_CARS) d.cars.push(b.dataset.add);
     else if (b.dataset.del) d.cars.splice(+b.dataset.del, 1);
     else if (b.dataset.stop) {
-      const id = +b.dataset.stop, n = d.stops.indexOf(id);
-      if (n >= 0) d.stops.splice(n, 1); else if (d.stops.length < MAX_STOPS) d.stops.push(id);
+      const id = +b.dataset.stop;
+      if (d.stops.at(-1) !== id && d.stops.length < MAX_STOPS) d.stops.push(id);
+    } else if (b.dataset.unstop) {
+      d.stops.splice(+b.dataset.unstop, 1);
+      d.stops = d.stops.filter((id, k) => k === 0 || id !== d.stops[k - 1]); // the same station left side by side: once
     } else if ('buy' in b.dataset) {
       if (existing) {
         if (game.cash < refitCost()) return dialogNote(`Not enough cash: this costs ${money(refitCost())}, you have ${money(game.cash)}`, 'warn');

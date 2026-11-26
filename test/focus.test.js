@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addIndustry, addCity, T } from '../src/world.js';
-import { createGame, placeStation, buyTrain, availableLocos, upgradeStation } from '../src/game.js';
+import { createGame, placeStation, buyTrain, availableLocos, upgradeStation, layTrack } from '../src/game.js';
+import { findBuildPath } from '../src/track.js';
 import { focusOf } from '../src/focus.js';
 
 function setup() {
@@ -27,7 +28,10 @@ test('the focus names what the panel is showing, and what kind of thing it is', 
 test('trains, tools, and nothing selected', () => {
   const g = setup();
   g.cash = 1e7;
-  const { train: t } = buyTrain(g, availableLocos(g)[0].id, ['mail'], [0, 0]);
+  addCity(g.world, { name: 'Faith', x: 14, y: 4, size: 1 });
+  layTrack(g, findBuildPath(g.world, { x: 4, y: 4 }, { x: 14, y: 4 }));
+  placeStation(g, 14, 4);
+  const { train: t } = buyTrain(g, availableLocos(g)[0].id, ['mail'], [0, 1]);
   assert.deepEqual(focusOf(g, { kind: 'train', id: t.id }, 'inspect'), { kind: 'Train', name: t.name });
   assert.deepEqual(focusOf(g, { kind: 'station', id: 0 }, 'track'), { kind: 'Tool', name: 'Lay Track' });
   assert.deepEqual(focusOf(g, null, 'depot'), { kind: 'Tool', name: 'New Station' });

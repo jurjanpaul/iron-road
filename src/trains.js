@@ -32,12 +32,29 @@ export function engineShopFor(g, first) {
   return best;
 }
 
+// What is wrong with a route, if anything: 2–9 stops at your stations; a station may come more than once, but never
+// twice in a row, nor last when it is first (after the last stop a train goes back to the first by itself).
+export function routeProblem(g, stops) {
+  if (stops.length < 2 || stops.length > MAX_STOPS) return `Choose 2–${MAX_STOPS} stops`;
+  if (!stops.every(id => callable(g, g.stations[id]))) return 'Your trains can only call at your own stations';
+  if (stops.some((id, k) => k > 0 && id === stops[k - 1])) return 'A train cannot call at the same station twice in a row';
+  if (stops.at(-1) === stops[0]) return `No need to end at ${g.stations[stops[0]].name}: after the last stop the train goes back to the first by itself`;
+  return null;
+}
+
+// A route with stops side by side and the same merged (also the last into the first), e.g. once a station is dropped.
+export function tidyRoute(stops) {
+  const out = stops.filter((id, k) => k === 0 || id !== stops[k - 1]);
+  while (out.length > 1 && out.at(-1) === out[0]) out.pop();
+  return out;
+}
+
 export function buyTrain(g, locoId, cars, stops) {
   const loco = availableLocos(g).find(l => l.id === locoId);
   if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
   if (cars.length < 1 || cars.length > MAX_CARS) return { ok: false, error: `A train needs 1–${MAX_CARS} cars` };
-  if (stops.length < 2 || stops.length > MAX_STOPS) return { ok: false, error: `Choose 2–${MAX_STOPS} stations` };
-  if (!stops.every(id => callable(g, g.stations[id]))) return { ok: false, error: 'Your trains can only call at your own stations' };
+  const bad = routeProblem(g, stops);
+  if (bad) return { ok: false, error: bad };
   const shop = engineShopFor(g, g.stations[stops[0]]);
   if (!shop) return { ok: false, error: `No engine shop is connected to ${g.stations[stops[0]].name}: build one on its line` };
   if (!spend(g, loco.price + cars.length * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash' };
@@ -61,7 +78,8 @@ export function buyTrain(g, locoId, cars, stops) {
 // A refit: new cars and route. As in the original, only cars added are paid for.
 export function refitTrain(g, train, { cars, stops }) {
   if (cars.length < 1 || cars.length > MAX_CARS) return { ok: false, error: `A train needs 1–${MAX_CARS} cars` };
-  if (stops.length < 2 || stops.length > MAX_STOPS || !stops.every(id => callable(g, g.stations[id]))) return { ok: false, error: `Choose 2–${MAX_STOPS} of your stations` };
+  const bad = routeProblem(g, stops);
+  if (bad) return { ok: false, error: bad };
   const added = Math.max(0, cars.length - train.cars.length);
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
   train.cars = [...cars]; train.cargo = cars.map(() => null);
@@ -98,7 +116,7 @@ export function replaceEngine(g, train, locoId) {
 }
 
 export function setRoute(g, train, stops) {
-  if (stops.length < 2 || !stops.every(id => callable(g, g.stations[id]))) return false;
+  if (routeProblem(g, stops)) return false;
   train.stops = [...stops];
   train.stopIdx = 0;
   train.state = 'loading'; train.timer = loadDays(g, g.stations[stops[0]]); train.path = null;

@@ -1,4 +1,5 @@
-// The Buy Train dialog: a route of up to nine stops; a tenth click does nothing (the original allowed four).
+// The Buy Train dialog: a route of up to nine stops, in calling order (the original allowed four); a station may come
+// more than once, but not twice in a row, nor last when it is first (the train goes back there by itself).
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals } from '../browser.mjs';
 
@@ -27,16 +28,46 @@ assert.equal(n, 10);
 await closeModals(p);
 await p.keyboard.press('b');
 await p.waitForSelector('.buy');
-assert.match(await p.textContent('#modal .buy'), /pick 2–9 stops in order/);
+assert.match(await p.textContent('#modal .buy'), /2–9 stops/);
 const stops = p.locator('#modal .buy .stop[data-stop]');
 assert.equal(await stops.count(), 10, 'ten stations to choose from');
-for (let k = 0; k < 10; k++) await p.locator('#modal .buy .stop[data-stop]').nth(k).click();
+for (let k = 0; k < 9; k++) await p.locator('#modal .buy .stop[data-stop]').nth(k).click();
+assert.ok(await p.locator('#modal .buy .stop[data-stop]').nth(9).isDisabled(), 'no tenth stop');
 const numbers = await p.locator('#modal .buy .stop.on i').allTextContents();
 assert.deepEqual(numbers.map(Number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9], 'nine stops, numbered');
 await p.screenshot({ path: 'shots/route-nine.png' });
 await p.click('[data-buy]');
 await p.waitForTimeout(300);
 assert.equal(await p.evaluate(() => window.__game.game.trains.at(-1)?.stops.length), 9, 'a train with nine stops');
+
+// a station more than once: A, B, C, B (and back to A)
+await p.keyboard.press('b');
+await p.waitForSelector('#modal .buy');
+const ids = await p.evaluate(() => window.__game.game.stations.map(s => s.id));
+const station = id => p.locator(`#modal .buy .stop[data-stop="${id}"]`);
+const route = () => p.locator('#modal .route-list li').evaluateAll(lis => lis.map(li => li.dataset.station).map(Number));
+const [A, B, C] = ids;
+for (const id of [A, B, C, B]) await station(id).click();
+assert.deepEqual(await route(), [A, B, C, B], 'the route in calling order, B twice');
+assert.equal((await station(B).locator('i').textContent()).trim(), '2 · 4', "B's button shows both its places");
+assert.ok(await station(B).isDisabled(), 'not B again straight after B');
+assert.match(await p.textContent('#modal .route-back'), /then back to/);
+await p.screenshot({ path: 'shots/route-repeat.png' });
+// remove C: B and B side by side merge
+await p.locator('#modal .route-list li').nth(2).locator('[data-unstop]').click();
+assert.deepEqual(await route(), [A, B], 'C gone, the two Bs merged');
+// ending at A, where it starts: a note, and no buying
+await station(A).click();
+assert.deepEqual(await route(), [A, B, A]);
+assert.match(await p.textContent('#modal .route-note'), /No need to end at/);
+assert.ok(await p.locator('#modal [data-buy]').isDisabled(), 'not with a route ending where it starts');
+// on to C: fine
+await station(C).click();
+assert.ok(await p.locator('#modal [data-buy]').isEnabled());
+await p.click('#modal [data-buy]');
+await p.waitForTimeout(300);
+assert.deepEqual(await p.evaluate(() => window.__game.game.trains.at(-1).stops), [A, B, A, C], 'a train calling at A twice');
+
 assert.deepEqual(errors, []);
 await b.close();
 console.log('route ok');

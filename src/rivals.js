@@ -2,7 +2,7 @@
 // Their earnings are simulated from the network they own; their presidents trade shares;
 // and where two companies serve the same town, a rate war decides who keeps it.
 import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, companies, BLOCK, BROKER_FEE, companyName } from './stocks.js';
-import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, setRoute, announce, rivalOf, stationsOf, canPlaceStation, trackSegments, MONTHS } from './game.js';
+import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, setRoute, announce, rivalOf, stationsOf, canPlaceStation, trackSegments, MONTHS, tidyRoute } from './game.js';
 import { findBuildPath, trainPathLength } from './track.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
 import { NO_OWNER } from './world.js';
@@ -344,7 +344,7 @@ function transfer(g, station, owner) {
 function dropFromRoutes(g, station) {
   for (const t of g.trains) {
     if (!t.stops.includes(station.id)) continue;
-    const stops = t.stops.filter(id => id !== station.id);
+    const stops = tidyRoute(t.stops.filter(id => id !== station.id));
     if (stops.length >= 2) setRoute(g, t, stops);
     else {
       t.stops = stops; t.stopIdx = 0; t.state = 'stuck'; t.timer = 5; t.path = null;
