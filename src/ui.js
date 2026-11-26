@@ -88,7 +88,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   function setTool(tool) {
     if (tool === 'train') { openTrainDialog(); return; }
-    st.tool = tool; st.pending = null;
+    st.tool = tool; st.pending = null; st.via = [];
     if (tool !== 'track') { st.railhead = null; scene.setRailhead(null); }
     scene.setPreview(null); scene.setCatchment(null);
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));

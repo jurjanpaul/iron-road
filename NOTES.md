@@ -124,6 +124,11 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   - 12% interest on negative cash at the year end;
   - freight rates fall over the decades (the original's divisor: half by 1880);
   - rates are scaled (`RATE_SCALE`) so a good train pays for itself in one to three years (`test/balance.test.js`).
+- **Steering track by touch:** after the first (preview) tap, each tap on another square makes the previous one a
+  waypoint (`st.via`); the route goes through them (`routeVia` in `src/track.js`: leg by leg, each leaving within
+  45° of the way the last one arrived, except at a station), marked with rings. Tapping the last square again
+  builds; tapping an earlier waypoint cuts back to it; the railhead or lifting it clears them. A mouse click builds at
+  once, as before.
 - **Routes:** 2–9 stops (`MAX_STOPS` in `src/rules.js`, checked when buying and refitting); the original allowed four.
 - **Economic climate:** Panic, Recession, Normal, Prosperity, Boom, changing along the original's paths
   (a boom always ends in a panic), each lasting at least six months. It changes cargo supply, track costs (−33% to +33%), bond rates

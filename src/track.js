@@ -135,7 +135,8 @@ function branchPenalty(world, i, branch) {
   return best;
 }
 
-export function findBuildPath(world, from, to, owner = 0, { reuse = false } = {}) {
+// heading: the direction track arrives at `from` in (a waypoint on a longer route): it may only go on within 45°
+export function findBuildPath(world, from, to, owner = 0, { reuse = false, heading = null } = {}) {
   if (from.x === to.x && from.y === to.y) return null;
   // a competitor's track may not be crossed or joined, but a line may end in its station (a rate war)
   const goal = to.y * world.w + to.x;
@@ -163,7 +164,7 @@ export function findBuildPath(world, from, to, owner = 0, { reuse = false } = {}
   };
   const res = search(world, from, to, step,
     ROUTE.length + (reuse ? 0 : 3900) - 100, // admissible: the cheapest square costs its length (+ $4k to build when new)
-    d => canLeave(world, from.x, from.y, d),
+    d => (heading === null ? canLeave(world, from.x, from.y, d) : turnOk(heading, d)),
     d => canArrive(world, to.x, to.y, d));
   if (!res) return null;
   let cost = 0;
@@ -171,6 +172,21 @@ export function findBuildPath(world, from, to, owner = 0, { reuse = false } = {}
     if (!linked(world, x, y, res.dirs[i])) cost += segmentCost(world, x, y, res.dirs[i]);
   });
   return { ...res, cost };
+}
+
+// A route through squares picked on the way (`via`, in order): leg by leg, each going on the way the last one
+// arrived (except from a station, where trains can set off any way), joined into one. Null if a leg is impossible.
+export function routeVia(world, from, via, to, owner = 0, opts = {}) {
+  const points = [from, ...via, to];
+  let route = null;
+  for (let k = 1; k < points.length; k++) {
+    const a = points[k - 1], atStation = world.stationAt[a.y * world.w + a.x] >= 0;
+    const heading = route && !atStation ? route.dirs.at(-1) : null;
+    const leg = findBuildPath(world, a, points[k], owner, { ...opts, heading });
+    if (!leg) return null;
+    route = route ? { tiles: [...route.tiles, ...leg.tiles.slice(1)], dirs: [...route.dirs, ...leg.dirs], cost: route.cost + leg.cost } : leg;
+  }
+  return route;
 }
 
 // Where a stretch of track's cost is kept: each stretch once, under the square it leaves going N, NE, E or SE.

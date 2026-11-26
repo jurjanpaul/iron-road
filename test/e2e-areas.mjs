@@ -21,7 +21,7 @@ export const AREAS = {
   'src/economy.js': ['costs', 'main', 'books'], 'src/climate.js': ['costs'], 'src/stocks.js': ['rivals', 'books'],
   'src/rivals.js': ['rivals', 'main'], 'src/sharechart.js': ['rivals'], 'src/heap.js': ['main'], 'src/rng.js': ['main', 'save'],
   // track and trains
-  'src/track.js': ['main', 'trail', 'rivals', 'places'], 'src/trackshape.js': ['main', 'trail'], 'src/dirs.js': ['main', 'trail'],
+  'src/track.js': ['main', 'trail', 'rivals', 'places', 'waypoints'], 'src/trackshape.js': ['main', 'trail'], 'src/dirs.js': ['main', 'trail'],
   // drawing
   'src/render/terrain.js': ['main', 'memory', 'phone-europe', 'scroll-edges'], 'src/render/chunks.js': ['memory', 'phone-europe', 'scroll-edges'],
   'src/render/sharpen.js': ['phone-europe'], 'src/render/geometry.js': ['main', 'trail'], 'src/render/locoart.js': ['costs', 'europe', 'gb', 'train-list'], 'src/render/carart.js': ['train-list'],

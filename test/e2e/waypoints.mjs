@@ -1,0 +1,71 @@
+// Laying track by touch: the first tap only previews, and each further tap on another square steers the route
+// through it (a waypoint); tapping the last square again builds the whole route. Tapping an earlier waypoint cuts the
+// route back to it. With a mouse, every click still builds at once.
+import assert from 'node:assert/strict';
+import { PAGE, launch, startGame, collectErrors, closeModals } from '../browser.mjs';
+
+const b = await launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const p = await ctx.newPage();
+const errors = collectErrors(p);
+await p.goto(PAGE);
+await startGame(p);
+await closeModals(p);
+
+// a station in open, flat-enough country, the camera on it: land around it to steer through
+const home = await p.evaluate(() => {
+  const { game, api, scene } = window.__game;
+  game.cash = 1e7;
+  const { world } = game, land = (x, y) => x > 1 && y > 1 && x < world.w - 2 && y < world.h - 2 && world.terrain[y * world.w + x] === 2;
+  const ok = c => [...Array(13).keys()].every(k => land(c.x + k, c.y)) && land(c.x + 6, c.y - 5) && land(c.x + 3, c.y + 4) && land(c.x + 8, c.y + 5);
+  const c = world.cities.find(ok);
+  api.placeStation(game, c.x, c.y);
+  scene.redrawStations();
+  scene.centerOn((c.x + 6.5) * 32, (c.y + 0.5) * 32, 0.8);
+  return { x: c.x, y: c.y };
+});
+const screen = (x, y) => p.evaluate(([x, y]) => { const { scene } = window.__game; const v = scene.viewport(); return { x: ((x + 0.5) * 32 - v.x) * scene.view.z, y: ((y + 0.5) * 32 - v.y) * scene.view.z }; }, [x, y]);
+const tap = async (x, y) => { const pt = await screen(x, y); await p.touchscreen.tap(pt.x, pt.y); await p.waitForTimeout(150); };
+const track = (x, y) => p.evaluate(([x, y]) => window.__game.game.world.track[y * window.__game.game.world.w + x], [x, y]);
+const onRoute = (route, x, y) => route?.some(([a, b]) => a === x && b === y);
+const preview = () => p.evaluate(() => window.__game.scene.preview()?.path.tiles ?? null);
+
+await p.tap('.tool[data-tool="track"]');
+await tap(home.x, home.y); // the railhead
+const w = { x: home.x + 6, y: home.y - 5 }, to = { x: home.x + 12, y: home.y };
+// the direct route east does not pass the waypoint
+const direct = await p.evaluate(([a, b]) => window.__game.api.findBuildPath(window.__game.game.world, a, b, 0, { reuse: true }).tiles, [home, to]);
+assert.ok(!onRoute(direct, w.x, w.y), 'the direct route does not pass the waypoint');
+
+await tap(w.x, w.y); // first tap: a preview to it
+assert.ok(onRoute(await preview(), w.x, w.y));
+await tap(to.x, to.y); // another square: steered through the first
+const steered = await preview();
+assert.ok(onRoute(steered, w.x, w.y) && onRoute(steered, to.x, to.y), 'the route goes through the waypoint to the last square');
+assert.equal(await track(w.x, w.y), 0, 'nothing built yet');
+await p.screenshot({ path: 'shots/waypoints-1-preview.png' });
+await tap(to.x, to.y); // the last square again: built
+assert.ok(await track(w.x, w.y), 'built through the waypoint');
+assert.ok(await track(to.x, to.y), 'to the last square');
+await p.screenshot({ path: 'shots/waypoints-2-built.png' });
+
+// from there (the new railhead): two waypoints, then the first tapped again cuts the route back to it
+const a = { x: home.x + 3, y: home.y + 4 }, c = { x: home.x + 8, y: home.y + 5 };
+await tap(a.x, a.y);
+await tap(c.x, c.y);
+assert.ok(onRoute(await preview(), c.x, c.y));
+await tap(a.x, a.y); // back to the first
+const cut = await preview();
+assert.ok(onRoute(cut, a.x, a.y) && !onRoute(cut, c.x, c.y), 'cut back to the earlier waypoint');
+await tap(a.x, a.y); // and built there
+assert.ok(await track(a.x, a.y), 'built to it');
+assert.equal(await track(c.x, c.y), 0, 'not beyond');
+
+// lifting the railhead forgets the waypoints
+await tap(home.x + 1, home.y + 7);
+await p.evaluate(() => document.querySelector('[data-cancel]')?.click());
+assert.equal(await preview(), null, 'no route left');
+
+assert.deepEqual(errors, []);
+await b.close();
+console.log('waypoints ok');

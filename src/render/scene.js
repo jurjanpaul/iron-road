@@ -187,6 +187,8 @@ export async function createScene(host, game, terrain) {
       } else strokePaths(previewG, [pts], { width: 4, color: col, alpha: 0.45 });
       from = i;
     }
+    // squares the route was steered through (waypoints): a ring each
+    for (const v of preview.via ?? []) previewG.circle((v.x + 0.5) * S, (v.y + 0.5) * S, S * 0.32).stroke({ width: 3, color: col });
     const [ex, ey] = preview.path.tiles.at(-1);
     costTag.text = preview.path.cost ? cash(game, preview.cost ?? preview.path.cost) : 'existing line';
     costTag.style.fill = preview.affordable ? 0xfdf6e3 : 0xffb0a8;
@@ -238,6 +240,7 @@ export async function createScene(host, game, terrain) {
     setCatchment(c) { catchmentFor = c; redrawOverlay(); },
     setSelectedStation(s) { selectedStation = s; redrawOverlay(); },
     setPreview(p) { preview = p; redrawPreview(); },
+    preview: () => preview, // (for tests)
     setRailhead(t) { railheadTile = t; },
     viewport: camera.viewport,
   };
