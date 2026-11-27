@@ -15,16 +15,41 @@ export { esc };
 // Fills a dialog opened with openModal: a leading header or masthead (and the rule under it) goes into
 // the fixed head beside the ×; the rest into the body, which scrolls.
 export function fillSheet(body, html) {
+  const { head, top, kids, content } = sheetParts(body, html);
+  if (head && top.length) head.replaceChildren(...top);
+  body.replaceChildren(content);
+  body.shown = { top: top.map(n => n.outerHTML).join(''), kids: kids.map(n => n.outerHTML) };
+}
+// The same, redrawing only what changed (each of the body's elements, and the head); a note shown under it stays.
+// Returns the elements put in.
+export function patchSheet(body, html) {
+  const { head, top, kids } = sheetParts(body, html), was = body.shown;
+  const now = [...body.children].filter(n => !n.matches('.dialog-note'));
+  if (!was || was.kids.length !== kids.length || now.length !== kids.length) {
+    const note = body.querySelector(':scope > .dialog-note');
+    fillSheet(body, html);
+    if (note) body.append(note);
+    return kids;
+  }
+  const topHTML = top.map(n => n.outerHTML).join('');
+  if (head && top.length && topHTML !== was.top) head.replaceChildren(...top);
+  const put = [], shown = kids.map(n => n.outerHTML);
+  kids.forEach((n, i) => { if (shown[i] !== was.kids[i]) { now[i].replaceWith(n); put.push(n); } });
+  body.shown = { top: topHTML, kids: shown };
+  return put;
+}
+// a dialog's html: what goes in its head (the masthead or header, and the rule under it), and the rest
+function sheetParts(body, html) {
   const t = document.createElement('template');
   t.innerHTML = html;
   const head = body.parentElement.querySelector(':scope > .sheet-head > .head-content');
-  const first = t.content.firstElementChild;
+  const first = t.content.firstElementChild, top = [];
   if (head && first?.matches('header, .masthead')) {
-    const parts = [first];
-    if (first.nextElementSibling?.matches('.rule')) parts.push(first.nextElementSibling);
-    head.replaceChildren(...parts);
+    top.push(first);
+    if (first.nextElementSibling?.matches('.rule')) top.push(first.nextElementSibling);
+    top.forEach(n => n.remove());
   }
-  body.replaceChildren(t.content);
+  return { head, top, kids: [...t.content.children], content: t.content };
 }
 
 // An action's outcome inside the dialog where it was taken: a line pinned to the bottom of the dialog's

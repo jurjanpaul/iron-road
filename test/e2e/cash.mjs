@@ -101,6 +101,23 @@ await p.keyboard.press('Escape');
 await p.click('#finance-btn');
 await p.click('[data-tab="stocks"]');
 assert.match(await p.textContent('#modal'), /’s cash\s*\$1,000/);
+const buyable = () => p.evaluate(() => [...document.querySelectorAll('#modal [data-buy]')].filter(b => !b.disabled).length);
+assert.equal(await buyable(), 0, 'no stock to be bought');
+await p.evaluate(() => { document.querySelector('#modal .fin-note').mark = 1; });
+await setCash(5e6);
+await p.waitForTimeout(1200);
+assert.match(await p.textContent('#modal'), /’s cash\s*\$5,000,000/, 'the cash shown as it is now');
+assert.ok(await buyable() > 0, 'and stock to be bought with it');
+assert.equal(await p.evaluate(() => document.querySelector('#modal .fin-note').mark), 1, 'what did not change left alone (a chart being read, say)');
+await p.screenshot({ path: 'shots/cash-5-stocks-live.png' });
+await setCash(1000);
+await p.waitForTimeout(1200);
+assert.equal(await buyable(), 0, 'and none when the cash is gone');
+await p.click('[data-tab="company"]');
+await setCash(1234567);
+await p.waitForTimeout(1200);
+assert.match(await p.textContent('#modal'), /Cash\s*\$1,234,567/, 'the Company tab too');
+await setCash(1000);
 await p.click('#modal [data-close]');
 
 // 7. the clock runs on with a dialog open (Buy a Train, Finances, Trains), but not with the Game menu

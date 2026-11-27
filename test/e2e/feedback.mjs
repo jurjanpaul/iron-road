@@ -34,8 +34,8 @@ const onTop = await p.evaluate(() => {
 assert.ok(onTop, 'the toast is above the dialog');
 
 // Finances: an order that fails says why, in the dialog
-await p.evaluate(() => (window.__game.game.cash = 0)); // (the Repay button was drawn while there was cash)
-await p.click('#modal [data-repay]');
+// (the cash gone, and Repay pressed before the dialog shows that, as it soon does)
+await p.evaluate(() => { window.__game.game.cash = 0; document.querySelector('#modal [data-repay]').click(); });
 assert.match(await note('warn'), /cash/i, 'why the bond could not be repaid');
 await closeModals(p);
 
@@ -44,8 +44,11 @@ await p.evaluate(() => (window.__game.game.cash = 5e6));
 await p.keyboard.press('b');
 await p.waitForSelector('.buy [data-buy]');
 for (const stop of await p.locator('.buy [data-stop]').all()) await stop.click(); // the route: both stations
-await p.evaluate(() => { for (const s of window.__game.game.stations) s.improvements = s.improvements.filter(i => i !== 'engineshop'); });
-await p.click('.buy [data-buy]');
+// (pressed before the dialog shows that, as it soon does)
+await p.evaluate(() => {
+  for (const s of window.__game.game.stations) s.improvements = s.improvements.filter(i => i !== 'engineshop');
+  document.querySelector('.buy [data-buy]').click();
+});
 assert.match(await note('warn'), /engine shop/i, 'why the train could not be bought');
 await closeModals(p);
 

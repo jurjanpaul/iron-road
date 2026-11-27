@@ -145,7 +145,10 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   waits until the dialog is closed. When the cash changes, what can be paid for shows at once (`tick` →
   `tools.cashChanged`, the dialog's `body.live`): the route surveyed turns from red to yellow (and back), a new
   station's site likewise, Buy a Train's footer (price, button, "not enough cash"); the side panel already redraws
-  twice a second.
+  twice a second. The Finances dialog (every view: Company, Stock market, Take over?, Operate) is kept up
+  to date too, as often as the panel: each view is a function giving its html, and `patchSheet` (`src/ui/common.js`)
+  redraws only the elements that changed, so a share chart being read is left alone (and rewired when it does change);
+  not while a select has the focus; a note shown under it stays.
 - **Steering track by touch:** after the first (preview) tap, each tap on another square makes the previous one a
   waypoint (`st.via`); the route goes through them (`routeVia` in `src/track.js`: leg by leg, each leaving within
   45° of the way the last one arrived, except at a station), marked with rings. Tapping the last square again

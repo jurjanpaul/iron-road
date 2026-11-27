@@ -1,5 +1,5 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
-import { esc, hex, money, byName, currency, fillSheet, dialogNote, companyLink } from './common.js';
+import { esc, hex, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink } from './common.js';
 import { MONTHS, bookValue, rivalOf, stationsOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, operateTargets, servesTown } from '../rivals.js';
@@ -11,8 +11,21 @@ const pct = r => `${(r * 100).toFixed(0)}%`;
 export function openFinances({ game, openModal, toast, renderLedger }, tab = 'company') {
   const sheet = openModal('', 'paper finance');
   const tabs = () => `<div class="tabs"><button class="${tab === 'company' ? 'on' : ''}" data-tab="company">Company</button><button class="${tab === 'stocks' ? 'on' : ''}" data-tab="stocks">Stock market</button></div>`;
-  const draw = () => (tab === 'stocks' ? drawStocks() : drawCompany());
-  const drawStocks = () => {
+  // the view shown, as a function giving its html: drawn afresh after the player's every action, and kept up to date
+  // as the game goes on (sheet.live: only what changed is redrawn, so a chart being read is left alone)
+  let view = null;
+  const show = v => { view = v; fillSheet(sheet, v()); wireShareChart(sheet, currency()); };
+  let lastLive = 0;
+  sheet.live = () => {
+    const now = performance.now(), focus = document.activeElement;
+    if (now - lastLive < 400 || (sheet.contains(focus) && focus.matches('select, input'))) return;
+    lastLive = now;
+    if (patchSheet(sheet, view()).some(n => n.matches('.share-chart') || n.querySelector('.share-chart'))) wireShareChart(sheet, currency());
+  };
+  const draw = () => show(tab === 'stocks' ? stocksHTML : companyHTML);
+  const drawTakeover = owner => show(() => takeoverHTML(owner));
+  const drawOperate = owner => show(() => operateHTML(owner));
+  const stocksHTML = () => {
     const pctOf = (s, n) => `${Math.round((100 * n) / s.shares)}%`;
     const rows = companies(game).map(c => {
       const s = c.stock;
@@ -33,7 +46,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
           ${canTake ? `<button class="btn small" data-operate="${c.owner}">Operate</button><button class="btn small" data-take="${c.owner}">Take over</button>` : ''}${tenders}</td></tr>`;
     }).join('');
     const threat = Object.entries(game.stock.holders).filter(([k, n]) => k !== '0' && n >= game.stock.shares * 0.25);
-    fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
+    return `<div class="masthead"><span>Exchange</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
       <table class="report summary">
         <tr><td>${companyLink(game, 0, game.company)}’s cash</td><td>${money(game.cash)}</td></tr>
         <tr><td>Stock it holds in other railroads, if sold now</td><td>${money(holdingsValue(game, 0))}</td></tr>
@@ -49,16 +62,15 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the
         market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over
         half of yours, it takes you over.</i></p>
-      <button class="btn ghost" data-close>Close the books</button>`);
-    wireShareChart(sheet, currency());
+      <button class="btn ghost" data-close>Close the books</button>`;
   };
-  const drawCompany = () => {
+  const companyHTML = () => {
     const rows = [...game.bondList].sort((a, b) => a.rate - b.rate).map(b =>
       `<tr><td>Issued ${b.issued}</td><td class="c">${pct(b.rate)}</td><td>${money(b.amount * b.rate)}</td><td>${money(b.amount)}</td></tr>`).join('');
     const interest = game.bondList.reduce((t, b) => t + b.amount * b.rate, 0);
     const dearest = game.bondList.reduce((a, b) => (!a || b.rate > a.rate ? b : a), null);
     const last = game.reports.at(-1);
-    fillSheet(sheet, `<div class="masthead"><span>Board of Directors</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
+    return `<div class="masthead"><span>Board of Directors</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
       <table class="report"><tr><th>Bond</th><th style="text-align:center">Rate</th><th style="text-align:right">Interest / yr</th><th>Principal</th></tr>
       ${rows || '<tr><td colspan="4" class="c">No bonds outstanding — the railroad is debt-free.</td></tr>'}
       <tr class="total"><td>Total</td><td></td><td>${money(interest)}</td><td>${money(game.bonds)}</td></tr></table>
@@ -74,15 +86,15 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         <button class="btn ghost" data-repay ${dearest && game.cash >= BOND_SIZE ? '' : 'disabled'}>${dearest ? `Repay a ${pct(dearest.rate)} bond` : 'Repay a bond'}</button>
       </div>
       <p class="fin-note"><i>Bonds come in ${money(BOND_SIZE)} blocks, at most ${MAX_BONDS}. Each one outstanding raises the rate on the next; repaying retires the dearest first. Interest is paid at year end.</i></p>
-      <button class="btn ghost" data-close>Close the books</button>`);
+      <button class="btn ghost" data-close>Close the books</button>`;
   };
   // taking over is big and cannot be undone: first show what it brings and ask again
-  const drawTakeover = owner => {
+  const takeoverHTML = owner => {
     const t = takeoverSummary(game, owner);
     const pctOf = (c, n) => `${Math.round((100 * n) / (c === 0 ? game.stock : rivalOf(game, c).stock).shares)}%`;
     const others = t.holdings.filter(h => h.owner !== 0).map(h => `${pctOf(h.owner, h.shares)} of ${esc(h.name)}`).join(', ');
     const yours = t.holdings.find(h => h.owner === 0);
-    fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Take over?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    return `<div class="masthead"><span>Exchange</span><h1>Take over?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="takeover-confirm">
         <p class="dek">${esc(game.company)} would absorb <b>${esc(t.name)}</b>. This cannot be undone.</p>
         <table class="report summary">
@@ -97,13 +109,13 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         <div class="fin-actions"><button class="btn" data-confirm-take="${owner}">Take over ${esc(t.name)}</button>
         <button class="btn ghost" data-cancel-take>Cancel</button></div>
       <button class="btn ghost" data-close>Close the books</button>
-      </div>`);
+      </div>`;
   };
   // the chart is drawn at the room the dialog gives it
   const chartWidth = () => { const cs = getComputedStyle(sheet); return sheet.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
   // Operate Railroad, as in the original: run a railroad you control at arm's length
   let operating = null, buildFrom = null, buildTo = null, opResult = null; // opResult: the last order's outcome, shown under the buttons
-  const drawOperate = owner => {
+  const operateHTML = owner => {
     operating = owner;
     const r = rivalOf(game, owner), lim = operateLimits(game, owner);
     const own = stationsOf(game, owner);
@@ -120,7 +132,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const fromOption = c => `<option value="${c.id}" ${c.id === buildFrom ? 'selected' : ''}>${esc(c.name)}</option>`;
     const blank = v => `<option value="" disabled ${v == null ? 'selected' : ''}>Choose a town</option>`;
     const profit = r.stock.months.reduce((a, b) => a + b, 0);
-    fillSheet(sheet, `<div class="masthead"><span>Exchange</span><h1>Operate</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    return `<div class="masthead"><span>Exchange</span><h1>Operate</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="operate">
         <p class="dek">You control <b>${companyLink(game, owner, r.name)}</b>. It acts only on your orders: it builds when told to and issues no new bonds.</p>
         <table class="report summary">
@@ -142,10 +154,12 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
           serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.</i></p>
         <button class="btn ghost" data-op-back>Back to the market</button>
       </div>
-      <button class="btn ghost" data-close>Close the books</button>`);
-    sheet.querySelector('#op-from')?.addEventListener('change', e => { buildFrom = +e.target.value; buildTo = null; opResult = null; drawOperate(owner); });
-    sheet.querySelector('#op-to')?.addEventListener('change', e => { buildTo = +e.target.value; sheet.querySelector('.op-result')?.remove(); opResult = null; sheet.querySelector('[data-op-build]').disabled = false; });
+      <button class="btn ghost" data-close>Close the books</button>`;
   };
+  sheet.addEventListener('change', e => {
+    if (e.target.id === 'op-from') { buildFrom = +e.target.value; buildTo = null; opResult = null; drawOperate(operating); }
+    if (e.target.id === 'op-to') { buildTo = +e.target.value; opResult = null; drawOperate(operating); }
+  });
   sheet.onclick = e => {
     const t = e.target.closest('[data-tab]');
     if (t) { tab = t.dataset.tab; return draw(); }

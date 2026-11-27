@@ -253,6 +253,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (st.refresh <= 0 || st.dirty) {
       st.refresh = 0.5; st.dirty = false;
       renderLedger(); renderContext(); renderMini();
+      modal.querySelector('.sheet-body')?.live?.(); // (a dialog kept up to date as the game goes on)
     }
   }
 
