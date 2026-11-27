@@ -1,6 +1,6 @@
 // Laying track by touch: the first tap only previews, and each further tap on another square steers the route
-// through it (a waypoint); tapping the last square again builds the whole route. Tapping an earlier waypoint cuts the
-// route back to it. With a mouse, every click still builds at once.
+// through it (a waypoint); tapping the last square again builds the whole route. Tapping a waypoint drops those after
+// it (it becomes the last one), the route still going on to the last square. With a mouse, every click still builds at once.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals } from '../browser.mjs';
 
@@ -49,17 +49,37 @@ assert.ok(await track(w.x, w.y), 'built through the waypoint');
 assert.ok(await track(to.x, to.y), 'to the last square');
 await p.screenshot({ path: 'shots/waypoints-2-built.png' });
 
-// from there (the new railhead): two waypoints, then the first tapped again cuts the route back to it
-const a = { x: home.x + 3, y: home.y + 4 }, c = { x: home.x + 8, y: home.y + 5 };
+// from there (the new railhead): two waypoints and a last square; the first waypoint tapped again drops the second.
+// (squares on screen, on land, where the route through both is buildable and the one through the first alone
+// does not pass the second)
+const [a, m, c] = await p.evaluate(([from, home]) => {
+  const { game, api } = window.__game, w = game.world, land = (x, y) => w.terrain[y * w.w + x] === 2;
+  const on = (r, t) => r?.tiles.some(([x, y]) => x === t.x && y === t.y);
+  const a = { x: home.x + 3, y: home.y + 4 };
+  for (let dy = 6; dy <= 9; dy++) for (let dx = 4; dx <= 9; dx++) for (let ey = 2; ey <= 8; ey++) for (let ex = 9; ex <= 12; ex++) {
+    const m = { x: home.x + dx, y: home.y + dy }, c = { x: home.x + ex, y: home.y + ey };
+    if (!land(m.x, m.y) || !land(c.x, c.y) || Math.max(Math.abs(m.x - c.x), Math.abs(m.y - c.y)) < 3) continue;
+    const both = api.routeVia(w, from, [a, m], c, 0, { reuse: true }), one = api.routeVia(w, from, [a], c, 0, { reuse: true });
+    if (both && one && !on(one, m)) return [a, m, c];
+  }
+}, [to, home]);
+assert.ok(m, 'a second waypoint and a last square to try');
 await tap(a.x, a.y);
+await tap(m.x, m.y);
 await tap(c.x, c.y);
-assert.ok(onRoute(await preview(), c.x, c.y));
-await tap(a.x, a.y); // back to the first
+const both = await preview();
+assert.ok(onRoute(both, a.x, a.y) && onRoute(both, m.x, m.y) && onRoute(both, c.x, c.y));
+const rings = () => p.evaluate(() => window.__game.scene.preview()?.via.map(v => [v.x, v.y]));
+assert.deepEqual(await rings(), [[a.x, a.y], [m.x, m.y]]);
+await tap(a.x, a.y); // the first waypoint: now the last one
 const cut = await preview();
-assert.ok(onRoute(cut, a.x, a.y) && !onRoute(cut, c.x, c.y), 'cut back to the earlier waypoint');
-await tap(a.x, a.y); // and built there
-assert.ok(await track(a.x, a.y), 'built to it');
-assert.equal(await track(c.x, c.y), 0, 'not beyond');
+assert.ok(onRoute(cut, a.x, a.y) && !onRoute(cut, m.x, m.y) && onRoute(cut, c.x, c.y), 'through the first waypoint on to the last square, no longer through the second');
+assert.deepEqual(await rings(), [[a.x, a.y]]);
+assert.equal(await track(a.x, a.y), 0, 'nothing built yet');
+await p.screenshot({ path: 'shots/waypoints-3-cut.png' });
+await tap(c.x, c.y); // the last square again: built
+assert.ok(await track(a.x, a.y) && await track(c.x, c.y), 'built through it to the last square');
+assert.equal(await track(m.x, m.y), 0, 'not through the dropped waypoint');
 
 // lifting the railhead forgets the waypoints
 await tap(home.x + 1, home.y + 7);

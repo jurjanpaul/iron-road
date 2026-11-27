@@ -7,7 +7,7 @@ import '@fontsource/eb-garamond/latin-400-italic.css';
 import './style.css';
 import * as api from './game.js';
 import { createGame, advance } from './game.js';
-import { findBuildPath } from './track.js';
+import { findBuildPath, routeVia } from './track.js';
 import { addRival } from './rivals.js';
 import { tilePieces } from './trackshape.js';
 import { samplePiece } from './render/geometry.js';
@@ -57,7 +57,7 @@ async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {})
   if (game.view) scene.centerOn(game.view.cx, game.view.cy, game.view.z); // where the player was looking
   scene.app.ticker.add(t => ui.tick(Math.min(0.1, t.deltaMS / 1000)));
   current = { game, scene, ui, terrain };
-  window.__game = { ...current, advance, api: { ...api, findBuildPath, tilePieces, samplePiece, addRival, takeoverSummary, marketHistory, takeOver } };
+  window.__game = { ...current, advance, api: { ...api, findBuildPath, routeVia, tilePieces, samplePiece, addRival, takeoverSummary, marketHistory, takeOver } };
   window.__game.scene.W = scene.W; window.__game.scene.H = scene.H; // handy for tests and tinkering
   loading.hidden = true;
 }
