@@ -1,6 +1,7 @@
 // Laying track by touch: the first tap only previews, and each further tap on another square steers the route
 // through it (a waypoint); tapping the last square again builds the whole route. Tapping a waypoint cuts the route
-// back to it: the later waypoints and the last square are dropped. With a mouse, every click still builds at once.
+// back to it: the later waypoints and the last square are dropped. So does a tap on any square of the route shown,
+// which keeps the route up to there exactly as it was. With a mouse, every click still builds at once.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals } from '../browser.mjs';
 
@@ -71,6 +72,20 @@ const both = await preview();
 assert.ok(onRoute(both, a.x, a.y) && onRoute(both, m.x, m.y) && onRoute(both, c.x, c.y));
 const rings = () => p.evaluate(() => window.__game.scene.preview()?.via.map(v => [v.x, v.y]));
 assert.deepEqual(await rings(), [[a.x, a.y], [m.x, m.y]]);
+// any square on the yellow route cuts it back to there: the waypoints before it kept, those after it and the end dropped
+const along = (route, t) => route.findIndex(([x, y]) => x === t.x && y === t.y);
+for (const [from, upto, kept] of [[m, c, [[a.x, a.y], [m.x, m.y]]], [a, m, [[a.x, a.y]]]]) {
+  const route = await preview(), i = Math.floor((along(route, from) + along(route, upto)) / 2), [x, y] = route[i];
+  await tap(x, y);
+  assert.deepEqual(await preview(), route.slice(0, i + 1), `cut at ${x},${y}: the route up to there, unchanged`);
+  assert.deepEqual(await rings(), kept);
+}
+await p.screenshot({ path: 'shots/waypoints-3-cut-on-route.png' });
+const settled = await preview();
+await tap(c.x, c.y); // steering on from there: the route up to the cut stays as it was
+const onward = await preview();
+assert.ok(onRoute(onward, c.x, c.y));
+assert.deepEqual(onward.slice(0, settled.length), settled, 'the route up to the cut as it was');
 await tap(a.x, a.y); // the first waypoint: the route cut back to it
 const cut = await preview();
 assert.ok(onRoute(cut, a.x, a.y) && !onRoute(cut, m.x, m.y) && !onRoute(cut, c.x, c.y), 'ends at the first waypoint now');

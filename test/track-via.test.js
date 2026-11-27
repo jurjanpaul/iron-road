@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld } from '../src/world.js';
-import { findBuildPath, routeVia } from '../src/track.js';
+import { findBuildPath, routeVia, routeStart } from '../src/track.js';
 import { turnOk } from '../src/dirs.js';
 
 const through = (p, pt) => p.tiles.some(([x, y]) => x === pt.x && y === pt.y);
@@ -40,4 +40,17 @@ test('no waypoints: the same as the direct route; an impossible waypoint: no rou
   assert.deepEqual(routeVia(w, { x: 5, y: 5 }, [], { x: 30, y: 30 }).tiles, direct.tiles);
   w.terrain[20 * w.w + 20] = 0; // water: no track there
   assert.equal(routeVia(w, { x: 5, y: 5 }, [{ x: 20, y: 20 }], { x: 30, y: 30 }), null);
+});
+
+test('a route cut short keeps its first part exactly, and goes on smoothly from there', () => {
+  const w = flatWorld(60, 40);
+  const whole = routeVia(w, { x: 5, y: 20 }, [{ x: 20, y: 8 }], { x: 52, y: 20 });
+  const i = 25, start = routeStart(w, whole, i), [x, y] = whole.tiles[i];
+  assert.deepEqual(start.tiles, whole.tiles.slice(0, i + 1));
+  assert.equal(start.dirs.length, i);
+  assert.ok(start.cost > 0 && start.cost < whole.cost);
+  const on = routeVia(w, { x, y }, [], { x: 30, y: 35 }, 0, { prefix: start });
+  assert.deepEqual(on.tiles.slice(0, i + 1), start.tiles);
+  assert.ok(through(on, { x: 30, y: 35 }) && smooth(on), 'on to the new square, gently');
+  assert.equal(routeVia(w, { x, y }, [], { x, y }, 0, { prefix: start }), start, 'or ending at the cut');
 });

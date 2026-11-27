@@ -176,9 +176,11 @@ export function findBuildPath(world, from, to, owner = 0, { reuse = false, headi
 
 // A route through squares picked on the way (`via`, in order): leg by leg, each going on the way the last one
 // arrived (except from a station, where trains can set off any way), joined into one. Null if a leg is impossible.
-export function routeVia(world, from, via, to, owner = 0, opts = {}) {
+// prefix: a route already settled, ending at `from`, to go on from.
+export function routeVia(world, from, via, to, owner = 0, { prefix = null, ...opts } = {}) {
   const points = [from, ...via, to];
-  let route = null;
+  let route = prefix?.dirs.length ? prefix : null;
+  if (route && from.x === to.x && from.y === to.y && !via.length) return route;
   for (let k = 1; k < points.length; k++) {
     const a = points[k - 1], atStation = world.stationAt[a.y * world.w + a.x] >= 0;
     const heading = route && !atStation ? route.dirs.at(-1) : null;
@@ -187,6 +189,14 @@ export function routeVia(world, from, via, to, owner = 0, opts = {}) {
     route = route ? { tiles: [...route.tiles, ...leg.tiles.slice(1)], dirs: [...route.dirs, ...leg.dirs], cost: route.cost + leg.cost } : leg;
   }
   return route;
+}
+
+// The first squares of a route, up to square i (its cost: of the stretches in them still to build).
+export function routeStart(world, route, i) {
+  const tiles = route.tiles.slice(0, i + 1), dirs = route.dirs.slice(0, i);
+  let cost = 0;
+  dirs.forEach((d, k) => { if (!linked(world, ...tiles[k], d)) cost += segmentCost(world, ...tiles[k], d); });
+  return { tiles, dirs, cost };
 }
 
 // Where a stretch of track's cost is kept: each stretch once, under the square it leaves going N, NE, E or SE.

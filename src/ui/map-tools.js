@@ -1,6 +1,6 @@
 // The map tools in hand: laying track (railhead, surveyed route and its cost, numpad segments), building stations
 // (with the area they would serve), removing track; and Survey, which brings what is tapped into focus.
-import { routeVia, hasTrack, TERRAIN_COST, BRIDGE_COST } from '../track.js';
+import { routeVia, routeStart, hasTrack, TERRAIN_COST, BRIDGE_COST } from '../track.js';
 import { catchment } from '../economy.js';
 import { placeStation, layTrack, layStep, tearUp, STATION_TYPES, competitorAreaAt, trackCost } from '../game.js';
 import { T } from '../world.js';
@@ -17,14 +17,32 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
   function previewTrack(t) {
     if (!st.railhead || !t || sameTile(t, st.railhead)) { scene.setPreview(null); st.preview = null; return; }
     // your own track is followed where it helps; new track forks off it smoothly; on through any squares tapped
-    // on the way (st.via: waypoints, by touch)
-    const path = routeVia(game.world, st.railhead, st.via ?? [], t, 0, { reuse: true });
+    // on the way (st.via: waypoints, by touch); after a cut, the route up to there as it was (st.fixed), the first
+    // st.fixed.via waypoints on it
+    const fixed = st.fixed && sameTile(st.railhead, { x: st.fixed.route.tiles[0][0], y: st.fixed.route.tiles[0][1] }) ? st.fixed : null;
+    const [fx, fy] = fixed?.route.tiles.at(-1) ?? [];
+    const path = fixed
+      ? routeVia(game.world, { x: fx, y: fy }, (st.via ?? []).slice(fixed.via).filter((v, k) => k || !sameTile(v, { x: fx, y: fy })), t, 0, { reuse: true, prefix: fixed.route })
+      : routeVia(game.world, st.railhead, st.via ?? [], t, 0, { reuse: true });
     const w = game.world;
     st.preview = path ? {
       path, target: t, via: st.via ?? [], cost: trackCost(game, path), affordable: trackCost(game, path) <= game.cash,
       fresh: path.dirs.map((d, i) => { const [x, y] = path.tiles[i]; return !(w.track[y * w.w + x] & (1 << d)); }),
     } : null;
     scene.setPreview(st.preview);
+  }
+
+  // where a tap on the route shown cuts it: the number of waypoints before that square, or -1 if it is not on it
+  function cutAt(preview, t) {
+    const { tiles } = preview.path, i = tiles.findIndex(([x, y]) => x === t.x && y === t.y);
+    if (i < 0) return -1;
+    let n = 0, from = 0;
+    for (const v of preview.via) {
+      const j = tiles.findIndex(([x, y], k) => k >= from && x === v.x && y === v.y);
+      if (j < 0 || j >= i) break;
+      n++; from = j;
+    }
+    return n;
   }
 
   function stationCheck(t) {
@@ -60,15 +78,17 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
         if (hasTrack(game.world, t.x, t.y)) { st.railhead = t; scene.setRailhead(t); st.dirty = true; return; }
         return toast(game.stations.length ? 'Start from one of your stations or your existing line' : 'Build your first station in a town, then lay track from it', 'warn');
       }
-      if (sameTile(t, st.railhead)) { st.via = []; st.pending = null; previewTrack(null); return; }
-      // by touch, a tap on another square steers the route through the one tapped before (a waypoint); a tap on a
-      // waypoint cuts the route back to it (the later waypoints and the last square dropped: it is the last square
-      // now); a tap on the last square again builds
+      if (sameTile(t, st.railhead)) { st.via = []; st.fixed = null; st.pending = null; previewTrack(null); return; }
+      // by touch, a tap on another square steers the route through the one tapped before (a waypoint); a tap on any
+      // square of the route shown cuts it back to there (the waypoints after it and the last square dropped: it is the
+      // last square now, to steer on from or build to); a tap on the last square again builds
       if (touch && st.pending && !sameTile(t, st.pending)) {
-        const k = (st.via ?? []).findIndex(v => sameTile(v, t));
-        if (k >= 0) {
-          st.via = st.via.slice(0, k); st.pending = t; previewTrack(t); scene.setHover(t); st.lastTile = t;
-          return toast('Back to this square: tap it again to build');
+        const at = st.preview ? cutAt(st.preview, t) : -1;
+        if (at >= 0) {
+          const i = st.preview.path.tiles.findIndex(([x, y]) => x === t.x && y === t.y);
+          st.fixed = { route: routeStart(game.world, st.preview.path, i), via: at };
+          st.via = st.via.slice(0, at); st.pending = t; previewTrack(t); scene.setHover(t); st.lastTile = t;
+          return toast('Cut back to this square: tap it again to build, or tap on to steer');
         }
         const via = [...(st.via ?? []), st.pending], before = st.via;
         st.via = via; previewTrack(t);
@@ -78,7 +98,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
       if (!st.preview) return toast('No buildable route there — remember trains need gentle curves to join a line', 'warn');
       if (!st.preview.affordable) return toast(`Not enough cash: this track costs ${money(st.preview.cost)}, you have ${money(game.cash)}`, 'warn');
       if (!st.preview.path.cost) { // all along existing track: just carry on from there
-        st.railhead = t; scene.setRailhead(t); st.pending = null; st.via = []; scene.setPreview(null); st.preview = null; st.dirty = true;
+        st.railhead = t; scene.setRailhead(t); st.pending = null; st.via = []; st.fixed = null; scene.setPreview(null); st.preview = null; st.dirty = true;
         return toast('Already connected: carry on from here');
       }
       if (confirmFirst) {
@@ -87,7 +107,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
       }
       const r = layTrack(game, st.preview.path);
       if (!r.ok) return toast(r.error, 'warn');
-      st.railhead = r.railhead; scene.setRailhead(r.railhead); st.pending = null; st.via = [];
+      st.railhead = r.railhead; scene.setRailhead(r.railhead); st.pending = null; st.via = []; st.fixed = null;
       scene.setPreview(null); scene.redrawTrack();
       toast(r.rateWar ? `Track laid into a competitor’s station — a rate war begins` : `Track laid — ${money(trackCost(game, st.preview.path))}`);
       st.preview = null; st.dirty = true;
@@ -126,7 +146,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
   }
 
   function cancel() {
-    st.pending = null; st.via = []; st.railhead = null; st.preview = null;
+    st.pending = null; st.via = []; st.fixed = null; st.railhead = null; st.preview = null;
     scene.setRailhead(null); scene.setPreview(null); scene.setCatchment(null);
     st.dirty = true;
   }
