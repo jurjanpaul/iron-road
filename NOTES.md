@@ -143,7 +143,7 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 - **Steering track by touch:** after the first (preview) tap, each tap on another square makes the previous one a
   waypoint (`st.via`); the route goes through them (`routeVia` in `src/track.js`: leg by leg, each leaving within
   45° of the way the last one arrived, except at a station), marked with rings. Tapping the last square again
-  builds; tapping a waypoint drops the ones after it (it becomes the last, the route still going on to the last square); the railhead or lifting it clears them. A mouse click builds at
+  builds; tapping a waypoint cuts the route back to it (the later waypoints and the last square dropped); the railhead or lifting it clears them. A mouse click builds at
   once, as before.
 - **Routes:** 2–9 stops (`MAX_STOPS` in `src/rules.js`); the original allowed four. A station may come more than once
   (A, B, C, B), never twice in a row, nor last when it is first (after the last stop a train goes back to the first by

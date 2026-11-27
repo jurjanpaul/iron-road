@@ -62,13 +62,13 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
       }
       if (sameTile(t, st.railhead)) { st.via = []; st.pending = null; previewTrack(null); return; }
       // by touch, a tap on another square steers the route through the one tapped before (a waypoint); a tap on a
-      // waypoint drops those after it (it becomes the last one, the route still going on to the last square); a tap on
-      // the last square again builds
+      // waypoint cuts the route back to it (the later waypoints and the last square dropped: it is the last square
+      // now); a tap on the last square again builds
       if (touch && st.pending && !sameTile(t, st.pending)) {
         const k = (st.via ?? []).findIndex(v => sameTile(v, t));
         if (k >= 0) {
-          st.via = st.via.slice(0, k + 1); previewTrack(st.pending); scene.setHover(st.pending); st.lastTile = st.pending;
-          return toast('Later waypoints removed: tap the last square to build');
+          st.via = st.via.slice(0, k); st.pending = t; previewTrack(t); scene.setHover(t); st.lastTile = t;
+          return toast('Back to this square: tap it again to build');
         }
         const via = [...(st.via ?? []), st.pending], before = st.via;
         st.via = via; previewTrack(t);

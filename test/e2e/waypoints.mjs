@@ -1,6 +1,6 @@
 // Laying track by touch: the first tap only previews, and each further tap on another square steers the route
-// through it (a waypoint); tapping the last square again builds the whole route. Tapping a waypoint drops those after
-// it (it becomes the last one), the route still going on to the last square. With a mouse, every click still builds at once.
+// through it (a waypoint); tapping the last square again builds the whole route. Tapping a waypoint cuts the route
+// back to it: the later waypoints and the last square are dropped. With a mouse, every click still builds at once.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals } from '../browser.mjs';
 
@@ -71,15 +71,16 @@ const both = await preview();
 assert.ok(onRoute(both, a.x, a.y) && onRoute(both, m.x, m.y) && onRoute(both, c.x, c.y));
 const rings = () => p.evaluate(() => window.__game.scene.preview()?.via.map(v => [v.x, v.y]));
 assert.deepEqual(await rings(), [[a.x, a.y], [m.x, m.y]]);
-await tap(a.x, a.y); // the first waypoint: now the last one
+await tap(a.x, a.y); // the first waypoint: the route cut back to it
 const cut = await preview();
-assert.ok(onRoute(cut, a.x, a.y) && !onRoute(cut, m.x, m.y) && onRoute(cut, c.x, c.y), 'through the first waypoint on to the last square, no longer through the second');
-assert.deepEqual(await rings(), [[a.x, a.y]]);
+assert.ok(onRoute(cut, a.x, a.y) && !onRoute(cut, m.x, m.y) && !onRoute(cut, c.x, c.y), 'ends at the first waypoint now');
+assert.deepEqual(await rings(), []);
 assert.equal(await track(a.x, a.y), 0, 'nothing built yet');
 await p.screenshot({ path: 'shots/waypoints-3-cut.png' });
-await tap(c.x, c.y); // the last square again: built
-assert.ok(await track(a.x, a.y) && await track(c.x, c.y), 'built through it to the last square');
-assert.equal(await track(m.x, m.y), 0, 'not through the dropped waypoint');
+await tap(a.x, a.y); // again: built to it
+assert.ok(await track(a.x, a.y), 'built to it');
+assert.equal(await track(m.x, m.y), 0, 'not on to the dropped waypoint');
+assert.equal(await track(c.x, c.y), 0, 'nor the dropped last square');
 
 // lifting the railhead forgets the waypoints
 await tap(home.x + 1, home.y + 7);
