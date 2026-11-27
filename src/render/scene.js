@@ -241,6 +241,7 @@ export async function createScene(host, game, terrain) {
     setSelectedStation(s) { selectedStation = s; redrawOverlay(); },
     setPreview(p) { preview = p; redrawPreview(); },
     preview: () => preview, // (for tests)
+    catchment: () => catchmentFor,
     setRailhead(t) { railheadTile = t; },
     viewport: camera.viewport,
   };

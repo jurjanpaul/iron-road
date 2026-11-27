@@ -145,6 +145,16 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
     select(pick);
   }
 
+  // the cash changed: the route surveyed and a new station's site shown as affordable or not
+  function cashChanged() {
+    if (st.preview && st.preview.affordable !== st.preview.cost <= game.cash) {
+      st.preview = { ...st.preview, affordable: st.preview.cost <= game.cash };
+      scene.setPreview(st.preview);
+    }
+    const c = scene.catchment();
+    if (STATION_TYPES[st.tool] && c && c.ok !== !stationCheck(c)) scene.setCatchment({ ...c, ok: !stationCheck(c) });
+  }
+
   function cancel() {
     st.pending = null; st.via = []; st.fixed = null; st.railhead = null; st.preview = null;
     scene.setRailhead(null); scene.setPreview(null); scene.setCatchment(null);
@@ -199,5 +209,5 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
       <p class="muted">Start with a station in a town, lay track to the next town, build a second station there and buy a train.</p>`;
   }
 
-  return { hover, click, cancel, numpadKey, toolHTML };
+  return { hover, click, cancel, numpadKey, toolHTML, cashChanged };
 }

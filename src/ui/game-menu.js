@@ -23,7 +23,7 @@ export function createGameMenu({ game, scene, st, openModal, closeModal, onNewMa
         <button class="btn" data-save ${STORE ? '' : 'disabled'}>Save game</button></div>
       <h3 class="saves-title">Saved games</h3>
       <div class="saves-slot">${savesHTML()}</div>
-      <div class="fin-actions"><button class="btn ghost" data-new>New game…</button><button class="btn ghost" data-close>Close</button></div>`, 'paper game-menu');
+      <div class="fin-actions"><button class="btn ghost" data-new>New game…</button><button class="btn ghost" data-close>Close</button></div>`, 'paper game-menu', { pause: true });
     $('#company', sheet).addEventListener('input', e => (game.company = e.target.value.trim() || game.company));
     sheet.querySelector('[data-save]').onclick = async () => {
       const v = scene.viewport();

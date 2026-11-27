@@ -30,9 +30,6 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   };
   const draw = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
-    // too little cash: say so, and don't offer the button
-    const short = (existing ? refitCost() : loco.price + d.cars.length * CAR_PRICE) > game.cash;
-    const ready = !routeProblem(game, d.stops) && d.cars.length && (existing || shopFor()) && !short;
     const speed = Math.round(trainSpeed({ loco, cars: d.cars }, T.CLEAR) * 25);
     fillSheet(sheet, `<header><h1>${existing ? `Refit ${esc(existing.name)}` : 'Buy a Train'}</h1></header>
       <div class="cols">
@@ -49,9 +46,22 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           ${builtAt()}
         </section>
       </div>
-      <footer><span>${existing ? refitNote() : `Price <b>${money(loco.price + d.cars.length * CAR_PRICE)}</b> <small>engine ${money(loco.price)} + ${d.cars.length} car${d.cars.length === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}
+      ${(shown = footer())}`);
+  };
+  // the price, and the button (or why not): redrawn by itself when the cash changes
+  const footer = () => {
+    const loco = LOCOS.find(l => l.id === d.loco);
+    // too little cash: say so, and don't offer the button
+    const short = (existing ? refitCost() : loco.price + d.cars.length * CAR_PRICE) > game.cash;
+    const ready = !routeProblem(game, d.stops) && d.cars.length && (existing || shopFor()) && !short;
+    return `<footer><span>${existing ? refitNote() : `Price <b>${money(loco.price + d.cars.length * CAR_PRICE)}</b> <small>engine ${money(loco.price)} + ${d.cars.length} car${d.cars.length === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}
           ${short ? `<small class="warn-note">Not enough cash: you have ${money(game.cash)}</small>` : ''}</span>
-        <span class="footer-btns"><button class="btn ghost" data-close>Close</button><button class="btn" data-buy ${ready ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></span></footer>`);
+        <span class="footer-btns"><button class="btn ghost" data-close>Close</button><button class="btn" data-buy ${ready ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></span></footer>`;
+  };
+  let shown = '';
+  sheet.live = () => {
+    const html = footer(), now = sheet.querySelector('footer');
+    if (now && html !== shown) { now.outerHTML = html; shown = html; }
   };
   // only cars added are paid for
   const refitCost = () => Math.max(0, d.cars.length - existing.cars.length) * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);

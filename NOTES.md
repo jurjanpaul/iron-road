@@ -140,6 +140,12 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   - 12% interest on negative cash at the year end;
   - freight rates fall over the decades (the original's divisor: half by 1880);
   - rates are scaled (`RATE_SCALE`) so a good train pays for itself in one to three years (`test/balance.test.js`).
+- **Dialogs and the clock:** the game goes on while a dialog is open (Buy a Train, Trains, Finances, the news); only
+  the Game menu (save, load) pauses it (`openModal(…, { pause: true })`, `st.modalPauses`). News that comes meanwhile
+  waits until the dialog is closed. When the cash changes, what can be paid for shows at once (`tick` →
+  `tools.cashChanged`, the dialog's `body.live`): the route surveyed turns from red to yellow (and back), a new
+  station's site likewise, Buy a Train's footer (price, button, "not enough cash"); the side panel already redraws
+  twice a second.
 - **Steering track by touch:** after the first (preview) tap, each tap on another square makes the previous one a
   waypoint (`st.via`); the route goes through them (`routeVia` in `src/track.js`: leg by leg, each leaving within
   45° of the way the last one arrived, except at a station), marked with rings. Tapping the last square again

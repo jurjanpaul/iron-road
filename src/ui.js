@@ -200,15 +200,17 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   // ---------- modals ----------
   const modal = $('#modal');
   // Every dialog has a fixed head (its heading, with the × to close it at the top right) over a body that
-  // scrolls, ending in a button that closes it too. Callers redraw the returned body with fillSheet.
-  function openModal(html, cls = '') {
+  // scrolls, ending in a button that closes it too. Callers redraw the returned body with fillSheet. The game goes on
+  // meanwhile, unless the dialog pauses it (the Game menu); body.live, if a dialog sets it, is called when the cash
+  // changes (what can be paid for).
+  function openModal(html, cls = '', { pause = false } = {}) {
     modal.innerHTML = `<div class="sheet ${cls}"><div class="sheet-head"><div class="head-content"></div><button class="close-x" data-close aria-label="Close" title="Close">×</button></div><div class="sheet-body"></div></div>`;
-    modal.hidden = false; st.modalOpen = true;
+    modal.hidden = false; st.modalOpen = true; st.modalPauses = pause;
     const body = modal.querySelector('.sheet-body');
     fillSheet(body, html);
     return body;
   }
-  function closeModal() { modal.hidden = true; modal.innerHTML = ''; st.modalOpen = false; }
+  function closeModal() { modal.hidden = true; modal.innerHTML = ''; st.modalOpen = false; st.modalPauses = false; }
   modal.addEventListener('click', e => { if (e.target === modal && !modal.querySelector('.intro')) closeModal(); if (e.target.closest('[data-close]')) closeModal(); }, sig);
 
 
@@ -229,10 +231,12 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   // ---------- main tick ----------
   function tick(dtReal) {
-    const days = st.modalOpen || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
+    const days = st.modalPauses || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
     const earnedBefore = game.trains.map(t => t.lastEarned);
     if (days) advance(game, Math.min(days, 5));
-    scene.frame(dtReal, st.modalOpen ? 0 : daysPerSecond(game.scenario, st.speedIdx));
+    scene.frame(dtReal, st.modalPauses ? 0 : daysPerSecond(game.scenario, st.speedIdx));
+    // what can be paid for shows at once when the cash changes: the route surveyed, a station's site, a dialog's button
+    if (game.cash !== st.cashSeen) { st.cashSeen = game.cash; tools.cashChanged(); modal.querySelector('.sheet-body')?.live?.(); }
     game.trains.forEach((t, k) => {
       if (t.lastEarned && t.lastEarned !== earnedBefore[k]) {
         const h = scene.trainHead(t.id);
