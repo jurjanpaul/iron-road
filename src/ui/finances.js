@@ -10,6 +10,7 @@ const pct = r => `${(r * 100).toFixed(0)}%`;
 
 export function openFinances({ game, openModal, toast, renderLedger }, tab = 'company') {
   const sheet = openModal('', 'paper finance');
+  sheet.helpTopic = () => (operating != null ? 'stock-market/operate' : tab === 'stocks' ? 'stock-market' : 'money');
   const tabs = () => `<div class="tabs"><button class="${tab === 'company' ? 'on' : ''}" data-tab="company">Company</button><button class="${tab === 'stocks' ? 'on' : ''}" data-tab="stocks">Stock market</button></div>`;
   // the view shown, as a function giving its html: drawn afresh after the player's every action, and kept up to date
   // as the game goes on (sheet.live: only what changed is redrawn, so a chart being read is left alone)

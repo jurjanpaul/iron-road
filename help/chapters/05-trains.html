@@ -1,0 +1,83 @@
+<h1>Trains</h1>
+
+<p class="lead">Trains earn the money. Each one is an engine pulling up to eight cars along a route of your stations,
+loading what the next stops accept and delivering it for a fare. Choosing the engine, the cars and the route well is
+most of the game.</p>
+
+<h2 id="buying">Buying a train</h2>
+<figure>
+  <img src="img/buy-train.webp" alt="The Buy a Train dialog: the locomotive on the left, the cars and the route on the right, the price and the Buy train button at the bottom">
+  <figcaption>Buy a Train: the engine, its consist (the cars) and its route.</figcaption>
+</figure>
+<p>Press <b>Buy Train</b> (<kbd>B</kbd>). On the left choose the <b>locomotive</b>: each shows its wheel arrangement,
+top speed, how many cars it pulls at full speed and its price. On the right make up the <b>consist</b>: tap a kind of
+car to add one, tap a car to take it off (up to eight; 5,000 each). Then set the <a href="#trains/routes">route</a>.
+The footer shows the price; <b>Buy train</b> lights up once the route is complete and you have the cash (it follows
+your cash as the game goes on).</p>
+<p>A new train is built at the <a href="#stations/improvements">engine shop</a> nearest along the track to its first
+stop, and runs there empty to begin. No engine shop on the network, no new trains: your first station has one.</p>
+
+<h2 id="routes">Routes</h2>
+<figure>
+  <img src="img/buy-route.webp" alt="A route of four stops: Liverpool, Manchester, Leeds and Manchester again, then back to Liverpool">
+  <figcaption>A route may visit a station more than once: Liverpool, Manchester, Leeds, Manchester, and back.</figcaption>
+</figure>
+<p>Tap stations in the order the train should call: from two to nine stops. Each stop shows its number; the × takes it
+off. A station may come more than once (Liverpool, Manchester, Leeds, Manchester), but never twice in a row, and not
+last if it is also first: after the last stop a train goes back to the first by itself. Trains may reverse at any
+station, so a branch line can be served from either end.</p>
+<div class="example"><b>Example</b>A train between a coal mine and a steel mill earns from its coal one way only. Put a
+town with steel demand on the route (mine, mill, city, mill) and the steel made from its coal rides back loaded.</div>
+
+<h2 id="engines">Engines</h2>
+<p>Each map has its own roster: the British one for Great Britain and the Netherlands, the American one for the eastern
+United States, and steam to TGV for Europe. Better engines appear as the years go by; each is listed with its year in
+<a href="#maps">the maps</a> chapter. A faster engine makes more trips a year and delivers sooner, which pays more
+(see <a href="#cargo/fares">fares</a>).</p>
+
+<h2 id="speed">Speed, loads and hills</h2>
+<p>An engine pulls as many cars at full speed as its power says ("pulls 3 at speed"). With more cars it slows down in
+proportion. Hills take a fifth off its speed and mountains two fifths, so a line through the hills is slower as well as
+dearer. Short trains of the right cars on a flat line run fastest.</p>
+
+<h2 id="loading">Loading and delivering</h2>
+<p>At each stop a train unloads what that station <a href="#stations/catchment">accepts</a>, earning a fare for each
+load, then fills its empty cars with what is waiting there, but only cargo that a later stop on its route accepts.
+Loading takes a few days (half with a <a href="#stations/improvements">Switching Yard</a>). Each delivery's fare rises
+from the train on the map.</p>
+<figure>
+  <img src="img/train-map.webp" alt="A train with mail and passenger cars between Liverpool and Manchester">
+</figure>
+
+<h2 id="list">Your trains</h2>
+<figure>
+  <img src="img/trains-list.webp" alt="The Trains pop-up: each train with its picture, route, this year's earnings, upkeep and age">
+  <figcaption>The Trains pop-up: every train, with its cars and their loads drawn under its name.</figcaption>
+</figure>
+<p><b>Trains</b> in the panel lists every train: its picture (engine and cars, showing what they carry), its route,
+what it earned this year, its upkeep (in red if it lost money last year) and its age. Tap a train (or its picture) to
+put it <a href="#screen/focus">in focus</a> and follow it; tap a station to go there.</p>
+<figure class="small">
+  <img src="img/train-panel.webp" alt="A train's panel: route, engine, cars, what it is doing, its load, its route list and its earnings and costs">
+</figure>
+<p>A train in focus shows where it is going, how full it is, its route (the next stop marked), what it earned this
+year and in all, its last trip, its maintenance and its engine's age.</p>
+
+<h2 id="refitting">Changing route and cars</h2>
+<figure>
+  <img src="img/refit.webp" alt="The refit dialog for train No. 1: its engine, cars and route, with the option to fit a new engine">
+</figure>
+<p><b>Change route &amp; cars</b> in a train's panel opens the same dialog for that train. Change its route and cars;
+only cars added are paid for. <b>Fit a new engine</b> swaps an old engine for a new one from the roster: worth it when
+an old engine's wear makes it dear to keep.</p>
+
+<h2 id="upkeep">Maintenance and wear</h2>
+<p>Every year each train costs its engine's upkeep, plus 500 a car, plus <b>wear</b>, which grows every year it runs:
+by 500 a year if it was maintained, 1,000 if not. A train that called at an engine shop or a
+<a href="#stations/improvements">Maintenance Shop</a> during the year pays only a quarter of all that, and wears slower.
+The <a href="#money/annual-report">annual report</a> shows the total.</p>
+
+<h2 id="retiring">Retiring a train</h2>
+<p><b>Retire this train</b>, at the bottom of its panel, takes it out of service for good (you are asked first). It
+costs nothing more, but there is no money back for it either: its value comes off the
+<a href="#money/book-value">book value</a>.</p>

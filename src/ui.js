@@ -4,6 +4,7 @@ import { MONTHS, advance, upgradeStation, buyImprovement, IMPROVEMENTS, STATION_
 import { focusOf } from './focus.js';
 import { S } from './render/scene.js';
 import { $, money, setCurrency, fillSheet } from './ui/common.js';
+import { openHelp, closeHelp } from './ui/help.js';
 import { bottomSheet } from './ui/bottom-sheet.js';
 import { createMinimap } from './ui/minimap.js';
 import { createNews } from './ui/news.js';
@@ -203,15 +204,23 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   // scrolls, ending in a button that closes it too. Callers redraw the returned body with fillSheet. The game goes on
   // meanwhile, unless the dialog pauses it (the Game menu); body.live, if a dialog sets it, is called when the cash
   // changes (what can be paid for).
-  function openModal(html, cls = '', { pause = false } = {}) {
-    modal.innerHTML = `<div class="sheet ${cls}"><div class="sheet-head"><div class="head-content"></div><button class="close-x" data-close aria-label="Close" title="Close">×</button></div><div class="sheet-body"></div></div>`;
+  // Its ? opens the help at the dialog's chapter (`help`; or body.helpTopic, a function, where it depends on the view).
+  function openModal(html, cls = '', { pause = false, help = 'introduction' } = {}) {
+    modal.innerHTML = `<div class="sheet ${cls}"><div class="sheet-head"><div class="head-content"></div><button class="help-x" data-help-here aria-label="Help" title="Help">?</button><button class="close-x" data-close aria-label="Close" title="Close">×</button></div><div class="sheet-body"></div></div>`;
     modal.hidden = false; st.modalOpen = true; st.modalPauses = pause;
     const body = modal.querySelector('.sheet-body');
+    body.helpDefault = help;
     fillSheet(body, html);
     return body;
   }
   function closeModal() { modal.hidden = true; modal.innerHTML = ''; st.modalOpen = false; st.modalPauses = false; }
-  modal.addEventListener('click', e => { if (e.target === modal && !modal.querySelector('.intro')) closeModal(); if (e.target.closest('[data-close]')) closeModal(); }, sig);
+  modal.addEventListener('click', e => {
+    if (e.target === modal && !modal.querySelector('.intro')) closeModal();
+    if (e.target.closest('[data-close]')) closeModal();
+    if (e.target.closest('[data-help-here]')) { const b = modal.querySelector('.sheet-body'); help(b.helpTopic?.() ?? b.helpDefault); }
+  }, sig);
+  // the help: the game waits while it is open; closing it goes back to where it was (a dialog stays open under it)
+  const help = topic => openHelp(topic, { onOpen: () => (st.helpOpen = true), onClose: () => (st.helpOpen = false) });
 
 
   function processNews() {
@@ -228,13 +237,14 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     }
   }
   $('#game-btn').onclick = () => openGameMenu();
+  $('#help-btn').onclick = () => help('introduction');
 
   // ---------- main tick ----------
   function tick(dtReal) {
-    const days = st.modalPauses || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
+    const days = st.modalPauses || st.helpOpen || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
     const earnedBefore = game.trains.map(t => t.lastEarned);
     if (days) advance(game, Math.min(days, 5));
-    scene.frame(dtReal, st.modalPauses ? 0 : daysPerSecond(game.scenario, st.speedIdx));
+    scene.frame(dtReal, st.modalPauses || st.helpOpen ? 0 : daysPerSecond(game.scenario, st.speedIdx));
     // what can be paid for shows at once when the cash changes: the route surveyed, a station's site, a dialog's button
     if (game.cash !== st.cashSeen) { st.cashSeen = game.cash; tools.cashChanged(); modal.querySelector('.sheet-body')?.live?.(); }
     game.trains.forEach((t, k) => {
@@ -259,5 +269,5 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   setTool('inspect');
   renderLedger(); // the date and cash at once, in the game's currency (not the page's placeholder)
-  return { tick, destroy: () => { ac.abort(); closeModal(); } };
+  return { tick, destroy: () => { ac.abort(); closeModal(); closeHelp(); } };
 }

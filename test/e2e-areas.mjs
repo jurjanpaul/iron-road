@@ -10,6 +10,7 @@ export const AREAS = {
   'src/title.js': ['title', 'title-phone', 'gb', 'netherlands'], 'src/names.js': ['title'], 'src/intro-art.js': ['title', 'title-phone'],
   'src/saves-ui.js': ['save', 'title', 'title-phone', 'feedback'],
   // dialogs and panels
+  'src/ui/help.js': ['help'], 'scripts/help-bundle.mjs': ['help'],
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],
   'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback'],
   'src/ui/news.js': ['news', 'places', 'dialogs', 'europe'],

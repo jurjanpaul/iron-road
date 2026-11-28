@@ -436,3 +436,80 @@ a.place:hover { text-decoration-color: currentColor; }
 .dialog-note { position: sticky; bottom: 0; z-index: 1; margin: 12px 0 0; padding: 9px 14px; border-radius: 6px; border: 1px solid; font-size: 15.5px; text-align: center; box-shadow: 0 -6px 14px rgba(40, 30, 10, 0.12); }
 .dialog-note.ok { color: #24502f; background: #e2eedb; border-color: rgba(60, 130, 80, 0.55); }
 .dialog-note.warn { color: #7a2418; background: #f6dcd5; border-color: rgba(170, 60, 40, 0.55); }
+
+/* ---------- the help (src/ui/help.js): a book over everything, with its contents on the left ---------- */
+.help-btn, .help-x { width: 32px; height: 32px; border-radius: 50%; padding: 0; display: grid; place-items: center; font: 700 18px var(--head); line-height: 1; }
+.help-btn { border: 1px solid var(--line); background: rgba(0, 0, 0, 0.3); color: var(--brass-hi); }
+.help-btn:hover { background: rgba(201, 162, 74, 0.15); }
+.help-x { position: absolute; top: 9px; right: 50px; z-index: 2; border: 1.5px solid currentColor; background: none; color: var(--cream-dim); font-size: 17px; }
+.help-x:hover { color: var(--cream); background: rgba(255, 255, 255, 0.08); }
+.paper .help-x { color: rgba(40, 30, 18, 0.55); }
+.paper .help-x:hover { color: var(--ink); background: rgba(40, 30, 18, 0.08); }
+.title-help { right: 14px; top: 12px; }
+.buy header { padding-right: 96px; }
+#help { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 16px; background: rgba(8, 12, 10, 0.55); animation: fade 0.2s; }
+.help-sheet { width: min(1060px, 100%); height: min(860px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: hidden;
+  background: var(--paper); color: var(--ink); border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.help-head { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 56px 10px 12px; border-bottom: 1px solid rgba(40, 30, 18, 0.18); }
+.help-head .close-x { top: 7px; color: rgba(40, 30, 18, 0.55); }
+.help-head .close-x:hover { background: rgba(40, 30, 18, 0.08); color: var(--ink); }
+.help-book { font: 700 17px var(--head); margin-left: 6px; color: #5a4a30; }
+.help-nav { border: 1px solid rgba(40, 30, 18, 0.3); background: #fbf6e8; border-radius: 8px; padding: 4px 10px; font: 600 15px var(--body); color: var(--ink); }
+.help-nav:disabled { opacity: 0.4; cursor: default; }
+.help-contents { display: none; }
+.help-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr; }
+.help-toc { overflow: auto; padding: 14px 10px 20px 14px; border-right: 1px solid rgba(40, 30, 18, 0.14); background: rgba(201, 162, 74, 0.08); font-size: 15.5px; }
+.help-toc ol { list-style: none; margin: 0; padding: 0; counter-reset: ch; }
+.help-toc > ol > li { counter-increment: ch; margin: 1px 0; }
+.help-toc > ol > li > a::before { content: counter(ch) '. '; color: #8a7450; }
+.help-toc > ol > li:first-child > a::before { content: ''; }
+.help-toc a { display: block; padding: 3px 6px; border-radius: 6px; color: #3a2e1c; text-decoration: none; }
+.help-toc a:hover { background: rgba(40, 30, 18, 0.07); }
+.help-toc li.on > a { background: rgba(201, 162, 74, 0.3); font-weight: 600; }
+.help-toc li ol { margin: 2px 0 6px 14px; font-size: 14.5px; border-left: 2px solid rgba(201, 162, 74, 0.5); }
+.help-page { overflow: auto; padding: 18px 34px 28px; line-height: 1.5; font-size: 17.5px; outline: none; -webkit-user-select: text; user-select: text; }
+.help-page h1 { font: 700 32px/1.15 var(--head); margin: 4px 0 14px; }
+.help-page h2 { font: 700 23px/1.2 var(--head); margin: 26px 0 8px; scroll-margin-top: 10px; }
+.help-page h3 { font: 700 18px var(--head); margin: 18px 0 6px; }
+.help-page p { margin: 0 0 11px; }
+.help-page a { color: #7a3a1a; text-decoration-color: rgba(122, 58, 26, 0.4); text-underline-offset: 2px; }
+.help-page a:hover { text-decoration-color: currentColor; }
+.help-page a[target="_blank"]::after { content: ' ↗'; font-size: 0.85em; }
+.help-page figure { margin: 14px 0 18px; }
+.help-page figure img { display: block; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid rgba(40, 30, 18, 0.25); box-shadow: 0 6px 18px rgba(40, 30, 18, 0.18); }
+.help-page figure.small img { max-width: min(100%, 420px); }
+.help-page figcaption { font-size: 15px; font-style: italic; color: #5a4a30; margin-top: 6px; }
+.help-page .lead { font-size: 19px; }
+.help-page table { border-collapse: collapse; margin: 8px 0 16px; font-size: 16px; }
+.help-page th, .help-page td { text-align: left; padding: 5px 12px 5px 0; border-bottom: 1px solid rgba(40, 30, 18, 0.15); vertical-align: top; }
+.help-page th { font-weight: 700; color: #5a4a30; }
+.help-page kbd { font: 600 14px var(--body); border: 1px solid rgba(40, 30, 18, 0.35); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fbf6e8; }
+.help-page .tip { background: rgba(47, 93, 80, 0.1); border-left: 4px solid var(--green); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+.help-page .example { background: rgba(201, 162, 74, 0.14); border-left: 4px solid var(--brass); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+.help-page .example > b:first-child, .help-page .tip > b:first-child { display: block; font-family: var(--head); margin-bottom: 2px; }
+.help-page ul, .help-page ol { margin: 0 0 12px; padding-left: 24px; }
+.help-page li { margin: 3px 0; }
+/* an annotated screenshot: numbered markers over the picture, explained in the list under it */
+.help-page .marked { position: relative; display: inline-block; max-width: 100%; }
+.help-page .marked img { margin: 0; }
+.help-page .marked i { position: absolute; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; background: #a33a2a; color: #fff;
+  font: 700 16px/28px var(--head); font-style: normal; text-align: center; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, 0.4); }
+.help-page ol.keyed { list-style: none; padding-left: 0; counter-reset: key; }
+.help-page ol.keyed > li { counter-increment: key; padding-left: 36px; position: relative; }
+.help-page ol.keyed > li::before { content: counter(key); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: #a33a2a; color: #fff; font: 700 14px/24px var(--head); text-align: center; }
+.help-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; padding-top: 14px; border-top: 1px solid rgba(40, 30, 18, 0.18); font-weight: 600; }
+.help-loading, .help-error { font-style: italic; color: #5a4a30; }
+@media (max-width: 760px) { /* phones: the page alone, the contents behind a button */
+  #help { padding: 0; }
+  .help-sheet { height: 100%; border-radius: 0; }
+  .help-contents { display: inline-block; }
+  .help-book { display: none; }
+  .help-body { grid-template-columns: 1fr; position: relative; }
+  .help-toc { position: absolute; inset: 0; z-index: 2; display: none; background: var(--paper); border-right: 0; font-size: 17px; }
+  #help.toc-open .help-toc { display: block; }
+  .help-page { padding: 14px 16px 24px; font-size: 17px; }
+  .help-page h1 { font-size: 27px; }
+}
+.help-page .pair { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.help-page .pair figure { margin: 6px 0 12px; flex: 0 1 auto; }
+.help-page figure.phone img { max-width: min(100%, 300px); }

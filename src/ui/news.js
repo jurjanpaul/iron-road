@@ -26,13 +26,13 @@ export function createNews({ game, openModal, linkPlaces }) {
     const items = [...byYear].map(([y, list]) => `<h3 class="year">${esc(y)}</h3>${list.map(item).join('')}`).join('');
     openModal(`<div class="masthead"><span>Back issues</span><h1>${esc(game.scenario.gazette)}</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="news-log">${items || '<p class="save-empty">No news yet.</p>'}</div>
-      <button class="btn ghost" data-close>Close</button>`, 'paper');
+      <button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news' });
   }
 
   function gazette(item) {
     openModal(`<div class="masthead"><span>Est. ${game.startYear ?? 1830}</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(item.date)}</span></div>
       <div class="rule"></div>${LOCO_SVG}<h2 class="headline">${linkPlaces(item.headline, { preferCity: item.kind === 'growth' })}</h2><p class="dek">${linkPlaces(item.body)}</p>
-      <button class="btn" data-close>Close</button>`, 'paper');
+      <button class="btn" data-close>Close</button>`, 'paper', { help: 'news' });
   }
 
   function annualReport(r, { back } = {}) {
@@ -44,7 +44,7 @@ export function createNews({ game, openModal, linkPlaces }) {
       ].join('')}
       <tr class="gap"><td colspan="2">Capital invested</td></tr>${row('Track', r.track)}${row('Stations', r.stations)}${row('Rolling stock', r.trains)}</table>
       <p class="dek">Cash on hand ${money(r.cash)} · bonds outstanding ${money(r.bonds)}</p>
-      ${back ? '<button class="btn ghost" data-back-news>Back to the archive</button> ' : ''}<button class="btn" data-close>Close</button>`, 'paper');
+      ${back ? '<button class="btn ghost" data-back-news>Back to the archive</button> ' : ''}<button class="btn" data-close>Close</button>`, 'paper', { help: 'money/annual-report' });
     if (back) $('#modal [data-back-news]').onclick = back;
   }
 

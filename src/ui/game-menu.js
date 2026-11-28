@@ -9,7 +9,7 @@ export function createGameMenu({ game, scene, st, openModal, closeModal, onNewMa
     const sheet = openModal(`<div class="masthead"><span>Extra edition</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(n.date)}</span></div>
       <div class="rule"></div><h2 class="headline">${esc(n.headline)}</h2><p class="dek">${esc(n.body)}</p>
       <div class="fin-actions"><button class="btn" data-new>New game</button><button class="btn ghost" data-saves>Load a saved game</button></div>
-      <button class="btn ghost" data-close>Close</button>`, 'paper');
+      <button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'stock-market/taken-over' });
     sheet.querySelector('[data-new]').onclick = () => { closeModal(); onNewMap({ map: game.scenario.id }); };
     sheet.querySelector('[data-saves]').onclick = () => openGameMenu();
   }
@@ -23,7 +23,7 @@ export function createGameMenu({ game, scene, st, openModal, closeModal, onNewMa
         <button class="btn" data-save ${STORE ? '' : 'disabled'}>Save game</button></div>
       <h3 class="saves-title">Saved games</h3>
       <div class="saves-slot">${savesHTML()}</div>
-      <div class="fin-actions"><button class="btn ghost" data-new>New game…</button><button class="btn ghost" data-close>Close</button></div>`, 'paper game-menu', { pause: true });
+      <div class="fin-actions"><button class="btn ghost" data-new>New game…</button><button class="btn ghost" data-close>Close</button></div>`, 'paper game-menu', { pause: true, help: 'saving' });
     $('#company', sheet).addEventListener('input', e => (game.company = e.target.value.trim() || game.company));
     sheet.querySelector('[data-save]').onclick = async () => {
       const v = scene.viewport();

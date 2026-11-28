@@ -1,0 +1,88 @@
+<h1>Laying track</h1>
+
+<p class="lead">Track is what your railroad is made of: every train runs on it, and every <a href="#stations">station</a>
+after the first must stand on it. Building it is quick: set a railhead, point at where the line should go, and the
+surveyor finds the way.</p>
+
+<h2 id="railhead">The railhead</h2>
+<p>Choose <b>Lay Track</b> (<kbd>T</kbd>) and click one of your stations, or any piece of your track: that is the
+<b>railhead</b>, where new track begins, marked with a ring. Every line grows from your network, so the first track
+always starts at your <a href="#getting-started/first-station">first station</a>. <kbd>Esc</kbd>, a right-click or
+<b>Lift railhead</b> in the panel lets go of it.</p>
+<figure class="small">
+  <img src="img/track-tool.webp" alt="The Lay Track panel: what the surveyor does, the cost of the route shown, the prices per terrain and the Lift railhead button">
+  <figcaption>With a railhead set, the panel shows the price of the route in view.</figcaption>
+</figure>
+
+<h2 id="laying">Surveying and building a route</h2>
+<figure>
+  <img src="img/track-preview.webp" alt="A route surveyed from Leeds to York, drawn in yellow, with its price at the end">
+  <figcaption>Yellow: a route you can afford. Its price is shown at the end.</figcaption>
+</figure>
+<p>Move the mouse (or tap) anywhere: the surveyor draws a route from the railhead to there and shows its price. Click
+again to build it; the far end becomes the new railhead, so you can carry on. The surveyor keeps routes short and nearly
+straight (trains run them every day, so length counts as well as the price of the land), follows your own track where
+that helps and forks off it smoothly.</p>
+<figure>
+  <img src="img/track-red.webp" alt="The same route drawn in red: there is not enough cash to build it">
+  <figcaption>Red: not enough cash. As soon as the money comes in, it turns yellow by itself.</figcaption>
+</figure>
+<figure>
+  <img src="img/track-built.webp" alt="The new line from Leeds to York, built across the river by a bridge">
+  <figcaption>Built: the line to York, with its bridge over the Ouse.</figcaption>
+</figure>
+<div class="example"><b>Example</b>From Leeds to York, about twelve squares over farmland and across the river Ouse:
+£75,600. With only £20,000 in the bank the route turns red; a few weeks of revenue later it is yellow again and
+can be built.</div>
+
+<h2 id="costs">What track costs</h2>
+<table>
+  <tr><th>Terrain</th><th>Per square (mile)</th></tr>
+  <tr><td>Farmland (clear)</td><td>4,000</td></tr>
+  <tr><td>Woods</td><td>6,000</td></tr>
+  <tr><td>Hills</td><td>12,000</td></tr>
+  <tr><td>Mountains</td><td>25,000</td></tr>
+  <tr><td>A bridge over a river</td><td>40,000</td></tr>
+  <tr><td>Through a town (right of way)</td><td>+2,000</td></tr>
+</table>
+<p>Prices are in the map's <a href="#maps">currency</a> and follow the <a href="#news/climate">economic
+climate</a>: up to a third cheaper in a panic, a third dearer in a boom. Track also costs upkeep every year (150 a
+square), counted in the <a href="#money/annual-report">annual report</a>. Hills and mountains slow trains down too: see
+<a href="#trains/speed">speed</a>.</p>
+
+<h2 id="curves">Curves, bridges and junctions</h2>
+<figure>
+  <img src="img/track-curves.webp" alt="Track across the Pennines between Manchester and Leeds, curving gently around the hills, with a branch to Sheffield">
+  <figcaption>Gentle curves across the Pennines, and a junction where the Sheffield line branches off.</figcaption>
+</figure>
+<p>Track may run straight or diagonally, but trains never take a sharp corner: they turn at most 45° a square, so a
+right angle takes two curves. A branch must face the way trains will run, like a real set of points. Where a line
+crosses a river it needs a bridge, which is dear; the surveyor avoids them when it can. Lines may cross your own track;
+they cannot run over a rival's (except into a rival's station, which starts a <a href="#rivals/rate-wars">rate
+war</a>).</p>
+<p>There are no signals and no collisions: any number of trains can share a line.</p>
+
+<h2 id="steering">Steering a route (touch)</h2>
+<figure class="phone">
+  <img src="img/track-waypoints.webp" alt="On a phone: a route from Leeds bending south through a ring, a waypoint, before turning to York">
+  <figcaption>A route steered through a waypoint (the ring), waiting for a last tap to be built.</figcaption>
+</figure>
+<p>On a touch screen the first tap only surveys a route. Each tap on another square makes the previous one a
+<b>waypoint</b>: the route goes through it, marked with a ring, so you can lead a line around a mountain or through a
+town on the way. Tap the last square again to build the whole route.</p>
+<p>Not happy with the end of a long route? Tap any square on the yellow line where it is still good: the route is cut
+back to there, exactly as it was, and you can steer the rest again. Tapping the railhead clears the waypoints.</p>
+<p>With a mouse, a click builds at once; to choose a line yourself, build it in short pieces.</p>
+
+<h2 id="classic">Square by square, the classic way</h2>
+<p>With a railhead set, the number keys of the numpad lay one square of track at a time, in the direction of the key:
+<kbd>8</kbd> north, <kbd>9</kbd> north-east, <kbd>6</kbd> east and so on round (<kbd>5</kbd> does nothing). This is
+how the original was played; the same rules about curves apply.</p>
+
+<h2 id="removing">Removing track</h2>
+<figure class="small">
+  <img src="img/remove-tool.webp" alt="The Remove Track panel: click a piece of track to tear it up; there is no salvage value">
+</figure>
+<p><b>Remove Track</b> (<kbd>R</kbd>) tears up your track one square at a time (on a touch screen, tap twice). There is
+no money back, and stations cannot be demolished. A train that can no longer reach its next stop says so (a warning in the
+<a href="#news/ticker">ticker</a>, and <i>Cannot reach…</i> in its panel) and waits until the line is joined again. Torn-up track no longer counts in the railroad's <a href="#money/book-value">book value</a>.</p>

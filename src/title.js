@@ -5,6 +5,7 @@ import { savesHTML, wireSaves, hasSaves } from './saves-ui.js';
 import { esc } from './format.js';
 import { suggestCompany } from './names.js';
 import { introArt } from './intro-art.js';
+import { openHelp } from './ui/help.js';
 
 const MAP_ORDER = ['gb', 'us', 'eu', 'nl']; // Great Britain, the default, on the left
 
@@ -22,7 +23,7 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
   function render() {
     const sc = SCENARIOS[choice.map];
     // (no × here: there is no game yet to go back to; it scrolls, as every dialog does)
-    modal.innerHTML = `<div class="sheet paper intro-sheet"><div class="sheet-body"><div class="intro">
+    modal.innerHTML = `<div class="sheet paper intro-sheet"><button class="help-x title-help" data-help-here aria-label="Help" title="Help">?</button><div class="sheet-body"><div class="intro">
       <div class="intro-art">${introArt()}</div>
       <p class="kicker">A tribute to Sid Meier’s Railroad Tycoon (1990)</p>
       <h1>Iron Horse</h1><p class="year">— 1830 —</p>
@@ -47,6 +48,7 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
       choice.map = r.value;
       if (!choice.company) company.value = suggested[choice.map];
     }));
+    sheet.querySelector('[data-help-here]').onclick = () => openHelp('introduction');
     sheet.querySelector('[data-begin]').onclick = () => {
       close();
       // each new game varies its map a little: town sizes and industry (see maps/real.js)

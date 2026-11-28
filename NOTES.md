@@ -163,6 +163,17 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   to date too, as often as the panel: each view is a function giving its html, and `patchSheet` (`src/ui/common.js`)
   redraws only the elements that changed, so a share chart being read is left alone (and rewired when it does change);
   not while a select has the focus; a note shown under it stays.
+- **Help** (`src/ui/help.js`): a book over everything (z-index 45), opened by a **?**: on the title screen, at the top
+  of the game (`#help-btn`) and in every dialog's head (`openModal(…, { help: 'chapter/section' })`, or
+  `body.helpTopic()` where it depends on the view, as in Finances). A dialog's ? opens its own chapter; closing the
+  help goes back to the dialog. The game waits while it is open (`st.helpOpen`); Esc closes it first. Contents on the
+  left (behind a Contents button on a phone), Back, links between chapters (`href="#chapter/section"`), previous and
+  next. **Not part of the page:** the chapters are `help/chapters/NN-id.html` (an `<h1>`, sections `<h2 id>`,
+  pictures `img/name.webp`) and the screenshots `help/img/*.webp`; the build writes `dist/help/content.js` (a script
+  setting `window.__ironHorseHelp`, so it loads from disk too; pictures get their sizes) and copies the pictures
+  (`scripts/help-bundle.mjs`): loaded the first time the help opens. Publish them with the page (index.html,
+  help/content.js, help/img/*). Screenshots: `node scripts/help-shots.mjs [names…]` (after `npm run build`) plays staged
+  games and writes them; retake after the look changes. `test/help.test.js` checks every link, picture and topic.
 - **Steering track by touch:** after the first (preview) tap, each tap on another square makes the previous one a
   waypoint (`st.via`); the route goes through them (`routeVia` in `src/track.js`: leg by leg, each leaving within
   45° of the way the last one arrived, except at a station), marked with rings. Tapping the last square again

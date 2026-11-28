@@ -1,0 +1,76 @@
+<h1>Stations</h1>
+
+<p class="lead">A station collects what the land around it supplies (passengers and mail from towns, coal from mines,
+livestock from farms) and takes in what it accepts. Where you put stations, and how far they reach, decides what your
+<a href="#trains">trains</a> can carry.</p>
+
+<h2 id="building">Building a station</h2>
+<figure>
+  <img src="img/station-site.webp" alt="The Station tool over a square on the line into York: the outline marks the 5 by 5 squares the depot would serve">
+  <figcaption>A site on the line into York, and the area a depot there would serve.</figcaption>
+</figure>
+<p>Choose <b>Station</b> (<kbd>S</kbd>) and move over the map. The outline shows the squares a station there would
+serve, and the panel lists what they would supply each month and what they would accept:</p>
+<figure class="small">
+  <img src="img/station-tool.webp" alt="The Station tool's panel: a new station costs £25,000, and would supply passengers and mail and accept passengers, mail and livestock">
+</figure>
+<p>Click to build. A new station is always a <b>Depot</b> (25,000). Your first station can go anywhere and gets a free
+<a href="#stations/improvements">engine shop</a>; every station after it must be built <b>on your own track</b>, at
+least three squares from any other station. A station is named after the nearest town. Once built, a station stays
+facing the way it was built (only a first station on bare ground turns once, to the first track laid from it), and it
+cannot be demolished.</p>
+
+<h2 id="catchment">What a station reaches</h2>
+<table>
+  <tr><th>Type</th><th>Reaches</th><th>Costs</th><th>Upkeep a year</th></tr>
+  <tr><td>Depot</td><td>5×5 squares</td><td>25,000</td><td>2,000</td></tr>
+  <tr><td>Station</td><td>7×7 squares</td><td>50,000 in all</td><td>3,000</td></tr>
+  <tr><td>Terminal</td><td>9×9 squares</td><td>100,000 in all</td><td>4,000</td></tr>
+</table>
+<p>Everything in a station's area counts: every town square supplies passengers and mail; every coal mine and farm its
+coal or livestock. What a station <b>accepts</b> depends on what is in its area too: see
+<a href="#cargo/supply-demand">who wants what</a>. A train only takes on cargo that some other stop on its route accepts,
+and unloads it where it is accepted: coal goes to a station with a steel mill in its area.</p>
+<figure>
+  <img src="img/station-map.webp" alt="Manchester station in focus on the map, its area outlined around the town">
+  <figcaption>Manchester's station in focus: the outline is the area it serves.</figcaption>
+</figure>
+
+<h2 id="upgrading">Upgrading</h2>
+<p>Click a station with the Survey tool to put it <a href="#screen/focus">in focus</a>. Its panel has an
+<b>Upgrade</b> button: a Depot becomes a Station (25,000 more) and a Station a Terminal (50,000 more), reaching further
+each time. Rival railroads upgrade their busiest depots too.</p>
+
+<h2 id="panel">A station's panel</h2>
+<figure class="small">
+  <img src="img/station-panel.webp" alt="Manchester station's panel: its type, the Upgrade button, what it supplies and accepts, what waits on the platform, the trains calling, what it earned, and the improvements to buy">
+</figure>
+<p>From the top: its type and when it opened; the Upgrade button; what it <b>supplies</b> (carloads a month) and
+<b>accepts</b>; what is <b>waiting on the platform</b>; the <b>trains calling</b>; what it has <b>earned so far</b>
+(half of every fare picked up there and half of every fare delivered there); and the
+<a href="#stations/improvements">improvements</a> you can buy.</p>
+
+<h2 id="waiting">Cargo waiting on the platform</h2>
+<p>Each month a station's area adds what it supplies to the platform, up to a limit. What is not picked up slowly goes
+elsewhere: every month a share of the waiting passengers, mail and freight is lost (passengers least patient, coal and
+steel most). A <b>Post Office</b>, <b>Hotel</b>, <b>Livestock Pens</b> or <b>Goods Storage</b> stops that for its kind
+of cargo, and the last two let twice as much wait. Regular trains are the best cure.</p>
+
+<h2 id="improvements">Improvements</h2>
+<table>
+  <tr><th>Improvement</th><th>Costs</th><th>What it does</th></tr>
+  <tr><td>Engine Shop</td><td>100,000</td><td>New trains are built here; trains calling here are maintained. Your first station gets one free.</td></tr>
+  <tr><td>Maintenance Shop</td><td>25,000</td><td>Trains calling here pay a quarter of their <a href="#trains/upkeep">maintenance</a>, and wear slower.</td></tr>
+  <tr><td>Switching Yard</td><td>50,000</td><td>Trains load in half the time.</td></tr>
+  <tr><td>Post Office</td><td>50,000</td><td>Mail delivered here pays 25% more; waiting mail keeps.</td></tr>
+  <tr><td>Restaurant</td><td>25,000 (2,000 a year)</td><td>Passengers arriving here pay 10% more.</td></tr>
+  <tr><td>Hotel</td><td>100,000 (5,000 a year)</td><td>Passengers arriving here pay 25% more; travellers wait patiently.</td></tr>
+  <tr><td>Livestock Pens</td><td>25,000</td><td>Livestock keeps, and twice as much can wait.</td></tr>
+  <tr><td>Goods Storage</td><td>25,000</td><td>Coal and steel keep, and twice as much can wait.</td></tr>
+</table>
+<div class="example"><b>Example</b>Manchester sends mail all over the network. A Post Office there (50,000) makes every
+load of mail delivered to Manchester pay a quarter more, and mail waiting for a train no longer goes astray.</div>
+
+<h2 id="rivals">Rivals' stations</h2>
+<p>Stations of <a href="#rivals">rival railroads</a> show in their colour. Click one to see who owns it. Laying your
+track into a rival's station starts a <a href="#rivals/rate-wars">rate war</a> over it.</p>

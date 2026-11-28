@@ -22,14 +22,14 @@ export function createTrains({ game, st, openModal, closeModal, toast, places, t
       ${rows ? `<table class="report train-list"><thead><tr><th>Train &amp; route</th><th>This year</th><th>Upkeep a year</th><th>Age</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="fin-note"><i>Upkeep in red: last year this train cost more to keep than it earned.</i></p>`
         : '<p class="dek">No trains yet. Connect two stations, then Buy Train.</p>'}
-      <button class="btn ghost" data-close>Close</button>`, 'paper trains-sheet');
+      <button class="btn ghost" data-close>Close</button>`, 'paper trains-sheet', { help: 'trains/list' });
   }
 
   // retiring is for good: ask first
   function confirmRetire(t) {
     const sheet = openModal(`<div class="masthead"><span>Rolling stock</span><h1>Retire?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <p class="dek">${esc(t.name)} leaves service for good, with whatever it carries. Nothing is paid back for it, and it costs nothing more.</p>
-      <div class="fin-actions"><button class="btn" data-confirm-retire>Retire ${esc(t.name)}</button><button class="btn ghost" data-close>Keep it</button></div>`, 'paper');
+      <div class="fin-actions"><button class="btn" data-confirm-retire>Retire ${esc(t.name)}</button><button class="btn ghost" data-close>Keep it</button></div>`, 'paper', { help: 'trains/retiring' });
     sheet.querySelector('[data-confirm-retire]').onclick = () => {
       retireTrain(game, t);
       if (st.following === t.id) st.following = null;

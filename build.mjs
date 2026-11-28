@@ -1,6 +1,8 @@
-// Bundles everything (code, styles, fonts) into one self-contained dist/index.html
+// Bundles the game (code, styles, fonts) into one self-contained dist/index.html; the help goes beside it, in
+// dist/help (loaded only when opened: see scripts/help-bundle.mjs)
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync } from 'node:fs';
+import { helpChapters, helpScript } from './scripts/help-bundle.mjs';
 
 const res = await build({
   entryPoints: ['src/main.js'], bundle: true, format: 'esm', minify: process.env.NOMIN ? false : true, write: false,
@@ -14,3 +16,10 @@ const html = readFileSync('src/template.html', 'utf8')
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB`);
+
+rmSync('dist/help', { recursive: true, force: true });
+mkdirSync('dist/help', { recursive: true });
+const chapters = helpChapters();
+writeFileSync('dist/help/content.js', helpScript(chapters));
+cpSync('help/img', 'dist/help/img', { recursive: true });
+console.log(`dist/help: ${chapters.length} chapters, ${readdirSync('help/img').length} pictures`);

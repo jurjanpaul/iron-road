@@ -1,0 +1,66 @@
+<h1>Cargo and industry</h1>
+
+<p class="lead">Five kinds of cargo move on your railroad: mail and passengers between towns, livestock from farms to
+towns, coal from mines to steel mills, and steel from the mills to the cities. Each pays by distance, and better when
+it arrives quickly.</p>
+
+<h2 id="kinds">The five cargoes</h2>
+<table>
+  <tr><th>Cargo</th><th>Comes from</th><th>Goes to</th><th>Pays (most first)</th></tr>
+  <tr><td>Mail</td><td>Every town</td><td>Every town</td><td>Best</td></tr>
+  <tr><td>Passengers</td><td>Every town</td><td>Every town</td><td>Well</td></tr>
+  <tr><td>Steel</td><td>A station with a steel mill, given coal</td><td>Cities</td><td>Well</td></tr>
+  <tr><td>Livestock</td><td>Farms</td><td>Towns and cities (not villages)</td><td>Fair</td></tr>
+  <tr><td>Coal</td><td>Coal mines</td><td>Steel mills</td><td>Least, but plentiful</td></tr>
+</table>
+
+<h2 id="supply-demand">Who supplies and who wants what</h2>
+<p>A station's <a href="#stations/catchment">area</a> decides it. Every town square in it supplies passengers and mail
+(more in bigger towns) and makes the station accept them. A <b>town</b> (size two) or <b>city</b> also accepts
+livestock; only a city accepts steel. A coal mine supplies coal; a farm supplies livestock; a steel mill makes the
+station accept coal.</p>
+<p>The panel of a station shows what it supplies and accepts, and the Station tool shows it for a site before you
+build (see <a href="#stations/building">building a station</a>).</p>
+
+<h2 id="industries">Industries</h2>
+<div class="pair">
+  <figure><img src="img/industry.webp" alt="Coal mines near Manchester, marked with a pick symbol"><figcaption>Coal mines near Manchester.</figcaption></figure>
+  <figure><img src="img/steel-mill.webp" alt="A steel mill near Leeds, marked with a furnace symbol"><figcaption>A steel mill.</figcaption></figure>
+</div>
+<p>Coal mines, farms and steel mills stand on the map with their names; click one to see its output. On the real maps
+the mines and ironworks are where they really were (each game opens about three in four of them, a square or two off,
+so no two games are quite alike).</p>
+<p>Industries respond to service. One whose output is mostly carried away <b>expands</b>, up to four times its first
+output; one left without service for two years <b>cuts back</b>. Both make the <a href="#news">news</a>.</p>
+
+<h2 id="steel">Coal into steel</h2>
+<p>Coal delivered to a station with a steel mill in its area is paid for, and the mill turns each load into a load of
+steel, waiting at that station for a train to a city. A mine and a mill in the same station's area also work together on their own: the
+mill uses the local coal, and the station supplies steel.</p>
+<div class="example"><b>Example</b>A train runs Pit, Mill, City, Mill: coal from the pit to the mill, steel from the
+mill to the city, and back. Both legs earn, where coal alone would earn one way only.</div>
+
+<h2 id="fares">How a fare is reckoned</h2>
+<p>Each load pays when it is delivered, according to:</p>
+<ul>
+  <li><b>The cargo</b>: mail pays most, then passengers, steel, livestock and coal.</li>
+  <li><b>The distance</b> between the station where it was loaded and where it was delivered, as the crow flies.
+    Longer hauls pay more.</li>
+  <li><b>The time on the way</b>: delivered promptly, a load pays up to half as much again; dawdling, its fare falls,
+    down to a fifth. A fast engine on a direct line pays.</li>
+  <li><b>Improvements</b> at the station it arrives at: a Post Office (mail), Restaurant or Hotel (passengers); see
+    <a href="#stations/improvements">improvements</a>.</li>
+  <li><b>The year</b>: rates fall as the decades pass, as railways become commonplace (to about half within fifty years
+    of the start). Keep building and buying better engines to keep up.</li>
+</ul>
+<p>The fare rises from the train on the map, and goes into the year's revenue in the
+<a href="#money/annual-report">annual report</a>.</p>
+
+<h2 id="towns">Towns grow</h2>
+<figure>
+  <img src="img/town.webp" alt="Leeds close up: houses along its streets, with the railway passing">
+  <figcaption>Leeds: every town square supplies passengers and mail.</figcaption>
+</figure>
+<p>Towns grow with the passengers and mail your trains carry from and to them: a village becomes a town, a town a city,
+and with each step it covers more squares, supplies more and accepts more (livestock at a town, steel at a city). A
+town that becomes a city makes the front page. See <a href="#news">News, towns and the economy</a>.</p>

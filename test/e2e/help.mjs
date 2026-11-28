@@ -1,0 +1,89 @@
+// The help: a ? on the title screen, at the top of the game and in every dialog. It opens over everything with a
+// table of contents; links go between chapters and Back goes back; pictures load (they are beside the page, in
+// help/); a dialog's ? opens its own chapter, and closing the help goes back to the dialog. The game waits meanwhile.
+import assert from 'node:assert/strict';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals } from '../browser.mjs';
+
+const b = await launch();
+const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = collectErrors(p);
+await p.goto(PAGE);
+await p.waitForSelector('.intro');
+
+// 1. on the title screen
+await p.click('.intro-sheet [data-help-here]');
+await p.waitForSelector('#help .help-page h1');
+assert.match(await p.textContent('#help .help-page h1'), /Iron Horse|Welcome/i, 'the introduction');
+const toc = await p.$$eval('#help .help-toc > ol > li > a', as => as.map(a => a.textContent.trim()));
+assert.ok(toc.length >= 15 && toc.some(t => /Differences/.test(t)), `a table of contents: ${toc.join(' · ')}`);
+// a link to another chapter, and back
+await p.click('#help .help-page a[href="#trains"]');
+await p.waitForFunction(() => document.querySelector('#help').dataset.chapter === 'trains');
+assert.match(await p.textContent('#help .help-page h1'), /Trains/);
+assert.equal(await p.isDisabled('#help [data-help-back]'), false);
+await p.click('#help [data-help-back]');
+await p.waitForFunction(() => document.querySelector('#help').dataset.chapter === 'introduction');
+// its pictures load
+await p.waitForFunction(() => [...document.querySelectorAll('#help .help-page img')].some(i => i.complete && i.naturalWidth > 0));
+await p.screenshot({ path: 'shots/help-1-intro.png' });
+// the table of contents goes to a chapter; the chapter's sections are listed under it
+await p.click('#help .help-toc a[href="#differences"]');
+await p.waitForFunction(() => document.querySelector('#help').dataset.chapter === 'differences');
+assert.ok(await p.$('#help .help-page a[href*="myabandonware"][target="_blank"]'), 'where to play the original, in a new tab');
+assert.ok((await p.$$('#help .help-toc li.on ol a')).length >= 2, 'its sections in the contents');
+await p.keyboard.press('Escape');
+assert.equal(await p.$('#help'), null, 'Esc closes it');
+assert.ok(await p.isVisible('.intro'), 'the title screen still there');
+
+// 2. in a game: the ? at the top; the game waits while it is open
+await startGame(p, { pause: false });
+await closeModals(p);
+await buildLine(p);
+await p.evaluate(() => document.querySelector('#speed [data-speed="2"]').click());
+await p.click('#help-btn');
+await p.waitForSelector('#help .help-page h1');
+const day = await p.evaluate(() => window.__game.game.day);
+await p.waitForTimeout(1500);
+assert.equal(await p.evaluate(() => window.__game.game.day), day, 'the game waits');
+await p.click('#help [data-help-close]');
+await p.waitForTimeout(1500);
+assert.ok(await p.evaluate(() => window.__game.game.day) > day, 'and goes on when it is closed');
+
+// 3. a dialog's ? opens its chapter; closing the help goes back to the dialog
+await closeModals(p);
+await p.keyboard.press('b');
+await p.waitForSelector('.buy [data-buy]');
+await p.click('#modal [data-help-here]');
+await p.waitForFunction(() => document.querySelector('#help')?.dataset.chapter === 'trains');
+const inView = await p.evaluate(() => { const h = document.querySelector('#help-trains-buying'), page = document.querySelector('#help .help-page'); return h && Math.abs(h.getBoundingClientRect().top - page.getBoundingClientRect().top) < 60; });
+assert.ok(inView, 'at the section on buying a train');
+await p.screenshot({ path: 'shots/help-2-buying.png' });
+await p.keyboard.press('Escape');
+assert.equal(await p.$('#help'), null);
+assert.ok(await p.isVisible('.buy [data-buy]'), 'the dialog still open under it');
+await p.click('#modal [data-close]');
+// Finances: the stock market tab opens the stock market chapter
+await closeModals(p);
+await p.click('#finance-btn');
+await p.click('[data-tab="stocks"]');
+await p.click('#modal [data-help-here]');
+await p.waitForFunction(() => document.querySelector('#help')?.dataset.chapter === 'stock-market');
+await p.click('#help [data-help-close]');
+await p.click('#modal [data-close]');
+
+// 4. on a phone: the page alone, the contents behind a button
+await p.setViewportSize({ width: 390, height: 844 });
+await closeModals(p); // (news that came meanwhile)
+await p.click('#help-btn');
+await p.waitForSelector('#help .help-page h1');
+assert.equal(await p.isVisible('#help .help-toc'), false, 'contents hidden');
+await p.click('#help [data-help-toc]');
+assert.ok(await p.isVisible('#help .help-toc'), 'shown by the button');
+await p.click('#help .help-toc a[href="#track"]');
+await p.waitForFunction(() => document.querySelector('#help').dataset.chapter === 'track');
+assert.equal(await p.isVisible('#help .help-toc'), false, 'and hidden again on going to a chapter');
+await p.screenshot({ path: 'shots/help-3-phone.png' });
+
+assert.deepEqual(errors, []);
+await b.close();
+console.log('help ok');

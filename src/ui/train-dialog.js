@@ -11,7 +11,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   const locos = availableLocos(game);
   // a refit keeps the engine unless a new one is fitted (which also sheds the old one's wear)
   const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...existing.cars] : ['mail', 'passengers', 'passengers'], stops: existing ? [...existing.stops] : [] };
-  const sheet = openModal('', 'buy');
+  const sheet = openModal('', 'buy', { help: existing ? 'trains/refitting' : 'trains/buying' });
   // a station the train may call at: a tap adds it to the route (again, if it is there already); marked with its
   // places on the route; not straight after itself, nor once the route is full
   const stopButton = s => {
