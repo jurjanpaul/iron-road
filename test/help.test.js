@@ -13,7 +13,7 @@ const links = c => [...c.html.matchAll(/href="#([^"]+)"/g)].map(m => m[1]);
 test('a book: an introduction first, chapters on every part of the game, the differences from the original, credits', () => {
   assert.equal(chapters[0].id, 'introduction');
   for (const id of ['getting-started', 'screen', 'track', 'stations', 'trains', 'cargo', 'money', 'stock-market', 'rivals', 'news', 'maps',
-    'saving', 'controls', 'differences', 'credits'])
+    'saving', 'controls', 'differences', 'known-issues', 'credits'])
     assert.ok(ids.has(id), `a chapter on ${id}`);
   for (const c of chapters) assert.ok(c.title && c.sections.length >= 2, `${c.id}: a title and sections`);
 });
@@ -36,8 +36,9 @@ test('illustrated with screenshots, 30 or more, every one there and used', () =>
   for (const f of readdirSync('help/img')) assert.ok(used.has(f), `help/img/${f} is used`);
 });
 
-test('the differences from the original, with where to play it', () => {
+test('the differences from the original, with where to play it, and a link to the known issues', () => {
   const d = chapters.find(c => c.id === 'differences').html;
+  assert.match(d, /href="#known-issues"/);
   assert.match(d, /href="https:\/\/www\.myabandonware\.com\/game\/sid-meier-s-railroad-tycoon-zn\/play-zn"/);
 });
 
