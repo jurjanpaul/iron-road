@@ -7,11 +7,9 @@
 // Grevelingen, the Veerse Gat, the Sloe, the Kreekrak). See real.js for how the map is built.
 import GEO from './nl-geo.json' with { type: 'json' };
 import { generateReal, mapFrame } from './real.js';
-import { NL_BBOX } from './nl-bbox.js';
+import { NL_BBOX, NL_SNUG_BBOX } from './nl-bbox.js';
 
 const FRAME = { bbox: NL_BBOX, km: 2, midLat: 52.1 };
-const { w: NL_W, h: NL_H, latLonToTile } = mapFrame(FRAME);
-export { NL_W, NL_H, latLonToTile };
 
 // [lat, lon] outlines, turned to [lon, lat] rings
 const ring = pts => pts.map(([lat, lon]) => [lon, lat]);
@@ -154,15 +152,28 @@ const RIVERS = [
 ];
 
 // the box around the map, a little larger: the land before the seas are cut out of it (see real.js)
-const b = NL_BBOX, PAD = 0.3;
-const FRAME_RING = [[b.west - PAD, b.south - PAD], [b.east + PAD, b.south - PAD], [b.east + PAD, b.north + PAD], [b.west - PAD, b.north + PAD]];
+const PAD = 0.3;
+const frameRing = b => [[b.west - PAD, b.south - PAD], [b.east + PAD, b.south - PAD], [b.east + PAD, b.north + PAD], [b.west - PAD, b.north + PAD]];
 
 export const NL = {
   id: 'nl', seed: 'netherlands', ...FRAME,
-  land: [FRAME_RING], seas: [...GEO.seas, ...GEO.lakes.map(l => l.ring), ...ZUIDERZEE, ...DELTA], isles: [...GEO.land, ...ISLES],
+  land: [frameRing(NL_BBOX)], seas: [...GEO.seas, ...GEO.lakes.map(l => l.ring), ...ZUIDERZEE, ...DELTA], isles: [...GEO.land, ...ISLES],
   lakes: { rings: [HAARLEMMERMEER, ...FRISIAN_LAKES] }, ranges: RANGES, rivers: RIVERS, riversEnter: true,
   cities: NL_CITIES, coal: COALFIELDS, iron: IRONWORKS, farms: 45, straits: STRAITS,
 };
 
-// The Netherlands; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateNL = ({ vary, islets, straits } = {}) => generateReal(NL, { vary, islets, straits });
+// New games (since December 2026): just the Netherlands (see NL_SNUG_BBOX); towns and industry beyond its edges left
+// out (they would be pushed onto the edge), and fewer farms on the smaller map.
+const inside = b => ([lat, lon]) => lat > b.south && lat < b.north && lon > b.west && lon < b.east;
+const onSnug = inside(NL_SNUG_BBOX);
+export const NL_SNUG = {
+  ...NL, bbox: NL_SNUG_BBOX, land: [frameRing(NL_SNUG_BBOX)],
+  cities: NL_CITIES.filter(([, lat, lon]) => onSnug([lat, lon])), coal: COALFIELDS.filter(onSnug), iron: IRONWORKS.filter(onSnug),
+  farms: 32,
+  // the Sloe kept open as far as the Western Scheldt: on this map's squares its mouth would be joined by a corner
+  straits: [[[51.545, 3.71], [51.42, 3.73]], ...STRAITS.slice(1)],
+};
+
+// The Netherlands; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js. `snug`: the
+// smaller map of new games.
+export const generateNL = ({ vary, islets, straits, snug } = {}) => generateReal(snug ? NL_SNUG : NL, { vary, islets, straits });

@@ -13,13 +13,13 @@ await startGame(p, { map: 'nl' });
 await closeModals(p);
 
 const at = await p.evaluate(() => { const { game } = window.__game; return { year: game.date.year, map: game.world.region, w: game.world.w, h: game.world.h }; });
-assert.deepEqual([at.year, at.map], [1839, 'nl']);
+assert.deepEqual([at.year, at.map, at.w, at.h], [1839, 'nl', 135, 158], 'just the Netherlands');
 assert.match(await p.textContent('#cash'), /ƒ/, 'in guilders');
 
 // the pixel colour at a place, after centring the map on it
 const look = async (lat, lon, zoom, name) => {
   const pt = await p.evaluate(([lat, lon, zoom]) => {
-    const { game, scene } = window.__game, b = { west: 2.85, north: 53.65 }, kmLon = 111.32 * Math.cos(52.1 * Math.PI / 180);
+    const { game, scene } = window.__game, b = { west: 3.32, north: 53.58 }, kmLon = 111.32 * Math.cos(52.1 * Math.PI / 180);
     const x = ((lon - b.west) * kmLon) / 2, y = ((b.north - lat) * 111.2) / 2;
     scene.centerOn(x * 32, y * 32, zoom);
     const v = scene.viewport();

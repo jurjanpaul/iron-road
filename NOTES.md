@@ -65,7 +65,9 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   finely (the mainland's coarse fraying would shred them), with a narrower beach and a quickly deepening sea around
   them. Left out of `refineShore`, which had made pale specks on the sea near them. Only for games made since (`islets: true` in the world spec): saved games without it rebuild
   exactly the old map. Applies to all real maps (EU 151, US 71, GB 18 such islands).
-- **The Netherlands, 1839** (`src/maps/nl.js`, 2 km a square, 166×172): from Ostend to Emden, from the Wadden
+- **The Netherlands, 1839** (`src/maps/nl.js`, 2 km a square). New games (spec `snug`, since December 2026): `NL_SNUG`,
+  135×158, the box just around the country (`NL_SNUG_BBOX`), towns and industry beyond it left out, the Sloe's strait
+  extended to its mouth. Saved games keep the first map, 168×172: from Ostend to Emden, from the Wadden
   islands to Liège, Aachen and Cologne, with the Ruhr. Natural Earth's coastline is too coarse at this scale, so the
   coast is OpenStreetMap's (geo-maps `earth-seas-100m`, ODbL: credited in the map's blurb), cut out by
   `scripts/extract-real.mjs nl … <earth-seas-100m.geo.json>` as `seas` (the sea) and `land` (islands, holes in it).
@@ -168,7 +170,7 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   each time, listed first as "Continue where you left off"); removed when the game is over. Saves made by hand are
   kept apart. A new game's map is remembered as it was (`rememberFresh`), so the first save doesn't draw it again.
 - **Less memory on phones** (November 2026, while hunting crashes on crowded maps): the landscape budget counts the
-  mipmaps (a third more; `MIPMAPS` in `chunks.js`), so the US and the Netherlands are drawn at 0.75 on a phone too
+  mipmaps (a third more; `MIPMAPS` in `chunks.js`), so the US (and the Netherlands of saved games) are drawn at 0.75 on a phone too
   (sharp pieces when zoomed in); no MSAA on phones (`createScene(…, { antialias })`); a city spreads no further than
   20 squares (`CITY_MAX_TILES` in `growth.js`: the best-served ones had swallowed whole countries over the decades;
   a saved game's larger towns stay as they are). Measured in desktop Chrome made to act like a phone (crowded games
