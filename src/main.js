@@ -72,7 +72,7 @@ async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {})
   label.textContent = 'Surveying the land…';
   const host = document.getElementById('stage');
   host.innerHTML = '';
-  const scene = await createScene(host, game, terrain);
+  const scene = await createScene(host, game, terrain, { antialias: !limitedDevice() });
   const ui = createUI({ game, scene, terrain, onNewMap: opts => title(opts), onLoad: g => boot({ game: g }) });
   if (game.view) scene.centerOn(game.view.cx, game.view.cy, game.view.z); // where the player was looking
   scene.app.ticker.add(t => { frameTaken(t.deltaMS); ui.tick(Math.min(0.1, t.deltaMS / 1000)); });

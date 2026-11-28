@@ -20,10 +20,11 @@ import { createTrainSprites } from './train-sprites.js';
 
 export { S }; // the map's scale (also used from here)
 
-export async function createScene(host, game, terrain) {
+// (antialias: smooth edges; not on a phone, where it costs a second copy of the screen four times the size)
+export async function createScene(host, game, terrain, { antialias = true } = {}) {
   const app = new Application();
   await app.init({
-    resizeTo: host, antialias: true, backgroundColor: 0x10171a, autoDensity: true,
+    resizeTo: host, antialias, backgroundColor: 0x10171a, autoDensity: true,
     resolution: Math.min(2, window.devicePixelRatio || 1), preference: 'webgl',
   });
   host.appendChild(app.canvas);

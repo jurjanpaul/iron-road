@@ -7,6 +7,9 @@ import { announce } from './company.js';
 const CITY_SIZE_NAME = ['', 'village', 'town', 'city'];
 const GROWTH_THRESHOLD = [0, 6, 14, 24]; // loads of passengers & mail a year
 const sizeFor = tiles => (tiles <= 3 ? 1 : tiles <= 8 ? 2 : 3);
+// A city spreads no further than this many squares (about twice the largest town at the start of a real map):
+// unchecked, the best-served cities swallowed whole countries over the decades, and every square is drawn.
+export const CITY_MAX_TILES = 20;
 
 export function growIndustries(g) {
   for (const ind of g.world.industries) {
@@ -43,8 +46,8 @@ export function growCities(g) {
     const need = GROWTH_THRESHOLD[city.size];
     const served = city.served ?? 0;
     city.served = 0;
-    if (served < need) continue;
-    const tiles = growthSites(g, city, served >= need * 2 ? 2 : 1);
+    if (served < need || city.tiles.length >= CITY_MAX_TILES) continue;
+    const tiles = growthSites(g, city, Math.min(served >= need * 2 ? 2 : 1, CITY_MAX_TILES - city.tiles.length));
     if (!tiles.length) continue;
     for (const [x, y] of tiles) { g.world.cityAt[y * g.world.w + x] = city.id; city.tiles.push([x, y]); }
     g.growth.push({ cityId: city.id, tiles });

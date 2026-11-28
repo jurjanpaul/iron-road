@@ -115,6 +115,19 @@ test('well-served towns grow new blocks and can become cities', () => {
   assert.ok(g.news.some(n => /grows/i.test(n.headline)));
 });
 
+test('a city stops spreading at 20 squares, however well served (it no longer swallows the country)', () => {
+  const w = flatWorld(60, 40);
+  const city = addCity(w, { name: 'Metropolis', x: 30, y: 20, size: 3 });
+  const { g } = line(w, 30, 50);
+  for (let k = 0; k < 30; k++) { city.served = 500; advance(g, 360); }
+  assert.equal(city.tiles.length, 20);
+  const big = addCity(w, { name: 'Already Big', x: 10, y: 8, size: 3 });
+  for (let k = big.tiles.length; k < 24; k++) big.tiles.push([10 + (k % 5), 8 + Math.floor(k / 5)]); // (a saved game's sprawl)
+  const before = big.tiles.length;
+  big.served = 500; advance(g, 360);
+  assert.equal(big.tiles.length, before, 'a town already larger stays as it is');
+});
+
 test('catchment output scales with industry level', () => {
   const w = flatWorld(20, 20);
   const mine = addIndustry(w, 'coalmine', 5, 5);

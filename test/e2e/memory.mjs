@@ -86,5 +86,14 @@ const t2 = await stats();
 console.log(`later: GPU textures ${t1.textures} → ${t2.textures}`);
 assert.ok(t2.textures <= t1.textures + 2, 'no GPU textures pile up while trains run');
 assert.ok(th1 - th0 < 8e6, 'the heap stays put while trains run');
+
+// a phone: the landscape counted with its smaller copies (the US drawn at 0.75), and no smoothing of edges (MSAA),
+// which keeps a second, four-times-larger copy of the screen
+const phone = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+await phone.goto(PAGE);
+await startGame(phone, { map: 'us' });
+const how = await phone.evaluate(() => ({ k: window.__game.terrain.k, aa: window.__game.scene.app.renderer.gl.getContextAttributes().antialias }));
+assert.deepEqual(how, { k: 0.75, aa: false }, JSON.stringify(how));
+assert.equal(await p.evaluate(() => window.__game.scene.app.renderer.gl.getContextAttributes().antialias), true, 'a computer keeps it');
 console.log('memory ok');
 await b.close();

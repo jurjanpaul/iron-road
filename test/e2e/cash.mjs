@@ -2,7 +2,7 @@
 // as the cash is there after all (or no longer), that shows at once, in dialogs too. Dialogs don't stop the clock,
 // but for the Game menu.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, pickTrain, closeModals } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, pickTrain, closeModals, clickPast } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -123,17 +123,15 @@ await p.click('#modal [data-close]');
 // 7. the clock runs on with a dialog open (Buy a Train, Finances, Trains), but not with the Game menu
 const today = () => p.evaluate(() => JSON.stringify(window.__game.game.date));
 await p.evaluate(() => document.querySelector('#speed [data-speed="3"]')?.click() ?? document.querySelector('#speed [data-speed="2"]').click());
-for (const [name, open] of [['Buy a Train', () => p.keyboard.press('b')], ['Finances', () => p.click('#finance-btn')], ['Trains', () => p.click('#trains-btn')]]) {
-  await closeModals(p, { max: 10, wait: 50 }); // (news that came meanwhile)
-  await open();
+for (const [name, button] of [['Buy a Train', '#tools [data-tool="train"]'], ['Finances', '#finance-btn'], ['Trains', '#trains-btn']]) {
+  await clickPast(p, button); // (news may come meanwhile)
   await p.waitForSelector('#modal:not([hidden])');
   const before = await today();
   await p.waitForTimeout(1500);
   assert.notEqual(await today(), before, `${name}: time goes on`);
   await p.click('#modal [data-close]');
 }
-await closeModals(p, { max: 10, wait: 50 });
-await p.click('#game-btn');
+await clickPast(p, '#game-btn');
 await p.waitForSelector('.game-menu');
 const before = await today();
 await p.waitForTimeout(1500);

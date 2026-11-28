@@ -167,6 +167,12 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   whenever the page goes out of sight (`visibilitychange`, `pagehide`), into one slot of its own (id `auto`, replaced
   each time, listed first as "Continue where you left off"); removed when the game is over. Saves made by hand are
   kept apart. A new game's map is remembered as it was (`rememberFresh`), so the first save doesn't draw it again.
+- **Less memory on phones** (November 2026, while hunting crashes on crowded maps): the landscape budget counts the
+  mipmaps (a third more; `MIPMAPS` in `chunks.js`), so the US and the Netherlands are drawn at 0.75 on a phone too
+  (sharp pieces when zoomed in); no MSAA on phones (`createScene(…, { antialias })`); a city spreads no further than
+  20 squares (`CITY_MAX_TILES` in `growth.js`: the best-served ones had swallowed whole countries over the decades;
+  a saved game's larger towns stay as they are). Measured in desktop Chrome made to act like a phone (crowded games
+  of 12 and 30 years): no leak (town rebuilds, track and station redraws, revenue texts all leave nothing behind).
 - **The crash log** (`src/diag.js`): the game sometimes stops on a phone (the browser kills the page) and desktop
   browsers show nothing, so each game keeps a log in localStorage (`ironhorse:diag`): every 15 seconds the map, date,
   track and town squares, stations, trains, rivals, objects drawn, zoom; the graphics card's buffers and textures

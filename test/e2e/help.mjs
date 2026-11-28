@@ -2,7 +2,7 @@
 // table of contents; links go between chapters and Back goes back; pictures load (they are beside the page, in
 // help/); a dialog's ? opens its own chapter, and closing the help goes back to the dialog. The game waits meanwhile.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, clickPast } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
@@ -45,7 +45,7 @@ await startGame(p, { pause: false });
 await closeModals(p);
 await buildLine(p);
 await p.evaluate(() => document.querySelector('#speed [data-speed="2"]').click());
-await p.click('#help-btn');
+await clickPast(p, '#help-btn');
 await p.waitForSelector('#help .help-page h1');
 const day = await p.evaluate(() => window.__game.game.day);
 await p.waitForTimeout(1500);
@@ -55,8 +55,7 @@ await p.waitForTimeout(1500);
 assert.ok(await p.evaluate(() => window.__game.game.day) > day, 'and goes on when it is closed');
 
 // 3. a dialog's ? opens its chapter; closing the help goes back to the dialog
-await closeModals(p);
-await p.keyboard.press('b');
+await clickPast(p, '#tools [data-tool="train"]');
 await p.waitForSelector('.buy [data-buy]');
 await p.click('#modal [data-help-here]');
 await p.waitForFunction(() => document.querySelector('#help')?.dataset.chapter === 'trains');
@@ -68,8 +67,7 @@ assert.equal(await p.$('#help'), null);
 assert.ok(await p.isVisible('.buy [data-buy]'), 'the dialog still open under it');
 await p.click('#modal [data-close]');
 // Finances: the stock market tab opens the stock market chapter
-await closeModals(p);
-await p.click('#finance-btn');
+await clickPast(p, '#finance-btn');
 await p.click('[data-tab="stocks"]');
 await p.click('#modal [data-help-here]');
 await p.waitForFunction(() => document.querySelector('#help')?.dataset.chapter === 'stock-market');
@@ -78,8 +76,7 @@ await p.click('#modal [data-close]');
 
 // 4. on a phone: the page alone, the contents behind a button
 await p.setViewportSize({ width: 390, height: 844 });
-await closeModals(p); // (news that came meanwhile)
-await p.click('#help-btn');
+await clickPast(p, '#help-btn');
 await p.waitForSelector('#help .help-page h1');
 assert.equal(await p.isVisible('#help .help-toc'), false, 'contents hidden');
 await p.click('#help [data-help-toc]');

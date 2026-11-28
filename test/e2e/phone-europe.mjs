@@ -59,7 +59,7 @@ assert.deepEqual(errors, []);
 const us = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await us.goto(PAGE);
 await startGame(us, { map: 'us' });
-assert.equal((await sizes(us)).k, 1, 'the US map stays sharp on a phone');
+assert.equal((await sizes(us)).k, 0.75, 'the US map, counted with the smaller copies kept for zooming out, is drawn at 0.75 on a phone');
 
 // a computer: Europe sharp; and the phone's sharp piece is exactly the computer's piece (painted again: the
 // landscape's pictures are not kept once on the GPU)

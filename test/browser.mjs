@@ -42,6 +42,15 @@ export async function closeModals(page, { max = 80, wait = 30, selector = '#moda
   }
 }
 
+// A click on a button of the game (not a dialog's) while the game runs: news may open a dialog over it at any moment,
+// so close what is open and try again until the click lands.
+export async function clickPast(page, selector, tries = 6) {
+  for (let i = 0; ; i++) {
+    await closeModals(page, { max: 20, wait: 30 });
+    try { await page.click(selector, { timeout: 2500 }); return; } catch (e) { if (i >= tries) throw e; }
+  }
+}
+
 // A working line laid directly (not through the UI): two towns `ranges` squares apart (the first range
 // with a buildable pair wins), a station in each, track between and a train between them.
 // With `zoom`, the map is centred on the first town. Returns both towns and the train's id.
