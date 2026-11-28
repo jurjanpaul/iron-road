@@ -58,9 +58,11 @@ const api = f => p.evaluate(f);
 if (device.viewport.width < 500) await p.setViewportSize({ width: 375, height: 480 }); // a small phone: the dialog must scroll
 await p.keyboard.press('b');
 await p.waitForSelector('#modal .buy');
-await p.waitForTimeout(500); // (the dialog slides in: measure once it is still)
 const tops = () => p.evaluate(() => ['.close-x', '.sheet-head h1'].map(q => Math.round(document.querySelector(`#modal ${q}`).getBoundingClientRect().top)));
-const before = await tops();
+// (the dialog slides in: measure once it is still, however long that takes on a busy machine)
+await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'), null, { timeout: 15000 });
+let before = await tops();
+for (let i = 0; i < 40; i++) { await p.waitForTimeout(150); const now = await tops(); if (String(now) === String(before)) break; before = now; }
 const scrolls = await p.evaluate(() => { const b = document.querySelector('#modal .sheet-body'); const can = b.scrollHeight > b.clientHeight; b.scrollTop = 300; return can; });
 if (device.viewport.width < 500) assert.ok(scrolls, 'on a phone the Buy dialog is long enough to scroll');
 assert.deepEqual(await tops(), before, 'the heading and the × stay put');

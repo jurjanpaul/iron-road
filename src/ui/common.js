@@ -8,8 +8,10 @@ let CURRENCY = '$';
 export const setCurrency = c => { CURRENCY = c; };
 export const currency = () => CURRENCY;
 export const money = n => formatMoney(n, CURRENCY);
-// lists of stations and towns are alphabetical (routes keep their own order)
-export const byName = (a, b) => a.name.localeCompare(b.name);
+// lists of stations and towns are alphabetical (routes keep their own order), a Dutch "'s-" left out: 's-Gravenhage
+// under G
+const sortKey = name => name.replace(/^['’]s-/, '');
+export const byName = (a, b) => sortKey(a.name).localeCompare(sortKey(b.name));
 export { esc };
 
 // Fills a dialog opened with openModal: a leading header or masthead (and the rule under it) goes into
