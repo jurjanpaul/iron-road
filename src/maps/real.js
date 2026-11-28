@@ -163,6 +163,20 @@ function pointIn(ring, x, y) {
   return c;
 }
 
+// The coastline where seas are cut out of the land (def.seas: a map's sea as it was, drawn over today's land) and
+// islands put back (def.isles): the land's edges not under a sea, the seas' edges over land (and not under another
+// sea or an island), and the islands' edges; as single stretches (two-point rings) for refineShore.
+function coastOf(land, seas, isles) {
+  const mid = (r, k) => { const [ax, ay] = r[k], [bx, by] = r[(k + 1) % r.length]; return [(ax + bx) / 2, (ay + by) / 2]; };
+  const inLand = (x, y) => land.reduce((n, r) => n + (pointIn(r, x, y) ? 1 : 0), 0) % 2 === 1;
+  const out = [];
+  const edges = (r, keep) => { for (let k = 0; k < r.length; k++) if (keep(...mid(r, k))) out.push([r[k], r[(k + 1) % r.length]]); };
+  for (const r of land) edges(r, (x, y) => !seas.some(s => pointIn(s, x, y)));
+  for (const s of seas) edges(s, (x, y) => inLand(x, y) && !seas.some(o => o !== s && pointIn(o, x, y)) && !isles.some(i => pointIn(i, x, y)));
+  for (const r of isles) edges(r, () => true);
+  return out;
+}
+
 function paintLand(world, rings) {
   world.terrain.fill(T.OCEAN);
   scanFill(world, rings, i => (world.terrain[i] = T.CLEAR));
@@ -198,7 +212,9 @@ function paintLakes(world, lakes, frame, km) {
 
 // Rasterise each river into chains of 4-adjacent land squares. A river stops at the sea; one that runs
 // through a lake (or starts in one) carries on beyond it as a further chain, if `throughLakes`.
-function paintRivers(world, rivers, throughLakes) {
+// (enter: a river's course begins where it first comes onto the map's land for good, rather than not at all when it
+// rises off the map or its outline begins at sea, or crosses a sliver of land first; the Netherlands map)
+function paintRivers(world, rivers, throughLakes, enter = false) {
   for (const river of rivers) {
     let course = [];
     const finish = () => { if (course.length >= 3) { for (const i of course) world.river[i] = 1; world.rivers.push(course); } course = []; };
@@ -220,6 +236,7 @@ function paintRivers(world, rivers, throughLakes) {
       for (let s = 0; s <= steps; s++) {
         const x = Math.floor(ax + ((bx - ax) * s) / steps), y = Math.floor(ay + ((by - ay) * s) / steps);
         if (push(x, y)) continue;
+        if (enter && course.length < 3) { course = []; continue; } // (nor a stray square or two of it before)
         if (!throughLakes || !inBounds(world, x, y) || world.terrain[y * world.w + x] === T.OCEAN) break outer;
         finish(); // across a lake: a new chain begins on the far side
       }
@@ -327,7 +344,8 @@ function placeIndustry(world, def, frame, rng, vrng) {
 export function generateReal(def, { vary, islets: outlines = false, straits = false } = {}) {
   const frame = mapFrame(def);
   const proj = line => line.map(([lat, lon]) => frame.project(lat, lon));
-  const rings = def.land.map(ring => ring.map(([lon, lat]) => frame.project(lat, lon)));
+  const toMap = ring => ring.map(([lon, lat]) => frame.project(lat, lon));
+  const rings = [...def.land, ...(def.isles ?? [])].map(toMap), seas = (def.seas ?? []).map(toMap), nLand = def.land.length;
   const rng = makeRng(def.seed);
   const vrng = vary == null ? null : makeRng(`${def.id}:${vary}`);
   const world = emptyWorld(frame.w, frame.h);
@@ -338,7 +356,14 @@ export function generateReal(def, { vary, islets: outlines = false, straits = fa
   const islet = ring => outlines && ringArea(ring) < ISLET_MAX;
   const land = rings.filter(r => !islet(r));
   if (outlines) world.islets = rings.filter(islet).map(r => smoothRing(r, 3));
-  paintLand(world, land);
+  // land; or (def.seas) land, the seas cut out of it, and islands in them (def.isles) put back: see coastOf
+  const [main, isles] = [rings.slice(0, nLand).filter(r => !islet(r)), rings.slice(nLand).filter(r => !islet(r))];
+  paintLand(world, seas.length ? main : land);
+  if (seas.length) {
+    for (const sea of seas) scanFill(world, [sea], i => (world.terrain[i] = T.OCEAN));
+    for (const isle of isles) scanFill(world, [isle], i => (world.terrain[i] = T.CLEAR));
+  }
+  const coast = seas.length ? coastOf(main, seas, isles) : land;
   const { gone = [], channels = [], cut = [] } = straits ? separateCoasts(world, land, def, frame) : {};
   for (const ring of gone) world.islets?.push(smoothRing(ring, 3));
   shapeRelief(world, rng, def.ranges.map(r => ({ ...r, pts: proj(r.line), w: r.w / def.km })));
@@ -346,10 +371,10 @@ export function generateReal(def, { vary, islets: outlines = false, straits = fa
     rings: def.lakes.rings?.map(ring => ring.map(([lon, lat]) => frame.project(lat, lon))),
     lines: def.lakes.lines?.map(l => ({ ...l, pts: proj(l.line) })),
   }, frame, def.km);
-  paintRivers(world, def.rivers.map(r => ({ ...r, pts: proj(r.line) })), !!def.riversThroughLakes);
+  paintRivers(world, def.rivers.map(r => ({ ...r, pts: proj(r.line) })), !!def.riversThroughLakes, !!def.riversEnter);
   placeTowns(world, def.cities, frame, rng, vrng);
   computeShore(world);
-  refineShore(world, [...land, ...channels]); // (a strait's banks: its channel's sides)
+  refineShore(world, [...coast, ...channels]); // (a strait's banks: its channel's sides)
   for (const i of cut) world.shore[i] = Math.min(world.shore[i], -0.6); // open water, though the outline says land
   placeIndustry(world, def, frame, rng, vrng);
   return world;

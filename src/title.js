@@ -6,7 +6,7 @@ import { esc } from './format.js';
 import { suggestCompany } from './names.js';
 import { introArt } from './intro-art.js';
 
-const MAP_ORDER = ['gb', 'us', 'eu']; // Great Britain, the default, on the left
+const MAP_ORDER = ['gb', 'us', 'eu', 'nl']; // Great Britain, the default, on the left
 
 export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
   const modal = document.getElementById('modal');

@@ -5,6 +5,7 @@ import { newEconomy, climate, climateMonthly } from './climate.js';
 import { generateEU } from './maps/eu.js';
 import { generateGB } from './maps/gb.js';
 import { generateUS } from './maps/us.js';
+import { generateNL } from './maps/nl.js';
 import { rivalsMonthly, rivalsYearly } from './rivals.js';
 import { seedState } from './rng.js';
 import { monthlyMarket, newStock } from './stocks.js';
@@ -21,7 +22,7 @@ import { stepTrain, trainMaintenance } from './trains.js';
 // with a seed and no map, the generated map: for tests, and American games saved before the map was real.
 export function worldFor(spec) {
   if (spec.seed !== undefined) return generateWorld({ seed: spec.seed, w: spec.w, h: spec.h });
-  return (spec.map === 'gb' ? generateGB : spec.map === 'eu' ? generateEU : generateUS)({ vary: spec.vary, islets: spec.islets, straits: spec.straits });
+  return ({ gb: generateGB, eu: generateEU, nl: generateNL }[spec.map] ?? generateUS)({ vary: spec.vary, islets: spec.islets, straits: spec.straits });
 }
 
 export function createGame({ seed, w = 144, h = 96, world, map, company, vary } = {}) {

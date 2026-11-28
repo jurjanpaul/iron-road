@@ -7,7 +7,7 @@ export const AREAS = {
   'src/game.js': ALL, 'src/ui.js': ALL, 'src/ui/places.js': ALL, 'src/ui/panel.js': ALL, 'src/ui/map-tools.js': ALL, 'src/ui/trains.js': ALL, 'src/ui/game-menu.js': ALL, 'src/main.js': ALL, 'src/template.html': ALL, 'src/world.js': ALL,
   'src/render/scene.js': ALL, 'src/render/units.js': ALL, 'src/render/towns.js': ALL, 'src/render/landscape.js': ALL, 'src/render/text.js': ALL, 'src/render/textures.js': ALL, 'src/render/paths.js': ALL, 'src/render/vehicles.js': ALL, 'src/render/buildings.js': ALL, 'src/render/camera.js': ALL, 'src/render/input.js': ALL, 'src/render/effects.js': ALL, 'src/render/train-sprites.js': ALL, 'src/render/sharp-layer.js': ALL, 'src/save.js': ALL, 'src/style.css': ALL, 'src/format.js': ALL, 'src/grid.js': ALL, 'src/rules.js': ALL, 'src/company.js': ALL, 'src/stations.js': ALL, 'src/trains.js': ALL, 'src/growth.js': ALL, 'src/construction.js': ALL, 'src/finance.js': ALL,
   // the title screen
-  'src/title.js': ['title', 'title-phone', 'gb'], 'src/names.js': ['title'], 'src/intro-art.js': ['title', 'title-phone'],
+  'src/title.js': ['title', 'title-phone', 'gb', 'netherlands'], 'src/names.js': ['title'], 'src/intro-art.js': ['title', 'title-phone'],
   'src/saves-ui.js': ['save', 'title', 'title-phone', 'feedback'],
   // dialogs and panels
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],
@@ -27,8 +27,9 @@ export const AREAS = {
   'src/render/sharpen.js': ['phone-europe'], 'src/render/geometry.js': ['main', 'trail'], 'src/render/locoart.js': ['costs', 'europe', 'gb', 'train-list'], 'src/render/carart.js': ['train-list'],
   'src/render/gestures.js': ['mobile', 'phone-panel', 'scroll-edges'],
   // the maps
-  'src/maps/real.js': ['gb', 'europe', 'phone-europe'], 'src/maps/gb.js': ['gb'], 'src/maps/gb-land.json': ['gb'],
+  'src/maps/real.js': ['gb', 'europe', 'phone-europe', 'netherlands'], 'src/maps/gb.js': ['gb'], 'src/maps/gb-land.json': ['gb'],
   'src/maps/us.js': ['phone-europe'], 'src/maps/us-geo.json': ['phone-europe'], 'src/maps/us-bbox.js': ['phone-europe'],
+  'src/maps/nl.js': ['netherlands'], 'src/maps/nl-geo.json': ['netherlands'], 'src/maps/nl-bbox.js': ['netherlands'],
   'src/maps/eu.js': ['europe', 'phone-europe'], 'src/maps/eu-geo.json': ['europe', 'phone-europe'], 'src/maps/eu-bbox.js': ['europe', 'phone-europe'],
   // how the page is built and tested
   'build.mjs': ALL, 'package.json': ALL, 'package-lock.json': ALL, 'test/browser.mjs': ALL, 'test/run-e2e.mjs': ALL,

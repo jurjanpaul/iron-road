@@ -65,6 +65,20 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   finely (the mainland's coarse fraying would shred them), with a narrower beach and a quickly deepening sea around
   them. Left out of `refineShore`, which had made pale specks on the sea near them. Only for games made since (`islets: true` in the world spec): saved games without it rebuild
   exactly the old map. Applies to all real maps (EU 151, US 71, GB 18 such islands).
+- **The Netherlands, 1839** (`src/maps/nl.js`, 2 km a square, 166×172): from Ostend to Emden, from the Wadden
+  islands to Liège, Aachen and Cologne, with the Ruhr. Natural Earth's coastline is too coarse at this scale, so the
+  coast is OpenStreetMap's (geo-maps `earth-seas-100m`, ODbL: credited in the map's blurb), cut out by
+  `scripts/extract-real.mjs nl … <earth-seas-100m.geo.json>` as `seas` (the sea) and `land` (islands, holes in it).
+  `real.js` takes such a map as land (here: a frame round the map), seas cut out of it and islands put back
+  (`def.seas`, `def.isles`; `coastOf` gives the shore: land edges not under a sea, sea edges over land, island edges).
+  Today's coast is turned back to 1839's by hand, approximately: the Zuiderzee open (no Afsluitdijk, Flevoland,
+  Noordoostpolder, Wieringermeer; Urk and Schokland islands, Wieringen too), the IJ an inlet to Velsen, the
+  Haarlemmermeer a lake, the Delta open (Haringvliet, Hollandsch Diep, Volkerak, Krammer, Grevelingen, Veerse Gat,
+  Sloe, Kreekrak; the narrowest kept open as straits, so Walcheren, Zuid- and Noord-Beveland, Schouwen-Duiveland and
+  Goeree-Overflakkee are islands). Rivers that rise off the map or whose outline begins at sea still flow on it
+  (`def.riversEnter`). 1839 towns (Ruhr towns still small), coal at Liège, Aachen, Kerkrade and in the Ruhr valley,
+  ironworks (Cockerill at Seraing, the Gutehoffnungshütte, Hörde, Ulft); guilders (ƒ); the British roster (the first
+  Dutch engines, De Arend and Snelheid, were British-built Patentees); Dutch rivals and suggested company names.
 - **No train across the sea** (`separateCoasts` in `src/maps/real.js`): at 12 km a square an island's land squares
   could touch the mainland's across a narrow strait (Sicily at Messina, the Danish islands, Euboea). Each land square
   belongs to a coast (the smallest coastline ring around its centre, `world.coastOf`); where squares of two coasts

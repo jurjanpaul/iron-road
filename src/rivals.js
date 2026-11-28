@@ -14,6 +14,7 @@ import { cash } from './format.js';
 import { distance, nearest } from './grid.js';
 import { US } from './maps/us.js';
 import { EU } from './maps/eu.js';
+import { NL } from './maps/nl.js';
 
 // Fictional companies and presidents for each map.
 const RIVALS = {
@@ -31,6 +32,11 @@ const RIVALS = {
     { name: 'Rhenish Continental', president: 'Baron Konrad von Elmshorn', color: 0x2f5fa8 },
     { name: 'Compagnie du Midi-Orient', president: 'Émile Duvernay', color: 0x8a3a8a },
     { name: 'Danube & Adriatic Line', president: 'Count Ferenc Szalay', color: 0x2f8a6a },
+  ],
+  nl: [
+    { name: 'Hollandsche IJzeren Weg', president: 'Willem van der Hoeven', color: 0x2f5fa8 },
+    { name: 'Rhijnsche Spoorweg', president: 'Jacob Schimmelpenninck', color: 0x8a3a8a },
+    { name: 'Brabantsche Staatslijn', president: 'Pieter Verhagen', color: 0x2f8a6a },
   ],
 };
 export const rivalRoster = g => RIVALS[g.scenario?.id] ?? RIVALS.us;
@@ -442,7 +448,7 @@ export function rivalsYearly(g) {
 
 // ---------- Operate Railroad: a railroad you control by majority, run at arm's length ----------
 // Distances in miles, by each map's scale (the generated map: about 10 miles a square).
-const KM_A_SQUARE = { gb: GB.km, us: US.km, eu: EU.km };
+const KM_A_SQUARE = { gb: GB.km, us: US.km, eu: EU.km, nl: NL.km };
 export const milesBetween = (world, a, b) => Math.round((distance(a, b) * (KM_A_SQUARE[world.region] ?? 16)) / 1.609);
 
 // Where a railroad you control can be ordered to build from one of its towns (not into yours): the fourteen

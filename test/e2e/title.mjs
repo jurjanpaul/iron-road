@@ -22,7 +22,7 @@ assert.equal(await p.locator('#side').isVisible(), false, 'no game interface beh
 await p.waitForTimeout(600);
 await p.screenshot({ path: 'shots/title-01.png' });
 // the maps are a choice of one: radio buttons, in a group of their own
-assert.equal(await p.locator('fieldset.maps input[type=radio][name=map]').count(), 3, 'a radio button for each map');
+assert.equal(await p.locator('fieldset.maps input[type=radio][name=map]').count(), 4, 'a radio button for each map');
 assert.match(await p.textContent('[data-map="eu"]'), /1900[\s\S]*computer/, 'Europe, from 1900: very large, for a computer');
 assert.ok(await p.isChecked('[data-map="gb"] input'), 'Great Britain is chosen to begin with');
 assert.equal(await p.getAttribute('.maps [data-map]:first-of-type', 'data-map'), 'gb', 'and comes first, on the left');

@@ -7,6 +7,7 @@ import { generateReal, mapFrame } from '../src/maps/real.js';
 import { EU } from '../src/maps/eu.js';
 import { GB } from '../src/maps/gb.js';
 import { US } from '../src/maps/us.js';
+import { NL } from '../src/maps/nl.js';
 import { isWater } from '../src/world.js';
 
 const now = generateReal(EU, { islets: true, straits: true });
@@ -48,7 +49,7 @@ test('Anglesey stays joined to Wales (a railway bridge since 1850)', () => {
 });
 
 test('no island touches other land, anywhere (but Anglesey)', () => {
-  for (const [name, def] of [['Europe', EU], ['Great Britain', GB], ['the US', US]]) {
+  for (const [name, def] of [['Europe', EU], ['Great Britain', GB], ['the US', US], ['the Netherlands', NL]]) {
     const w = generateReal(def, { islets: true, straits: true });
     assert.ok(Array.isArray(w.coastOf), `${name}: each land square's coast is known`);
     for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) {

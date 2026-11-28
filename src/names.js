@@ -28,6 +28,16 @@ const NAMES = {
     suffix: ['Railway', 'Railway', 'Railways', 'Railway Company'],
     patterns: ['{p} & {q} {s}', '{p} & {q} {s}', '{r} {p} {s}', 'Great {c} {s}', '{p} {r} {s}', 'Trans-{p} {s}'],
   },
+  // in the manner of the Dutch companies (Hollandsche IJzeren Spoorweg-Maatschappij, Nederlandsche Rhijnspoorweg)
+  nl: {
+    places: ['Amstel', 'Maas', 'IJssel', 'Zaan', 'Holland', 'Utrecht', 'Gelderland', 'Zeeland', 'Brabant', 'Friesland', 'Twente', 'Veluwe',
+      'Kennemerland', 'Waal', 'Rijnland', 'Delfland', 'Limburg', 'Drenthe', 'Overijssel', 'Groningen', 'Schelde', 'Eemland', 'Vecht'],
+    regions: ['Hollandsche', 'Geldersche', 'Brabantsche', 'Zeeuwsche', 'Friesche', 'Utrechtsche', 'Limburgsche', 'Overijsselsche',
+      'Twentsche', 'Rijnlandsche', 'Noord-Hollandsche', 'Zuid-Hollandsche', 'Groningsche', 'Nederlandsche'],
+    compass: ['Noordelijke', 'Zuidelijke', 'Oostelijke', 'Westelijke', 'Centrale'],
+    suffix: ['Spoorweg', 'Spoorweg-Maatschappij', 'IJzeren Spoorweg'],
+    patterns: ['{p} & {q} {s}', '{p}-{q} {s}', '{r} {s}', '{r} {s}', '{c} {s}', '{r} {p} {s}'],
+  },
 };
 
 export function suggestCompany(map, rand = Math.random) {
