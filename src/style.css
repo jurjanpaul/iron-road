@@ -516,3 +516,9 @@ a.place:hover { text-decoration-color: currentColor; }
 /* the automatic save: where the last game left off, first in the list */
 .save-row.auto { border-color: var(--brass); background: rgba(201, 162, 74, 0.16); }
 .save-auto { display: block; font: italic 600 14px var(--body); color: #7a5a1a; }
+/* the last game ended unexpectedly: its crash log (title.js, diag.js) */
+.crash-note { margin: 16px 0 6px; padding: 10px 12px; border: 1px solid #b8603a; border-radius: 10px; background: rgba(184, 96, 58, 0.1); font-size: 15.5px; }
+.crash-note p { margin: 0 0 8px; }
+.crash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.crash-note textarea { display: none; width: 100%; margin-top: 8px; font: 11.5px/1.35 ui-monospace, Menlo, monospace; color: #2a2016; background: #fbf6e8; border: 1px solid #c9b48a; border-radius: 6px; padding: 6px; }
+.crash-note.open textarea { display: block; }

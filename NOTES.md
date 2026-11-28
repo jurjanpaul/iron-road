@@ -167,6 +167,14 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   whenever the page goes out of sight (`visibilitychange`, `pagehide`), into one slot of its own (id `auto`, replaced
   each time, listed first as "Continue where you left off"); removed when the game is over. Saves made by hand are
   kept apart. A new game's map is remembered as it was (`rememberFresh`), so the first save doesn't draw it again.
+- **The crash log** (`src/diag.js`): the game sometimes stops on a phone (the browser kills the page) and desktop
+  browsers show nothing, so each game keeps a log in localStorage (`ironhorse:diag`): every 15 seconds the map, date,
+  track and town squares, stations, trains, rivals, objects drawn, zoom; the graphics card's buffers and textures
+  (counted by wrapping WebGL's calls, `countMemory`, before PixiJS starts), the live drawing canvases, the script heap
+  (where the browser tells) and frame times; and events: errors, a lost graphics context, the game started or
+  continued, visibility. `pagehide` marks it clean; a killed page doesn't, so the next start keeps it
+  (`ironhorse:diag-crash`) and the title screen says the last game ended unexpectedly, with the log to show, copy and
+  send, until dismissed. Tested by crashing the page (`Page.crash`).
 - **Help** (`src/ui/help.js`): a book over everything (z-index 45), opened by a **?**: on the title screen, at the top
   of the game (`#help-btn`) and in every dialog's head (`openModal(…, { help: 'chapter/section' })`, or
   `body.helpTopic()` where it depends on the view, as in Finances). A dialog's ? opens its own chapter; closing the

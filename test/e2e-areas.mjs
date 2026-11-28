@@ -8,6 +8,7 @@ export const AREAS = {
   'src/render/scene.js': ALL, 'src/render/units.js': ALL, 'src/render/towns.js': ALL, 'src/render/landscape.js': ALL, 'src/render/text.js': ALL, 'src/render/textures.js': ALL, 'src/render/paths.js': ALL, 'src/render/vehicles.js': ALL, 'src/render/buildings.js': ALL, 'src/render/camera.js': ALL, 'src/render/input.js': ALL, 'src/render/effects.js': ALL, 'src/render/train-sprites.js': ALL, 'src/render/sharp-layer.js': ALL, 'src/save.js': ALL, 'src/style.css': ALL, 'src/format.js': ALL, 'src/grid.js': ALL, 'src/rules.js': ALL, 'src/company.js': ALL, 'src/stations.js': ALL, 'src/trains.js': ALL, 'src/growth.js': ALL, 'src/construction.js': ALL, 'src/finance.js': ALL,
   // the title screen
   'src/title.js': ['title', 'title-phone', 'gb', 'netherlands'], 'src/names.js': ['title'], 'src/intro-art.js': ['title', 'title-phone'],
+  'src/diag.js': ['crashlog'],
   'src/saves-ui.js': ['autosave', 'save', 'title', 'title-phone', 'feedback'],
   // dialogs and panels
   'src/ui/help.js': ['help'], 'scripts/help-bundle.mjs': ['help'],

@@ -6,12 +6,13 @@ import { esc } from './format.js';
 import { suggestCompany } from './names.js';
 import { introArt } from './intro-art.js';
 import { openHelp } from './ui/help.js';
+import { crashText, dismissCrash } from './diag.js';
 
 const MAP_ORDER = ['gb', 'us', 'eu', 'nl']; // Great Britain, the default, on the left
 
-export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
+export function showTitle({ map = 'gb', company, crash, onBegin, onLoad }) {
   const modal = document.getElementById('modal');
-  const choice = { map, company }; // company: only what the player typed
+  const choice = { map, company, crash }; // company: only what the player typed; crash: the last game's crash log
   const suggested = Object.fromEntries(MAP_ORDER.map(id => [id, suggestCompany(id)])); // one random name for each map
   const close = () => { modal.hidden = true; modal.innerHTML = ''; };
   const warn = msg => {
@@ -37,6 +38,7 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
         <li><b>Buy a Train</b>, choose its cars and route, and watch the revenue roll in.</li>
       </ol>
       <button class="btn big" data-begin>Begin</button>
+      ${choice.crash ? crashNote(choice.crash) : ''}
       ${hasSaves() ? `<h3 class="saves-title">Or continue a saved game</h3><div class="saves-slot">${savesHTML()}</div>` : ''}</div></div></div>`;
     modal.hidden = false;
     const sheet = modal.firstElementChild;
@@ -55,6 +57,26 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
       onBegin({ map: choice.map, vary: Math.random().toString(36).slice(2, 8), company: choice.company ?? suggested[choice.map] });
     };
     wireSaves(sheet, { onLoad: g => { close(); onLoad(g); }, warn });
+    const note = sheet.querySelector('.crash-note');
+    if (note) {
+      note.querySelector('[data-crash-show]').onclick = () => { note.classList.add('open'); note.querySelector('textarea').select(); };
+      note.querySelector('[data-crash-copy]').onclick = async () => {
+        const ta = note.querySelector('textarea');
+        try { await navigator.clipboard.writeText(ta.value); note.querySelector('[data-crash-copy]').textContent = 'Copied'; } catch { ta.select(); }
+      };
+      note.querySelector('[data-crash-dismiss]').onclick = () => { dismissCrash(); choice.crash = null; note.remove(); };
+    }
   }
   render();
+}
+
+// The last game's page was killed (a phone's browser does that when memory runs out): say so, and offer its crash log
+// (see diag.js), to read and to send.
+function crashNote(l) {
+  const last = l.entries.at(-1) ?? {};
+  const when = new Date(last.t ?? l.started).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return `<div class="crash-note"><p><b>The last game ended unexpectedly</b> (${esc(when)}${last.map ? `, ${esc(last.map)} ${esc(last.date ?? '')}` : ''}).
+      Its crash log may show why; sending it helps to fix this.</p>
+    <div class="crash-actions"><button class="btn small" data-crash-show>Show the crash log</button><button class="btn ghost small" data-crash-copy>Copy</button><button class="btn ghost small" data-crash-dismiss>Dismiss</button></div>
+    <textarea readonly rows="10" spellcheck="false">${esc(crashText(l))}</textarea></div>`;
 }

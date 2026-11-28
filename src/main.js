@@ -5,6 +5,7 @@ import '@fontsource/eb-garamond/latin-400.css';
 import '@fontsource/eb-garamond/latin-600.css';
 import '@fontsource/eb-garamond/latin-400-italic.css';
 import './style.css';
+import { countMemory, previousCrash, lastCrash, startLog, logEvent, frameTaken } from './diag.js';
 import * as api from './game.js';
 import { createGame, advance } from './game.js';
 import { rememberFresh } from './save.js';
@@ -19,8 +20,25 @@ import { createUI } from './ui.js';
 import { showTitle } from './title.js';
 import { takeoverSummary, marketHistory, takeOver } from './stocks.js';
 
+countMemory(); // (before the graphics start: see diag.js)
+previousCrash(); // the last game's log kept, if its page was killed (shown on the title screen until dismissed)
+
 let current = null;
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+// a game's numbers for the crash log (diag.js): its size and crowding, and what is drawn
+function noted(game, scene) {
+  const w = game.world;
+  let track = 0, objects = 0;
+  for (let i = 0; i < w.track.length; i++) if (w.track[i]) track++;
+  const walk = o => { objects++; for (const c of o.children ?? []) walk(c); };
+  walk(scene.app.stage);
+  return {
+    map: game.scenario.id, date: `${game.date.month + 1}/${game.date.year}`, track, townSquares: w.cities.reduce((n, c) => n + c.tiles.length, 0),
+    stations: game.stations.length, trains: game.trains.length, rivals: game.rivals.length, objects,
+    zoom: Math.round(scene.view.z * 100) / 100, hidden: document.visibilityState === 'hidden',
+  };
+}
 
 // Leave the current game (if any): its interface, its scene and the canvas go.
 function teardown() {
@@ -36,7 +54,7 @@ function teardown() {
 function title(choice = {}) {
   teardown();
   document.body.classList.add('on-title');
-  showTitle({ ...choice, onBegin: opts => boot(opts), onLoad: g => boot({ game: g }) });
+  showTitle({ ...choice, crash: lastCrash(), onBegin: opts => boot(opts), onLoad: g => boot({ game: g }) });
 }
 
 async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {}) {
@@ -57,7 +75,11 @@ async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {})
   const scene = await createScene(host, game, terrain);
   const ui = createUI({ game, scene, terrain, onNewMap: opts => title(opts), onLoad: g => boot({ game: g }) });
   if (game.view) scene.centerOn(game.view.cx, game.view.cy, game.view.z); // where the player was looking
-  scene.app.ticker.add(t => ui.tick(Math.min(0.1, t.deltaMS / 1000)));
+  scene.app.ticker.add(t => { frameTaken(t.deltaMS); ui.tick(Math.min(0.1, t.deltaMS / 1000)); });
+  scene.app.canvas.addEventListener('webglcontextlost', () => logEvent('graphics', 'context lost'));
+  scene.app.canvas.addEventListener('webglcontextrestored', () => logEvent('graphics', 'context restored'));
+  startLog(() => noted(game, scene));
+  logEvent('game', `${saved ? 'continued' : 'new'}: ${game.scenario.id}, ${game.company}, ${game.world.w}×${game.world.h}, landscape at ${k}`);
   current = { game, scene, ui, terrain };
   window.__game = { ...current, advance, api: { ...api, findBuildPath, routeVia, tilePieces, samplePiece, addRival, takeoverSummary, marketHistory, takeOver } };
   window.__game.scene.W = scene.W; window.__game.scene.H = scene.H; // handy for tests and tinkering
