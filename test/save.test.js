@@ -93,6 +93,21 @@ test('the save list names each save clearly, newest first; saves load and delete
   assert.equal(store.getItem(`ironhorse:save:${first.id}`), null, 'its data is gone too');
 });
 
+test('the automatic save: one, always the latest, kept apart from the saves made by hand', async () => {
+  const store = memoryStorage();
+  const g = busyGame();
+  const mine = await saveGame(store, g, Date.UTC(2026, 10, 20, 9, 0));
+  const a1 = await saveGame(store, g, Date.UTC(2026, 10, 20, 9, 5), { auto: true });
+  advance(g, 60);
+  const a2 = await saveGame(store, g, Date.UTC(2026, 10, 20, 9, 10), { auto: true });
+  assert.equal(a1.id, 'auto'); assert.equal(a2.id, 'auto');
+  const list = listSaves(store);
+  assert.deepEqual(list.map(s => [s.id, !!s.auto]), [['auto', true], [mine.id, false]], 'one automatic save, the latest');
+  assert.equal(list[0].savedAt, Date.UTC(2026, 10, 20, 9, 10));
+  const back = await loadSave(store, 'auto');
+  assert.equal(back.day, g.day, 'the latest game');
+});
+
 test('a full storage reports failure instead of throwing', async () => {
   const store = memoryStorage();
   store.setItem = () => { throw new Error('QuotaExceededError'); };

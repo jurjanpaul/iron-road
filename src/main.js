@@ -7,6 +7,7 @@ import '@fontsource/eb-garamond/latin-400-italic.css';
 import './style.css';
 import * as api from './game.js';
 import { createGame, advance } from './game.js';
+import { rememberFresh } from './save.js';
 import { findBuildPath, routeVia } from './track.js';
 import { addRival } from './rivals.js';
 import { tilePieces } from './trackshape.js';
@@ -45,6 +46,7 @@ async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {})
   teardown();
   document.body.classList.remove('on-title');
   const game = saved ?? createGame(seed ? { seed, w, h, company } : { map, vary, company }); // (seed: tests' small map)
+  if (!saved) rememberFresh(game.worldSpec, game.world);
   const label = loading.querySelector('p');
   // on a phone or tablet, a map too big for its memory is drawn coarser (Europe at half resolution)
   const k = bakeScale({ w: game.world.w, h: game.world.h, S, limited: limitedDevice() });

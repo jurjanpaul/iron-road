@@ -163,6 +163,10 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   to date too, as often as the panel: each view is a function giving its html, and `patchSheet` (`src/ui/common.js`)
   redraws only the elements that changed, so a share chart being read is left alone (and rewired when it does change);
   not while a select has the focus; a note shown under it stays.
+- **The automatic save** (`ui.js`, `saveGame(…, { auto: true })`): every 3 minutes of play (if anything changed) and
+  whenever the page goes out of sight (`visibilitychange`, `pagehide`), into one slot of its own (id `auto`, replaced
+  each time, listed first as "Continue where you left off"); removed when the game is over. Saves made by hand are
+  kept apart. A new game's map is remembered as it was (`rememberFresh`), so the first save doesn't draw it again.
 - **Help** (`src/ui/help.js`): a book over everything (z-index 45), opened by a **?**: on the title screen, at the top
   of the game (`#help-btn`) and in every dialog's head (`openModal(…, { help: 'chapter/section' })`, or
   `body.helpTopic()` where it depends on the view, as in Finances). A dialog's ? opens its own chapter; closing the

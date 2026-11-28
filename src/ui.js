@@ -15,6 +15,8 @@ import { createPanel } from './ui/panel.js';
 import { createMapTools } from './ui/map-tools.js';
 import { createTrains } from './ui/trains.js';
 import { createGameMenu } from './ui/game-menu.js';
+import { saveGame, deleteSave } from './save.js';
+import { STORE } from './saves-ui.js';
 
 // drawn, not typed: iOS shows the ❚❚ and ▶ characters as emoji
 const icon = d => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
@@ -233,14 +235,34 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       else if (n.kind === 'growth') { if (/into a city/.test(n.headline)) gazette(n); else toast(n.headline); }
       else if (n.kind === 'rival' || n.kind === 'ratewar' || n.kind === 'takeover') { gazette(n); scene.redrawTrack(); scene.redrawStations(); st.dirty = true; }
       else if (n.kind === 'economy') gazette(n);
-      else if (n.kind === 'over') gameOver(n);
+      else if (n.kind === 'over') { gameOver(n); if (STORE) deleteSave(STORE, 'auto'); } // (nothing left to continue)
     }
   }
   $('#game-btn').onclick = () => openGameMenu();
   $('#help-btn').onclick = () => help('introduction');
 
   // ---------- main tick ----------
+  // ---------- the automatic save: every few minutes of play, and when the page goes out of sight ----------
+  // (one slot, replaced each time: where to continue after a crash; saves made by hand are kept apart)
+  const autosaveEvery = () => window.__ironHorseAutosaveSeconds ?? 180;
+  let autosaveIn = autosaveEvery(), autosaving = false, autosaved = null;
+  async function autosave() {
+    if (!STORE || game.over || autosaving) return;
+    const sig = `${game.day}/${game.cash}/${game.trackVersion}/${game.trains.length}/${game.stations.length}/${game.company}`;
+    if (sig === autosaved) return; // nothing new since
+    autosaving = true;
+    const v = scene.viewport();
+    game.view = { cx: v.x + v.w / 2, cy: v.y + v.h / 2, z: scene.view.z, speed: st.speedIdx };
+    const r = await saveGame(STORE, game, Date.now(), { auto: true });
+    autosaving = false;
+    if (r.ok) autosaved = sig;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosave(); }, sig);
+  window.addEventListener('pagehide', () => autosave(), sig);
+
   function tick(dtReal) {
+    autosaveIn -= dtReal;
+    if (autosaveIn <= 0) { autosaveIn = autosaveEvery(); autosave(); }
     const days = st.modalPauses || st.helpOpen || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
     const earnedBefore = game.trains.map(t => t.lastEarned);
     if (days) advance(game, Math.min(days, 5));

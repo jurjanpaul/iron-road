@@ -513,3 +513,6 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-page .pair { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .help-page .pair figure { margin: 6px 0 12px; flex: 0 1 auto; }
 .help-page figure.phone img { max-width: min(100%, 300px); }
+/* the automatic save: where the last game left off, first in the list */
+.save-row.auto { border-color: var(--brass); background: rgba(201, 162, 74, 0.16); }
+.save-auto { display: block; font: italic 600 14px var(--body); color: #7a5a1a; }

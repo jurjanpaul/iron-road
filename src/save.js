@@ -54,6 +54,13 @@ function freshWorld(spec, w, h) {
   }
   return freshCache.get(key);
 }
+// A new game's map, as it was before play: kept (a copy), so the first save needn't draw the map again (which takes
+// a moment, and memory, on a phone: the automatic save comes unasked)
+export function rememberFresh(spec, world) {
+  if (!spec) return;
+  freshCache.clear();
+  freshCache.set(JSON.stringify(spec), cloneFresh(world));
+}
 const cloneFresh = world => Object.fromEntries(Object.entries(world).map(([k, v]) => [k, isTyped(v) ? v.slice() : structuredClone(v)]));
 
 function same(a, b) {
@@ -167,17 +174,18 @@ export function listSaves(storage) {
   } catch { return []; }
 }
 
-export async function saveGame(storage, g, now = Date.now()) {
-  const id = `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// (auto: the automatic save, one only, replaced each time: see ui.js)
+export async function saveGame(storage, g, now = Date.now(), { auto = false } = {}) {
+  const id = auto ? 'auto' : `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const meta = {
     id, map: g.scenario.name, company: g.company, savedAt: now, date: `${MONTHS[g.date.month]} ${g.date.year}`,
-    format: SAVE_FORMAT, version: GAME_VERSION,
+    format: SAVE_FORMAT, version: GAME_VERSION, ...(auto ? { auto: true } : {}),
   };
   try {
     const text = await encodeGame(g);
     meta.size = text.length;
     storage.setItem(slot(id), text);
-    storage.setItem(INDEX, JSON.stringify([...listSaves(storage), meta]));
+    storage.setItem(INDEX, JSON.stringify([...listSaves(storage).filter(s => s.id !== id), meta]));
     return { ok: true, ...meta };
   } catch (e) {
     try { storage.removeItem(slot(id)); } catch {}
