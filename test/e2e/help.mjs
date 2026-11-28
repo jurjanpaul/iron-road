@@ -10,7 +10,12 @@ const errors = collectErrors(p);
 await p.goto(PAGE);
 await p.waitForSelector('.intro');
 
-// 1. on the title screen
+// 1. on the title screen: the ? flows with the text, right after the introduction
+const place = await p.evaluate(() => {
+  const q = document.querySelector('.intro-sheet [data-help-here]');
+  return { position: getComputedStyle(q).position, after: q.closest('.intro p')?.textContent.includes('The age of steam') };
+});
+assert.deepEqual(place, { position: 'static', after: true }, 'the title ? sits at the end of the introduction');
 await p.click('.intro-sheet [data-help-here]');
 await p.waitForSelector('#help .help-page h1');
 assert.match(await p.textContent('#help .help-page h1'), /Iron Horse|Welcome/i, 'the introduction');

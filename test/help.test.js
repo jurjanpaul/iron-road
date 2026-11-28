@@ -49,3 +49,7 @@ test("every dialog's ? opens a chapter that exists", () => {
   assert.ok(topics.length >= 10, `${topics.length} topics`);
   for (const t of topics) assert.ok(exists(t), `#${t}`);
 });
+
+test('nothing too technical for players: no crash log', () => {
+  for (const c of helpChapters()) assert.doesNotMatch(c.html, /crash log|crash-log/i, c.id);
+});

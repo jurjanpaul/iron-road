@@ -445,7 +445,7 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-x:hover { color: var(--cream); background: rgba(255, 255, 255, 0.08); }
 .paper .help-x { color: rgba(40, 30, 18, 0.55); }
 .paper .help-x:hover { color: var(--ink); background: rgba(40, 30, 18, 0.08); }
-.title-help { right: 14px; top: 12px; }
+.title-help { position: static; display: inline-grid; vertical-align: middle; width: 28px; height: 28px; margin-left: 4px; font-size: 15px; }
 .buy header { padding-right: 96px; }
 #help { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 16px; background: rgba(8, 12, 10, 0.55); animation: fade 0.2s; }
 .help-sheet { width: min(1060px, 100%); height: min(860px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: hidden;
