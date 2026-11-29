@@ -2,7 +2,7 @@
 import { esc, hex, money, byName, fillSheet, dialogNote } from './common.js';
 import { buyTrain, refitTrain, replaceEngine, CAR_PRICE, availableLocos, MAX_CARS, MAX_STOPS, trainSpeed, callable, engineShopFor, routeProblem } from '../game.js';
 import { CARGO, economyOf } from '../economy.js';
-import { T } from '../world.js';
+import { T, YOU } from '../world.js';
 import { locoArt } from '../render/locoart.js';
 
 export function openTrainDialog({ game, openModal, closeModal, toast, select, setTool }, existing = null) {
@@ -17,7 +17,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   const stopButton = s => {
     const at = d.stops.flatMap((id, k) => (id === s.id ? [k + 1] : []));
     const no = d.stops.at(-1) === s.id || d.stops.length >= MAX_STOPS;
-    return `<button class="stop ${at.length ? 'on' : ''}" data-stop="${s.id}" ${no ? 'disabled' : ''}><i>${at.join(' · ')}</i>${esc(s.name)}${s.owner !== 0 ? ' <small>· rate war</small>' : ''}</button>`;
+    return `<button class="stop ${at.length ? 'on' : ''}" data-stop="${s.id}" ${no ? 'disabled' : ''}><i>${at.join(' · ')}</i>${esc(s.name)}${s.owner !== YOU ? ' <small>· rate war</small>' : ''}</button>`;
   };
   // the route so far, in calling order, each stop removable; then back to the first (or why not yet)
   const routeList = () => {

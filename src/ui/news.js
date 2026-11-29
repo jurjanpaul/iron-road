@@ -1,6 +1,7 @@
 // The gazette, annual reports, the ticker and the news archive.
 import { $, esc, money } from './common.js';
 import { MONTHS } from '../game.js';
+import { YOU } from '../world.js';
 
 const LOCO_SVG = `<svg class="engraving" viewBox="0 0 220 90"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
 <path d="M18 62h150M40 62V40h60V30h-8v-6h26v6h-8v10h28l14 10v12M150 40h22v22M58 40V26h-6v-6h14v6h-6v14"/>
@@ -37,7 +38,7 @@ export function createNews({ game, openModal, linkPlaces }) {
 
   function annualReport(r, { back } = {}) {
     const row = (k, v, cls = '') => `<tr class="${cls}"><td>${k}</td><td>${money(v)}</td></tr>`;
-    openModal(`<div class="masthead"><span>Board of Directors</span><h1>Annual Report ${r.year}</h1><span>${esc(game.stations.find(s => s.owner === 0)?.name ?? '')} &amp; Western</span></div><div class="rule"></div>
+    openModal(`<div class="masthead"><span>Board of Directors</span><h1>Annual Report ${r.year}</h1><span>${esc(game.stations.find(s => s.owner === YOU)?.name ?? '')} &amp; Western</span></div><div class="rule"></div>
       <table class="report">${[
         row('Freight &amp; passenger revenue', r.revenue), row('Train maintenance', -r.trainMaint), row('Track maintenance', -r.trackMaint),
         row('Station maintenance', -r.stationMaint), row('Bond interest', -r.interest), row('Operating profit', r.net, 'total'),

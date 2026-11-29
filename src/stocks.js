@@ -4,6 +4,7 @@
 import { rivalOf, stationsOf, announce, annualCosts, bookValue } from './game.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
+import { YOU } from './world.js';
 
 export const BLOCK = 10000; // stock is traded in blocks
 // As in the original, the broker buys 10% above the quoted price and sells 10% below it.
@@ -12,19 +13,19 @@ export const buyCost = s => Math.round(BLOCK * s.price * (1 + BROKER_FEE));
 export const sellProceeds = s => Math.round(BLOCK * s.price * (1 - BROKER_FEE));
 export const newStock = () => ({ shares: 100000, price: 5, holders: {}, months: [] });
 
-export const stockOf = (g, owner) => (owner === 0 ? g.stock : rivalOf(g, owner)?.stock);
+export const stockOf = (g, owner) => (owner === YOU ? g.stock : rivalOf(g, owner)?.stock);
 export const floatOf = s => s.shares - Object.values(s.holders).reduce((a, b) => a + b, 0);
 export const controller = s => Object.entries(s.holders).find(([, n]) => n > s.shares / 2)?.[0] ?? null;
-export const companyName = (g, owner) => (+owner === 0 ? g.company : rivalOf(g, +owner)?.name);
+export const companyName = (g, owner) => (+owner === YOU ? g.company : rivalOf(g, +owner)?.name);
 
 // All railroads still trading: [{ owner, name, stock }]
 export function companies(g) {
   return [{ owner: 0, name: g.company, stock: g.stock }, ...g.rivals.filter(r => r.active).map(r => ({ owner: r.id, name: r.name, stock: r.stock }))];
 }
 
-export const cashOf = (g, owner) => (owner === 0 ? g.cash : rivalOf(g, owner).cash);
+export const cashOf = (g, owner) => (owner === YOU ? g.cash : rivalOf(g, owner).cash);
 function addCash(g, owner, amount) {
-  if (owner === 0) g.cash += amount; else rivalOf(g, owner).cash += amount;
+  if (owner === YOU) g.cash += amount; else rivalOf(g, owner).cash += amount;
 }
 
 // `buyer` railroad buys a block of `target` railroad's stock (its own: treasury stock).
@@ -89,7 +90,7 @@ export function fundamentalValue(g, owner) {
   const s = stockOf(g, owner);
   const months = s.months.reduce((a, b) => a + b, 0);
   let profit = months;
-  if (owner === 0) {
+  if (owner === YOU) {
     const { upkeep, interest } = annualCosts(g);
     profit -= (upkeep + interest) * Math.min(1, s.months.length / 12);
   }
@@ -133,7 +134,7 @@ export function takeoverSummary(g, owner) {
     track: g.world.trackOwner.reduce((n, o) => n + (o === owner), 0),
     holdings,
     // your own stock it holds would become treasury stock: no asset
-    holdingsValue: companies(g).reduce((n, c) => n + (c.owner !== owner && c.owner !== 0 ? liquidationValue(c.stock, c.stock.holders[owner] ?? 0) : 0), 0),
+    holdingsValue: companies(g).reduce((n, c) => n + (c.owner !== owner && c.owner !== YOU ? liquidationValue(c.stock, c.stock.holders[owner] ?? 0) : 0), 0),
   };
 }
 
@@ -144,7 +145,7 @@ export function takeOver(g, owner) {
   if (controller(r.stock) !== '0') return { ok: false, error: `You need a majority of ${r.name}'s stock` };
   const { world } = g;
   for (let i = 0; i < world.trackOwner.length; i++) if (world.trackOwner[i] === owner) world.trackOwner[i] = 0;
-  for (const st of g.stations) if (st.owner === owner) { st.owner = 0; st.visited = true; } // no first-train news for these
+  for (const st of g.stations) if (st.owner === owner) { st.owner = YOU; st.visited = true; } // no first-train news for these
   g.cash += r.cash;
   if (r.bonds > 0) g.bondList.push({ amount: r.bonds, rate: 0.06, issued: g.date.year });
   // the stock it held in other railroads passes to you
@@ -158,7 +159,7 @@ export function takeOver(g, owner) {
   // its rate wars with you end (each with the news); those with other railroads are now yours to win or lose
   const ended = g.rateWars.filter(w => w.owners.includes(0) && w.owners.includes(owner));
   g.rateWars = g.rateWars.filter(w => !ended.includes(w));
-  for (const w of g.rateWars) w.owners = w.owners.map(o => (o === owner ? 0 : o));
+  for (const w of g.rateWars) w.owners = w.owners.map(o => (o === owner ? YOU : o));
   g.trackVersion++;
   announce(g, `${g.company} takes over ${r.name}!`, `${r.president.name} hands over the keys to the railroad.`, 'takeover');
   for (const w of ended) announce(g, `The rate war in ${g.world.cities[w.city].name} is over`, `${g.stations[w.stations[1]].name} is ${g.company}’s, with all of ${r.name}.`, 'ratewar');

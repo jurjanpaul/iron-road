@@ -2,6 +2,7 @@
 import { $, hex } from './common.js';
 import { rivalOf } from '../game.js';
 import { S } from '../render/scene.js';
+import { YOU } from '../world.js';
 
 export function createMinimap({ game, scene, terrain, signal }) {
   const sig = { signal };
@@ -35,7 +36,7 @@ export function createMinimap({ game, scene, terrain, signal }) {
         const i = y * world.w + x;
         if (!world.track[i]) continue;
         const o = world.trackOwner[i];
-        tctx.fillStyle = o === 0 || o === 255 ? '#2b2418' : hex(rivalOf(game, o)?.color ?? 0x2b2418);
+        tctx.fillStyle = o === YOU || o === 255 ? '#2b2418' : hex(rivalOf(game, o)?.color ?? 0x2b2418);
         tctx.fillRect(x * k, y * k, k, k);
       }
       trackLayer.version = game.trackVersion; trackLayer.k = k;

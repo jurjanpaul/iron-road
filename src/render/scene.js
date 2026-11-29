@@ -17,6 +17,7 @@ import { wireInput } from './input.js';
 import { createSharpLayer } from './sharp-layer.js';
 import { createEffects } from './effects.js';
 import { createTrainSprites } from './train-sprites.js';
+import { YOU } from '../world.js';
 
 export { S }; // the map's scale (also used from here)
 
@@ -67,7 +68,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     let sig = '';
     for (let y = by; y < Math.min(world.h, by + TRACK_BLOCK); y++) for (let x = bx; x < Math.min(world.w, bx + TRACK_BLOCK); x++) {
       const i = y * world.w + x, bits = world.track[i];
-      if (bits) { const o = world.trackOwner[i]; sig += `${i}:${bits}:${o}:${o === 0 ? '' : rivalOf(game, o)?.color ?? ''};`; }
+      if (bits) { const o = world.trackOwner[i]; sig += `${i}:${bits}:${o}:${o === YOU ? '' : rivalOf(game, o)?.color ?? ''};`; }
     }
     return sig;
   }
@@ -99,9 +100,9 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     // your rails are steel-grey; a rival's are painted in its company colour
     for (const [owner, list] of railsBy) {
       const railLines = list.flatMap(p => [offsetLine(p, S * 0.075), offsetLine(p, -S * 0.075)]);
-      const color = owner === 0 ? 0x34373c : rivalOf(game, owner)?.color ?? 0x34373c;
-      strokePaths(top, railLines, { width: owner === 0 ? 1.7 : 2.2, color });
-      strokePaths(top, railLines, { width: 0.6, color: 0xdfe2e6, alpha: owner === 0 ? 0.8 : 0.5 });
+      const color = owner === YOU ? 0x34373c : rivalOf(game, owner)?.color ?? 0x34373c;
+      strokePaths(top, railLines, { width: owner === YOU ? 1.7 : 2.2, color });
+      strokePaths(top, railLines, { width: 0.6, color: 0xdfe2e6, alpha: owner === YOU ? 0.8 : 0.5 });
     }
     [base, ties, top].forEach((g, k) => trackLayers[k].addChild(g));
     return [base, ties, top];

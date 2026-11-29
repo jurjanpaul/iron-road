@@ -3,6 +3,7 @@
 import { marketHistory } from './stocks.js';
 import { MONTHS, rivalOf } from './game.js';
 import { esc, formatMoney } from './format.js';
+import { YOU } from './world.js';
 
 // map colour → chart shade (deeper, more saturated: readable on paper, told apart under colour blindness)
 const SHADES = { 0xc9a24a: '#a0700f', 0x2f5fa8: '#2563c2', 0x8a3a8a: '#a1348f', 0x2f8a6a: '#0f9460' };
@@ -21,7 +22,7 @@ function niceMax(v) {
 export function shareChartHTML(game, currency = '$', width = 520) {
   const W = Math.max(280, Math.round(width)), R = W < 420 ? 76 : 92;
   const series = marketHistory(game).map(s => {
-    const r = s.owner === 0 ? null : rivalOf(game, s.owner);
+    const r = s.owner === YOU ? null : rivalOf(game, s.owner);
     return { ...s, color: SHADES[r ? r.color : PLAYER] ?? '#555', active: !r || r.active };
   });
   if (!series.length || Math.max(...series.map(s => s.values.length)) < 2) return '<p class="muted chart-empty">The chart of share values starts after the first month.</p>';

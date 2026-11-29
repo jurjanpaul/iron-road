@@ -7,12 +7,13 @@ import { trackSegments } from './construction.js';
 import { STATION_TYPES, TRACK_UPKEEP, BOND_SIZE, MAX_BONDS, IMPROVEMENTS } from './rules.js';
 import { stationUpkeep } from './stations.js';
 import { trainMaintenance, trainBookValue } from './trains.js';
+import { YOU } from './world.js';
 
 // What the railway costs to run for a year: trains, track and stations, and bond interest.
 export function annualCosts(g) {
   const trainMaint = g.trains.reduce((n, t) => n + trainMaintenance(g, t), 0);
   const trackMaint = trackSegments(g.world) * TRACK_UPKEEP;
-  const stationMaint = stationsOf(g, 0).reduce((n, s) => n + stationUpkeep(s), 0);
+  const stationMaint = stationsOf(g, YOU).reduce((n, s) => n + stationUpkeep(s), 0);
   const interest = Math.round(g.bondList.reduce((t, b) => t + b.amount * b.rate, 0));
   return { trainMaint, trackMaint, stationMaint, interest, upkeep: trainMaint + trackMaint + stationMaint };
 }
@@ -32,11 +33,11 @@ export function estimateBooks(g) {
     if (world.track[i] & (1 << d) && !world.trackValue[i * 4 + d]) world.trackValue[i * 4 + d] = segmentCost(world, i % world.w, Math.floor(i / world.w), d);
 }
 
-export function bookValue(g, owner = 0) {
-  const r = owner === 0 ? null : rivalOf(g, owner);
+export function bookValue(g, owner = YOU) {
+  const r = owner === YOU ? null : rivalOf(g, owner);
   const money = r ? r.cash - r.bonds : g.cash - g.bonds;
   const stations = g.stations.reduce((n, s) => n + (s.owner === owner ? s.cost ?? 0 : 0), 0);
-  const trains = owner === 0 ? g.trains.reduce((n, t) => n + trainBookValue(t), 0) : 0; // rivals' trains are not modelled
+  const trains = owner === YOU ? g.trains.reduce((n, t) => n + trainBookValue(t), 0) : 0; // rivals' trains are not modelled
   return money + stations + trains + trackBookValue(g.world, owner) + holdingsValue(g, owner);
 }
 

@@ -1,5 +1,5 @@
 import { DIRS, opposite, isDiagonal, turnOk } from './dirs.js';
-import { T, isWater, inBounds, NO_OWNER } from './world.js';
+import { T, isWater, inBounds, NO_OWNER, YOU } from './world.js';
 import { MinHeap } from './heap.js';
 
 export const TERRAIN_COST = { [T.CLEAR]: 4000, [T.WOODS]: 6000, [T.HILLS]: 12000, [T.MOUNTAINS]: 25000 };
@@ -21,7 +21,7 @@ export function segmentCost(world, x, y, d) {
 }
 
 // Does `owner` have track or a station on this square?
-export const hasTrack = (world, x, y, owner = 0) => {
+export const hasTrack = (world, x, y, owner = YOU) => {
   if (!inBounds(world, x, y)) return false;
   const i = y * world.w + x;
   return world.trackOwner[i] === owner && (world.track[i] !== 0 || world.stationAt[i] >= 0);
@@ -136,7 +136,7 @@ function branchPenalty(world, i, branch) {
 }
 
 // heading: the direction track arrives at `from` in (a waypoint on a longer route): it may only go on within 45°
-export function findBuildPath(world, from, to, owner = 0, { reuse = false, heading = null } = {}) {
+export function findBuildPath(world, from, to, owner = YOU, { reuse = false, heading = null } = {}) {
   if (from.x === to.x && from.y === to.y) return null;
   // a competitor's track may not be crossed or joined, but a line may end in its station (a rate war)
   const goal = to.y * world.w + to.x;
@@ -177,7 +177,7 @@ export function findBuildPath(world, from, to, owner = 0, { reuse = false, headi
 // A route through squares picked on the way (`via`, in order): leg by leg, each going on the way the last one
 // arrived (except from a station, where trains can set off any way), joined into one. Null if a leg is impossible.
 // prefix: a route already settled, ending at `from`, to go on from.
-export function routeVia(world, from, via, to, owner = 0, { prefix = null, ...opts } = {}) {
+export function routeVia(world, from, via, to, owner = YOU, { prefix = null, ...opts } = {}) {
   const points = [from, ...via, to];
   let route = prefix?.dirs.length ? prefix : null;
   if (route && from.x === to.x && from.y === to.y && !via.length) return route;
@@ -226,7 +226,7 @@ export function trackBookValue(world, owner) {
   return total;
 }
 
-export function buildPath(world, path, owner = 0) {
+export function buildPath(world, path, owner = YOU) {
   for (const [x, y] of path.tiles) if (!othersOwn(world, y * world.w + x, owner)) world.trackOwner[y * world.w + x] = owner;
   path.tiles.slice(0, -1).forEach(([x, y], i) => {
     const d = path.dirs[i];
@@ -253,14 +253,14 @@ const atStation = world => tile => world.stationAt[tile] >= 0;
 
 // Route along built rails only. Returns list of [x,y] tiles or null.
 // The length (in squares, diagonals counting √2) of the shortest train route over owner's track, or null.
-export function trainPathLength(world, from, to, owner = 0) {
+export function trainPathLength(world, from, to, owner = YOU) {
   const res = search(world, from, to,
     (x, y, d) => (linked(world, x, y, d) && world.trackOwner[nextIndex(world, x, y, d)] === owner ? (isDiagonal(d) ? 1.414 : 1) : Infinity), 1,
     undefined, undefined, atStation(world));
   return res ? res.cost : null;
 }
 
-export function findTrainPath(world, from, to, owner = 0, also = null) {
+export function findTrainPath(world, from, to, owner = YOU, also = null) {
   const ok = i => world.trackOwner[i] === owner || !!also?.has(i);
   const res = search(world, from, to,
     (x, y, d) => (linked(world, x, y, d) && ok(nextIndex(world, x, y, d)) ? (isDiagonal(d) ? 1.414 : 1) : Infinity), 1,

@@ -1,9 +1,12 @@
 // Small helpers shared by the panel and its dialogs.
-import { mainStation } from '../game.js';
+import { mainStation, rivalOf } from '../game.js';
 import { esc, formatMoney } from '../format.js';
 import { CARGO } from '../economy.js';
+import { YOU } from '../world.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const hex = c => `#${c.toString(16).padStart(6, '0')}`;
+// a company's colour: yours is gold
+export const companyColor = (g, owner) => (owner === YOU ? '#c9a24a' : hex(rivalOf(g, owner).color));
 let CURRENCY = '$';
 export const setCurrency = c => { CURRENCY = c; };
 export const currency = () => CURRENCY;
@@ -71,7 +74,7 @@ export function dialogNote(text, kind = 'ok') {
 
 // A rival railroad's name, as a link to its main station (the one that earned it most): the click is handled for
 // the whole page (ui.js). Plain text for your own railroad, and for one without stations.
-export const companyLink = (g, owner, name) => (owner !== 0 && mainStation(g, owner) ? `<a class="place co-link" data-company="${owner}">${esc(name)}</a>` : esc(name));
+export const companyLink = (g, owner, name) => (owner !== YOU && mainStation(g, owner) ? `<a class="place co-link" data-company="${owner}">${esc(name)}</a>` : esc(name));
 
 // cargo chips (Passengers 5.3, or just the name), and a rate to one decimal
 export const chips = (obj, unit = '') => Object.entries(obj).map(([k, v]) =>

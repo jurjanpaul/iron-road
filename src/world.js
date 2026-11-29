@@ -4,8 +4,10 @@ import { DIRS } from './dirs.js';
 
 export const T = { OCEAN: 0, LAKE: 1, CLEAR: 2, WOODS: 3, HILLS: 4, MOUNTAINS: 5 };
 export const isWater = t => t === T.OCEAN || t === T.LAKE;
-// trackOwner: which company owns the track or station on a square (0 is the player)
+// trackOwner: which company owns the track or station on a square, if any
 export const NO_OWNER = 255;
+// Companies are numbered: YOU (0) is your railroad, rivals are 1… (g.rivals[owner - 1]).
+export const YOU = 0;
 
 const CITY_NAMES = [
   'Albany', 'Baltimore', 'Harrisburg', 'Wilmington', 'Trenton', 'Richmond', 'Lancaster',

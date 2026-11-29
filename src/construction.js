@@ -3,20 +3,20 @@ import { climate } from './climate.js';
 import { DIRS } from './dirs.js';
 import { startRateWar, warAt, controlledBy, warBan, banEnds, WAR_BAN_MONTHS } from './rivals.js';
 import { hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segmentSlot, crossesCompetitor } from './track.js';
-import { NO_OWNER } from './world.js';
+import { NO_OWNER, YOU } from './world.js';
 import { rivalOf, spend } from './company.js';
 import { settleStations } from './stations.js';
 
 // What building along a path costs now: land and labour follow the economic climate.
 export const trackCost = (g, path) => Math.round(path.cost * climate(g).build);
 
-export function trackSegments(world, owner = 0) {
+export function trackSegments(world, owner = YOU) {
   let n = 0;
   world.track.forEach((b, i) => { if (world.trackOwner[i] === owner) for (let d = 0; d < 8; d++) if (b & (1 << d)) n++; });
   return n / 2;
 }
 
-export function layTrack(g, path, owner = 0) {
+export function layTrack(g, path, owner = YOU) {
   if (!path) return { ok: false, error: 'No route there' };
   const [sx, sy] = path.tiles[0];
   if (!hasTrack(g.world, sx, sy, owner)) return { ok: false, error: 'Track must start from your railway' };
@@ -35,10 +35,10 @@ export function layTrack(g, path, owner = 0) {
     if (war && war.owners[0] === owner) target = 'joined';
     else if (war) return { ok: false, error: `There is already a rate war over ${target.name}` };
     const ban = target !== 'joined' && warBan(g, target, owner);
-    if (ban) return { ok: false, error: `Having lost the rate war over ${target.name}, ${owner === 0 ? 'you' : rivalOf(g, owner).name} may try again only after ${WAR_BAN_MONTHS} months: from ${banEnds(ban)}` };
+    if (ban) return { ok: false, error: `Having lost the rate war over ${target.name}, ${owner === YOU ? 'you' : rivalOf(g, owner).name} may try again only after ${WAR_BAN_MONTHS} months: from ${banEnds(ban)}` };
     // no rate war between you and a railroad you control
-    if (target !== 'joined' && owner === 0 && controlledBy(g, target.owner)) return { ok: false, error: `You control ${rivalOf(g, target.owner).name}: no rate war against yourself` };
-    if (target !== 'joined' && target.owner === 0 && controlledBy(g, owner)) return { ok: false, error: `${rivalOf(g, owner).name} is under your control` };
+    if (target !== 'joined' && owner === YOU && controlledBy(g, target.owner)) return { ok: false, error: `You control ${rivalOf(g, target.owner).name}: no rate war against yourself` };
+    if (target !== 'joined' && target.owner === YOU && controlledBy(g, owner)) return { ok: false, error: `${rivalOf(g, owner).name} is under your control` };
   }
   if (!spend(g, trackCost(g, path), 'track', owner)) return { ok: false, error: 'Not enough cash' };
   // on the books: each new stretch at what it cost (stretches already there cost nothing)

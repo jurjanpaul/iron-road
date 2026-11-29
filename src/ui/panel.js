@@ -1,13 +1,13 @@
 // The side panel's views of what is in focus: a station (yours, or a rival's), a train, a town, an industry or a
 // piece of land; with no focus, or another tool in hand, the tool's own help (map-tools.js).
 import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity, economyOf, townBuys } from '../economy.js';
-import { INDUSTRY_LABEL } from '../world.js';
+import { INDUSTRY_LABEL, YOU } from '../world.js';
 
 import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById } from '../game.js';
 import { T } from '../world.js';
 import { warBan, banEnds } from '../rivals.js';
-import { controller } from '../stocks.js';
-import { $, hex, money, esc, companyLink, chips, fmtRate } from './common.js';
+import { controller, companyName } from '../stocks.js';
+import { $, hex, money, esc, companyLink, companyColor, chips, fmtRate } from './common.js';
 // "a", "a and b", "a, b and c"
 const andOr = (list, word) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} ${word} ${list.at(-1)}` : list[0] ?? '');
 const capital = s => s[0].toUpperCase() + s.slice(1);
@@ -39,9 +39,9 @@ export function createPanel({ game, st, places, toolHTML }) {
         ${war ? rateWarHTML(war) : ''}
         <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
         <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
-        ${controller(r.stock) === '0' ? earnedHTML(s) : ''}
-        <p class="muted">${companyLink(game, s.owner, r.name)}'s trains run unseen. ${warBan(game, s, 0)
-          ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, 0))}.`
+        ${controller(r.stock) === String(YOU) ? earnedHTML(s) : ''}
+        <p class="muted">${companyLink(game, s.owner, r.name)}'s trains run unseen. ${warBan(game, s, YOU)
+          ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, YOU))}.`
           : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
     }
     return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}
@@ -63,7 +63,7 @@ export function createPanel({ game, st, places, toolHTML }) {
   const earnedHTML = s => `<h4>Earned so far</h4><p class="earned">${money(s.earned ?? 0)}</p>`;
 
   function rateWarHTML(w) {
-    const side = k => { const o = w.owners[k]; return { owner: o, name: o === 0 ? game.company : rivalOf(game, o).name, color: o === 0 ? '#c9a24a' : hex(rivalOf(game, o).color), score: w.score[k] }; };
+    const side = k => { const o = w.owners[k]; return { owner: o, name: companyName(game, o), color: companyColor(game, o), score: w.score[k] }; };
     const [a, b] = [side(0), side(1)];
     const total = Math.max(1, a.score + b.score);
     return `<div class="war"><h4>Rate war for ${esc(game.world.cities[w.city].name)} <small class="h4note">month ${w.months} of 12</small></h4>

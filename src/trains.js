@@ -5,6 +5,7 @@ import { findTrainPath } from './track.js';
 import { announce, spend } from './company.js';
 import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, MAX_CARS, MAX_STOPS, IMPROVEMENTS, GRADE_FACTOR } from './rules.js';
 import { hasImp, capFor, loadDays, deliveryRevenue, credit, callable, convertDelivery } from './stations.js';
+import { YOU } from './world.js';
 
 export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date.year);
 
@@ -22,7 +23,7 @@ export function trainSpeed(train, terrain, scenario) {
 export function engineShopFor(g, first) {
   let best = null, bestLen = Infinity;
   for (const s of g.stations) {
-    if (s.owner !== 0 || !hasImp(s, 'engineshop')) continue;
+    if (s.owner !== YOU || !hasImp(s, 'engineshop')) continue;
     if (s === first) return s;
     const path = trainRoute(g, s, first);
     if (!path) continue;
@@ -151,7 +152,7 @@ function unloadCars(g, train, station) {
     const fare = deliveryRevenue(g, station, load);
     earned += fare;
     // what each of your stations has earned you: half a fare where a load is picked up, half where delivered
-    for (const s of [station, g.stations[load.from]]) if (s?.owner === 0) s.earned = (s.earned ?? 0) + fare / 2;
+    for (const s of [station, g.stations[load.from]]) if (s?.owner === YOU) s.earned = (s.earned ?? 0) + fare / 2;
     train.cargo[k] = null;
     train.delivered++;
     station.traffic++;
@@ -167,8 +168,8 @@ function trainRoute(g, from, to) {
   const key = `${from.id}>${to.id}`;
   if (!g.routeCache.has(key)) {
     // a station you are fighting a rate war for is on the defender's ground, but your trains may run in
-    const contested = new Set(g.rateWars.filter(w => w.owners[0] === 0).map(w => g.stations[w.stations[1]]).map(s => s.y * g.world.w + s.x));
-    g.routeCache.set(key, findTrainPath(g.world, from, to, 0, contested));
+    const contested = new Set(g.rateWars.filter(w => w.owners[0] === YOU).map(w => g.stations[w.stations[1]]).map(s => s.y * g.world.w + s.x));
+    g.routeCache.set(key, findTrainPath(g.world, from, to, YOU, contested));
   }
   return g.routeCache.get(key);
 }
@@ -205,7 +206,7 @@ function arrive(g, train) {
     station.visited = true;
     // news only when it is the town's first railway: not at a competitor's station (yours call there only
     // in a rate war), nor where a competitor's trains already call
-    if (station.owner === 0 && !servedByOthers(g, station)) announce(g, `First train arrives in ${station.name}!`,
+    if (station.owner === YOU && !servedByOthers(g, station)) announce(g, `First train arrives in ${station.name}!`,
       `Crowds cheer as the ${train.loco.name} steams into town. Revenue: ${cash(g, earned)}.`, 'first');
   }
   if (earned) train.lastEarned = { amount: earned, day: g.day };

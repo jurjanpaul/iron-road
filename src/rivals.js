@@ -5,7 +5,7 @@ import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundament
 import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, setRoute, announce, rivalOf, stationsOf, canPlaceStation, trackSegments, MONTHS, tidyRoute } from './game.js';
 import { findBuildPath, trainPathLength } from './track.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
-import { NO_OWNER } from './world.js';
+import { NO_OWNER, YOU } from './world.js';
 import { revenueFor } from './economy.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
@@ -74,7 +74,7 @@ function siteIn(g, city, owner) {
 function spawn(g) {
   const next = g.rivals.length;
   if (next >= SPAWN_DAYS.length || g.day < SPAWN_DAYS[next]) return;
-  const mine = stationsOf(g, 0);
+  const mine = stationsOf(g, YOU);
   const towns = g.world.cities
     .filter(c => !servedBy(g, c.id, () => true))
     .map(c => ({ c, far: mine.length ? Math.min(...mine.map(s => distance(s, c))) : 50 }))
@@ -234,8 +234,8 @@ function trade(g, r) {
 }
 
 // ---------- rate wars ----------
-const warPoints = s => LEVEL[s.type] + s.improvements.length * 0.5 + (s.owner === 0 ? s.traffic : s.service ?? 0) * 0.5;
-const isLive = (g, s) => s.owner === 0 || rivalOf(g, s.owner)?.active;
+const warPoints = s => LEVEL[s.type] + s.improvements.length * 0.5 + (s.owner === YOU ? s.traffic : s.service ?? 0) * 0.5;
+const isLive = (g, s) => s.owner === YOU || rivalOf(g, s.owner)?.active;
 
 // A rate war starts when a railroad lays track into a competitor's station. For a year both
 // compete for the town; the better-served side wins it.
@@ -340,10 +340,10 @@ function transfer(g, station, owner) {
   const was = station.owner;
   station.owner = owner;
   station.visited = true; // served by its former owner: its first train came long ago
-  station.linked = owner === 0 ? undefined : false;
+  station.linked = owner === YOU ? undefined : false;
   g.world.trackOwner[station.y * g.world.w + station.x] = owner;
   g.trackVersion++;
-  if (was === 0) dropFromRoutes(g, station);
+  if (was === YOU) dropFromRoutes(g, station);
 }
 
 // Your trains stop calling at a station you no longer may use.
@@ -365,7 +365,7 @@ function dropFromRoutes(g, station) {
 export function endWar(g, w, why) {
   w.done = true;
   const b = g.stations[w.stations[1]];
-  if (w.owners[0] === 0 && b.owner !== 0) dropFromRoutes(g, b);
+  if (w.owners[0] === YOU && b.owner !== YOU) dropFromRoutes(g, b);
   announce(g, `The rate war in ${g.world.cities[w.city].name} is over`, why, 'ratewar');
 }
 
@@ -382,7 +382,7 @@ function scoreRateWars(g) {
     if (!a) { endWar(g, w, `${companyName(g, challenger)} has no station left to fight it from.`); continue; }
     w.stations[0] = a.id;
     // the challenger also scores for its trains' work at the contested station (only yours are counted there)
-    w.score[0] += warPoints(a) + (w.owners[0] === 0 ? b.traffic * 0.5 : 0);
+    w.score[0] += warPoints(a) + (w.owners[0] === YOU ? b.traffic * 0.5 : 0);
     w.score[1] += warPoints(b);
     w.months++;
     if (w.months < 12) continue;
@@ -478,14 +478,14 @@ const NEAR = 14, FAR_MILES = 373;
 export function operateTargets(g, owner, fromId) {
   const from = g.world.cities[fromId];
   const own = stationsOf(g, owner);
-  const yours = c => g.stations.some(s => s.owner === 0 && servesTown(g, s, c.id)); // never built into
+  const yours = c => g.stations.some(s => s.owner === YOU && servesTown(g, s, c.id)); // never built into
   const all = g.world.cities.filter(c => c !== from && !yours(c))
     .map(city => ({ city, d: distance(city, from), miles: milesBetween(g.world, city, from), own: own.some(s => servesTown(g, s, city.id)) }))
     .sort((a, b) => a.d - b.d);
   return { near: all.slice(0, NEAR), far: all.slice(NEAR).filter(t => t.city.size >= 2 && t.miles <= FAR_MILES) };
 }
 
-export const controlledBy = (g, owner) => owner !== 0 && !!rivalOf(g, owner)?.active && controller(rivalOf(g, owner).stock) === '0';
+export const controlledBy = (g, owner) => owner !== YOU && !!rivalOf(g, owner)?.active && controller(rivalOf(g, owner).stock) === String(YOU);
 
 const TRANSFER = 100000, BIG_TRANSFER = 250000, RICH = 1000000;
 // the amounts you may take from its treasury or give to it: $250,000 too when the giver is rich
@@ -536,8 +536,8 @@ function buildTo(g, r, { from, to }) {
     if (trackCost(g, path) > r.cash) return tooLittle(g, r, 'that link', trackCost(g, path));
     return layTrack(g, path, r.id);
   }
-  if (g.stations.some(s => s.owner === 0 && servesTown(g, s, to))) return { ok: false, error: `${city.name} is yours already` };
-  const theirs = g.stations.filter(s => s.owner !== r.id && s.owner !== 0 && isLive(g, s) && servesTown(g, s, to) && !warAt(g, s) && !warBan(g, s, r.id))[0];
+  if (g.stations.some(s => s.owner === YOU && servesTown(g, s, to))) return { ok: false, error: `${city.name} is yours already` };
+  const theirs = g.stations.filter(s => s.owner !== r.id && s.owner !== YOU && isLive(g, s) && servesTown(g, s, to) && !warAt(g, s) && !warBan(g, s, r.id))[0];
   const target = theirs ?? siteIn(g, city, r.id);
   if (!target) return { ok: false, error: `No room for a station in ${city.name}` };
   const path = findBuildPath(g.world, start, target, r.id, { reuse: true });

@@ -3,7 +3,7 @@
 import { catchment, revenueFor, INDUSTRY } from './economy.js';
 import { hasTrack } from './track.js';
 import { stationAngle } from './trackshape.js';
-import { isWater, NO_OWNER } from './world.js';
+import { isWater, NO_OWNER, YOU } from './world.js';
 import { fmtDate, spend } from './company.js';
 import { distance, nearest } from './grid.js';
 import { STATION_TYPES, IMPROVEMENTS } from './rules.js';
@@ -93,7 +93,7 @@ const hasStations = (g, owner) => g.stations.some(s => s.owner === owner);
 // Why `owner` may not open a station at (x, y), or null if it may: the one rule for the game, the Station tool and
 // the rivals. A railroad's first station can go anywhere; later ones only on its own track. With onTrack false, that
 // last rule is left out (a good site to lay a line to).
-export function stationProblem(g, x, y, owner = 0, { onTrack = true } = {}) {
+export function stationProblem(g, x, y, owner = YOU, { onTrack = true } = {}) {
   const { world } = g;
   const i = y * world.w + x;
   if (x < 0 || y < 0 || x >= world.w || y >= world.h) return 'Off the map';
@@ -110,7 +110,7 @@ export function stationProblem(g, x, y, owner = 0, { onTrack = true } = {}) {
 
 export const canPlaceStation = (g, x, y, owner = 0) => !stationProblem(g, x, y, owner, { onTrack: false });
 
-export function placeStation(g, x, y, owner = 0) {
+export function placeStation(g, x, y, owner = YOU) {
   const { world } = g;
   const type = 'depot'; // every station starts small; upgrade it later
   const spec = STATION_TYPES[type];

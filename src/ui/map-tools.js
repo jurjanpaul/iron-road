@@ -3,7 +3,7 @@
 import { routeVia, routeStart, hasTrack, TERRAIN_COST, BRIDGE_COST } from '../track.js';
 import { catchment } from '../economy.js';
 import { placeStation, layTrack, layStep, tearUp, STATION_TYPES, stationProblem, trackCost } from '../game.js';
-import { T } from '../world.js';
+import { T, YOU } from '../world.js';
 import { pickAt } from '../pick.js';
 import { S } from '../render/scene.js';
 import { money, currency, chips, fmtRate } from './common.js';
@@ -22,8 +22,8 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
     const fixed = st.fixed && sameTile(st.railhead, { x: st.fixed.route.tiles[0][0], y: st.fixed.route.tiles[0][1] }) ? st.fixed : null;
     const [fx, fy] = fixed?.route.tiles.at(-1) ?? [];
     const path = fixed
-      ? routeVia(game.world, { x: fx, y: fy }, (st.via ?? []).slice(fixed.via).filter((v, k) => k || !sameTile(v, { x: fx, y: fy })), t, 0, { reuse: true, prefix: fixed.route })
-      : routeVia(game.world, st.railhead, st.via ?? [], t, 0, { reuse: true });
+      ? routeVia(game.world, { x: fx, y: fy }, (st.via ?? []).slice(fixed.via).filter((v, k) => k || !sameTile(v, { x: fx, y: fy })), t, YOU, { reuse: true, prefix: fixed.route })
+      : routeVia(game.world, st.railhead, st.via ?? [], t, YOU, { reuse: true });
     const w = game.world;
     st.preview = path ? {
       path, target: t, via: st.via ?? [], cost: trackCost(game, path), affordable: trackCost(game, path) <= game.cash,
@@ -46,7 +46,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
   }
 
   // whether you have a station yet (rivals' do not count: your first can go anywhere)
-  const haveStation = () => game.stations.some(s => s.owner === 0);
+  const haveStation = () => game.stations.some(s => s.owner === YOU);
 
   function stationCheck(t) {
     const why = stationProblem(game, t.x, t.y);
