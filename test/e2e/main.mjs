@@ -151,6 +151,7 @@ assert.equal(await page.evaluate(() => window.__game.game.stations[0].type), 'st
 const spot = await page.evaluate(() => {
   const { game, scene, api: m } = window.__game;
   const w = game.world, from = game.stations[1];
+  game.cash = Math.max(game.cash, 5e6); // (this is about what a click shows, not what it costs: on some maps the cash ran short)
   const inds = [...w.industries].sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
   for (const ind of inds) for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1]]) {
     const x = ind.x + dx, y = ind.y + dy, i = y * w.w + x;
@@ -162,8 +163,9 @@ const spot = await page.evaluate(() => {
     scene.centerOn((ind.x + 0.5) * 32, (ind.y + 0.5) * 32, 1.6);
     return { ind: { x: ind.x, y: ind.y, name: ind.name }, st: { x, y, name: game.stations.at(-1).name } };
   }
+  return { none: true, vary: w.vary, cash: game.cash };
 });
-assert.ok(spot, 'found a site beside an industry');
+assert.ok(!spot.none, `found a site beside an industry (${JSON.stringify(spot)})`);
 await page.waitForTimeout(300);
 await clickTile(spot.ind);
 assert.equal(await page.textContent('#context h2'), spot.ind.name, 'industry square shows the industry');
