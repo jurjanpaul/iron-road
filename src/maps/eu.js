@@ -101,7 +101,7 @@ const IRONWORKS = [
 const LAKES = { rings: GEO.lakes.map(l => l.ring) };
 const RIVERS = GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]) => [lat, lon]) }));
 
-// The rest of Europe's economy around 1900 (games since December 2026; see economy.js): the vineyards of Bordeaux,
+// The rest of Europe's economy around 1900 (see economy.js): the vineyards of Bordeaux,
 // Champagne, Burgundy, the Rhine and the Douro for their wineries; hops from Saaz, the Hallertau and Poperinge for
 // Pilsen, Munich, Dortmund and Burton; the wool of the Meseta, the Massif Central and the Balkans for the mills of
 // Lille, Verviers, Brno and Łódź; steel for the works of the Ruhr, Liège, Le Creusot, Milan and Vienna; Stassfurt's
@@ -155,4 +155,4 @@ export const EU = {
 };
 
 // Europe; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateEU = ({ vary, islets, straits, chains } = {}) => generateReal(EU, { vary, islets, straits, chains });
+export const generateEU = ({ vary } = {}) => generateReal(EU, { vary });

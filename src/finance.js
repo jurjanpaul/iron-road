@@ -18,21 +18,6 @@ export function annualCosts(g) {
   return { trainMaint, trackMaint, stationMaint, interest, upkeep: trainMaint + trackMaint + stationMaint };
 }
 
-// For games saved before the books were kept per asset: stations at the price of their type and
-// improvements (a railroad's first station's engine shop free), track at normal building prices.
-export function estimateBooks(g) {
-  const first = new Set();
-  for (const s of g.stations) {
-    if (s.cost != null) continue;
-    const free = !first.has(s.owner) && s.improvements.includes('engineshop');
-    first.add(s.owner);
-    s.cost = STATION_TYPES[s.type].cost + s.improvements.reduce((n, id) => n + (IMPROVEMENTS[id]?.cost ?? 0), 0) - (free ? IMPROVEMENTS.engineshop.cost : 0);
-  }
-  const { world } = g;
-  for (let i = 0; i < world.track.length; i++) for (let d = 0; d < 4; d++)
-    if (world.track[i] & (1 << d) && !world.trackValue[i * 4 + d]) world.trackValue[i * 4 + d] = segmentCost(world, i % world.w, Math.floor(i / world.w), d);
-}
-
 export function bookValue(g, owner = YOU) {
   const r = owner === YOU ? null : rivalOf(g, owner);
   const money = r ? r.cash - r.bonds : g.cash - g.bonds;

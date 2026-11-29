@@ -149,38 +149,10 @@ test('older formats are upgraded step by step; newer and too-old ones are refuse
 });
 
 
-test('format-5 saves, from before running costs, get trains of their age and a ledger with the new lines', async () => {
-  const g = busyGame();
-  for (const t of g.trains) { delete t.built; delete t.wear; delete t.serviced; }
-  const { trainMaint, trackMaint, stationMaint, ...old } = g.ledger;
-  g.ledger = { ...old, upkeep: trainMaint + trackMaint + stationMaint };
-  g.reports = g.reports.map(({ trainMaint: a, trackMaint: b, stationMaint: c, ...r }) => ({ ...r, upkeep: a + b + c }));
-  delete g.economy;
-  const g2 = await decodeGame(await encodeGame(g, { format: 5 }));
-  for (const t of g2.trains) { assert.equal(t.built, g2.date.year); assert.equal(t.wear, 0); assert.equal(t.serviced, false); }
-  assert.equal(g2.economy.state, 'normal');
-  const r = g2.reports.at(-1);
-  assert.ok(r.trainMaint > 0 && r.trackMaint === 0 && r.stationMaint === 0, 'the old upkeep shown as maintenance');
-  assert.equal(g2.ledger.trainMaint + g2.ledger.trackMaint + g2.ledger.stationMaint, g.ledger.upkeep);
-  advance(g2, 400); // and it plays on
-  assert.ok(g2.reports.at(-1).trainMaint > 0);
-});
-
 test('the books survive a save: book value comes back the same', async () => {
   const g = busyGame();
   const g2 = await decodeGame(await encodeGame(g));
   assert.equal(bookValue(g2), bookValue(g));
-});
-
-test('format-6 saves, from before the books were kept per asset, get them from what was built', async () => {
-  const g = busyGame();
-  const book = bookValue(g);
-  for (const s of g.stations) delete s.cost;
-  g.world.trackValue.fill(0);
-  g.capital = 12345; // the old running total, no longer used
-  const g2 = await decodeGame(await encodeGame(g, { format: 6 }));
-  assert.equal(bookValue(g2), book, 'built at normal prices: the same');
-  assert.equal(g2.capital, undefined);
 });
 
 test('what the screen still has to draw (towns grown, industries opened) is not saved', async () => {
@@ -188,6 +160,10 @@ test('what the screen still has to draw (towns grown, industries opened) is not 
   g.events.push({ kind: 'town', cityId: 0, tiles: [] }, { kind: 'industry', id: 0 });
   const back = await decodeGame(await encodeGame(g));
   assert.deepEqual(back.events, []);
-  assert.equal(back.growth, undefined);
-  assert.equal(back.opened, undefined);
+});
+
+test('saves from before the cleanup of December 2026 (format 7 and older) are refused as too old', async () => {
+  const g = createGame({ seed: 'v' });
+  await assert.rejects(decodeGame(await encodeGame(g, { format: 7 })), /too old/);
+  assert.equal(SAVE_FORMAT, 8);
 });

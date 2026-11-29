@@ -31,7 +31,7 @@ export const climate = g => CLIMATES[g.economy.state];
 // which keeps m its average length.
 export function climateMonthly(g) {
   const now = g.economy.state;
-  g.economy.months = (g.economy.months ?? MIN_MONTHS) + 1; // (saves from before this rule: free to change)
+  g.economy.months += 1;
   if (g.economy.months <= MIN_MONTHS) return;
   if (nextRandom(g) >= 1 / (CLIMATES[now].months - MIN_MONTHS + 1)) return;
   const ways = NEXT_CLIMATE[now], odds = ODDS[now] ?? [1];

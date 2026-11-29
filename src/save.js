@@ -6,7 +6,7 @@
 // grown towns, stations, industry levels...) are kept. Large typed arrays travel as
 // raw bytes after the JSON, and the lot is deflate-compressed, then base64'd for
 // localStorage.
-import { createGame, SCENARIOS, MONTHS, estimateBooks, worldFor } from './game.js';
+import { createGame, SCENARIOS, MONTHS, worldFor } from './game.js';
 import { flatWorld } from './world.js';
 
 const FORMAT = 'IH1:'; // container: deflated bytes, base64
@@ -14,31 +14,15 @@ const FORMAT = 'IH1:'; // container: deflated bytes, base64
 // The game's version, shown with each save, and the save format number. Bump
 // SAVE_FORMAT whenever saved state changes shape, and add a migration from the
 // previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
-export const GAME_VERSION = '0.19.0';
-export const SAVE_FORMAT = 7;
-export const MIN_SAVE_FORMAT = 5; // earlier saves are no longer supported
+export const GAME_VERSION = '0.20.0';
+export const SAVE_FORMAT = 8;
+export const MIN_SAVE_FORMAT = 8; // earlier saves are no longer supported (from before the cleanup of December 2026)
 // MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
 // it also gets the map size { w, h }.
 // Missing top-level fields are filled in from a fresh game, so migrations only fix what that can't.
-export const MIGRATIONS = {
-  // 5 → 6: running costs as in the original. Trains start their wear afresh; last year's single upkeep
-  // figure becomes train maintenance (it was mostly engines), on the reports and this year's ledger.
-  5: state => {
-    const year = state.date?.year ?? 1830;
-    const split = ({ upkeep = 0, ...r }) => ({ ...r, trainMaint: r.trainMaint ?? upkeep, trackMaint: r.trackMaint ?? 0, stationMaint: r.stationMaint ?? 0 });
-    return {
-      ...state,
-      trains: (state.trains ?? []).map(t => ({ built: year, wear: 0, serviced: false, ...t })),
-      reports: (state.reports ?? []).map(split),
-      ...(state.ledger ? { ledger: split(state.ledger) } : {}),
-    };
-  },
-  // 6 → 7: the books are kept per asset, no longer as a running total (which never wrote anything off).
-  // What each station and stretch of track cost is filled in once the map is rebuilt: see AFTER.
-  6: ({ capital, ...state }) => state,
-};
+export const MIGRATIONS = {};
 // Steps that need the rebuilt game: AFTER[n] runs after loading a format-n save (or older).
-const AFTER = { 6: g => estimateBooks(g) };
+const AFTER = {};
 const CURRENT = { format: SAVE_FORMAT, min: MIN_SAVE_FORMAT, migrations: MIGRATIONS, after: AFTER };
 const TRANSIENT = new Set(['routeCache', 'events']); // rebuilt as needed; what the screen has yet to show
 const TYPED = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array };

@@ -13,7 +13,7 @@ const sources = (eco, type) => eco.industries.filter(t => INDUSTRY[t].supply[typ
 const buyers = (eco, type) => [...Object.values(eco.towns).flat(), 'passengers', 'mail'].includes(type) || eco.industries.some(t => INDUSTRY[t].demand.includes(type) || (type === 'fertiliser' && INDUSTRY[t].fertilise));
 
 test('every map has its own economy, each of whose wagons has a source and a buyer', () => {
-  assert.deepEqual(Object.keys(ECONOMIES).sort(), ['classic', 'eu', 'gb', 'nl', 'us']);
+  assert.deepEqual(Object.keys(ECONOMIES).sort(), ['eu', 'gb', 'nl', 'small', 'us']);
   for (const [id, eco] of Object.entries(ECONOMIES)) {
     for (const type of eco.cars) {
       assert.ok(CARGO[type], `${id}: ${type} is a cargo`);
@@ -54,9 +54,9 @@ function little(economy, size, types = []) {
   return w;
 }
 
-test('saved games keep the economy they were played with: towns buy livestock, cities steel', () => {
+test('the small test map has a small economy: towns buy livestock, cities steel', () => {
   const w = little(null, 3);
-  assert.equal(economyOf(w), ECONOMIES.classic);
+  assert.equal(economyOf(w), ECONOMIES.small);
   assert.deepEqual([...catchment(w, 10, 10, 2).demand].sort(), ['livestock', 'mail', 'passengers', 'steel']);
 });
 
@@ -134,16 +134,6 @@ test('a delivery counts towards the growth of the nearest mill that takes it, no
   assert.equal(near.carried, 12);
   assert.equal(far.carried, 0);
   assert.equal(s.waiting.textiles, 12, 'every load still made into textiles');
-});
-
-test('in saved games, deliveries are still shared among the mills in the area', () => {
-  const g = createGame({ seed: 'chains' });
-  const c = g.world.cities[0];
-  const a = addIndustry(g.world, 'steelmill', c.x + 2, c.y + 2), b = addIndustry(g.world, 'steelmill', c.x + 1, c.y);
-  const s = placeStation(g, c.x, c.y).station;
-  convertDelivery(g, s, 'coal');
-  assert.equal(a.carried, 0.5);
-  assert.equal(b.carried, 0.5);
 });
 
 test('fertiliser: made of chemicals or Chilean nitrate, on the maps of Britain, Europe and the Netherlands', () => {

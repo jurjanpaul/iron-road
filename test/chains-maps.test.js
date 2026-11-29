@@ -1,12 +1,11 @@
-// The industries of each region on its map, at their real sites (new games since December 2026; saved games keep
-// the industries they were played with).
+// The industries of each region on its map, at their real sites.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, worldFor, advance } from '../src/game.js';
 import { ECONOMIES, INDUSTRY } from '../src/economy.js';
 import { mapFrame } from '../src/maps/real.js';
 import { GB } from '../src/maps/gb.js';
-import { NL_SNUG } from '../src/maps/nl.js';
+import { NL } from '../src/maps/nl.js';
 import { US } from '../src/maps/us.js';
 import { EU } from '../src/maps/eu.js';
 import { openIndustries } from '../src/growth.js';
@@ -22,17 +21,10 @@ function near(map, def, type, lat, lon, r = 3) {
 test('a new game on a real map has its region\'s economy and every one of its industries', () => {
   for (const [map, g] of Object.entries(games)) {
     assert.equal(g.world.economy, map);
-    assert.equal(g.worldSpec.chains, true);
     const types = new Set(g.world.industries.map(i => i.type));
     for (const t of ECONOMIES[map].industries) assert.ok(types.has(t), `${map}: ${t}`);
     for (const t of types) assert.ok(ECONOMIES[map].industries.includes(t), `${map}: no ${t}`);
   }
-});
-
-test('games saved before keep their map\'s first industries: coal mines, farms and steel mills', () => {
-  const w = worldFor({ map: 'gb', vary: 'chains', islets: true, straits: true });
-  assert.equal(w.economy, undefined);
-  assert.deepEqual([...new Set(w.industries.map(i => i.type))].sort(), ['coalmine', 'farm', 'steelmill']);
 });
 
 test('Great Britain: Lancashire cotton through Liverpool, Yorkshire wool, Kentish hops for Burton, Cheshire salt for Widnes', () => {
@@ -47,13 +39,13 @@ test('Great Britain: Lancashire cotton through Liverpool, Yorkshire wool, Kentis
 });
 
 test('the Netherlands: Schiedam jenever from Groningen grain, Frisian dairy, Twente cotton, Drenthe peat', () => {
-  assert.ok(near('nl', NL_SNUG, 'distillery', 51.92, 4.40), 'Schiedam');
-  assert.ok(near('nl', NL_SNUG, 'grainfarm', 53.35, 6.60), 'Groningen');
-  assert.ok(near('nl', NL_SNUG, 'dairy', 53.10, 5.80), 'Friesland');
-  assert.ok(near('nl', NL_SNUG, 'harbour', 51.91, 4.48), 'Rotterdam');
-  assert.ok(near('nl', NL_SNUG, 'textilemill', 52.22, 6.89), 'Enschede');
-  assert.ok(near('nl', NL_SNUG, 'textilemill', 51.56, 5.08), 'Tilburg');
-  assert.ok(near('nl', NL_SNUG, 'peatbog', 52.99, 6.95), 'Stadskanaal');
+  assert.ok(near('nl', NL, 'distillery', 51.92, 4.40), 'Schiedam');
+  assert.ok(near('nl', NL, 'grainfarm', 53.35, 6.60), 'Groningen');
+  assert.ok(near('nl', NL, 'dairy', 53.10, 5.80), 'Friesland');
+  assert.ok(near('nl', NL, 'harbour', 51.91, 4.48), 'Rotterdam');
+  assert.ok(near('nl', NL, 'textilemill', 52.22, 6.89), 'Enschede');
+  assert.ok(near('nl', NL, 'textilemill', 51.56, 5.08), 'Tilburg');
+  assert.ok(near('nl', NL, 'peatbog', 52.99, 6.95), 'Stadskanaal');
 });
 
 test('the eastern United States: Lowell\'s mills on southern cotton, paper in the Berkshires, oil in Pennsylvania', () => {
@@ -123,7 +115,7 @@ test('the years go by: the wells open on their own in a game played to 1860', ()
 
 test('with each game\'s variation, every industry of the region is still on the map', () => {
   for (const map of ['gb', 'nl']) for (let k = 0; k < 6; k++) {
-    const w = worldFor({ map, vary: `v${k}`, islets: true, straits: true, snug: map === 'nl', chains: true });
+    const w = worldFor({ map, vary: `v${k}` });
     const types = new Set(w.industries.map(i => i.type));
     for (const t of ECONOMIES[map].industries) assert.ok(types.has(t), `${map} v${k}: ${t}`);
   }
@@ -143,7 +135,7 @@ test('fertiliser works at Deptford and Ipswich, Ludwigshafen and Antwerpen; chem
   assert.ok(near('eu', EU, 'chemicalworks', 49.49, 8.43), 'Ludwigshafen');
   assert.ok(near('eu', EU, 'saltworks', 51.86, 11.57), 'Stassfurt');
   assert.ok(near('eu', EU, 'harbour', 53.54, 9.97), 'Hamburg');
-  assert.ok(near('nl', NL_SNUG, 'fertiliserworks', 51.23, 4.40), 'Antwerpen');
+  assert.ok(near('nl', NL, 'fertiliserworks', 51.23, 4.40), 'Antwerpen');
 });
 
 // the supplier each mill has beside it, where its region has one (American cotton came by ship)

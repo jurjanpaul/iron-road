@@ -17,19 +17,16 @@ import { DAYS_PER_MONTH, SCENARIOS, WEAR, OVERDRAFT_RATE, BOND_SIZE, DEFAULT_COM
 import { stationsMonthly, refreshStation } from './stations.js';
 import { stepTrain, trainMaintenance } from './trains.js';
 
-// The map for a game. A real map (Great Britain or the eastern United States) when a map is named without
-// a seed, its town sizes and industries shifted by `vary` (a seed for the game; none: always the same);
-// with a seed and no map, the generated map: for tests, and American games saved before the map was real.
+// The map for a game. A real map when a map is named without a seed, its town sizes and industries shifted by `vary`
+// (a seed for the game; none: always the same); with a seed and no map, the small generated map, for tests.
 export function worldFor(spec) {
   if (spec.seed !== undefined) return generateWorld({ seed: spec.seed, w: spec.w, h: spec.h });
-  return ({ gb: generateGB, eu: generateEU, nl: generateNL }[spec.map] ?? generateUS)({ vary: spec.vary, islets: spec.islets, straits: spec.straits, snug: spec.snug, chains: spec.chains });
+  return ({ gb: generateGB, eu: generateEU, nl: generateNL }[spec.map] ?? generateUS)({ vary: spec.vary });
 }
 
 export function createGame({ seed, w = 144, h = 96, world, map, company, vary } = {}) {
-  // (islets, straits: how small islands are drawn, and islands kept apart from other land, in games since November
-  // 2026; see real.js); snug: the Netherlands without most of Belgium and Germany, and chains: each region's economy
-  // and industries (both since December 2026; see maps/nl.js and economy.js)
-  const spec = world ? null : map && seed === undefined ? { map, ...(vary != null ? { vary } : {}), islets: true, straits: true, ...(map === 'nl' ? { snug: true } : {}), chains: true } : { map: 'us', seed: seed ?? 'rails', w, h };
+  // (a map that changes for new games, so that saves no longer bring it back, is a new save format: see save.js)
+  const spec = world ? null : map && seed === undefined ? { map, ...(vary != null ? { vary } : {}) } : { map: 'us', seed: seed ?? 'rails', w, h };
   map = spec?.map ?? map ?? 'us';
   const scenario = SCENARIOS[map] ?? SCENARIOS.us, year = scenario.startYear;
   return {
@@ -117,4 +114,4 @@ export { fmtDate, announce, rivalOf, stationsOf, spend } from './company.js';
 export { loadDays, nextStationType, upgradeStation, refreshStation, buyImprovement, deliveryRevenue, canPlaceStation, competitorAreaAt, stationProblem, placeStation, callable, mainStation, stationUpkeep } from './stations.js';
 export { routeProblem, tidyRoute, availableLocos, trainSpeed, engineShopFor, buyTrain, refitTrain, trainById, retireTrain, replaceEngine, setRoute, trainMaintenance, trainBookValue, loadByType } from './trains.js';
 export { trackCost, trackSegments, layTrack, layStep, tearUp } from './construction.js';
-export { annualCosts, estimateBooks, bookValue, nextBondRate, issueBond, repayBond } from './finance.js';
+export { annualCosts, bookValue, nextBondRate, issueBond, repayBond } from './finance.js';

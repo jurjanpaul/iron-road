@@ -3,14 +3,14 @@
 // sea only; the Ruhr, Aachen, South Limburg and Liège for coal.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateNL, NL, NL_SNUG } from '../src/maps/nl.js';
+import { generateNL, NL } from '../src/maps/nl.js';
 import { mapFrame } from '../src/maps/real.js';
 import { T, isWater } from '../src/world.js';
 import { SCENARIOS, createGame, worldFor } from '../src/game.js';
 import { rivalRoster } from '../src/rivals.js';
 
-const w = generateNL({ islets: true, straits: true, snug: true });
-const frame = mapFrame(NL_SNUG);
+const w = generateNL();
+const frame = mapFrame(NL);
 const at = (lat, lon) => { const t = frame.latLonToTile(lat, lon); return w.terrain[t.y * w.w + t.x]; };
 const town = name => { const c = w.cities.find(c => c.name === name); assert.ok(c, name); return c; };
 function reach(a, b) {
@@ -32,7 +32,7 @@ function reach(a, b) {
 // the country's farthest points: Cadzand (west), Vaals (south), Bad Nieuweschans (east), Rottumerplaat (north)
 const EDGES = { west: 3.358, south: 50.75, east: 7.228, north: 53.555 };
 test('2 km a square, no more than the Netherlands: the box just around the country', () => {
-  const b = NL_SNUG.bbox;
+  const b = NL.bbox;
   assert.ok(b.west < EDGES.west && b.south < EDGES.south && b.east > EDGES.east && b.north > EDGES.north, 'all of it on the map');
   assert.ok(EDGES.west - b.west < 0.06 && EDGES.south - b.south < 0.04 && b.east - EDGES.east < 0.06 && b.north - EDGES.north < 0.04, 'a square or so to spare');
   assert.ok(w.w < 140 && w.h < 165, `${w.w}×${w.h}`);
@@ -43,9 +43,9 @@ test('2 km a square, no more than the Netherlands: the box just around the count
 });
 
 test('nothing off the map is pushed onto its edge', () => {
-  const b = NL_SNUG.bbox, inside = ([lat, lon]) => lat > b.south && lat < b.north && lon > b.west && lon < b.east;
-  for (const [name, lat, lon] of NL_SNUG.cities) assert.ok(inside([lat, lon]), name);
-  for (const p of [...NL_SNUG.coal, ...NL_SNUG.iron]) assert.ok(inside(p), String(p));
+  const b = NL.bbox, inside = ([lat, lon]) => lat > b.south && lat < b.north && lon > b.west && lon < b.east;
+  for (const [name, lat, lon] of NL.cities) assert.ok(inside([lat, lon]), name);
+  for (const p of [...NL.coal, ...NL.iron]) assert.ok(inside(p), String(p));
 });
 
 test('Belgian and German towns go by their Dutch names: Antwerpen, Gent, Brussel, Keulen, Aken, Kleef, Emmerik, Gulik', () => {
@@ -53,16 +53,9 @@ test('Belgian and German towns go by their Dutch names: Antwerpen, Gent, Brussel
   for (const n of ['Antwerpen', 'Gent', 'Brussel', 'Keulen', 'Aken', 'Kleef', 'Emmerik', 'Gulik', 'Mechelen', 'Leuven', 'Düsseldorf'])
     assert.ok(names.has(n), n);
   for (const n of ['Antwerp', 'Ghent', 'Brussels', 'Cologne', 'Aachen', 'Kleve', 'Emmerich', 'Jülich']) assert.ok(!names.has(n), n);
-  const works = new Set(generateNL({ islets: true, straits: true, snug: true, chains: true }).industries.map(i => i.name));
+  const works = new Set(generateNL().industries.map(i => i.name));
   assert.ok(works.has('Antwerpen Port') && works.has('Gent Textile Mill'), 'and the industries named for them');
   assert.ok(![...works].some(n => /Antwerp |Ghent|Brussels|Aachen|Cologne/.test(n)), [...works].filter(n => /Antwerp |Ghent|Brussels|Aachen|Cologne/.test(n)).join());
-});
-
-test('saved games keep their map: from Ostend to Emden, from the Wadden islands to Liège and Cologne', () => {
-  const old = generateNL({ islets: true, straits: true });
-  assert.ok(old.w > 160 && old.w < 175 && old.h > 165 && old.h < 180, `${old.w}×${old.h}`);
-  for (const name of ['Ostend', 'Liège', 'Münster']) assert.ok(old.cities.some(c => c.name === name), name);
-  assert.equal(worldFor({ map: 'nl', vary: 'abc', islets: true, straits: true }).w, old.w, 'a game saved before keeps it');
 });
 
 test('the sea of 1839: the Zuiderzee, with no Afsluitdijk, Flevoland, Noordoostpolder or Wieringermeer', () => {
@@ -94,7 +87,7 @@ test('a game on it: 1839, in guilders', () => {
   assert.equal(SCENARIOS.nl.currency, 'ƒ');
   const g = createGame({ map: 'nl', vary: 'abc' });
   assert.equal(g.date.year, 1839);
-  assert.deepEqual(g.worldSpec, { map: 'nl', vary: 'abc', islets: true, straits: true, snug: true, chains: true });
+  assert.deepEqual(g.worldSpec, { map: 'nl', vary: 'abc' });
   assert.equal(g.world.w, w.w, 'the map just around the country');
   assert.match(rivalRoster(g)[0].name, /Hollandsche/, 'Dutch rivals');
 });

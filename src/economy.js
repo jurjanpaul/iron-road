@@ -64,10 +64,10 @@ export const INDUSTRY = {
 };
 
 // Each map's economy: the wagons there are, its industries, and what towns buy besides passengers and mail (from
-// towns of size 2 on, and more from cities, size 3). `classic`: the first economy, kept by games saved before
-// December 2026 and the generated map; the real maps' since then are their region's, as in the original.
+// towns of size 2 on, and more from cities, size 3). Each real map has its region's; `small` is the small generated
+// map's, for tests (and of any map made by hand, in tests, that names none).
 export const ECONOMIES = {
-  classic: {
+  small: {
     cars: ['passengers', 'mail', 'livestock', 'coal', 'steel'],
     industries: ['coalmine', 'farm', 'steelmill'],
     towns: { 2: ['livestock'], 3: ['steel'] },
@@ -93,7 +93,7 @@ export const ECONOMIES = {
     towns: { 2: ['livestock', 'wine', 'beer', 'textiles'], 3: ['goods'] },
   },
 };
-export const economyOf = world => ECONOMIES[world.economy ?? 'classic'];
+export const economyOf = world => ECONOMIES[world.economy ?? 'small'];
 // what a town of this size buys, besides passengers and mail
 export const townBuys = (eco, size) => [...(size >= 2 ? eco.towns[2] : []), ...(size >= 3 ? eco.towns[3] : [])];
 

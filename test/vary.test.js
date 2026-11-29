@@ -15,8 +15,10 @@ const fingerprint = w => {
 const towns = w => w.cities.map(c => `${c.name}:${c.size}:${c.tiles.length}`).join();
 const industry = w => w.industries.map(i => `${i.type}@${i.x},${i.y}`).join();
 
-test('without variation, Great Britain is exactly the map it always was (so older saves still load)', () => {
-  assert.equal(fingerprint(generateGB()), '07986567549d2ec0');
+// A save keeps only what differs from a fresh map, so the map a save was made on must come back exactly: a change
+// to a map is a new save format (see save.js). Intended? Then put the new fingerprint here.
+test('without variation, Great Britain is exactly the same map every time', () => {
+  assert.equal(fingerprint(generateGB()), 'cfaf561b3b3598de');
 });
 
 for (const [name, generate] of [['Great Britain', generateGB], ['the eastern United States', generateUS]]) {
@@ -53,14 +55,15 @@ test('the coalfields stay coalfields: in every game there is coal in the main on
 
 test('a game on a real map remembers its variation, and a save brings back the same map', async () => {
   const g = createGame({ map: 'us', vary: 'xyz' });
-  assert.deepEqual(g.worldSpec, { map: 'us', vary: 'xyz', islets: true, straits: true, chains: true }); // (since November and December 2026: see real.js)
-  assert.equal(towns(g.world), towns(generateUS({ vary: 'xyz', islets: true, straits: true, chains: true })));
+  assert.deepEqual(g.worldSpec, { map: 'us', vary: 'xyz' });
+  assert.equal(towns(g.world), towns(generateUS({ vary: 'xyz' })));
   const back = await decodeGame(await encodeGame(g));
   assert.equal(fingerprint(back.world), fingerprint(g.world));
 });
 
-test('a seed without a map still makes the generated map (tests, and American games saved before the real map)', () => {
+test('a seed without a map makes the small generated map, for tests', () => {
   const g = createGame({ seed: 'x' });
   assert.deepEqual(g.worldSpec, { map: 'us', seed: 'x', w: 144, h: 96 });
+  assert.equal(g.world.economy, 'small');
   assert.equal(g.world.region, undefined);
 });

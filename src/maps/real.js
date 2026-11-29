@@ -320,7 +320,7 @@ function placeTowns(world, cities, frame, rng, vrng) {
 
 // With variation, each pit or ironworks is open this game three times in four, a square or two off.
 const OPEN = 0.75;
-function placeIndustry(world, def, frame, rng, vrng, chains) {
+function placeIndustry(world, def, frame, rng, vrng) {
   const later = new Set(); // squares of industries that open later (see addIndustry)
   const free = i => !isWater(world.terrain[i]) && world.cityAt[i] < 0 && world.industryAt[i] < 0 && !world.river[i] && !later.has(i);
   for (const [list, type] of [[def.coal, 'coalmine'], [def.iron, 'steelmill']])
@@ -339,8 +339,7 @@ function placeIndustry(world, def, frame, rng, vrng, chains) {
     addIndustry(world, 'farm', x, y);
     n++;
   }
-  if (!chains) return;
-  // the region's other industries (games since December 2026): at their real sites, open three times in four,
+  // the region's other industries: at their real sites, open three times in four,
   // then scattered over the land that suits them
   for (const [type, list] of Object.entries(def.sites ?? {}))
     for (const [k, [lat, lon, place]] of list.entries()) {
@@ -366,9 +365,6 @@ function placeIndustry(world, def, frame, rng, vrng, chains) {
   world.economy = def.id;
 }
 
-// islets: small islands painted from their outlines (games since November 2026); without it, as maps were before,
-// so saved games load the very map they were played on
-// straits: no land squares of an island touching other land (games since November 2026): see separateCoasts
 // Mills worked before the railways, on what was grown, dug or grazed around them: each mill without a supplier of
 // what it takes within two squares (in one station's reach) gets one beside it, named for the mill's place. Not
 // American cotton mills (cotton came by ship), nor factories, refineries or fertiliser works, which work on what
@@ -387,8 +383,10 @@ function besideMills(world, economy, free) {
   }
 }
 
-// chains: the region's economy and its industries, as in the original (games since December 2026): see economy.js
-export function generateReal(def, { vary, islets: outlines = false, straits = false, chains = false } = {}) {
+// A real map: its land and seas, relief, lakes and rivers, towns, and the region's industries (its economy: see
+// economy.js). Small islands are painted from their outlines (islets), and no land square of an island touches
+// other land (see separateCoasts).
+export function generateReal(def, { vary } = {}) {
   const frame = mapFrame(def);
   const proj = line => line.map(([lat, lon]) => frame.project(lat, lon));
   const toMap = ring => ring.map(([lon, lat]) => frame.project(lat, lon));
@@ -400,9 +398,9 @@ export function generateReal(def, { vary, islets: outlines = false, straits = fa
   world.region = def.id;
   if (vary != null) world.vary = vary;
   // islands smaller than about a square and a half are no land squares: they are painted from their outlines
-  const islet = ring => outlines && ringArea(ring) < ISLET_MAX;
+  const islet = ring => ringArea(ring) < ISLET_MAX;
   const land = rings.filter(r => !islet(r));
-  if (outlines) world.islets = rings.filter(islet).map(r => smoothRing(r, 3));
+  world.islets = rings.filter(islet).map(r => smoothRing(r, 3));
   // land; or (def.seas) land, the seas cut out of it, and islands in them (def.isles) put back: see coastOf
   const [main, isles] = [rings.slice(0, nLand).filter(r => !islet(r)), rings.slice(nLand).filter(r => !islet(r))];
   paintLand(world, seas.length ? main : land);
@@ -411,8 +409,8 @@ export function generateReal(def, { vary, islets: outlines = false, straits = fa
     for (const isle of isles) scanFill(world, [isle], i => (world.terrain[i] = T.CLEAR));
   }
   const coast = seas.length ? coastOf(main, seas, isles) : land;
-  const { gone = [], channels = [], cut = [] } = straits ? separateCoasts(world, land, def, frame) : {};
-  for (const ring of gone) world.islets?.push(smoothRing(ring, 3));
+  const { gone, channels, cut } = separateCoasts(world, land, def, frame);
+  for (const ring of gone) world.islets.push(smoothRing(ring, 3));
   shapeRelief(world, rng, def.ranges.map(r => ({ ...r, pts: proj(r.line), w: r.w / def.km })));
   paintLakes(world, {
     rings: def.lakes.rings?.map(ring => ring.map(([lon, lat]) => frame.project(lat, lon))),
@@ -423,6 +421,6 @@ export function generateReal(def, { vary, islets: outlines = false, straits = fa
   computeShore(world);
   refineShore(world, [...coast, ...channels]); // (a strait's banks: its channel's sides)
   for (const i of cut) world.shore[i] = Math.min(world.shore[i], -0.6); // open water, though the outline says land
-  placeIndustry(world, def, frame, rng, vrng, chains);
+  placeIndustry(world, def, frame, rng, vrng);
   return world;
 }

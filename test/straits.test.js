@@ -7,10 +7,10 @@ import { generateReal, mapFrame } from '../src/maps/real.js';
 import { EU } from '../src/maps/eu.js';
 import { GB } from '../src/maps/gb.js';
 import { US } from '../src/maps/us.js';
-import { NL, NL_SNUG } from '../src/maps/nl.js';
+import { NL } from '../src/maps/nl.js';
 import { isWater } from '../src/world.js';
 
-const now = generateReal(EU, { islets: true, straits: true });
+const now = generateReal(EU);
 const frame = mapFrame(EU);
 const square = ([lat, lon]) => frame.latLonToTile(lat, lon);
 const town = (w, name) => w.cities.find(c => c.name === name);
@@ -49,8 +49,8 @@ test('Anglesey stays joined to Wales (a railway bridge since 1850)', () => {
 });
 
 test('no island touches other land, anywhere (but Anglesey)', () => {
-  for (const [name, def] of [['Europe', EU], ['Great Britain', GB], ['the US', US], ['the Netherlands', NL], ['the Netherlands (new games)', NL_SNUG]]) {
-    const w = generateReal(def, { islets: true, straits: true });
+  for (const [name, def] of [['Europe', EU], ['Great Britain', GB], ['the US', US], ['the Netherlands', NL]]) {
+    const w = generateReal(def);
     assert.ok(Array.isArray(w.coastOf), `${name}: each land square's coast is known`);
     for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) {
       const i = y * w.w + x;
@@ -63,9 +63,4 @@ test('no island touches other land, anywhere (but Anglesey)', () => {
     }
     for (const c of w.cities) assert.ok(!isWater(w.terrain[c.y * w.w + c.x]), `${name}: ${c.name} on land`);
   }
-});
-
-test('saved games keep their map: there, Sicily still touched the mainland', () => {
-  const old = generateReal(EU, { islets: true });
-  assert.ok(reach(old, town(old, 'Palermo'), town(old, 'Naples')));
 });

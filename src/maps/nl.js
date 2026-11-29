@@ -8,7 +8,7 @@
 import GEO from './nl-geo.json' with { type: 'json' };
 import { generateReal, mapFrame } from './real.js';
 import { T } from '../world.js';
-import { NL_BBOX, NL_SNUG_BBOX } from './nl-bbox.js';
+import { NL_BBOX } from './nl-bbox.js';
 
 const FRAME = { bbox: NL_BBOX, km: 2, midLat: 52.1 };
 
@@ -156,14 +156,11 @@ const RIVERS = [
 const PAD = 0.3;
 const frameRing = b => [[b.west - PAD, b.south - PAD], [b.east + PAD, b.south - PAD], [b.east + PAD, b.north + PAD], [b.west - PAD, b.north + PAD]];
 
-export const NL = {
-  id: 'nl', seed: 'netherlands', ...FRAME,
-  land: [frameRing(NL_BBOX)], seas: [...GEO.seas, ...GEO.lakes.map(l => l.ring), ...ZUIDERZEE, ...DELTA], isles: [...GEO.land, ...ISLES],
-  lakes: { rings: [HAARLEMMERMEER, ...FRISIAN_LAKES] }, ranges: RANGES, rivers: RIVERS, riversEnter: true,
-  cities: NL_CITIES, coal: COALFIELDS, iron: IRONWORKS, farms: 45, straits: STRAITS,
-};
+// towns and industry beyond the map's edges are left out (they would be pushed onto the edge)
+const inside = b => ([lat, lon]) => lat > b.south && lat < b.north && lon > b.west && lon < b.east;
+const onMap = inside(NL_BBOX);
 
-// The Low Countries' economy in the 1840s (games since December 2026; see economy.js): Groningen's and Zeeland's
+// The Low Countries' economy in the 1840s (see economy.js): Groningen's and Zeeland's
 // grain for the jenever of Schiedam and Hasselt; dairy from Friesland and Holland; cotton landed at Rotterdam,
 // Amsterdam and Antwerpen for the mills of Twente, Helmond and Gent, and Kempen and Veluwe wool for Tilburg, Leiden and
 // Aken; peat dug in Drenthe, the Groningen moors and the Peel for the towns; steel for the works of Amsterdam,
@@ -190,23 +187,20 @@ const NL_SITES = {
     [52.79, 6.9, 'Emmen']],
   fertiliserworks: [[51.25, 4.38, 'Antwerpen'], [51.91, 4.34, 'Vlaardingen'], [51.08, 3.73, 'Gent']],
 };
-// The Dutch names of Belgian and German towns, as on new games' map (towns with no Dutch name of their own, such as
-// Düsseldorf or Essen, keep theirs; games saved before keep the names their stations were built with)
+// The Dutch names of Belgian and German towns (towns with no Dutch name of their own, such as Düsseldorf or Essen,
+// keep theirs)
 const DUTCH = { Brussels: 'Brussel', Ghent: 'Gent', Antwerp: 'Antwerpen', Cologne: 'Keulen', Aachen: 'Aken', Kleve: 'Kleef', Emmerich: 'Emmerik', Jülich: 'Gulik' };
-const filterSites = sites => Object.fromEntries(Object.entries(sites).map(([t, l]) => [t, l.filter(([lat, lon]) => onSnug([lat, lon]))]));
+const filterSites = sites => Object.fromEntries(Object.entries(sites).map(([t, l]) => [t, l.filter(([lat, lon]) => onMap([lat, lon]))]));
 
-// New games (since December 2026): just the Netherlands (see NL_SNUG_BBOX); towns and industry beyond its edges left
-// out (they would be pushed onto the edge), and fewer farms on the smaller map.
-const inside = b => ([lat, lon]) => lat > b.south && lat < b.north && lon > b.west && lon < b.east;
-const onSnug = inside(NL_SNUG_BBOX);
-export const NL_SNUG = {
-  ...NL, bbox: NL_SNUG_BBOX, land: [frameRing(NL_SNUG_BBOX)],
-  cities: NL_CITIES.filter(([, lat, lon]) => onSnug([lat, lon])).map(([name, ...rest]) => [DUTCH[name] ?? name, ...rest]), coal: COALFIELDS.filter(onSnug), iron: IRONWORKS.filter(onSnug),
+export const NL = {
+  id: 'nl', seed: 'netherlands', ...FRAME,
+  land: [frameRing(NL_BBOX)], seas: [...GEO.seas, ...GEO.lakes.map(l => l.ring), ...ZUIDERZEE, ...DELTA], isles: [...GEO.land, ...ISLES],
+  lakes: { rings: [HAARLEMMERMEER, ...FRISIAN_LAKES] }, ranges: RANGES, rivers: RIVERS, riversEnter: true,
+  cities: NL_CITIES.filter(([, lat, lon]) => onMap([lat, lon])).map(([name, ...rest]) => [DUTCH[name] ?? name, ...rest]), coal: COALFIELDS.filter(onMap), iron: IRONWORKS.filter(onMap),
   farms: 32, sites: filterSites(NL_SITES), scatter: { grainfarm: { n: 6, on: [T.CLEAR] }, dairy: { n: 10, on: [T.CLEAR] }, sheepfarm: { n: 4, on: [T.CLEAR, T.WOODS] } },
   // the Sloe kept open as far as the Western Scheldt: on this map's squares its mouth would be joined by a corner
   straits: [[[51.545, 3.71], [51.42, 3.73]], ...STRAITS.slice(1)],
 };
 
-// The Netherlands; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js. `snug`: the
-// smaller map of new games.
-export const generateNL = ({ vary, islets, straits, snug, chains } = {}) => generateReal(snug ? NL_SNUG : NL, { vary, islets, straits, chains });
+// The Netherlands; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
+export const generateNL = ({ vary } = {}) => generateReal(NL, { vary });

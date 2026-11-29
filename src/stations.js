@@ -171,15 +171,12 @@ function fertilise(g, station) {
 
 // A mill in the catchment that takes this cargo turns each load delivered into a load of what it makes (coal into
 // steel, hops into beer), waiting at the station. Whether there was one. The load counts towards the growth of the
-// mill nearest the station (games since December 2026, whose mill towns have several mills close together); in
-// games saved before, it is shared among them all, as it always was.
+// mill nearest the station.
 export function convertDelivery(g, station, type) {
   if (type === 'fertiliser') return fertilise(g, station);
   const mills = station.industries.map(id => g.world.industries[id]).filter(i => INDUSTRY[i.type].makes && INDUSTRY[i.type].demand.includes(type));
   if (!mills.length) return false;
-  if (g.world.economy) {
-    nearestIndustry(mills, station).carried += 1;
-  } else mills.forEach(m => (m.carried += 1 / mills.length));
+  nearestIndustry(mills, station).carried += 1;
   const made = INDUSTRY[mills[0].type].makes;
   station.waiting[made] = Math.min(capFor(station, made), (station.waiting[made] ?? 0) + 1);
   return true;

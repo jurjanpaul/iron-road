@@ -92,7 +92,7 @@ const COALFIELDS = [
 ];
 const IRONWORKS = [[51.73, -3.3], [52.63, -2.48], [52.55, -1.98], [53.42, -1.4], [56.03, -3.8], [55.86, -4.02], [53.75, -1.75], [54.57, -1.22]];
 
-// The rest of the economy of Victorian Britain (games since December 2026; see economy.js): cotton landed at
+// The rest of the economy of Victorian Britain (see economy.js): cotton landed at
 // Liverpool and the Clyde for the mills of Lancashire and Paisley; the wool of the Pennines, Wales and the Downs for
 // those of the West Riding and the Borders; hops from Kent and Herefordshire for Burton, London and Edinburgh; salt from
 // Cheshire for the alkali works of Widnes and Tyneside, whose chemicals the factories take with their steel, and
@@ -130,4 +130,4 @@ export const GB = {
 };
 
 // Great Britain; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateGB = ({ vary, islets, straits, chains } = {}) => generateReal(GB, { vary, islets, straits, chains });
+export const generateGB = ({ vary } = {}) => generateReal(GB, { vary });

@@ -9,7 +9,7 @@ import { findBuildPath } from '../src/track.js';
 
 const EXPECTED = {
   'snap-a': '8792602df0d13040', // the generated test map
-  'snap-b': 'bd666c71485dc45f', // Great Britain (with its own economy since December 2026, fertiliser and suppliers beside its mills: 87041e21f084df7a before)
+  'snap-b': 'bd666c71485dc45f', // Great Britain
 };
 
 function tenYears(seed, map) {

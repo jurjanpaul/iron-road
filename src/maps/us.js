@@ -72,7 +72,7 @@ const IRONWORKS = [
 const LAKES = { rings: GEO.lakes.map(l => l.ring) };
 const RIVERS = GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]) => [lat, lon]) }));
 
-// The rest of the economy of the eastern states (games since December 2026; see economy.js): cotton shipped from
+// The rest of the economy of the eastern states (see economy.js): cotton shipped from
 // Charleston, Savannah and Mobile, and through New York and Boston, for the mills of Lowell, Lawrence and Fall River;
 // lumber from Maine, the Adirondacks, Pennsylvania and Michigan for the paper mills of Holyoke and the Berkshires; the
 // stockyards of Cincinnati, Chicago and the seaboard cities; and from 1859 the oil of western Pennsylvania, refined at
@@ -109,4 +109,4 @@ export const US = {
 };
 
 // The eastern United States; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateUS = ({ vary, islets, straits, chains } = {}) => generateReal(US, { vary, islets, straits, chains });
+export const generateUS = ({ vary } = {}) => generateReal(US, { vary });

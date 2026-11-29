@@ -7,7 +7,7 @@ import { generateReal, mapFrame } from '../src/maps/real.js';
 import { EU } from '../src/maps/eu.js';
 import { T } from '../src/world.js';
 
-const world = generateReal(EU, { islets: true });
+const world = generateReal(EU);
 const frame = mapFrame(EU);
 const ISLANDS = { Texel: [53.06, 4.80], Vlieland: [53.25, 4.97], Terschelling: [53.40, 5.35], Ameland: [53.45, 5.77] };
 const inside = (ring, x, y) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
@@ -43,11 +43,4 @@ test('the mainland is untouched: Amsterdam, Paris and Rome still on land', () =>
     const c = world.cities.find(c => c.name === name);
     assert.ok(c && world.terrain[c.y * world.w + c.x] !== T.OCEAN, name);
   }
-});
-
-test('saved games from before keep their map exactly: islands as they were', () => {
-  const old = generateReal(EU);
-  assert.equal(old.islets, undefined);
-  const [px, py] = frame.project(...ISLANDS.Texel);
-  assert.notEqual(old.terrain[Math.floor(py) * old.w + Math.floor(px)], T.OCEAN, 'Texel a land square, as it was');
 });

@@ -240,6 +240,7 @@ export function generateWorld({ seed = 'rails', w = 144, h = 96 } = {}) {
   const rng = makeRng(seed);
   const world = emptyWorld(w, h);
   world.seed = seed;
+  world.economy = 'small';
   shapeLand(world, rng);
   carveRivers(world, rng, Math.round((w * h) / 900));
   computeShore(world);

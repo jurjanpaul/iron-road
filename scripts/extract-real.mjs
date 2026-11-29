@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { feature } from 'topojson-client';
 import { US_BBOX } from '../src/maps/us-bbox.js';
 import { EU_BBOX } from '../src/maps/eu-bbox.js';
-import { NL_BBOX } from '../src/maps/nl-bbox.js';
+import { NL_GEO_BBOX } from '../src/maps/nl-bbox.js';
 
 const REGIONS = {
   // natural lakes only (the reservoirs came later), and the major rivers
@@ -39,7 +39,7 @@ const REGIONS = {
 // ODbL), passed as a fourth argument: written as `seas` (the sea, cut out of the land: see real.js) and `land` (the
 // islands, holes in the sea).
 REGIONS.nl = {
-  bbox: NL_BBOX, thin: 0.006, digits: 3, minIsland: 0.012, seas: true,
+  bbox: NL_GEO_BBOX, thin: 0.006, digits: 3, minIsland: 0.012, seas: true,
   lakes: ['IJsselmeer', 'Lauwerszee'],
   rivers: ['IJssel', 'Nederrijn', 'Lek', 'Rhine', 'Waal', 'Ems', 'Schelde', 'Maas'],
 };

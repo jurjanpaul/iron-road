@@ -3,7 +3,7 @@
 import { CARGO, INDUSTRY, ECONOMIES } from '../src/economy.js';
 import { INDUSTRY_LABEL, industryPlural } from '../src/world.js';
 
-const real = Object.keys(ECONOMIES).filter(id => id !== 'classic');
+const real = Object.keys(ECONOMIES).filter(id => id !== 'small');
 const works = t => `<span class="works"><img src="img/works-${t}.webp" alt="${INDUSTRY_LABEL[t]} on the map">${INDUSTRY_LABEL[t]}</span>`;
 const cargo = Object.keys(CARGO).filter(k => real.some(id => ECONOMIES[id].cars.includes(k))).sort((a, b) => CARGO[a].name.localeCompare(CARGO[b].name));
 // pay per square, against passengers (100); and the original's classes by it

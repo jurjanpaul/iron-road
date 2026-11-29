@@ -63,12 +63,10 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   painter as the mainland (`groundRows`): a signed distance to the nearest island's outline (`isletField`: on a grid of
   8×8 points a square near islands, read between them) is taken where it says land more than the shore does, frayed
   finely (the mainland's coarse fraying would shred them), with a narrower beach and a quickly deepening sea around
-  them. Left out of `refineShore`, which had made pale specks on the sea near them. Only for games made since (`islets: true` in the world spec): saved games without it rebuild
-  exactly the old map. Applies to all real maps (EU 151, US 71, GB 18 such islands).
-- **The Netherlands, 1839** (`src/maps/nl.js`, 2 km a square). New games (spec `snug`, since December 2026): `NL_SNUG`,
-  135×158, the box just around the country (`NL_SNUG_BBOX`), towns and industry beyond it left out, the Sloe's strait
-  extended to its mouth. Saved games keep the first map, 168×172: from Ostend to Emden, from the Wadden
-  islands to Liège, Aachen and Cologne, with the Ruhr. Natural Earth's coastline is too coarse at this scale, so the
+  them. Left out of `refineShore`, which had made pale specks on the sea near them. Applies to all real maps (EU 151, US 71, GB 18 such islands).
+- **The Netherlands, 1839** (`src/maps/nl.js`, 2 km a square): 135×158, the box just
+  around the country (`NL_BBOX`), towns and industry beyond it left out, the Sloe's strait extended to its mouth. (The
+  coastline data covers more, from Ostend to Emden and to Liège and Cologne: `NL_GEO_BBOX`.) Natural Earth's coastline is too coarse at this scale, so the
   coast is OpenStreetMap's (geo-maps `earth-seas-100m`, ODbL: credited in the map's blurb), cut out by
   `scripts/extract-real.mjs nl … <earth-seas-100m.geo.json>` as `seas` (the sea) and `land` (islands, holes in it).
   `real.js` takes such a map as land (here: a frame round the map), seas cut out of it and islands put back
@@ -98,8 +96,8 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   except on rivers. The minimap gets a dot per town square (`miniTown`).
   A game's `worldSpec` is `{ map, vary }`: `vary` (random per new game) shifts town sizes and which pits and
   ironworks are open, and moves the farms; the land never changes. Without `vary` a map is always the same
-  (Great Britain's is byte-for-byte the map older saves were made on). A seed without a map still gives
-  `generateWorld`'s made-up map: used by unit tests and by American games saved before the real map.
+  (test/vary.test.js pins Great Britain's). A seed without a map gives `generateWorld`'s small made-up map, with the
+  `small` economy: for unit and browser tests only.
 - `src/world.js`, `src/track.js`, `src/trackshape.js`, `src/economy.js`: the generated test map, pathfinding, track shapes, cargo.
 - `src/render/`: PixiJS v8 drawing. `scene.js` holds the layers, track, stations, labels, overlays and the frame loop;
   its parts: `camera.js` (zoom, pan, what's in view), `input.js` (taps, drags, pinches, wheel), `train-sprites.js`,
@@ -223,27 +221,26 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   direction N/NE/E/SE, set when built; only stretches still there count) + other railroads' stock at
   what selling it would fetch; treasury stock not at all. So retired trains, replaced engines, dropped
   cars, torn-up track and lost stations are written off by themselves. The share price heads for book
-  value + 4 years' profit, × the climate. SAVE_FORMAT 7: older saves get their books estimated
-  (`estimateBooks`) at normal building prices.
+  value + 4 years' profit, × the climate. 
 - **Side panel:** Cash and the focused item, then one row of three buttons — Finances ›, Trains ›, News ›
   — each opening a pop-up. The Trains pop-up lists every train (route, this year's earnings, upkeep in red
   when it lost money last year, age); a train or a station in it comes into focus and the pop-up closes.
   Finances uses folder tabs (Company / Stock market). Focusing anything scrolls the panel to the top.
 - **Maps:** three real maps, Great Britain (its own engines, pounds sterling), the eastern United States, and Europe 1900–2000 as in the original (pounds; `LOCOS_EU` steam to TGV, with electric and diesel `traction`: no tender or smoke); town sizes and industry vary a little each game. A fantasy-map option may come later (not now).
 - **Eras:** `SCENARIOS[id].startYear` (1830, Europe 1900) sets the date, the first bond and `g.startYear`; freight rates fall from it (`rateFactor(year, first)`, the original's formula). **Europe's pace:** its calendar runs at a third (`clock: 1/3`, `daysPerSecond`) and speed rises with √mph from the S 3 (`mphFrom: 56` in `trainSpeed`; TGV ≈ 1.7× an S 3), and every train runs at half that (`trainPace: 0.5`: patience; fewer trips a year, so less income than elsewhere); an S 3 covers about half a square a second at Play. **Trains pop-up:** under each train's name its picture, `trainArt` (src/render/carart.js): side-view wagons showing their loads, the last on the left, coupled on behind the engine (`locoLeft` crops the engine picture to the back of its tender). **Following:** a train in focus is always followed (`select` → `follow`), through zooming (buttons, wheel, pinch), until the map is dragged (scene `panStart`) or tapped; tapping the focus box follows a focused train again; no Follow button. In the Trains pop-up the drawing (`.train-pic`) does what the name does. Steam engines stand on frame plates (`framePlate` in locoart.js). Other maps: speed ∝ mph, clock [0, 3, 7] days a second.
-- **Each map its own economy** (games since December 2026, spec `chains`; asked for: "more types of resources and
+- **Each map its own economy** ( asked for: "more types of resources and
   wagons like in the original, regional specialities, interdependencies that make historical sense"; JP chose the
   proposal as is, chains like the steel mill, storage like the original). `ECONOMIES` in economy.js: per map `cars`,
-  `industries`, what `towns` buy (size 2, size 3); `classic` (5 cargoes, cities buy steel) for saved games and the
-  generated map: `world.economy` undefined. `INDUSTRY[t].makes` + `demand` = a mill: local input first (up to
+  `industries`, what `towns` buy (size 2, size 3); `small` (5 cargoes, cities buy steel) for the generated test
+  map. `INDUSTRY[t].makes` + `demand` = a mill: local input first (up to
   `converterCapacity`, in INDUSTRY's order, so salt→chemicals→goods works in one area), and `convertDelivery` turns
-  each delivered load into a product load; `carried` (growth) goes to the mill nearest the station in new games
-  (JP agreed: split over the area's mills, as in saved games, clustered mill towns never reached 12 loads each). Steel goes to factories (goods for cities) on every new map. Sites per
+  each delivered load into a product load; `carried` (growth) goes to the mill nearest the station
+  (JP agreed: split over the area's mills, clustered mill towns never reached 12 loads each). Steel goes to factories (goods for cities) on every new map. Sites per
   map (`def.sites`, each `[lat, lon, place]`: industries named for their real place) and `def.scatter` (forests, sheep,
-  dairy...), placed only with `chains` (real.js `placeIndustry`); with variation each site open 3 in 4 but every type
+  dairy...), placed by real.js `placeIndustry`; with variation each site open 3 in 4 but every type
   kept. `def.opens` (US oil wells and refineries: 1859): not in `industryAt` till `openIndustries` (each new year), which
-  moves one onto the nearest free square if a town took it, refreshes stations, announces it, and queues `g.opened` for
-  the scene (`openIndustry`: landscape `repaintAt`, sharp layer `forget`, effects `reopen`; markers hidden till open).
+  moves one onto the nearest free square if a town took it, refreshes stations, announces it, and adds an event to
+  `g.events` (what the screen has yet to show; not saved) for the scene (`openIndustry`: landscape `repaintAt`, sharp layer `forget`, effects `reopen`; markers hidden till open).
   Drawings: src/render/industryart.js (`PAINT`, `CHIMNEYS`), badges in buildings.js (glyph on the product's colour),
   wagons in carart.js (van/open/flat/tank kinds; oil in 1860s twin tubs, wine in casks) and vehicles.js. Cold Storage
   (food, grapes, beer); Goods Storage keeps all bulk freight; improvements keeping nothing this map carries are not
@@ -277,3 +274,17 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 - A pop-up for the station's improvements, and count badges on the Trains/News buttons (proposed in the mock-ups, not chosen).
 - One ban covering all rate wars, rather than one per station.
 - A different map sprite for each engine (a nice-to-have for later).
+
+## Saves and compatibility (cleanup of 29 November 2026)
+- Before publishing, JP chose to drop every layer that kept older saves loading: the world-spec flags `islets`,
+  `straits`, `snug` and `chains` (now always on), the five-cargo economy of old games (kept, as `small`, only for the
+  generated test map), the larger first Netherlands map, the books estimated for format-6 saves and the old
+  migrations. SAVE_FORMAT 8 = MIN_SAVE_FORMAT: older saves are refused as too old, with that message.
+- For the future: a save stores only what differs from a fresh map, so any change to how a map is generated, or to the
+  shape of saved state, is a new SAVE_FORMAT with a migration in save.js (MIGRATIONS, AFTER), or, for a map, a spec
+  flag again. test/vary.test.js pins Great Britain's map and test/golden.test.js ten years of play.
+- Company numbers: `YOU` (world.js) is your railroad (0), rivals are 1…; `NO_OWNER` (255) on unowned squares.
+- Where a station may go: `stationProblem` (stations.js), the one rule for placeStation, the Station tool and rivals
+  (`canPlaceStation`: the same without "on your own track").
+- Rivals: rivals.js (building, the unseen trains, trading), ratewars.js, operate.js (railroads you control);
+  `controlledBy` in stocks.js.
