@@ -6,12 +6,14 @@ import { INDUSTRY_LABEL } from '../src/world.js';
 const real = Object.keys(ECONOMIES).filter(id => id !== 'classic');
 const plural = t => { const l = INDUSTRY_LABEL[t].toLowerCase(); return /works$/.test(l) ? l : /y$/.test(l) ? `${l.slice(0, -1)}ies` : `${l}s`; };
 const works = t => `<span class="works"><img src="img/works-${t}.webp" alt="${INDUSTRY_LABEL[t]} on the map">${INDUSTRY_LABEL[t]}</span>`;
-const cargo = Object.keys(CARGO).filter(k => real.some(id => ECONOMIES[id].cars.includes(k))).sort((a, b) => CARGO[b].perTile - CARGO[a].perTile);
+const cargo = Object.keys(CARGO).filter(k => real.some(id => ECONOMIES[id].cars.includes(k))).sort((a, b) => CARGO[a].name.localeCompare(CARGO[b].name));
 // pay per square, against passengers (100); and the original's classes by it
 const pay = k => Math.round((CARGO[k].perTile / CARGO.passengers.perTile) * 100);
 const CLASSES = [['Mail', k => k === 'mail'], ['Fast freight', k => k !== 'passengers' && pay(k) >= 100], ['Passengers', k => k === 'passengers'], ['Slow freight', k => pay(k) >= 75 && pay(k) < 100], ['Bulk', k => pay(k) < 75]];
 const classOf = k => CLASSES.find(([, is]) => is(k))[0];
 const name = k => CARGO[k].name;
+const SHORT = { us: 'US', gb: 'GB', nl: 'NL', eu: 'EU' };
+const mapsOf = k => { const ms = real.filter(id => ECONOMIES[id].cars.includes(k)); return ms.length === real.length ? 'all' : ms.map(id => SHORT[id]).join(', '); };
 const out = [];
 
 out.push('<!-- fare classes -->', '<table class="fare-classes">', '  <tr><th>Class</th><th>Pays</th><th>Cargo</th></tr>');
@@ -21,8 +23,8 @@ for (const [c] of CLASSES) {
 }
 out.push('</table>');
 
-out.push('<!-- wagons -->', '<table class="cargo-table">', '  <tr><th>Wagon</th><th>Cargo</th><th>Class</th><th>Pays</th></tr>');
-for (const k of cargo) out.push(`  <tr><td><img src="img/wagon-${k}.webp" alt="${name(k)} wagon"></td><td><b>${name(k)}</b></td><td>${classOf(k)}</td><td>${pay(k)}</td></tr>`);
+out.push('<!-- wagons -->', '<table class="cargo-table">', '  <tr><th>Wagon</th><th>Cargo</th><th>Class</th><th>Pays</th><th>Maps</th></tr>');
+for (const k of cargo) out.push(`  <tr><td><img src="img/wagon-${k}.webp" alt="${name(k)} wagon"></td><td><b>${name(k)}</b></td><td>${classOf(k)}</td><td>${pay(k)}</td><td>${mapsOf(k)}</td></tr>`);
 out.push('</table>');
 
 out.push('<!-- from and to -->', '<table class="cargo-table">', '  <tr><th>Cargo</th><th>Comes from</th><th>Goes to</th></tr>');
@@ -34,12 +36,12 @@ for (const k of cargo) {
     if (INDUSTRY[t].demand.includes(k) || (k === 'fertiliser' && INDUSTRY[t].fertilise)) to.add(t);
   }
   const towns = maps.some(id => ECONOMIES[id].towns[2].includes(k)) ? 'towns and cities' : maps.some(id => ECONOMIES[id].towns[3].includes(k)) ? 'cities' : null;
-  out.push(`  <tr><td><b>${name(k)}</b></td><td>${[...from].map(works).join(' ')}</td><td>${[towns, ...[...to].map(plural)].filter(Boolean).join(', ')}</td></tr>`);
+  out.push(`  <tr><td><b>${name(k)}</b></td><td>${[...from].sort((a, b) => INDUSTRY_LABEL[a].localeCompare(INDUSTRY_LABEL[b])).map(works).join(' ')}</td><td>${[towns, ...[...to].map(plural).sort()].filter(Boolean).join(', ')}</td></tr>`);
 }
 out.push('</table>');
 
 out.push('<!-- mills -->', '<table class="cargo-table">', '  <tr><th>Mill</th><th>Takes</th><th>Makes</th></tr>');
-for (const t of Object.keys(INDUSTRY).filter(t => INDUSTRY[t].makes && real.some(id => ECONOMIES[id].industries.includes(t)))) {
+for (const t of Object.keys(INDUSTRY).filter(t => INDUSTRY[t].makes && real.some(id => ECONOMIES[id].industries.includes(t))).sort((a, b) => INDUSTRY_LABEL[a].localeCompare(INDUSTRY_LABEL[b]))) {
   const takes = [...new Set(real.filter(id => ECONOMIES[id].industries.includes(t)).flatMap(id => INDUSTRY[t].demand.filter(k => ECONOMIES[id].cars.includes(k))))];
   out.push(`  <tr><td>${works(t)}</td><td>${takes.map(k => name(k).toLowerCase()).join(' or ')}</td><td>${name(INDUSTRY[t].makes).toLowerCase()}</td></tr>`);
 }

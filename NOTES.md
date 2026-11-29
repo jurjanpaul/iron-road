@@ -264,7 +264,9 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   `node scripts/cargo-pictures.mjs` → help/img/wagon-*.webp, works-*.webp; the chapter's tables (wagons
   with class and pay; from and to; mills; fare classes) come from `node scripts/cargo-tables.mjs` (paste them over
   the old ones when the economy changes); each fact once (JP: no repeated explanations, narrow tables for phones).
-  Pay = per square against passengers (100); classes as in the original: mail 130, fast freight 100–113,
+  Tables sorted alphabetically; the wagons table has a Maps column (US, GB, NL, EU, all); each map's trade is told as
+  prose under "Historical background" at the end, not a table. No "as in the original" on subject pages (JP: only the
+  differences chapter compares). Pay = per square against passengers (100); classes as in the original: mail 130, fast freight 100–113,
   passengers 100, slow freight 75–95, bulk 55–73.
 
 ## Open ideas (not agreed; ask before doing)
