@@ -59,8 +59,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   // the price, and the button (or why not): redrawn by itself when the cash changes
   const footer = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
-    // too little cash: say so, and don't offer the button
-    const short = (existing ? refitCost() : loco.price + d.cars.length * CAR_PRICE) > game.cash;
+    // too little cash: say so, and don't offer the button (a refit that costs nothing is fine, even in the red)
+    const cost = existing ? refitCost() : loco.price + d.cars.length * CAR_PRICE;
+    const short = cost > 0 && cost > game.cash;
     const ready = !routeProblem(game, d.stops) && (existing || shopFor()) && !short; // (no wagons is fine: an engine alone)
     return `<footer><span>${existing ? refitNote() : `Price <b>${money(loco.price + d.cars.length * CAR_PRICE)}</b> <small>engine ${money(loco.price)} + ${d.cars.length} car${d.cars.length === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}
           ${short ? `<small class="warn-note">Not enough cash: you have ${money(game.cash)}</small>` : ''}</span>
@@ -142,7 +143,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       d.stops = d.stops.filter((id, k) => k === 0 || id !== d.stops[k - 1]); // the same station left side by side: once
     } else if ('buy' in b.dataset) {
       if (existing) {
-        if (game.cash < refitCost()) return dialogNote(`Not enough cash: this costs ${money(refitCost())}, you have ${money(game.cash)}`, 'warn');
+        if (refitCost() > 0 && game.cash < refitCost()) return dialogNote(`Not enough cash: this costs ${money(refitCost())}, you have ${money(game.cash)}`, 'warn');
         if (d.newEngine) { const e = replaceEngine(game, existing, d.loco); if (!e.ok) return dialogNote(e.error, 'warn'); }
         const r = refitTrain(game, existing, { cars: d.cars, stops: d.stops });
         if (!r.ok) return dialogNote(r.error, 'warn');
