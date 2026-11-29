@@ -179,6 +179,14 @@ for (const [type, color, hoop] of [['oil', '#8a6236', '#3a2412'], ['wine', '#8a3
 
 // a wagon picture's width, for a height of 80
 export const carWidth = type => DRAW[type].w;
+// A picture (a wagon's or an engine's) cut down to the band from `top` to `bottom` of its height (80); what is drawn
+// outside it (an engine's chimney) still shows, overflowing. Its width, in the same units: `.w`.
+export function cropArt(svg, top, bottom) {
+  const [x, , w] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+  const open = svg.slice(0, svg.indexOf('>') + 1); // (only the picture's own size: not that of the shapes in it)
+  const out = open.replace(/ (width|height)="[^"]*"/g, '').replace(/viewBox="[^"]+"/, `viewBox="${f(x)} ${top} ${f(w)} ${bottom - top}" overflow="visible"`) + svg.slice(open.length);
+  return Object.assign(new String(out), { w });
+}
 
 export function carArt(type, loaded) {
   const d = DRAW[type], w = d.w;

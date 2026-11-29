@@ -46,9 +46,18 @@ assert.equal(await count('beer'), '2');
 assert.equal(await wagons(), had + 2, 'drawn in the train');
 await p.click('#modal [data-less="beer"]');
 assert.equal(await count('beer'), '1', '− takes one off');
-await p.click('#modal .consist-pic .wagon:first-child .wagon-x'); // (the last added: on the left)
-assert.equal(await count('beer'), '0', '× takes that wagon off');
+// one × per kind, over its last-added wagon (the leftmost of its kind); the train on one line, however many wagons
+const kindsIn = await p.$$eval('#modal .consist-pic .wagon', ws => ws.map(w => w.dataset.kind));
+assert.deepEqual(await p.$$eval('#modal .consist-pic .wagon-x', xs => xs.map(x => x.dataset.less)), [...new Set(kindsIn)], 'one × per kind');
+await p.click('#modal .consist-pic .wagon:first-child .wagon-x'); // (beer, the last added: on the left)
+assert.equal(await count('beer'), '0', '× takes one of its kind off');
 assert.equal(await wagons(), had);
+while (await wagons() < 8) await p.click('#modal [data-add="passengers"]');
+const tops = await p.$$eval('#modal .consist-pic > *', es => es.map(e => Math.round(e.getBoundingClientRect().bottom)));
+assert.equal(new Set(tops).size, 1, `eight wagons and the engine on one line (${tops})`);
+const sizes = await p.$$eval('#modal .consist-pic .wagon-x', xs => xs.map(x => Math.round(x.getBoundingClientRect().width)));
+assert.ok(sizes.every(s => s >= 22), `× not shrunk (${sizes})`);
+while (await wagons() > had) await p.click('#modal [data-less="passengers"]');
 await p.click('#modal [data-add="beer"]');
 await p.screenshot({ path: 'shots/chains-buy-gb.png' });
 await p.click('#modal [data-close]');
