@@ -80,7 +80,7 @@ export const IMPROVEMENTS = {
   hotel: { name: 'Hotel', cost: 100000, upkeep: 5000, desc: 'Passengers arriving here pay 25% more; travellers wait patiently.', keeps: ['passengers'], bonus: { passengers: 0.25 } },
   pens: { name: 'Livestock Pens', cost: 25000, desc: 'Livestock keeps, and twice as much can wait.', keeps: ['livestock'] },
   storage: { name: 'Goods Storage', cost: 25000, desc: 'Freight keeps (coal, steel, goods and the like), and twice as much can wait.',
-    keeps: ['coal', 'steel', 'goods', 'textiles', 'paper', 'cotton', 'wool', 'wood', 'salt', 'chemicals', 'oil', 'petroleum', 'peat', 'grain', 'wine', 'jenever'] },
+    keeps: ['coal', 'steel', 'goods', 'textiles', 'paper', 'cotton', 'wool', 'wood', 'salt', 'chemicals', 'oil', 'petroleum', 'peat', 'grain', 'wine', 'jenever', 'nitrate', 'fertiliser'] },
   cold: { name: 'Cold Storage', cost: 25000, desc: 'Food, grapes and beer keep, and twice as much can wait.', keeps: ['food', 'grapes', 'beer'] },
   yard: { name: 'Switching Yard', cost: 50000, desc: 'Trains load in half the time.' },
 };

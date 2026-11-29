@@ -15,7 +15,7 @@ const MONTHLY_KEEP = {
   passengers: 0.8, mail: 0.85, livestock: 0.8, coal: 0.95, steel: 0.95,
   food: 0.7, grapes: 0.7, hops: 0.85, beer: 0.85, // fresh, perishable
   wine: 0.95, jenever: 0.95, goods: 0.95, textiles: 0.95, paper: 0.95, cotton: 0.95, wool: 0.95, wood: 0.95, salt: 0.95,
-  chemicals: 0.95, oil: 0.95, petroleum: 0.95, peat: 0.95, grain: 0.9,
+  chemicals: 0.95, oil: 0.95, petroleum: 0.95, peat: 0.95, grain: 0.9, nitrate: 0.95, fertiliser: 0.95,
 };
 
 export const hasImp = (s, id) => s.improvements.includes(id);
@@ -151,11 +151,23 @@ export function mainStation(g, owner) {
   return best;
 }
 
+// Fertiliser delivered goes to the nearest farm in the catchment that takes it, counting towards its growth
+// (growIndustries). Whether there was one.
+function fertilise(g, station) {
+  const farms = station.industries.map(id => g.world.industries[id]).filter(i => INDUSTRY[i.type].fertilise);
+  if (!farms.length) return false;
+  const d = f => Math.hypot(f.x - station.x, f.y - station.y);
+  const farm = farms.reduce((a, b) => (d(b) < d(a) || (d(b) === d(a) && b.id < a.id) ? b : a));
+  farm.fertilised = (farm.fertilised ?? 0) + 1;
+  return true;
+}
+
 // A mill in the catchment that takes this cargo turns each load delivered into a load of what it makes (coal into
 // steel, hops into beer), waiting at the station. Whether there was one. The load counts towards the growth of the
 // mill nearest the station (games since December 2026, whose mill towns have several mills close together); in
 // games saved before, it is shared among them all, as it always was.
 export function convertDelivery(g, station, type) {
+  if (type === 'fertiliser') return fertilise(g, station);
   const mills = station.industries.map(id => g.world.industries[id]).filter(i => INDUSTRY[i.type].makes && INDUSTRY[i.type].demand.includes(type));
   if (!mills.length) return false;
   if (g.world.economy) {

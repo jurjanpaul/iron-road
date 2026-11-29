@@ -522,3 +522,9 @@ a.place:hover { text-decoration-color: currentColor; }
 .crash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .crash-note textarea { display: none; width: 100%; margin-top: 8px; font: 11.5px/1.35 ui-monospace, Menlo, monospace; color: #2a2016; background: #fbf6e8; border: 1px solid #c9b48a; border-radius: 6px; padding: 6px; }
 .crash-note.open textarea { display: block; }
+
+/* the help's table of cargo: wagons, and industries as they look on the map */
+#help .cargo-table img { width: 72px; height: auto; vertical-align: middle; }
+#help .cargo-table .works { display: inline-flex; align-items: center; gap: 4px; margin: 1px 8px 1px 0; white-space: nowrap; }
+#help .cargo-table .works img { width: 34px; border-radius: 3px; }
+@media (max-width: 700px) { #help .cargo-table { display: block; overflow-x: auto; } }

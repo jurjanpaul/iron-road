@@ -197,6 +197,18 @@ const PAINT = {
     barrels(ctx, cx - S * 0.3, cy + S * 0.24, 6, '#6a4a2a');
     chimney(ctx, cx + S * 0.34, cy + S * 0.3, 2.4);
   },
+  fertiliserworks(ctx, cx, cy, S) {
+    patch(ctx, cx, cy, S * 0.9, S * 0.8, 'rgba(110,100,60,0.35)');
+    // the acid chamber and the long store, its heaps of superphosphate outside
+    house(ctx, cx - S * 0.14, cy - S * 0.12, S * 0.56, S * 0.26, '#5b6470', true);
+    house(ctx, cx + S * 0.26, cy - S * 0.06, S * 0.18, S * 0.42, '#7a5a3a', true);
+    for (const [ox, oy, r] of [[-0.3, 0.28, 0.1], [-0.08, 0.3, 0.08], [0.1, 0.28, 0.07]]) {
+      dot(ctx, cx + ox * S + 1, cy + oy * S + 1, r * S, 'rgba(0,0,0,0.3)');
+      dot(ctx, cx + ox * S, cy + oy * S, r * S, '#c8b878');
+      dot(ctx, cx + ox * S - 1, cy + oy * S - 1, r * S * 0.45, '#ddd0a0');
+    }
+    chimney(ctx, cx - S * 0.34, cy - S * 0.3, 2.6);
+  },
   winery(ctx, cx, cy, S) {
     patch(ctx, cx, cy, S * 0.9, S * 0.86, '#c7ad7c');
     for (let r = 0.16; r <= 0.4; r += 0.08) { ctx.strokeStyle = '#4f6e2a'; ctx.lineWidth = 1.6; ctx.setLineDash([1.6, 1]); ctx.beginPath(); ctx.moveTo(cx - S * 0.44, cy + r * S); ctx.lineTo(cx + S * 0.44, cy + r * S); ctx.stroke(); }
@@ -222,4 +234,5 @@ export const CHIMNEYS = {
   steelmill: [[-0.28, -0.2], [-0.08, -0.2], [0.12, -0.2]],
   chemicalworks: [[-0.25, -0.24]], factory: [[0.3, -0.26]], papermill: [[0.28, -0.3]], textilemill: [[0.34, 0.3]],
   refinery: [[0.34, 0.02]], brewery: [[-0.3, -0.24]], distillery: [[0.34, 0.3]], saltworks: [[0.28, -0.3]],
+  fertiliserworks: [[-0.34, -0.3]],
 };

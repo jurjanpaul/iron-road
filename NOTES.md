@@ -253,6 +253,17 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   the defender; takeovers announce their ended wars too) and drops the station from your routes if you were the
   challenger. The challenger fights from its station nearest the contested one each month (`w.stations[0]` updated),
   not the one recorded at the start.
+- **Fertiliser and chemicals; suppliers beside mills; cargo help** (JP: missed chemicals and fertiliser from the original;
+  breweries without hops nearby make no historical sense; Help must list every cargo with its producer's tile and its
+  wagon; fare classes must be in Help). Proposal accepted: `fertiliserworks` (chemicals or `nitrate` → `fertiliser`) on
+  gb, eu, nl; ports land what the region carries (catchment filters supply by `eco.cars`); Europe gains salt and
+  chemical works; farm types with `fertilise` accept fertiliser, `convertDelivery` credits the nearest one
+  (`ind.fertilised`), 12 a year → it expands (growIndustries). JP chose "inputs near every mill": `besideMills`
+  (real.js) puts a supplier within 2 squares of each mill that has none (not US cotton mills, factories, refineries,
+  fertiliser works), named for the mill's `place`. Help pictures of every wagon and industry square:
+  `node scripts/cargo-pictures.mjs` → help/img/wagon-*.webp, works-*.webp; the cargo and mill tables in
+  06-cargo.html were generated from economy.js (regenerate them if the economy changes); fare classes as in the
+  original (mail; fast freight ≥ 400 a square; passengers; slow ≥ 300; bulk).
 
 ## Open ideas (not agreed; ask before doing)
 

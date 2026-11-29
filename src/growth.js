@@ -16,7 +16,8 @@ export function growIndustries(g) {
   for (const ind of g.world.industries) {
     const spec = INDUSTRY[ind.type];
     const yearly = Object.values(spec.supply).reduce((a, b) => a + b, 0) * 12 * LEVEL_OUTPUT[ind.level];
-    const thriving = spec.demand.length ? ind.carried >= 12 : ind.carried >= yearly * 0.5;
+    // (a farm also thrives on twelve loads of fertiliser a year: see convertDelivery)
+    const thriving = (spec.demand.length ? ind.carried >= 12 : ind.carried >= yearly * 0.5) || (ind.fertilised ?? 0) >= 12;
     if (thriving && ind.level < 4) {
       ind.level++; ind.idle = 0;
       announce(g, `${ind.name} expands`, `Output rises to level ${ind.level} thanks to reliable rail service.`, 'growth');
@@ -25,6 +26,7 @@ export function growIndustries(g) {
       if (ind.idle >= 2 && ind.level > 1) { ind.level--; ind.idle = 0; announce(g, `${ind.name} cuts back`, 'Without rail service, output declines.', 'growth'); }
     } else ind.idle = 0;
     ind.carried = 0;
+    if (ind.fertilised) ind.fertilised = 0;
   }
 }
 

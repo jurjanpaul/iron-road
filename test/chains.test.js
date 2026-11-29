@@ -10,7 +10,7 @@ import { IMPROVEMENTS } from '../src/rules.js';
 import { growIndustries } from '../src/growth.js';
 
 const sources = (eco, type) => eco.industries.filter(t => INDUSTRY[t].supply[type] || INDUSTRY[t].makes === type);
-const buyers = (eco, type) => [...Object.values(eco.towns).flat(), 'passengers', 'mail'].includes(type) || eco.industries.some(t => INDUSTRY[t].demand.includes(type));
+const buyers = (eco, type) => [...Object.values(eco.towns).flat(), 'passengers', 'mail'].includes(type) || eco.industries.some(t => INDUSTRY[t].demand.includes(type) || (type === 'fertiliser' && INDUSTRY[t].fertilise));
 
 test('every map has its own economy, each of whose wagons has a source and a buyer', () => {
   assert.deepEqual(Object.keys(ECONOMIES).sort(), ['classic', 'eu', 'gb', 'nl', 'us']);
@@ -22,7 +22,10 @@ test('every map has its own economy, each of whose wagons has a source and a buy
     }
     for (const t of eco.industries) {
       assert.ok(INDUSTRY[t], `${id}: ${t} is an industry`);
-      for (const k of [...Object.keys(INDUSTRY[t].supply), INDUSTRY[t].makes ?? []].flat()) assert.ok(eco.cars.includes(k), `${id}: a wagon for ${t}'s ${k}`);
+      // (a port lands only what its region carries)
+      const out = [...Object.keys(INDUSTRY[t].supply), INDUSTRY[t].makes ?? []].flat();
+      assert.ok(!out.length || out.some(k => eco.cars.includes(k)), `${id}: a wagon for something of ${t}'s`);
+      if (INDUSTRY[t].makes) assert.ok(eco.cars.includes(INDUSTRY[t].makes), `${id}: a wagon for ${t}'s ${INDUSTRY[t].makes}`);
       assert.ok(INDUSTRY[t].demand.some(k => eco.cars.includes(k)) || !INDUSTRY[t].makes, `${id}: ${t} has an input`);
     }
   }
@@ -141,4 +144,40 @@ test('in saved games, deliveries are still shared among the mills in the area', 
   convertDelivery(g, s, 'coal');
   assert.equal(a.carried, 0.5);
   assert.equal(b.carried, 0.5);
+});
+
+test('fertiliser: made of chemicals or Chilean nitrate, on the maps of Britain, Europe and the Netherlands', () => {
+  assert.deepEqual(INDUSTRY.fertiliserworks.demand, ['chemicals', 'nitrate']);
+  assert.equal(INDUSTRY.fertiliserworks.makes, 'fertiliser');
+  for (const id of ['gb', 'eu', 'nl']) for (const k of ['fertiliser', 'nitrate']) assert.ok(ECONOMIES[id].cars.includes(k), `${id}: ${k}`);
+  assert.ok(!ECONOMIES.us.cars.includes('fertiliser'), 'not in America');
+  for (const k of ['chemicals', 'salt']) assert.ok(ECONOMIES.eu.cars.includes(k), `eu: ${k}`);
+  assert.ok(ECONOMIES.eu.industries.includes('chemicalworks') && ECONOMIES.eu.industries.includes('harbour'));
+  assert.ok(!ECONOMIES.nl.cars.includes('chemicals'), 'no Dutch chemicals');
+});
+
+test('a port lands only what its region carries: cotton and nitrate in Britain, nitrate alone in Europe', () => {
+  const supply = eco => Object.keys(catchment(little(eco, 1, ['harbour']), 8, 12, 1).supply).sort();
+  assert.deepEqual(supply('gb'), ['cotton', 'nitrate']);
+  assert.deepEqual(supply('eu'), ['nitrate']);
+  assert.deepEqual(supply('us'), ['cotton']);
+});
+
+test('farms accept fertiliser where there is some; twelve loads in a year make the nearest farm expand', () => {
+  const w = little('gb', 1, ['farm', 'hopgarden']);
+  assert.ok(catchment(w, 9, 12, 2).demand.has('fertiliser'));
+  assert.ok(!catchment(little('us', 1, ['farm']), 8, 12, 1).demand.has('fertiliser'), 'not in America');
+  const g = createGame({ seed: 'chains' });
+  g.world.economy = 'gb';
+  const c = g.world.cities[0];
+  const near = addIndustry(g.world, 'farm', c.x + 1, c.y), far = addIndustry(g.world, 'hopgarden', c.x + 2, c.y + 2);
+  const s = placeStation(g, c.x, c.y).station;
+  assert.ok(s.demand.has('fertiliser'));
+  for (let k = 0; k < 12; k++) convertDelivery(g, s, 'fertiliser');
+  assert.equal(near.fertilised, 12);
+  assert.ok(!far.fertilised);
+  assert.equal(s.waiting.fertiliser ?? 0, 0, 'used up, not waiting');
+  growIndustries({ ...g, announce: () => {} });
+  assert.equal(near.level, 2, 'expands');
+  assert.equal(near.fertilised, 0, 'counted afresh each year');
 });

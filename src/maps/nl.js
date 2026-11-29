@@ -188,6 +188,7 @@ const NL_SITES = {
   peatbog: [[53.1, 6.88, 'Veendam'], [52.99, 6.95, 'Stadskanaal'], [52.72, 6.48, 'Hoogeveen'],
     [52.95, 6.45, 'Smilde'], [51.4, 5.85, 'Peel'], [52.96, 5.92, 'Heerenveen'], [52.21, 4.93, 'Vinkeveen'],
     [52.79, 6.9, 'Emmen']],
+  fertiliserworks: [[51.25, 4.38, 'Antwerpen'], [51.91, 4.34, 'Vlaardingen'], [51.08, 3.73, 'Gent']],
 };
 // The Dutch names of Belgian and German towns, as on new games' map (towns with no Dutch name of their own, such as
 // Düsseldorf or Essen, keep theirs; games saved before keep the names their stations were built with)

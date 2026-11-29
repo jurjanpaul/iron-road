@@ -95,7 +95,8 @@ const IRONWORKS = [[51.73, -3.3], [52.63, -2.48], [52.55, -1.98], [53.42, -1.4],
 // The rest of the economy of Victorian Britain (games since December 2026; see economy.js): cotton landed at
 // Liverpool and the Clyde for the mills of Lancashire and Paisley; the wool of the Pennines, Wales and the Downs for
 // those of the West Riding and the Borders; hops from Kent and Herefordshire for Burton, London and Edinburgh; salt from
-// Cheshire for the alkali works of Widnes and Tyneside, whose chemicals the factories take with their steel.
+// Cheshire for the alkali works of Widnes and Tyneside, whose chemicals the factories take with their steel, and
+// the fertiliser works of Deptford and Ipswich, with nitrate landed at the ports, for the farms.
 const SITES = {
   factory: [[52.48, -1.89, 'Birmingham'], [52.59, -2.13, 'Wolverhampton'], [53.38, -1.47, 'Sheffield'],
     [53.47, -2.25, 'Manchester'], [54.97, -1.62, 'Newcastle'], [51.51, -0.05, 'London'], [55.86, -4.25, 'Glasgow'],
@@ -119,6 +120,7 @@ const SITES = {
     [52.27, -2.15, 'Droitwich'], [53.92, -2.97, 'Preesall']],
   chemicalworks: [[53.36, -2.73, 'Widnes'], [53.34, -2.7, 'Runcorn'], [53.45, -2.74, 'St Helens'],
     [55.87, -4.23, 'St Rollox'], [54.98, -1.49, 'Jarrow']],
+  fertiliserworks: [[51.48, -0.03, 'Deptford'], [52.05, 1.16, 'Ipswich'], [52.19, 0.99, 'Stowmarket'], [55.97, -3.17, 'Leith']],
 };
 
 export const GB = {

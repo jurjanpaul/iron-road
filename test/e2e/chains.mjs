@@ -29,7 +29,7 @@ await p.evaluate(() => { window.__game.game.speed = 0; });
 await p.click('#tools [data-tool="train"]');
 await p.waitForSelector('#modal .buy');
 const chips = await p.$$eval('#modal .add-car', bs => bs.map(b => b.dataset.add));
-assert.deepEqual(chips, ['passengers', 'mail', 'livestock', 'coal', 'steel', 'goods', 'wool', 'cotton', 'textiles', 'hops', 'beer', 'salt', 'chemicals']);
+assert.deepEqual(chips, ['passengers', 'mail', 'livestock', 'coal', 'steel', 'goods', 'wool', 'cotton', 'textiles', 'hops', 'beer', 'salt', 'chemicals', 'nitrate', 'fertiliser']);
 await p.click('#modal [data-add="beer"]');
 assert.equal(await p.locator('#modal .consist .car').count() >= 1, true);
 await p.screenshot({ path: 'shots/chains-buy-gb.png' });

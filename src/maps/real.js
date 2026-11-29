@@ -16,6 +16,7 @@ import { createNoise2D } from 'simplex-noise';
 import { T, isWater, emptyWorld, fbm, growCity, computeShore, addCity, addIndustry, inBounds } from '../world.js';
 import { makeRng } from '../rng.js';
 import { DIRS } from '../dirs.js';
+import { ECONOMIES, INDUSTRY } from '../economy.js';
 
 export function mapFrame({ bbox, km, midLat }) {
   const kmLon = 111.32 * Math.cos((midLat * Math.PI) / 180), kmLat = 111.2;
@@ -360,12 +361,36 @@ function placeIndustry(world, def, frame, rng, vrng, chains) {
       addIndustry(world, type, x, y);
       n++;
     }
+  besideMills(world, def.id, free);
   world.economy = def.id;
 }
 
 // islets: small islands painted from their outlines (games since November 2026); without it, as maps were before,
 // so saved games load the very map they were played on
 // straits: no land squares of an island touching other land (games since November 2026): see separateCoasts
+// Mills worked before the railways, on what was grown, dug or grazed around them: each mill without a supplier of
+// what it takes within two squares (in one station's reach) gets one beside it, named for the mill's place. Not
+// American cotton mills (cotton came by ship), nor factories, refineries or fertiliser works, which work on what
+// other industry makes.
+const BESIDE = { brewery: 'hopgarden', distillery: 'grainfarm', winery: 'vineyard', textilemill: 'sheepfarm', papermill: 'forest', stockyard: 'farm', chemicalworks: 'saltworks', steelmill: 'coalmine' };
+function besideMills(world, economy, free) {
+  const eco = ECONOMIES[economy];
+  for (const mill of [...world.industries]) {
+    const near = BESIDE[mill.type];
+    if (!near || !eco.industries.includes(near)) continue;
+    const inputs = INDUSTRY[mill.type].demand.filter(k => eco.cars.includes(k));
+    const within = (a, r) => Math.max(Math.abs(a.x - mill.x), Math.abs(a.y - mill.y)) <= r;
+    if (world.industries.some(i => i !== mill && inputs.some(k => INDUSTRY[i.type].supply[k]) && within(i, 2))) continue;
+    let site = null;
+    for (let r = 1; r <= 2 && !site; r++)
+      for (let dy = -r; dy <= r && !site; dy++) for (let dx = -r; dx <= r && !site; dx++) {
+        const x = mill.x + dx, y = mill.y + dy;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && x > 0 && y > 0 && x < world.w - 1 && y < world.h - 1 && free(y * world.w + x)) site = { x, y };
+      }
+    if (site) addIndustry(world, near, site.x, site.y, { place: mill.place });
+  }
+}
+
 // chains: the region's economy and its industries, as in the original (games since December 2026): see economy.js
 export function generateReal(def, { vary, islets: outlines = false, straits = false, chains = false } = {}) {
   const frame = mapFrame(def);

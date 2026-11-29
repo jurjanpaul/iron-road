@@ -20,6 +20,8 @@ const CAR_STYLE = {
   jenever: { body: 0x3f4c58, roof: 0x56646f, trim: 0xa89070 },
   hops: { kind: 'open', body: 0x556b2f, load: 0xe2dcc8 },
   salt: { kind: 'open', body: 0x5d6670, load: 0xf2f2ee },
+  nitrate: { kind: 'open', body: 0x6a5a44, load: 0xd8cfb4 },
+  fertiliser: { body: 0x6a5a2e, roof: 0x84723c, trim: 0xe2d8b8 },
   grain: { kind: 'open', body: 0x7a5a2a, load: 0xd9b24a },
   peat: { kind: 'open', body: 0x4a3a28, load: 0x2e2216 },
   grapes: { kind: 'open', body: 0x6a4a2a, load: 0x5c2a4d },

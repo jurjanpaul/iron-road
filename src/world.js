@@ -174,7 +174,7 @@ export const INDUSTRY_LABEL = {
   hopgarden: 'Hop Garden', saltworks: 'Salt Works', grainfarm: 'Grain Farm', dairy: 'Dairy Farm', peatbog: 'Peat Bog',
   vineyard: 'Vineyard', oilwell: 'Oil Well', chemicalworks: 'Chemical Works', factory: 'Factory', stockyard: 'Stockyard',
   papermill: 'Paper Mill', textilemill: 'Textile Mill', refinery: 'Refinery', brewery: 'Brewery', distillery: 'Distillery',
-  winery: 'Winery',
+  winery: 'Winery', fertiliserworks: 'Fertiliser Works',
 };
 
 function nearestCity(world, x, y) {
@@ -189,7 +189,7 @@ export function addIndustry(world, type, x, y, { opens, place } = {}) {
   const near = place ? null : nearestCity(world, x, y);
   let name = `${place ?? (near ? near.name : 'Prairie')} ${INDUSTRY_LABEL[type]}`;
   if (world.industries.some(i => i.name === name)) name = `${name} No. ${world.industries.filter(i => i.name.startsWith(name)).length + 1}`;
-  const ind = { id: world.industries.length, type, x, y, name, level: 1, carried: 0, idle: 0, ...(opens ? { opens } : {}) };
+  const ind = { id: world.industries.length, type, x, y, name, level: 1, carried: 0, idle: 0, ...(opens ? { opens } : {}), ...(place ? { place } : {}) };
   if (!opens) world.industryAt[y * world.w + x] = ind.id;
   world.industries.push(ind);
   return ind;

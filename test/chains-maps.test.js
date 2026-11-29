@@ -82,7 +82,7 @@ test('every industry is on dry land, on a square of its own, and named for its t
       assert.ok(!seen.has(k), `${map}: ${i.name} shares its square`);
       seen.add(k);
       assert.ok(w.terrain[k] > 1, `${map}: ${i.name} on land`);
-      assert.match(i.name, / (Port|Textile Mill|Brewery|Hop Garden|Salt Works|Chemical Works|Factory|Sheep Farm|Grain Farm|Dairy Farm|Distillery|Peat Bog|Vineyard|Winery|Stockyard|Paper Mill|Forest|Oil Well|Refinery|Coal Mine|Farm|Steel Mill)( No\. \d+)?$/);
+      assert.match(i.name, / (Port|Textile Mill|Brewery|Hop Garden|Salt Works|Chemical Works|Factory|Sheep Farm|Grain Farm|Dairy Farm|Distillery|Peat Bog|Vineyard|Winery|Stockyard|Paper Mill|Forest|Oil Well|Refinery|Coal Mine|Farm|Steel Mill|Fertiliser Works)( No\. \d+)?$/);
     }
   }
 });
@@ -134,4 +134,31 @@ test('industries are named for their real places, not the nearest town on the ma
   for (const n of ['Schiedam Distillery', 'Schiedam Distillery No. 2', 'Enschede Textile Mill', 'Stadskanaal Peat Bog']) assert.ok(names('nl').includes(n), n);
   for (const n of ['Lowell Textile Mill', 'Holyoke Paper Mill', 'Titusville Oil Well']) assert.ok(names('us').includes(n), n);
   for (const n of ['Reims Winery', 'Pilsen Brewery', 'Saaz Hop Garden']) assert.ok(names('eu').includes(n), n);
+});
+
+test('fertiliser works at Deptford and Ipswich, Ludwigshafen and Antwerpen; chemicals in Europe; nitrate landed at Hamburg', () => {
+  assert.ok(near('gb', GB, 'fertiliserworks', 51.48, -0.03), 'Deptford');
+  assert.ok(near('gb', GB, 'fertiliserworks', 52.05, 1.16), 'Ipswich');
+  assert.ok(near('eu', EU, 'chemicalworks', 49.49, 8.43), 'Ludwigshafen');
+  assert.ok(near('eu', EU, 'saltworks', 51.86, 11.57), 'Stassfurt');
+  assert.ok(near('eu', EU, 'harbour', 53.54, 9.97), 'Hamburg');
+  assert.ok(near('nl', NL_SNUG, 'fertiliserworks', 51.23, 4.40), 'Antwerpen');
+});
+
+// the supplier each mill has beside it, where its region has one (American cotton came by ship)
+const NEAR = { brewery: 'hopgarden', distillery: 'grainfarm', winery: 'vineyard', textilemill: 'sheepfarm', papermill: 'forest', stockyard: 'farm', chemicalworks: 'saltworks', steelmill: 'coalmine' };
+test('every mill has a supplier of what it takes within reach of one station, as before the railways', () => {
+  for (const [map, { world: w }] of Object.entries(games)) for (const mill of w.industries) {
+    const near = NEAR[mill.type];
+    if (!near || !ECONOMIES[map].industries.includes(near)) continue;
+    const inputs = INDUSTRY[mill.type].demand.filter(k => ECONOMIES[map].cars.includes(k));
+    const ok = w.industries.some(i => i !== mill && inputs.some(k => INDUSTRY[i.type].supply[k]) && Math.max(Math.abs(i.x - mill.x), Math.abs(i.y - mill.y)) <= 2);
+    assert.ok(ok, `${map}: ${mill.name} has nothing to work with nearby`);
+  }
+});
+
+test('a supplier placed beside a mill is named for the mill\'s place: Burton Hop Garden', () => {
+  const names = games.gb.world.industries.map(i => i.name);
+  assert.ok(names.includes('Burton Hop Garden'), names.filter(n => /Hop Garden/.test(n)).join(', '));
+  assert.ok(games.nl.world.industries.some(i => i.name === 'Schiedam Grain Farm'));
 });

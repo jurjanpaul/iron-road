@@ -298,7 +298,8 @@ export function house(ctx, x, y, hw, hh, roof, horizontal) {
   ctx.stroke();
 }
 
-function paintIndustries(ctx, world, S, near) {
+// (exported for the help's pictures: scripts/cargo-pictures.mjs)
+export function paintIndustries(ctx, world, S, near) {
   for (const ind of world.industries) {
     if (!near(ind.x, ind.y) || world.industryAt[ind.y * world.w + ind.x] !== ind.id) continue; // (not yet open: see openIndustries)
     const rng = tileRng(world.seed, ind.x, ind.y, 3);

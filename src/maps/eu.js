@@ -104,7 +104,9 @@ const RIVERS = GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]
 // The rest of Europe's economy around 1900 (games since December 2026; see economy.js): the vineyards of Bordeaux,
 // Champagne, Burgundy, the Rhine and the Douro for their wineries; hops from Saaz, the Hallertau and Poperinge for
 // Pilsen, Munich, Dortmund and Burton; the wool of the Meseta, the Massif Central and the Balkans for the mills of
-// Lille, Verviers, Brno and Łódź; steel for the works of the Ruhr, Liège, Le Creusot, Milan and Vienna.
+// Lille, Verviers, Brno and Łódź; steel for the works of the Ruhr, Liège, Le Creusot, Milan and Vienna; Stassfurt's
+// salts for the chemical works of Ludwigshafen, Leverkusen and Solvay, and chemicals and Chilean nitrate (landed at
+// Hamburg, Antwerp and Rotterdam) for fertiliser.
 const SITES = {
   factory: [[48.9, 2.35, 'Paris'], [51.45, 7.0, 'Essen'], [50.63, 5.57, 'Liège'], [52.52, 13.4, 'Berlin'],
     [48.2, 16.37, 'Vienna'], [45.47, 9.18, 'Milan'], [46.8, 4.42, 'Le Creusot'], [50.41, 4.44, 'Charleroi'],
@@ -133,6 +135,13 @@ const SITES = {
     [51.76, 19.46, 'Łódź'], [49.2, 16.61, 'Brno'], [50.77, 15.06, 'Reichenberg'], [51.26, 7.15, 'Elberfeld'],
     [50.78, 6.08, 'Aachen'], [45.57, 8.05, 'Biella'], [43.88, 11.1, 'Prato'], [49.25, 4.02, 'Reims'],
     [55.75, 37.62, 'Moscow'], [50.83, 12.92, 'Chemnitz']],
+  harbour: [[53.54, 9.97, 'Hamburg'], [51.23, 4.4, 'Antwerp'], [51.91, 4.48, 'Rotterdam'], [53.08, 8.8, 'Bremen'], [51.03, 2.37, 'Dunkirk'],
+    [53.41, -3.0, 'Liverpool']],
+  saltworks: [[51.86, 11.57, 'Stassfurt'], [47.8, 7.24, 'Wittelsheim'], [49.98, 20.06, 'Wieliczka'], [47.72, 12.88, 'Reichenhall'],
+    [48.62, 6.35, 'Dombasle'], [53.26, -2.52, 'Northwich'], [47.68, 13.1, 'Hallein']],
+  chemicalworks: [[49.49, 8.43, 'Ludwigshafen'], [51.03, 6.98, 'Leverkusen'], [45.73, 4.82, 'Lyon'], [50.1, 8.54, 'Höchst'],
+    [48.63, 6.34, 'Dombasle'], [53.36, -2.73, 'Widnes'], [50.39, 4.46, 'Couillet'], [51.62, 12.32, 'Bitterfeld']],
+  fertiliserworks: [[49.48, 8.45, 'Ludwigshafen'], [51.24, 4.41, 'Antwerp'], [53.55, 10.02, 'Hamburg'], [51.48, -0.03, 'London']],
 };
 
 export const EU = {
