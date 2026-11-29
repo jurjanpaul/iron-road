@@ -1,8 +1,8 @@
 <h1>Cargo and industry</h1>
 
 <p class="lead">Mail and passengers travel between towns on every map. Freight depends on the region, as in the original:
-each map has its own industries and its own wagons, and many of its industries make one cargo out of another, coal into
-steel or hops into beer. Every load pays by distance, and better when it arrives quickly.</p>
+each map has its own industries and its own wagons, and mills make one cargo out of another, coal into steel or hops
+into beer. Every load is paid for when it is delivered.</p>
 
 <h2 id="kinds">Each map its own economy</h2>
 <p>Every map has passengers, mail, coal, steel and goods: coal mines supply steel mills, steel mills supply factories,
@@ -34,74 +34,78 @@ and factories make the goods that cities buy. The rest is the region's own:</p>
 <p class="muted">Games saved before December 2026 keep the economy they were started with: mail, passengers, livestock,
 coal and steel, with cities buying the steel.</p>
 
-<h2 id="every-cargo">Every cargo</h2>
-<p>Each cargo with its wagon, what it pays, the industries that produce it (as they look on the map), and who buys
-it. As in the original, cargo pays by class, most first: <b>mail</b>; <b>fast freight</b>, valuable and perishable
-(goods, wine, textiles, food, jenever, beer); <b>passengers</b>; <b>slow freight</b> (steel, chemicals, paper,
-livestock and the like); and <b>bulk</b> (coal, grain, salt, wood, peat and the like), which pays least but comes in
-quantity.</p>
-<table class="cargo-table">
-  <tr><th>Wagon</th><th>Cargo</th><th>Pays</th><th>Comes from</th><th>Goes to</th><th>Maps</th></tr>
-  <tr><td><img src="img/wagon-mail.webp" alt="Mail wagon"></td><td><b>Mail</b></td><td>Mail: best</td><td>every town</td><td>every town</td><td>all</td></tr>
-  <tr><td><img src="img/wagon-goods.webp" alt="Goods wagon"></td><td><b>Goods</b></td><td>Fast freight</td><td><span class="works"><img src="img/works-factory.webp" alt="Factory on the map">Factory</span></td><td>cities</td><td>all</td></tr>
-  <tr><td><img src="img/wagon-wine.webp" alt="Wine wagon"></td><td><b>Wine</b></td><td>Fast freight</td><td><span class="works"><img src="img/works-winery.webp" alt="Winery on the map">Winery</span></td><td>towns and cities</td><td><a href="#maps/europe">Europe</a></td></tr>
-  <tr><td><img src="img/wagon-textiles.webp" alt="Textiles wagon"></td><td><b>Textiles</b></td><td>Fast freight</td><td><span class="works"><img src="img/works-textilemill.webp" alt="Textile Mill on the map">Textile Mill</span></td><td>towns and cities</td><td>all</td></tr>
-  <tr><td><img src="img/wagon-food.webp" alt="Food wagon"></td><td><b>Food</b></td><td>Fast freight</td><td><span class="works"><img src="img/works-stockyard.webp" alt="Stockyard on the map">Stockyard</span> <span class="works"><img src="img/works-dairy.webp" alt="Dairy Farm on the map">Dairy Farm</span></td><td>towns and cities</td><td><a href="#maps/united-states">United States</a>, <a href="#maps/netherlands">Netherlands</a></td></tr>
-  <tr><td><img src="img/wagon-jenever.webp" alt="Jenever wagon"></td><td><b>Jenever</b></td><td>Fast freight</td><td><span class="works"><img src="img/works-distillery.webp" alt="Distillery on the map">Distillery</span></td><td>towns and cities</td><td><a href="#maps/netherlands">Netherlands</a></td></tr>
-  <tr><td><img src="img/wagon-passengers.webp" alt="Passengers wagon"></td><td><b>Passengers</b></td><td>Passengers</td><td>every town</td><td>every town</td><td>all</td></tr>
-  <tr><td><img src="img/wagon-beer.webp" alt="Beer wagon"></td><td><b>Beer</b></td><td>Fast freight</td><td><span class="works"><img src="img/works-brewery.webp" alt="Brewery on the map">Brewery</span></td><td>towns and cities</td><td><a href="#maps/great-britain">Great Britain</a>, <a href="#maps/europe">Europe</a></td></tr>
-  <tr><td><img src="img/wagon-steel.webp" alt="Steel wagon"></td><td><b>Steel</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-steelmill.webp" alt="Steel Mill on the map">Steel Mill</span></td><td>factories</td><td>all</td></tr>
-  <tr><td><img src="img/wagon-chemicals.webp" alt="Chemicals wagon"></td><td><b>Chemicals</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-chemicalworks.webp" alt="Chemical Works on the map">Chemical Works</span></td><td>fertiliser works, factories</td><td><a href="#maps/great-britain">Great Britain</a>, <a href="#maps/europe">Europe</a></td></tr>
-  <tr><td><img src="img/wagon-paper.webp" alt="Paper wagon"></td><td><b>Paper</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-papermill.webp" alt="Paper Mill on the map">Paper Mill</span></td><td>cities</td><td><a href="#maps/united-states">United States</a></td></tr>
-  <tr><td><img src="img/wagon-petroleum.webp" alt="Petroleum wagon"></td><td><b>Petroleum</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-refinery.webp" alt="Refinery on the map">Refinery</span></td><td>cities</td><td><a href="#maps/united-states">United States</a></td></tr>
-  <tr><td><img src="img/wagon-livestock.webp" alt="Livestock wagon"></td><td><b>Livestock</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-farm.webp" alt="Farm on the map">Farm</span></td><td>towns and cities, stockyards</td><td>all</td></tr>
-  <tr><td><img src="img/wagon-grapes.webp" alt="Grapes wagon"></td><td><b>Grapes</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-vineyard.webp" alt="Vineyard on the map">Vineyard</span></td><td>wineries</td><td><a href="#maps/europe">Europe</a></td></tr>
-  <tr><td><img src="img/wagon-hops.webp" alt="Hops wagon"></td><td><b>Hops</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-hopgarden.webp" alt="Hop Garden on the map">Hop Garden</span></td><td>breweries</td><td><a href="#maps/great-britain">Great Britain</a>, <a href="#maps/europe">Europe</a></td></tr>
-  <tr><td><img src="img/wagon-fertiliser.webp" alt="Fertiliser wagon"></td><td><b>Fertiliser</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-fertiliserworks.webp" alt="Fertiliser Works on the map">Fertiliser Works</span></td><td>farms, hop gardens, grain farms, dairy farms, vineyards</td><td><a href="#maps/great-britain">Great Britain</a>, <a href="#maps/netherlands">Netherlands</a>, <a href="#maps/europe">Europe</a></td></tr>
-  <tr><td><img src="img/wagon-cotton.webp" alt="Cotton wagon"></td><td><b>Cotton</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-harbour.webp" alt="Port on the map">Port</span></td><td>textile mills</td><td><a href="#maps/united-states">United States</a>, <a href="#maps/great-britain">Great Britain</a>, <a href="#maps/netherlands">Netherlands</a></td></tr>
-  <tr><td><img src="img/wagon-wool.webp" alt="Wool wagon"></td><td><b>Wool</b></td><td>Slow freight</td><td><span class="works"><img src="img/works-sheepfarm.webp" alt="Sheep Farm on the map">Sheep Farm</span></td><td>textile mills</td><td><a href="#maps/great-britain">Great Britain</a>, <a href="#maps/netherlands">Netherlands</a>, <a href="#maps/europe">Europe</a></td></tr>
-  <tr><td><img src="img/wagon-nitrate.webp" alt="Nitrate wagon"></td><td><b>Nitrate</b></td><td>Bulk: least</td><td><span class="works"><img src="img/works-harbour.webp" alt="Port on the map">Port</span></td><td>fertiliser works</td><td><a href="#maps/great-britain">Great Britain</a>, <a href="#maps/netherlands">Netherlands</a>, <a href="#maps/europe">Europe</a></td></tr>
-  <tr><td><img src="img/wagon-oil.webp" alt="Oil wagon"></td><td><b>Oil</b></td><td>Bulk: least</td><td><span class="works"><img src="img/works-oilwell.webp" alt="Oil Well on the map">Oil Well</span></td><td>refineries</td><td><a href="#maps/united-states">United States</a></td></tr>
-  <tr><td><img src="img/wagon-grain.webp" alt="Grain wagon"></td><td><b>Grain</b></td><td>Bulk: least</td><td><span class="works"><img src="img/works-grainfarm.webp" alt="Grain Farm on the map">Grain Farm</span></td><td>distilleries</td><td><a href="#maps/netherlands">Netherlands</a></td></tr>
-  <tr><td><img src="img/wagon-coal.webp" alt="Coal wagon"></td><td><b>Coal</b></td><td>Bulk: least</td><td><span class="works"><img src="img/works-coalmine.webp" alt="Coal Mine on the map">Coal Mine</span></td><td>steel mills</td><td>all</td></tr>
-  <tr><td><img src="img/wagon-salt.webp" alt="Salt wagon"></td><td><b>Salt</b></td><td>Bulk: least</td><td><span class="works"><img src="img/works-saltworks.webp" alt="Salt Works on the map">Salt Works</span></td><td>chemical works</td><td><a href="#maps/great-britain">Great Britain</a>, <a href="#maps/europe">Europe</a></td></tr>
-  <tr><td><img src="img/wagon-wood.webp" alt="Wood wagon"></td><td><b>Wood</b></td><td>Bulk: least</td><td><span class="works"><img src="img/works-forest.webp" alt="Forest on the map">Forest</span></td><td>paper mills</td><td><a href="#maps/united-states">United States</a></td></tr>
-  <tr><td><img src="img/wagon-peat.webp" alt="Peat wagon"></td><td><b>Peat</b></td><td>Bulk: least</td><td><span class="works"><img src="img/works-peatbog.webp" alt="Peat Bog on the map">Peat Bog</span></td><td>towns and cities</td><td><a href="#maps/netherlands">Netherlands</a></td></tr>
-</table>
-
-<h2 id="what-makes-what">What makes what</h2>
-<p>Mills turn one cargo into another. Each load delivered to a station with a mill in its area becomes a load of what
-the mill makes, waiting at that station:</p>
-<table class="cargo-table">
-  <tr><th>Mill</th><th>Takes</th><th>Makes</th><th>Maps</th></tr>
-  <tr><td><span class="works"><img src="img/works-steelmill.webp" alt="Steel Mill on the map">Steel Mill</span></td><td>coal</td><td>steel</td><td>all</td></tr>
-  <tr><td><span class="works"><img src="img/works-chemicalworks.webp" alt="Chemical Works on the map">Chemical Works</span></td><td>salt</td><td>chemicals</td><td>Great Britain, Europe</td></tr>
-  <tr><td><span class="works"><img src="img/works-fertiliserworks.webp" alt="Fertiliser Works on the map">Fertiliser Works</span></td><td>chemicals or nitrate</td><td>fertiliser</td><td>Great Britain, Netherlands, Europe</td></tr>
-  <tr><td><span class="works"><img src="img/works-factory.webp" alt="Factory on the map">Factory</span></td><td>steel or chemicals</td><td>goods</td><td>all</td></tr>
-  <tr><td><span class="works"><img src="img/works-stockyard.webp" alt="Stockyard on the map">Stockyard</span></td><td>livestock</td><td>food</td><td>United States</td></tr>
-  <tr><td><span class="works"><img src="img/works-papermill.webp" alt="Paper Mill on the map">Paper Mill</span></td><td>wood</td><td>paper</td><td>United States</td></tr>
-  <tr><td><span class="works"><img src="img/works-textilemill.webp" alt="Textile Mill on the map">Textile Mill</span></td><td>cotton or wool</td><td>textiles</td><td>all</td></tr>
-  <tr><td><span class="works"><img src="img/works-refinery.webp" alt="Refinery on the map">Refinery</span></td><td>oil</td><td>petroleum</td><td>United States</td></tr>
-  <tr><td><span class="works"><img src="img/works-brewery.webp" alt="Brewery on the map">Brewery</span></td><td>hops</td><td>beer</td><td>Great Britain, Europe</td></tr>
-  <tr><td><span class="works"><img src="img/works-distillery.webp" alt="Distillery on the map">Distillery</span></td><td>grain</td><td>jenever</td><td>Netherlands</td></tr>
-  <tr><td><span class="works"><img src="img/works-winery.webp" alt="Winery on the map">Winery</span></td><td>grapes</td><td>wine</td><td>Europe</td></tr>
-</table>
-<p>Mills worked long before the railways, on what was grown, dug or grazed nearby: most have a supplier of their own
-beside them (a brewery its hop garden, a distillery its grain farm), and one station covering both sets the mill to
-work at once. Cotton for the American mills, and what the factories, refineries and fertiliser works need, must come
-by train.</p>
-<p><b>Fertiliser</b> is used up on the farm: delivered to a station with farms in its area (farms, grain and dairy
-farms, hop gardens, vineyards), it helps the nearest of them grow. Twelve loads in a year and it expands, producing
-more from then on, just as when its own output is carried away.</p>
-
 <h2 id="supply-demand">Who supplies and who wants what</h2>
 <p>A station's <a href="#stations/catchment">area</a> decides it. Every town square in it supplies passengers and mail
 (more in bigger towns) and makes the station accept them. A <b>town</b> (size two) or <b>city</b> also buys the region's
-everyday wares: food, drink, cloth, livestock or fuel. Only a city buys goods (and, in America, paper and petroleum).
+everyday wares: food, drink, cloth, livestock or fuel; only a city buys goods (and, in America, paper and petroleum).
 A farm, mine, forest, port or the like supplies its cargo; a mill makes the station accept what it takes.</p>
 <p>The panel of a station shows what it supplies and accepts, and the Station tool shows it for a site before you
 build (see <a href="#stations/building">building a station</a>). Click an industry or a town to see what it produces,
-takes or buys, and who buys its cargo.</p>
+takes or buys.</p>
+
+<h2 id="every-cargo">The wagons</h2>
+<p>Each cargo has a wagon of its own; add them to a train when you <a href="#trains">buy or refit</a> it. Its class and
+pay are explained under <a href="#cargo/fares">fares</a>.</p>
+<table class="cargo-table">
+  <tr><th>Wagon</th><th>Cargo</th><th>Class</th><th>Pays</th></tr>
+  <tr><td><img src="img/wagon-mail.webp" alt="Mail wagon"></td><td><b>Mail</b></td><td>Mail</td><td>130</td></tr>
+  <tr><td><img src="img/wagon-goods.webp" alt="Goods wagon"></td><td><b>Goods</b></td><td>Fast freight</td><td>113</td></tr>
+  <tr><td><img src="img/wagon-wine.webp" alt="Wine wagon"></td><td><b>Wine</b></td><td>Fast freight</td><td>110</td></tr>
+  <tr><td><img src="img/wagon-textiles.webp" alt="Textiles wagon"></td><td><b>Textiles</b></td><td>Fast freight</td><td>108</td></tr>
+  <tr><td><img src="img/wagon-food.webp" alt="Food wagon"></td><td><b>Food</b></td><td>Fast freight</td><td>105</td></tr>
+  <tr><td><img src="img/wagon-jenever.webp" alt="Jenever wagon"></td><td><b>Jenever</b></td><td>Fast freight</td><td>105</td></tr>
+  <tr><td><img src="img/wagon-passengers.webp" alt="Passengers wagon"></td><td><b>Passengers</b></td><td>Passengers</td><td>100</td></tr>
+  <tr><td><img src="img/wagon-beer.webp" alt="Beer wagon"></td><td><b>Beer</b></td><td>Fast freight</td><td>100</td></tr>
+  <tr><td><img src="img/wagon-steel.webp" alt="Steel wagon"></td><td><b>Steel</b></td><td>Slow freight</td><td>95</td></tr>
+  <tr><td><img src="img/wagon-chemicals.webp" alt="Chemicals wagon"></td><td><b>Chemicals</b></td><td>Slow freight</td><td>95</td></tr>
+  <tr><td><img src="img/wagon-paper.webp" alt="Paper wagon"></td><td><b>Paper</b></td><td>Slow freight</td><td>90</td></tr>
+  <tr><td><img src="img/wagon-petroleum.webp" alt="Petroleum wagon"></td><td><b>Petroleum</b></td><td>Slow freight</td><td>90</td></tr>
+  <tr><td><img src="img/wagon-livestock.webp" alt="Livestock wagon"></td><td><b>Livestock</b></td><td>Slow freight</td><td>83</td></tr>
+  <tr><td><img src="img/wagon-grapes.webp" alt="Grapes wagon"></td><td><b>Grapes</b></td><td>Slow freight</td><td>83</td></tr>
+  <tr><td><img src="img/wagon-hops.webp" alt="Hops wagon"></td><td><b>Hops</b></td><td>Slow freight</td><td>80</td></tr>
+  <tr><td><img src="img/wagon-fertiliser.webp" alt="Fertiliser wagon"></td><td><b>Fertiliser</b></td><td>Slow freight</td><td>80</td></tr>
+  <tr><td><img src="img/wagon-cotton.webp" alt="Cotton wagon"></td><td><b>Cotton</b></td><td>Slow freight</td><td>75</td></tr>
+  <tr><td><img src="img/wagon-wool.webp" alt="Wool wagon"></td><td><b>Wool</b></td><td>Slow freight</td><td>75</td></tr>
+  <tr><td><img src="img/wagon-nitrate.webp" alt="Nitrate wagon"></td><td><b>Nitrate</b></td><td>Bulk</td><td>73</td></tr>
+  <tr><td><img src="img/wagon-oil.webp" alt="Oil wagon"></td><td><b>Oil</b></td><td>Bulk</td><td>70</td></tr>
+  <tr><td><img src="img/wagon-grain.webp" alt="Grain wagon"></td><td><b>Grain</b></td><td>Bulk</td><td>68</td></tr>
+  <tr><td><img src="img/wagon-coal.webp" alt="Coal wagon"></td><td><b>Coal</b></td><td>Bulk</td><td>65</td></tr>
+  <tr><td><img src="img/wagon-salt.webp" alt="Salt wagon"></td><td><b>Salt</b></td><td>Bulk</td><td>63</td></tr>
+  <tr><td><img src="img/wagon-wood.webp" alt="Wood wagon"></td><td><b>Wood</b></td><td>Bulk</td><td>60</td></tr>
+  <tr><td><img src="img/wagon-peat.webp" alt="Peat wagon"></td><td><b>Peat</b></td><td>Bulk</td><td>55</td></tr>
+</table>
+
+<h2 id="from-and-to">Where each cargo comes from, and where it goes</h2>
+<p>The industries as they look on the map. Which of them a map has: see <a href="#cargo/kinds">each map its own
+economy</a>.</p>
+<table class="cargo-table">
+  <tr><th>Cargo</th><th>Comes from</th><th>Goes to</th></tr>
+  <tr><td><b>Mail</b></td><td>every town</td><td>every town</td></tr>
+  <tr><td><b>Goods</b></td><td><span class="works"><img src="img/works-factory.webp" alt="Factory on the map">Factory</span></td><td>cities</td></tr>
+  <tr><td><b>Wine</b></td><td><span class="works"><img src="img/works-winery.webp" alt="Winery on the map">Winery</span></td><td>towns and cities</td></tr>
+  <tr><td><b>Textiles</b></td><td><span class="works"><img src="img/works-textilemill.webp" alt="Textile Mill on the map">Textile Mill</span></td><td>towns and cities</td></tr>
+  <tr><td><b>Food</b></td><td><span class="works"><img src="img/works-stockyard.webp" alt="Stockyard on the map">Stockyard</span> <span class="works"><img src="img/works-dairy.webp" alt="Dairy Farm on the map">Dairy Farm</span></td><td>towns and cities</td></tr>
+  <tr><td><b>Jenever</b></td><td><span class="works"><img src="img/works-distillery.webp" alt="Distillery on the map">Distillery</span></td><td>towns and cities</td></tr>
+  <tr><td><b>Passengers</b></td><td>every town</td><td>every town</td></tr>
+  <tr><td><b>Beer</b></td><td><span class="works"><img src="img/works-brewery.webp" alt="Brewery on the map">Brewery</span></td><td>towns and cities</td></tr>
+  <tr><td><b>Steel</b></td><td><span class="works"><img src="img/works-steelmill.webp" alt="Steel Mill on the map">Steel Mill</span></td><td>factories</td></tr>
+  <tr><td><b>Chemicals</b></td><td><span class="works"><img src="img/works-chemicalworks.webp" alt="Chemical Works on the map">Chemical Works</span></td><td>fertiliser works, factories</td></tr>
+  <tr><td><b>Paper</b></td><td><span class="works"><img src="img/works-papermill.webp" alt="Paper Mill on the map">Paper Mill</span></td><td>cities</td></tr>
+  <tr><td><b>Petroleum</b></td><td><span class="works"><img src="img/works-refinery.webp" alt="Refinery on the map">Refinery</span></td><td>cities</td></tr>
+  <tr><td><b>Livestock</b></td><td><span class="works"><img src="img/works-farm.webp" alt="Farm on the map">Farm</span></td><td>towns and cities, stockyards</td></tr>
+  <tr><td><b>Grapes</b></td><td><span class="works"><img src="img/works-vineyard.webp" alt="Vineyard on the map">Vineyard</span></td><td>wineries</td></tr>
+  <tr><td><b>Hops</b></td><td><span class="works"><img src="img/works-hopgarden.webp" alt="Hop Garden on the map">Hop Garden</span></td><td>breweries</td></tr>
+  <tr><td><b>Fertiliser</b></td><td><span class="works"><img src="img/works-fertiliserworks.webp" alt="Fertiliser Works on the map">Fertiliser Works</span></td><td>farms, hop gardens, grain farms, dairy farms, vineyards</td></tr>
+  <tr><td><b>Cotton</b></td><td><span class="works"><img src="img/works-harbour.webp" alt="Port on the map">Port</span></td><td>textile mills</td></tr>
+  <tr><td><b>Wool</b></td><td><span class="works"><img src="img/works-sheepfarm.webp" alt="Sheep Farm on the map">Sheep Farm</span></td><td>textile mills</td></tr>
+  <tr><td><b>Nitrate</b></td><td><span class="works"><img src="img/works-harbour.webp" alt="Port on the map">Port</span></td><td>fertiliser works</td></tr>
+  <tr><td><b>Oil</b></td><td><span class="works"><img src="img/works-oilwell.webp" alt="Oil Well on the map">Oil Well</span></td><td>refineries</td></tr>
+  <tr><td><b>Grain</b></td><td><span class="works"><img src="img/works-grainfarm.webp" alt="Grain Farm on the map">Grain Farm</span></td><td>distilleries</td></tr>
+  <tr><td><b>Coal</b></td><td><span class="works"><img src="img/works-coalmine.webp" alt="Coal Mine on the map">Coal Mine</span></td><td>steel mills</td></tr>
+  <tr><td><b>Salt</b></td><td><span class="works"><img src="img/works-saltworks.webp" alt="Salt Works on the map">Salt Works</span></td><td>chemical works</td></tr>
+  <tr><td><b>Wood</b></td><td><span class="works"><img src="img/works-forest.webp" alt="Forest on the map">Forest</span></td><td>paper mills</td></tr>
+  <tr><td><b>Peat</b></td><td><span class="works"><img src="img/works-peatbog.webp" alt="Peat Bog on the map">Peat Bog</span></td><td>towns and cities</td></tr>
+</table>
 
 <h2 id="industries">Industries</h2>
 <div class="pair">
@@ -111,31 +115,49 @@ takes or buys, and who buys its cargo.</p>
 <p>Industries stand on the map with their names; click one to see its output. On the real maps they are where they
 really were: the mines on the coalfields, the mills in their mill towns, the vineyards in their valleys. Each game opens
 about three in four of them, a square or two off, so no two games are quite alike.</p>
-<p>Industries respond to service. One whose output is mostly carried away <b>expands</b>, up to four times its first
-output; one left without service for two years <b>cuts back</b>. A mill expands when twelve loads of what it takes are
-delivered to it by train in a year. Where a station's area holds several mills of a kind (in a mill town), a delivery
-counts for the one nearest the station: build next to the mill you want to grow. Both make the <a href="#news">news</a>.</p>
+<p>An industry whose output is mostly carried away <b>expands</b>, up to four times its first output; one left without
+service for two years <b>cuts back</b>. Both make the <a href="#news">news</a>. A farm (also a grain or dairy farm, hop
+garden or vineyard) expands too when twelve loads of <b>fertiliser</b> are delivered to it in a year: fertiliser is used
+up there, by the farm nearest the station.</p>
 <p>On the American map, oil is not struck until <b>1859</b>: the wells of western Pennsylvania and the refineries open
 that year, with the news.</p>
 
-<h2 id="steel">One thing into another</h2>
+<h2 id="steel">Mills: what makes what</h2>
 <figure>
   <img src="img/mill-panel.webp" alt="A textile mill's panel: it turns cotton and wool into textiles, which towns and cities buy">
   <figcaption>A mill's panel says what it takes and what it makes of it.</figcaption>
 </figure>
+<table class="cargo-table">
+  <tr><th>Mill</th><th>Takes</th><th>Makes</th></tr>
+  <tr><td><span class="works"><img src="img/works-steelmill.webp" alt="Steel Mill on the map">Steel Mill</span></td><td>coal</td><td>steel</td></tr>
+  <tr><td><span class="works"><img src="img/works-chemicalworks.webp" alt="Chemical Works on the map">Chemical Works</span></td><td>salt</td><td>chemicals</td></tr>
+  <tr><td><span class="works"><img src="img/works-fertiliserworks.webp" alt="Fertiliser Works on the map">Fertiliser Works</span></td><td>chemicals or nitrate</td><td>fertiliser</td></tr>
+  <tr><td><span class="works"><img src="img/works-factory.webp" alt="Factory on the map">Factory</span></td><td>steel or chemicals</td><td>goods</td></tr>
+  <tr><td><span class="works"><img src="img/works-stockyard.webp" alt="Stockyard on the map">Stockyard</span></td><td>livestock</td><td>food</td></tr>
+  <tr><td><span class="works"><img src="img/works-papermill.webp" alt="Paper Mill on the map">Paper Mill</span></td><td>wood</td><td>paper</td></tr>
+  <tr><td><span class="works"><img src="img/works-textilemill.webp" alt="Textile Mill on the map">Textile Mill</span></td><td>cotton or wool</td><td>textiles</td></tr>
+  <tr><td><span class="works"><img src="img/works-refinery.webp" alt="Refinery on the map">Refinery</span></td><td>oil</td><td>petroleum</td></tr>
+  <tr><td><span class="works"><img src="img/works-brewery.webp" alt="Brewery on the map">Brewery</span></td><td>hops</td><td>beer</td></tr>
+  <tr><td><span class="works"><img src="img/works-distillery.webp" alt="Distillery on the map">Distillery</span></td><td>grain</td><td>jenever</td></tr>
+  <tr><td><span class="works"><img src="img/works-winery.webp" alt="Winery on the map">Winery</span></td><td>grapes</td><td>wine</td></tr>
+</table>
 <p>A load delivered to a station with a mill in its area is paid for, and the mill turns it into a load of what it
-makes, waiting at that station for a train onwards: coal into steel, steel (or chemicals) into goods, hops into beer,
-cotton or wool into textiles, and so on. A supplier and a mill in the same station's area also work together on their
-own: the mill uses up to two loads a month (more as it grows) of what is grown or mined around it, and the station
-supplies the product. A chain can run within one area: salt into chemicals, and those into goods.</p>
+makes, waiting at that station for a train onwards. A mill also works on what is grown, dug or grazed around it: with a
+supplier in the same station's area, it uses up to two loads a month of its produce (more as it grows), and the station
+supplies the product. Mills worked long before the railways, so most have such a supplier beside them (a brewery its
+hop garden, a distillery its grain farm); cotton for the American mills, and what factories, refineries and fertiliser
+works need, must come by train. A chain can run within one area: salt into chemicals, and those into goods.</p>
+<p>A mill expands when twelve loads of what it takes are delivered to it by train in a year. Where a station's area
+holds several mills of a kind (in a mill town), a delivery counts for the one nearest the station: build next to the
+mill you want to grow.</p>
 <div class="example"><b>Example</b>A train runs Pit, Mill, Works, Mill: coal from the pit to the steel mill, steel from
 the mill to the works, which makes goods for a city. Each leg earns, where coal alone would earn one way only.</div>
 
 <h2 id="fares">How a fare is reckoned</h2>
 <p>Each load pays when it is delivered, according to:</p>
 <ul>
-  <li><b>The cargo's class</b>: mail pays most, then fast freight, passengers, slow freight and bulk (see
-    <a href="#cargo/every-cargo">every cargo</a>).</li>
+  <li><b>The cargo's class</b>, as in the original. Its pay, in the tables above and below, is what a load earns per
+    square compared with passengers (100): a load of mail earns 130 where passengers earn 100 and coal 65.</li>
   <li><b>The distance</b> between the station where it was loaded and where it was delivered, as the crow flies.
     Longer hauls pay more.</li>
   <li><b>The time on the way</b>: delivered promptly, a load pays up to half as much again; dawdling, its fare falls,
@@ -145,8 +167,16 @@ the mill to the works, which makes goods for a city. Each leg earns, where coal 
   <li><b>The year</b>: rates fall as the decades pass, as railways become commonplace (to about half within fifty years
     of the start). Keep building and buying better engines to keep up.</li>
 </ul>
-<p>The fare rises from the train on the map, and goes into the year's revenue in the
-<a href="#money/annual-report">annual report</a>.</p>
+<table class="fare-classes">
+  <tr><th>Class</th><th>Pays</th><th>Cargo</th></tr>
+  <tr><td>Mail</td><td>130</td><td>Mail</td></tr>
+  <tr><td>Fast freight</td><td>100–113</td><td>Goods, Wine, Textiles, Food, Jenever, Beer</td></tr>
+  <tr><td>Passengers</td><td>100</td><td>Passengers</td></tr>
+  <tr><td>Slow freight</td><td>75–95</td><td>Steel, Chemicals, Paper, Petroleum, Livestock, Grapes, Hops, Fertiliser, Cotton, Wool</td></tr>
+  <tr><td>Bulk</td><td>55–73</td><td>Nitrate, Oil, Grain, Coal, Salt, Wood, Peat</td></tr>
+</table>
+<p>Fast freight is valuable and perishable; bulk pays least but comes in quantity. The fare rises from the train on
+the map, and goes into the year's revenue in the <a href="#money/annual-report">annual report</a>.</p>
 
 <h2 id="towns">Towns grow</h2>
 <figure>

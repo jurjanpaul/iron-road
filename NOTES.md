@@ -261,9 +261,11 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   (`ind.fertilised`), 12 a year → it expands (growIndustries). JP chose "inputs near every mill": `besideMills`
   (real.js) puts a supplier within 2 squares of each mill that has none (not US cotton mills, factories, refineries,
   fertiliser works), named for the mill's `place`. Help pictures of every wagon and industry square:
-  `node scripts/cargo-pictures.mjs` → help/img/wagon-*.webp, works-*.webp; the cargo and mill tables in
-  06-cargo.html were generated from economy.js (regenerate them if the economy changes); fare classes as in the
-  original (mail; fast freight ≥ 400 a square; passengers; slow ≥ 300; bulk).
+  `node scripts/cargo-pictures.mjs` → help/img/wagon-*.webp, works-*.webp; the chapter's tables (wagons
+  with class and pay; from and to; mills; fare classes) come from `node scripts/cargo-tables.mjs` (paste them over
+  the old ones when the economy changes); each fact once (JP: no repeated explanations, narrow tables for phones).
+  Pay = per square against passengers (100); classes as in the original: mail 130, fast freight 100–113,
+  passengers 100, slow freight 75–95, bulk 55–73.
 
 ## Open ideas (not agreed; ask before doing)
 
