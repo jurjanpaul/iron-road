@@ -120,3 +120,25 @@ test('a mill expands with twelve loads of its inputs a year, as steel mills do',
   growIndustries({ ...g, announce: () => {} });
   assert.equal(g.world.industries[0].level, 2);
 });
+
+test('a delivery counts towards the growth of the nearest mill that takes it, not shared out (new games)', () => {
+  const g = createGame({ seed: 'chains' });
+  g.world.economy = 'gb';
+  const c = g.world.cities[0];
+  const far = addIndustry(g.world, 'textilemill', c.x + 2, c.y + 2), near = addIndustry(g.world, 'textilemill', c.x + 1, c.y);
+  const s = placeStation(g, c.x, c.y).station;
+  for (let k = 0; k < 12; k++) convertDelivery(g, s, 'cotton');
+  assert.equal(near.carried, 12);
+  assert.equal(far.carried, 0);
+  assert.equal(s.waiting.textiles, 12, 'every load still made into textiles');
+});
+
+test('in saved games, deliveries are still shared among the mills in the area', () => {
+  const g = createGame({ seed: 'chains' });
+  const c = g.world.cities[0];
+  const a = addIndustry(g.world, 'steelmill', c.x + 2, c.y + 2), b = addIndustry(g.world, 'steelmill', c.x + 1, c.y);
+  const s = placeStation(g, c.x, c.y).station;
+  convertDelivery(g, s, 'coal');
+  assert.equal(a.carried, 0.5);
+  assert.equal(b.carried, 0.5);
+});

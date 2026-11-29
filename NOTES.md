@@ -231,8 +231,8 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   `industries`, what `towns` buy (size 2, size 3); `classic` (5 cargoes, cities buy steel) for saved games and the
   generated map: `world.economy` undefined. `INDUSTRY[t].makes` + `demand` = a mill: local input first (up to
   `converterCapacity`, in INDUSTRY's order, so salt→chemicals→goods works in one area), and `convertDelivery` turns
-  each delivered load into a product load (split `carried` over the area's mills, as steel mills always did: clustered
-  Lancashire mills rarely reach 12 loads each). Steel goes to factories (goods for cities) on every new map. Sites per
+  each delivered load into a product load; `carried` (growth) goes to the mill nearest the station in new games
+  (JP agreed: split over the area's mills, as in saved games, clustered mill towns never reached 12 loads each). Steel goes to factories (goods for cities) on every new map. Sites per
   map (`def.sites`, each `[lat, lon, place]`: industries named for their real place) and `def.scatter` (forests, sheep,
   dairy...), placed only with `chains` (real.js `placeIndustry`); with variation each site open 3 in 4 but every type
   kept. `def.opens` (US oil wells and refineries: 1859): not in `industryAt` till `openIndustries` (each new year), which
