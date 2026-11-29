@@ -101,7 +101,7 @@ const SITES = {
   factory: [[52.48, -1.89, 'Birmingham'], [52.59, -2.13, 'Wolverhampton'], [53.38, -1.47, 'Sheffield'],
     [53.47, -2.25, 'Manchester'], [54.97, -1.62, 'Newcastle'], [51.51, -0.05, 'London'], [55.86, -4.25, 'Glasgow'],
     [53.79, -1.52, 'Leeds'], [52.92, -1.47, 'Derby'], [51.45, -2.58, 'Bristol']],
-  harbour: [[53.41, -3.0, 'Liverpool'], [55.86, -4.29, 'Glasgow'], [51.5, 0.0, 'London']],
+  port: [[53.41, -3.0, 'Liverpool'], [55.86, -4.29, 'Glasgow'], [51.5, 0.0, 'London']],
   textilemill: [[53.49, -2.22, 'Manchester'], [53.54, -2.12, 'Oldham'], [53.76, -2.7, 'Preston'],
     [53.75, -2.48, 'Blackburn'], [53.58, -2.43, 'Bolton'], [53.41, -2.15, 'Stockport'], [53.8, -1.55, 'Leeds'],
     [53.79, -1.75, 'Bradford'], [53.72, -1.86, 'Halifax'], [53.65, -1.78, 'Huddersfield'], [55.85, -4.42, 'Paisley'],

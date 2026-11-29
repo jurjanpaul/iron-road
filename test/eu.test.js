@@ -74,5 +74,5 @@ test('industry: the Ruhr, Silesia, the Donbas, the Black Country; ironworks and 
   assert.ok(coalNear(48.0, 37.8), 'the Donbas');
   assert.ok(coalNear(50.42, 4.4), 'Charleroi');
   assert.ok(world.industries.filter(i => i.type === 'steelmill').length >= 20);
-  assert.ok(world.industries.filter(i => i.type === 'farm').length >= 120);
+  assert.ok(world.industries.filter(i => i.type === 'cattlefarm').length >= 120);
 });

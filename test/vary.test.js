@@ -18,7 +18,7 @@ const industry = w => w.industries.map(i => `${i.type}@${i.x},${i.y}`).join();
 // A save keeps only what differs from a fresh map, so the map a save was made on must come back exactly: a change
 // to a map is a new save format (see save.js). Intended? Then put the new fingerprint here.
 test('without variation, Great Britain is exactly the same map every time', () => {
-  assert.equal(fingerprint(generateGB()), 'cfaf561b3b3598de');
+  assert.equal(fingerprint(generateGB()), '97fb5fa3fa5d575e'); // (Cattle Farm, Port: names changed, 29 November 2026)
 });
 
 for (const [name, generate] of [['Great Britain', generateGB], ['the eastern United States', generateUS]]) {

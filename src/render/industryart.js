@@ -46,7 +46,7 @@ const PAINT = {
     // a pile of felled logs
     for (let k = 0; k < 4; k++) { patch(ctx, cx + S * 0.12, cy + S * 0.3 - k * 1.8, S * 0.36, 1.6, '#8a6236'); dot(ctx, cx + S * 0.3, cy + S * 0.3 - k * 1.8, 0.9, '#c49a62'); }
   },
-  harbour(ctx, cx, cy, S) {
+  port(ctx, cx, cy, S) {
     patch(ctx, cx, cy + S * 0.05, S * 0.92, S * 0.6, '#8f8676'); // the quay
     rows(ctx, cx, cy + S * 0.05, S * 0.92, S * 0.6, 'rgba(60,50,40,0.25)', 3, 0.5);
     mill(ctx, cx - S * 0.14, cy - S * 0.05, S * 0.5, S * 0.22, '#7a4a34', 5); // the warehouse

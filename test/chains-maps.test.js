@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, worldFor, advance } from '../src/game.js';
-import { ECONOMIES, INDUSTRY } from '../src/economy.js';
+import { ECONOMIES, INDUSTRY, yieldsOf, usesOf } from '../src/economy.js';
 import { mapFrame } from '../src/maps/real.js';
 import { GB } from '../src/maps/gb.js';
 import { NL } from '../src/maps/nl.js';
@@ -28,7 +28,7 @@ test('a new game on a real map has its region\'s economy and every one of its in
 });
 
 test('Great Britain: Lancashire cotton through Liverpool, Yorkshire wool, Kentish hops for Burton, Cheshire salt for Widnes', () => {
-  assert.ok(near('gb', GB, 'harbour', 53.41, -3.0), 'Liverpool');
+  assert.ok(near('gb', GB, 'port', 53.41, -3.0), 'Liverpool');
   assert.ok(near('gb', GB, 'textilemill', 53.48, -2.24), 'Manchester');
   assert.ok(near('gb', GB, 'textilemill', 53.79, -1.75), 'Bradford');
   assert.ok(near('gb', GB, 'hopgarden', 51.22, 0.45), 'Kent');
@@ -42,14 +42,14 @@ test('the Netherlands: Schiedam jenever from Groningen grain, Frisian dairy, Twe
   assert.ok(near('nl', NL, 'distillery', 51.92, 4.40), 'Schiedam');
   assert.ok(near('nl', NL, 'grainfarm', 53.35, 6.60), 'Groningen');
   assert.ok(near('nl', NL, 'dairy', 53.10, 5.80), 'Friesland');
-  assert.ok(near('nl', NL, 'harbour', 51.91, 4.48), 'Rotterdam');
+  assert.ok(near('nl', NL, 'port', 51.91, 4.48), 'Rotterdam');
   assert.ok(near('nl', NL, 'textilemill', 52.22, 6.89), 'Enschede');
   assert.ok(near('nl', NL, 'textilemill', 51.56, 5.08), 'Tilburg');
   assert.ok(near('nl', NL, 'peatbog', 52.99, 6.95), 'Stadskanaal');
 });
 
 test('the eastern United States: Lowell\'s mills on southern cotton, paper in the Berkshires, oil in Pennsylvania', () => {
-  assert.ok(near('us', US, 'harbour', 32.78, -79.93), 'Charleston');
+  assert.ok(near('us', US, 'port', 32.78, -79.93), 'Charleston');
   assert.ok(near('us', US, 'textilemill', 42.64, -71.32), 'Lowell');
   assert.ok(near('us', US, 'papermill', 42.20, -72.62), 'Holyoke');
   assert.ok(near('us', US, 'stockyard', 39.12, -84.53), 'Cincinnati');
@@ -81,7 +81,7 @@ test('every industry is on dry land, on a square of its own, and named for its t
 
 test('oil is struck in Pennsylvania in 1859: wells and refineries open then, with the news', () => {
   const g = createGame({ map: 'us' });
-  const oil = g.world.industries.filter(i => INDUSTRY[i.type].supply.oil || i.type === 'refinery');
+  const oil = g.world.industries.filter(i => yieldsOf(i.type).oil || i.type === 'refinery');
   assert.ok(oil.length >= 6);
   assert.ok(oil.every(i => i.opens === 1859 && !open(g.world, i)), 'not yet in 1830');
   assert.ok(g.world.industries.filter(i => !i.opens).every(i => open(g.world, i)));
@@ -134,18 +134,18 @@ test('fertiliser works at Deptford and Ipswich, Ludwigshafen and Antwerpen; chem
   assert.ok(near('gb', GB, 'fertiliserworks', 52.05, 1.16), 'Ipswich');
   assert.ok(near('eu', EU, 'chemicalworks', 49.49, 8.43), 'Ludwigshafen');
   assert.ok(near('eu', EU, 'saltworks', 51.86, 11.57), 'Stassfurt');
-  assert.ok(near('eu', EU, 'harbour', 53.54, 9.97), 'Hamburg');
+  assert.ok(near('eu', EU, 'port', 53.54, 9.97), 'Hamburg');
   assert.ok(near('nl', NL, 'fertiliserworks', 51.23, 4.40), 'Antwerpen');
 });
 
 // the supplier each mill has beside it, where its region has one (American cotton came by ship)
-const NEAR = { brewery: 'hopgarden', distillery: 'grainfarm', winery: 'vineyard', textilemill: 'sheepfarm', papermill: 'forest', stockyard: 'farm', chemicalworks: 'saltworks', steelmill: 'coalmine' };
+const NEAR = { brewery: 'hopgarden', distillery: 'grainfarm', winery: 'vineyard', textilemill: 'sheepfarm', papermill: 'forest', stockyard: 'cattlefarm', chemicalworks: 'saltworks', steelmill: 'coalmine' };
 test('every mill has a supplier of what it takes within reach of one station, as before the railways', () => {
   for (const [map, { world: w }] of Object.entries(games)) for (const mill of w.industries) {
     const near = NEAR[mill.type];
     if (!near || !ECONOMIES[map].industries.includes(near)) continue;
-    const inputs = INDUSTRY[mill.type].demand.filter(k => ECONOMIES[map].cars.includes(k));
-    const ok = w.industries.some(i => i !== mill && inputs.some(k => INDUSTRY[i.type].supply[k]) && Math.max(Math.abs(i.x - mill.x), Math.abs(i.y - mill.y)) <= 2);
+    const inputs = INDUSTRY[mill.type].takes.filter(k => ECONOMIES[map].cars.includes(k));
+    const ok = w.industries.some(i => i !== mill && inputs.some(k => yieldsOf(i.type)[k]) && Math.max(Math.abs(i.x - mill.x), Math.abs(i.y - mill.y)) <= 2);
     assert.ok(ok, `${map}: ${mill.name} has nothing to work with nearby`);
   }
 });

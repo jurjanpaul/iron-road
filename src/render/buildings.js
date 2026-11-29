@@ -1,6 +1,6 @@
 // Buildings on the map: a station with its platforms, improvements and engine shed (in its railroad's colour), and
 // an industry's badge.
-import { CARGO, INDUSTRY } from '../economy.js';
+import { CARGO, INDUSTRY, yieldsOf } from '../economy.js';
 import { Container, Graphics } from 'pixi.js';
 import { S } from './units.js';
 
@@ -93,8 +93,8 @@ function engineShed(g, L) {
 }
 
 // Medallion marking an industry, with level pips: a sign of what it is, on the colour of what it produces.
-const INDUSTRY_BADGE = { coalmine: 0x2b2b2b, farm: 0x5f7f34, steelmill: 0x5d7286 };
-const badgeColor = type => INDUSTRY_BADGE[type] ?? CARGO[INDUSTRY[type].makes ?? Object.keys(INDUSTRY[type].supply)[0]].color;
+const INDUSTRY_BADGE = { coalmine: 0x2b2b2b, cattlefarm: 0x5f7f34, steelmill: 0x5d7286 };
+const badgeColor = type => INDUSTRY_BADGE[type] ?? CARGO[INDUSTRY[type].makes ?? Object.keys(yieldsOf(type))[0]].color;
 const INK_LIGHT = 0xf3ead2;
 const GLYPH = {
   coalmine(g) {
@@ -102,13 +102,13 @@ const GLYPH = {
     g.circle(0, -5, 1.6).fill(0xd8c79f);
     for (const [x, y] of [[-3, 4], [0, 5.5], [3, 4.2], [-1.5, 2.8], [1.6, 3]]) g.circle(x, y, 1.3).fill(0x8a8a8a);
   },
-  farm(g) {
+  cattlefarm(g) {
     g.rect(-5.5, -1, 11, 6).fill(0x9b2f25);
     g.poly([-6.5, -1, 0, -6.5, 6.5, -1]).fill(0xb8442f);
     g.rect(-1.5, 1.5, 3, 3.5).fill(INK_LIGHT);
   },
   forest(g) { g.poly([0, -7, 5.5, 3, -5.5, 3]).fill(0x2a5a30); g.poly([0, -3, 6, 5.5, -6, 5.5]).fill(0x2a5a30); g.rect(-1, 5.5, 2, 2).fill(0x5a3a1e); },
-  harbour(g) {
+  port(g) {
     g.circle(0, -5, 1.8).stroke({ width: 1.2, color: INK_LIGHT });
     g.moveTo(0, -3.2).lineTo(0, 5.5).stroke({ width: 1.4, color: INK_LIGHT });
     g.moveTo(-5, 1).quadraticCurveTo(0, 9, 5, 1).stroke({ width: 1.4, color: INK_LIGHT });

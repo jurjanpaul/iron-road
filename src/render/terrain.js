@@ -304,7 +304,7 @@ export function paintIndustries(ctx, world, S, near) {
     if (!near(ind.x, ind.y) || world.industryAt[ind.y * world.w + ind.x] !== ind.id) continue; // (not yet open: see openIndustries)
     const rng = tileRng(world.seed, ind.x, ind.y, 3);
     const cx = (ind.x + 0.5) * S, cy = (ind.y + 0.5) * S;
-    if (ind.type === 'farm') {
+    if (ind.type === 'cattlefarm') {
       const crops = ['#d9c56c', '#a9b85e', '#b9985e', '#c9b46a', '#8fa957'];
       for (let k = 0; k < 4; k++) {
         const ox = (k % 2 ? 0.25 : -0.25) * S, oy = (k < 2 ? -0.25 : 0.25) * S;

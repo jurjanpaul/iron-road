@@ -1,6 +1,7 @@
 import { createNoise2D } from 'simplex-noise';
 import { makeRng } from './rng.js';
 import { DIRS } from './dirs.js';
+import { industryName } from './economy.js';
 
 export const T = { OCEAN: 0, LAKE: 1, CLEAR: 2, WOODS: 3, HILLS: 4, MOUNTAINS: 5 };
 export const isWater = t => t === T.OCEAN || t === T.LAKE;
@@ -150,7 +151,7 @@ const INDUSTRY_RULES = [
   // half the mines sit in the foothills within reach of a town, the rest deep in the mountains
   { type: 'coalmine', count: 5, ok: t => t === T.HILLS || t === T.MOUNTAINS, nearTown: 9 },
   { type: 'coalmine', count: 4, ok: t => t === T.HILLS || t === T.MOUNTAINS },
-  { type: 'farm', count: 10, ok: t => t === T.CLEAR },
+  { type: 'cattlefarm', count: 10, ok: t => t === T.CLEAR },
   { type: 'steelmill', count: 4, ok: t => t === T.CLEAR || t === T.WOODS },
 ];
 
@@ -171,16 +172,7 @@ function placeIndustries(world, rng) {
   }
 }
 
-export const INDUSTRY_LABEL = {
-  coalmine: 'Coal Mine', farm: 'Farm', steelmill: 'Steel Mill', forest: 'Forest', harbour: 'Port', sheepfarm: 'Sheep Farm',
-  hopgarden: 'Hop Garden', saltworks: 'Salt Works', grainfarm: 'Grain Farm', dairy: 'Dairy Farm', peatbog: 'Peat Bog',
-  vineyard: 'Vineyard', oilwell: 'Oil Well', chemicalworks: 'Chemical Works', factory: 'Factory', stockyard: 'Stockyard',
-  papermill: 'Paper Mill', textilemill: 'Textile Mill', refinery: 'Refinery', brewery: 'Brewery', distillery: 'Distillery',
-  winery: 'Winery', fertiliserworks: 'Fertiliser Works',
-};
 
-// an industry's name for many of them: steel mills, factories, salt works
-export const industryPlural = type => { const l = INDUSTRY_LABEL[type].toLowerCase(); return /works$/.test(l) ? l : /y$/.test(l) ? `${l.slice(0, -1)}ies` : `${l}s`; };
 
 function nearestCity(world, x, y) {
   let best = null, bd = Infinity;
@@ -192,7 +184,7 @@ function nearestCity(world, x, y) {
 // real place it is named for (else the nearest town)
 export function addIndustry(world, type, x, y, { opens, place } = {}) {
   const near = place ? null : nearestCity(world, x, y);
-  let name = `${place ?? (near ? near.name : 'Prairie')} ${INDUSTRY_LABEL[type]}`;
+  let name = `${place ?? (near ? near.name : 'Prairie')} ${industryName(type)}`;
   if (world.industries.some(i => i.name === name)) name = `${name} No. ${world.industries.filter(i => i.name.startsWith(name)).length + 1}`;
   const ind = { id: world.industries.length, type, x, y, name, level: 1, carried: 0, idle: 0, ...(opens ? { opens } : {}), ...(place ? { place } : {}) };
   if (!opens) world.industryAt[y * world.w + x] = ind.id;

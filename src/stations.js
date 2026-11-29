@@ -1,6 +1,6 @@
 // Stations: placing, naming, upgrading and improving them; what waits there and what it pays when delivered; who
 // may call; what each has earned (mainStation); what mills make of what is delivered (coal into steel...).
-import { catchment, revenueFor, INDUSTRY } from './economy.js';
+import { catchment, revenueFor, INDUSTRY, isMill, yieldsOf, usesOf } from './economy.js';
 import { hasTrack } from './track.js';
 import { stationAngle } from './trackshape.js';
 import { isWater, NO_OWNER, YOU } from './world.js';
@@ -80,7 +80,7 @@ export function credit(g, station, type) {
     station.cities.forEach(id => (world.cities[id].served = (world.cities[id].served ?? 0) + 1 / station.cities.length));
     return;
   }
-  const sources = station.industries.map(id => world.industries[id]).filter(i => INDUSTRY[i.type].supply[type]);
+  const sources = station.industries.map(id => world.industries[id]).filter(i => yieldsOf(i.type)[type]);
   sources.forEach(i => (i.carried += 1 / sources.length));
 }
 
@@ -159,26 +159,22 @@ export function mainStation(g, owner) {
 // the nearest of these industries to the station; of equally near ones, the oldest
 const nearestIndustry = (list, s) => list.reduce((a, b) => (distance(b, s) < distance(a, s) || (distance(b, s) === distance(a, s) && b.id < a.id) ? b : a));
 
-// Fertiliser delivered goes to the nearest farm in the catchment that takes it, counting towards its growth
-// (growIndustries). Whether there was one.
-function fertilise(g, station) {
-  const farms = station.industries.map(id => g.world.industries[id]).filter(i => INDUSTRY[i.type].fertilise);
-  if (!farms.length) return false;
-  const farm = nearestIndustry(farms, station);
-  farm.fertilised = (farm.fertilised ?? 0) + 1;
-  return true;
-}
-
-// A mill in the catchment that takes this cargo turns each load delivered into a load of what it makes (coal into
-// steel, hops into beer), waiting at the station. Whether there was one. The load counts towards the growth of the
-// mill nearest the station.
+// What becomes of a load delivered to a station whose area has an industry that uses it. A mill turns each load into a
+// load of what it makes (coal into steel, hops into beer), waiting at the station, and the load counts towards the
+// growth of the mill nearest the station. A producer that grows on it (a farm, on fertiliser) is the nearest one's,
+// counting towards its growth (growIndustries). Whether there was such an industry.
 export function convertDelivery(g, station, type) {
-  if (type === 'fertiliser') return fertilise(g, station);
-  const mills = station.industries.map(id => g.world.industries[id]).filter(i => INDUSTRY[i.type].makes && INDUSTRY[i.type].demand.includes(type));
-  if (!mills.length) return false;
-  nearestIndustry(mills, station).carried += 1;
-  const made = INDUSTRY[mills[0].type].makes;
-  station.waiting[made] = Math.min(capFor(station, made), (station.waiting[made] ?? 0) + 1);
+  const users = station.industries.map(id => g.world.industries[id]).filter(i => usesOf(i.type).includes(type));
+  const mills = users.filter(i => isMill(i.type));
+  if (mills.length) {
+    nearestIndustry(mills, station).carried += 1;
+    const made = INDUSTRY[mills[0].type].makes;
+    station.waiting[made] = Math.min(capFor(station, made), (station.waiting[made] ?? 0) + 1);
+    return true;
+  }
+  if (!users.length) return false;
+  const grower = nearestIndustry(users, station);
+  grower.fed = (grower.fed ?? 0) + 1;
   return true;
 }
 

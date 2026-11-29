@@ -76,7 +76,7 @@ const RIVERS = GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]
 // Charleston, Savannah and Mobile, and through New York and Boston, for the mills of Lowell, Lawrence and Fall River;
 // lumber from Maine, the Adirondacks, Pennsylvania and Michigan for the paper mills of Holyoke and the Berkshires; the
 // stockyards of Cincinnati, Chicago and the seaboard cities; and from 1859 the oil of western Pennsylvania, refined at
-// Pittsburgh, Cleveland and the harbour of New York.
+// Pittsburgh, Cleveland and the port of New York.
 const SITES = {
   factory: [[40.44, -80.0, 'Pittsburgh'], [39.97, -75.13, 'Philadelphia'], [40.74, -74.17, 'Newark'],
     [39.29, -76.6, 'Baltimore'], [42.1, -72.59, 'Springfield'], [41.77, -72.67, 'Hartford'],
@@ -91,7 +91,7 @@ const SITES = {
   forest: [[41.24, -77.0, 'Williamsport'], [44.8, -68.77, 'Bangor'], [44.0, -74.3, 'Adirondack'],
     [43.42, -83.95, 'Saginaw'], [43.23, -86.25, 'Muskegon'], [45.2, -69.5, 'Moosehead'],
     [44.9, -71.5, 'White Mountain']],
-  harbour: [[32.78, -79.93, 'Charleston'], [32.08, -81.09, 'Savannah'], [36.85, -76.29, 'Norfolk'],
+  port: [[32.78, -79.93, 'Charleston'], [32.08, -81.09, 'Savannah'], [36.85, -76.29, 'Norfolk'],
     [34.23, -77.94, 'Wilmington'], [40.7, -74.01, 'New York'], [42.36, -71.05, 'Boston'], [30.69, -88.04, 'Mobile']],
   textilemill: [[42.64, -71.32, 'Lowell'], [42.71, -71.16, 'Lawrence'], [42.99, -71.46, 'Manchester'],
     [41.7, -71.15, 'Fall River'], [41.88, -71.38, 'Pawtucket'], [40.92, -74.17, 'Paterson'],

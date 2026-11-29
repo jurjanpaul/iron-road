@@ -232,7 +232,7 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   wagons like in the original, regional specialities, interdependencies that make historical sense"; JP chose the
   proposal as is, chains like the steel mill, storage like the original). `ECONOMIES` in economy.js: per map `cars`,
   `industries`, what `towns` buy (size 2, size 3); `small` (5 cargoes, cities buy steel) for the generated test
-  map. `INDUSTRY[t].makes` + `demand` = a mill: local input first (up to
+  map. `INDUSTRY[t]`: `name`, `kind` (`producer`: `yields`, and some `grows` on a delivered cargo, farms on fertiliser; `mill`: `takes` + `makes`; helpers `isMill`, `yieldsOf`, `usesOf`, `industryName`, `industryPlural`). A mill: local input first (up to
   `converterCapacity`, in INDUSTRY's order, so salt→chemicals→goods works in one area), and `convertDelivery` turns
   each delivered load into a product load; `carried` (growth) goes to the mill nearest the station
   (JP agreed: split over the area's mills, clustered mill towns never reached 12 loads each). Steel goes to factories (goods for cities) on every new map. Sites per
@@ -288,3 +288,6 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   (`canPlaceStation`: the same without "on your own track").
 - Rivals: rivals.js (building, the unseen trains, trading), ratewars.js, operate.js (railroads you control);
   `controlledBy` in stocks.js.
+- Industry names: `cattlefarm` (Cattle Farm; was `farm`), `port` (Port; was `harbour`). A delivered load an industry uses
+  (`usesOf`): a mill's input, or what a producer grows on (`ind.fed`, was `fertilised`): one rule in `convertDelivery`,
+  the catchment, the panel and the help tables. Help pictures `works-cattlefarm.webp`, `works-port.webp`.

@@ -78,7 +78,7 @@ test('industry: coal in the anthracite and Pittsburgh fields, ironworks, farms',
   assert.ok(coalNear(40.4, -79.95), 'Pittsburgh');
   assert.ok(coalNear(38.35, -81.63), 'the Kanawha');
   assert.ok(world.industries.filter(i => i.type === 'steelmill').length >= 8);
-  assert.ok(world.industries.filter(i => i.type === 'farm').length >= 30);
+  assert.ok(world.industries.filter(i => i.type === 'cattlefarm').length >= 30);
 });
 
 test('the American scenario: the real map, dollars, its own locomotives', () => {

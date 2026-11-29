@@ -1,7 +1,7 @@
 // The side panel's views of what is in focus: a station (yours, or a rival's), a train, a town, an industry or a
 // piece of land; with no focus, or another tool in hand, the tool's own help (map-tools.js).
-import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity, economyOf, townBuys } from '../economy.js';
-import { INDUSTRY_LABEL, industryPlural, YOU } from '../world.js';
+import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity, economyOf, townBuys, isMill, yieldsOf, usesOf, industryPlural } from '../economy.js';
+import { YOU } from '../world.js';
 import { andOr } from '../format.js';
 
 import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById } from '../game.js';
@@ -122,22 +122,22 @@ export function createPanel({ game, st, places, toolHTML }) {
   function buyersOf(eco, type, startOfSentence) {
     const who = [];
     if (eco.towns[2].includes(type)) who.push('towns and cities'); else if (eco.towns[3].includes(type)) who.push('cities');
-    for (const t of eco.industries) if (INDUSTRY[t].demand.includes(type) || (type === 'fertiliser' && INDUSTRY[t].fertilise)) who.push(industryPlural(t));
+    for (const t of eco.industries) if (usesOf(t).includes(type)) who.push(industryPlural(t));
     return andOr(who, 'and') || (startOfSentence ? 'No one here' : 'no one here');
   }
 
   function industryHTML(ind) {
     const spec = INDUSTRY[ind.type];
-    const out = Object.entries(spec.supply).filter(([k]) => economyOf(game.world).cars.includes(k)).map(([k, v]) => `${(v * LEVEL_OUTPUT[ind.level]).toFixed(1)} carloads of ${CARGO[k].name.toLowerCase()} a month`).join(', ');
+    const out = Object.entries(yieldsOf(ind.type)).filter(([k]) => economyOf(game.world).cars.includes(k)).map(([k, v]) => `${(v * LEVEL_OUTPUT[ind.level]).toFixed(1)} carloads of ${CARGO[k].name.toLowerCase()} a month`).join(', ');
     const pips = [1, 2, 3, 4].map(k => `<i class="${k <= ind.level ? 'on' : ''}"></i>`).join('');
     const eco = economyOf(game.world), lower = k => CARGO[k].name.toLowerCase();
-    const inputs = spec.demand.filter(k => eco.cars.includes(k));
-    const what = spec.makes
+    const inputs = (spec.takes ?? []).filter(k => eco.cars.includes(k));
+    const what = isMill(ind.type)
       ? `Turns ${andOr(inputs.map(lower), 'and')} into ${lower(spec.makes)}, which ${buyersOf(eco, spec.makes, false)} buy. With a station covering it, it uses up to ${millCapacity(ind).toFixed(1)}
-        loads a month from ${andOr(eco.industries.filter(t => inputs.some(k => INDUSTRY[t].supply[k] || INDUSTRY[t].makes === k)).map(industryPlural), 'and')} in the same area, and every load of ${andOr(inputs.map(lower), 'or')} delivered by train becomes another load of ${lower(spec.makes)}.`
-      : `Produces ${out}. ${Object.keys(spec.supply).filter(k => eco.cars.includes(k)).map(k => `${capital(buyersOf(eco, k, true))} buy ${lower(k)}.`).join(' ')}`;
-    const grow = (spec.demand.length ? `Deliver 12 loads of ${andOr(inputs.map(lower), 'or')} by train in a year to expand it.` : 'Carry away half its yearly output to expand it; two idle years and it shrinks.')
-      + (spec.fertilise && eco.cars.includes('fertiliser') ? ' Twelve loads of fertiliser delivered in a year expand it too.' : '');
+        loads a month from ${andOr(eco.industries.filter(t => inputs.some(k => yieldsOf(t)[k] || INDUSTRY[t].makes === k)).map(industryPlural), 'and')} in the same area, and every load of ${andOr(inputs.map(lower), 'or')} delivered by train becomes another load of ${lower(spec.makes)}.`
+      : `Produces ${out}. ${Object.keys(yieldsOf(ind.type)).filter(k => eco.cars.includes(k)).map(k => `${capital(buyersOf(eco, k, true))} buy ${lower(k)}.`).join(' ')}`;
+    const grow = (isMill(ind.type) ? `Deliver 12 loads of ${andOr(inputs.map(lower), 'or')} by train in a year to expand it.` : 'Carry away half its yearly output to expand it; two idle years and it shrinks.')
+      + (spec.grows && eco.cars.includes(spec.grows) ? ` Twelve loads of ${lower(spec.grows)} delivered in a year expand it too.` : '');
     return `<p class="level">${pips} <span>${LEVEL_NAME[ind.level]}</span></p><p>${what}</p><p class="muted">${grow} This year so far: ${Math.floor(ind.carried)} loads.</p>`;
   }
 

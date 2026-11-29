@@ -79,7 +79,7 @@ test('coal in the Ruhr, at Aachen and Kerkrade; ironworks', () => {
   assert.ok(near('coalmine', 51.43, 7.15, 15), 'the Ruhr');
   assert.ok(near('coalmine', 50.83, 6.1, 10), 'Aachen and Kerkrade');
   assert.ok(w.industries.some(i => i.type === 'steelmill'), 'ironworks');
-  assert.ok(w.industries.filter(i => i.type === 'farm').length >= 30);
+  assert.ok(w.industries.filter(i => i.type === 'cattlefarm').length >= 30);
 });
 
 test('a game on it: 1839, in guilders', () => {

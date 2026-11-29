@@ -175,7 +175,7 @@ const NL_SITES = {
   dairy: [[53.1, 5.8, 'Leeuwarden'], [53.0, 5.6, 'Sneek'], [53.2, 5.95, 'Dokkum'], [52.95, 5.85, 'Heerenveen'],
     [52.02, 4.71, 'Gouda'], [52.5, 4.95, 'Edam'], [52.63, 4.75, 'Alkmaar'], [52.15, 4.6, 'Leiden'],
     [52.08, 4.88, 'Woerden']],
-  harbour: [[51.91, 4.48, 'Rotterdam'], [52.38, 4.9, 'Amsterdam'], [51.23, 4.4, 'Antwerpen']],
+  port: [[51.91, 4.48, 'Rotterdam'], [52.38, 4.9, 'Amsterdam'], [51.23, 4.4, 'Antwerpen']],
   textilemill: [[52.22, 6.89, 'Enschede'], [52.27, 6.79, 'Hengelo'], [52.36, 6.66, 'Almelo'],
     [52.31, 6.93, 'Oldenzaal'], [52.36, 6.47, 'Nijverdal'], [51.56, 5.08, 'Tilburg'], [52.16, 4.49, 'Leiden'],
     [51.48, 5.66, 'Helmond'], [51.06, 3.72, 'Gent'], [50.77, 6.08, 'Aken'], [51.19, 6.44, 'Gladbach'],

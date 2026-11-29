@@ -17,7 +17,7 @@ import { T, isWater, emptyWorld, fbm, growCity, computeShore, addCity, addIndust
 import { aroundFirst } from '../grid.js';
 import { makeRng } from '../rng.js';
 import { DIRS } from '../dirs.js';
-import { ECONOMIES, INDUSTRY } from '../economy.js';
+import { ECONOMIES, INDUSTRY, yieldsOf } from '../economy.js';
 
 export function mapFrame({ bbox, km, midLat }) {
   const kmLon = 111.32 * Math.cos((midLat * Math.PI) / 180), kmLat = 111.2;
@@ -336,7 +336,7 @@ function placeIndustry(world, def, frame, rng, vrng) {
     const x = r.int(1, world.w - 2), y = r.int(1, world.h - 2), i = y * world.w + x;
     if (world.terrain[i] !== T.CLEAR || !free(i)) continue;
     if (world.industries.some(o => Math.hypot(o.x - x, o.y - y) < 4)) continue;
-    addIndustry(world, 'farm', x, y);
+    addIndustry(world, 'cattlefarm', x, y);
     n++;
   }
   // the region's other industries: at their real sites, open three times in four,
@@ -369,15 +369,15 @@ function placeIndustry(world, def, frame, rng, vrng) {
 // what it takes within two squares (in one station's reach) gets one beside it, named for the mill's place. Not
 // American cotton mills (cotton came by ship), nor factories, refineries or fertiliser works, which work on what
 // other industry makes.
-const BESIDE = { brewery: 'hopgarden', distillery: 'grainfarm', winery: 'vineyard', textilemill: 'sheepfarm', papermill: 'forest', stockyard: 'farm', chemicalworks: 'saltworks', steelmill: 'coalmine' };
+const BESIDE = { brewery: 'hopgarden', distillery: 'grainfarm', winery: 'vineyard', textilemill: 'sheepfarm', papermill: 'forest', stockyard: 'cattlefarm', chemicalworks: 'saltworks', steelmill: 'coalmine' };
 function besideMills(world, economy, free) {
   const eco = ECONOMIES[economy];
   for (const mill of [...world.industries]) {
     const near = BESIDE[mill.type];
     if (!near || !eco.industries.includes(near)) continue;
-    const inputs = INDUSTRY[mill.type].demand.filter(k => eco.cars.includes(k));
+    const inputs = INDUSTRY[mill.type].takes.filter(k => eco.cars.includes(k));
     const within = (a, r) => Math.max(Math.abs(a.x - mill.x), Math.abs(a.y - mill.y)) <= r;
-    if (world.industries.some(i => i !== mill && inputs.some(k => INDUSTRY[i.type].supply[k]) && within(i, 2))) continue;
+    if (world.industries.some(i => i !== mill && inputs.some(k => yieldsOf(i.type)[k]) && within(i, 2))) continue;
     const site = aroundFirst(world, mill.x, mill.y, free, { from: 1, to: 2 });
     if (site) addIndustry(world, near, site.x, site.y, { place: mill.place });
   }

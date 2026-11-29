@@ -46,7 +46,7 @@ test('post office raises mail revenue at that station, and can only be built onc
 
 test('waiting cargo drains away unless the station has storage', () => {
   const w = flatWorld(40, 20);
-  addIndustry(w, 'farm', 6, 11);
+  addIndustry(w, 'cattlefarm', 6, 11);
   const { g, s1 } = line(w, 5, 25);
   s1.supply = {};
   s1.waiting.livestock = 10;

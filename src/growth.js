@@ -1,6 +1,6 @@
 // Towns grow into cities, and industries expand or shrink, with the traffic they get.
 import { DIRS } from './dirs.js';
-import { INDUSTRY, LEVEL_OUTPUT } from './economy.js';
+import { LEVEL_OUTPUT, isMill, yieldsOf } from './economy.js';
 import { isWater, T } from './world.js';
 import { aroundFirst } from './grid.js';
 import { announce } from './company.js';
@@ -15,10 +15,9 @@ export const CITY_MAX_TILES = 20;
 
 export function growIndustries(g) {
   for (const ind of g.world.industries) {
-    const spec = INDUSTRY[ind.type];
-    const yearly = Object.values(spec.supply).reduce((a, b) => a + b, 0) * 12 * LEVEL_OUTPUT[ind.level];
-    // (a farm also thrives on twelve loads of fertiliser a year: see convertDelivery)
-    const thriving = (spec.demand.length ? ind.carried >= 12 : ind.carried >= yearly * 0.5) || (ind.fertilised ?? 0) >= 12;
+    const yearly = Object.values(yieldsOf(ind.type)).reduce((a, b) => a + b, 0) * 12 * LEVEL_OUTPUT[ind.level];
+    // (a farm also thrives on twelve loads a year of what it grows on, fertiliser: see convertDelivery)
+    const thriving = (isMill(ind.type) ? ind.carried >= 12 : ind.carried >= yearly * 0.5) || (ind.fed ?? 0) >= 12;
     if (thriving && ind.level < 4) {
       ind.level++; ind.idle = 0;
       announce(g, `${ind.name} expands`, `Output rises to level ${ind.level} thanks to reliable rail service.`, 'growth');
@@ -27,7 +26,7 @@ export function growIndustries(g) {
       if (ind.idle >= 2 && ind.level > 1) { ind.level--; ind.idle = 0; announce(g, `${ind.name} cuts back`, 'Without rail service, output declines.', 'growth'); }
     } else ind.idle = 0;
     ind.carried = 0;
-    if (ind.fertilised) ind.fertilised = 0;
+    if (ind.fed) ind.fed = 0;
   }
 }
 

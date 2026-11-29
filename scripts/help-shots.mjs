@@ -118,7 +118,7 @@ await centre(p, net.mill.x, net.mill.y, 1.8);
 await shot(p, 'steel-mill', { clip: { x: 170, y: 140, width: 620, height: 460 }, max: 620 });
 // a chain: cotton landed at Liverpool for the mills of Lancashire, and a mill's panel
 const cottonMill = await p.evaluate(() => { const w = window.__game.game.world; const i = w.industries.find(i => i.name === 'Oldham Textile Mill') ?? w.industries.find(i => i.type === 'textilemill'); return { x: i.x, y: i.y }; });
-const port = await p.evaluate(() => { const i = window.__game.game.world.industries.find(i => i.type === 'harbour'); return { x: i.x, y: i.y }; });
+const port = await p.evaluate(() => { const i = window.__game.game.world.industries.find(i => i.type === 'port'); return { x: i.x, y: i.y }; });
 await centre(p, Math.round((cottonMill.x + port.x) / 2), Math.round((cottonMill.y + port.y) / 2), 1.25);
 await shot(p, 'cotton', { clip: { x: 120, y: 110, width: 700, height: 520 }, max: 620 });
 await p.keyboard.press('i');

@@ -70,7 +70,7 @@ test('industry: coal in the real coalfields, ironworks beside them', () => {
   assert.ok(coalNear(53.55, -1.45), 'Yorkshire');
   assert.ok(coalNear(55.8, -4.0), 'Lanarkshire');
   assert.ok(world.industries.filter(i => i.type === 'steelmill').length >= 6);
-  assert.ok(world.industries.filter(i => i.type === 'farm').length >= 15);
+  assert.ok(world.industries.filter(i => i.type === 'cattlefarm').length >= 15);
 });
 
 test('British scenario: own locomotives, pounds sterling, its own newspaper', () => {

@@ -135,7 +135,7 @@ const SITES = {
     [51.76, 19.46, 'Łódź'], [49.2, 16.61, 'Brno'], [50.77, 15.06, 'Reichenberg'], [51.26, 7.15, 'Elberfeld'],
     [50.78, 6.08, 'Aachen'], [45.57, 8.05, 'Biella'], [43.88, 11.1, 'Prato'], [49.25, 4.02, 'Reims'],
     [55.75, 37.62, 'Moscow'], [50.83, 12.92, 'Chemnitz']],
-  harbour: [[53.54, 9.97, 'Hamburg'], [51.23, 4.4, 'Antwerp'], [51.91, 4.48, 'Rotterdam'], [53.08, 8.8, 'Bremen'], [51.03, 2.37, 'Dunkirk'],
+  port: [[53.54, 9.97, 'Hamburg'], [51.23, 4.4, 'Antwerp'], [51.91, 4.48, 'Rotterdam'], [53.08, 8.8, 'Bremen'], [51.03, 2.37, 'Dunkirk'],
     [53.41, -3.0, 'Liverpool']],
   saltworks: [[51.86, 11.57, 'Stassfurt'], [47.8, 7.24, 'Wittelsheim'], [49.98, 20.06, 'Wieliczka'], [47.72, 12.88, 'Reichenhall'],
     [48.62, 6.35, 'Dombasle'], [53.26, -2.52, 'Northwich'], [47.68, 13.1, 'Hallein']],
