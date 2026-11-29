@@ -56,13 +56,24 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
   const trainSprites = createTrainSprites({ app, game, layers, onScreen, emitSmoke });
 
   // ---------- track ----------
-  const trackG = new Graphics();
-  layers.track.addChild(trackG);
-  function redrawTrack() {
-    const { world } = game;
-    trackG.clear();
+  // Drawn in blocks of the map, each redrawn only when the track in it changes: one drawing of the whole network
+  // grew to tens of megabytes of graphics memory on a crowded map, all of it drawn again for every change (and on a
+  // phone not always given back). Three layers, so no block's ballast covers its neighbour's rails.
+  const TRACK_BLOCK = 16;
+  const trackLayers = [new Container(), new Container(), new Container()]; // ballast and bridges; sleepers; rails
+  layers.track.addChild(...trackLayers);
+  const trackBlocks = new Map(); // block → { sig, parts: [Graphics ×3] }
+  function blockSig(world, bx, by) {
+    let sig = '';
+    for (let y = by; y < Math.min(world.h, by + TRACK_BLOCK); y++) for (let x = bx; x < Math.min(world.w, bx + TRACK_BLOCK); x++) {
+      const i = y * world.w + x, bits = world.track[i];
+      if (bits) { const o = world.trackOwner[i]; sig += `${i}:${bits}:${o}:${o === 0 ? '' : rivalOf(game, o)?.color ?? ''};`; }
+    }
+    return sig;
+  }
+  function drawBlock(world, bx, by) {
     const ballast = [], bridges = [], rails = [], railsBy = new Map();
-    for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
+    for (let y = by; y < Math.min(world.h, by + TRACK_BLOCK); y++) for (let x = bx; x < Math.min(world.w, bx + TRACK_BLOCK); x++) {
       const i = y * world.w + x, bits = world.track[i];
       if (!bits) continue;
       const owner = world.trackOwner[i];
@@ -74,31 +85,49 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
         railsBy.get(owner).push(pts);
       }
     }
-    strokePaths(trackG, ballast, { width: S * 0.42, color: 0x8f846f, alpha: 0.55 });
-    strokePaths(trackG, ballast, { width: S * 0.32, color: 0xb3a68c, alpha: 0.9 });
-    strokePaths(trackG, bridges, { width: S * 0.5, color: 0x3a2a1a, alpha: 0.6 });
-    strokePaths(trackG, bridges, { width: S * 0.4, color: 0x7a5a3a });
-    strokePaths(trackG, bridges.flatMap(p => [offsetLine(p, S * 0.2), offsetLine(p, -S * 0.2)]), { width: 1.4, color: 0x3a2a1a });
+    const [base, ties, top] = [new Graphics(), new Graphics(), new Graphics()];
+    strokePaths(base, ballast, { width: S * 0.42, color: 0x8f846f, alpha: 0.55 });
+    strokePaths(base, ballast, { width: S * 0.32, color: 0xb3a68c, alpha: 0.9 });
+    strokePaths(base, bridges, { width: S * 0.5, color: 0x3a2a1a, alpha: 0.6 });
+    strokePaths(base, bridges, { width: S * 0.4, color: 0x7a5a3a });
+    strokePaths(base, bridges.flatMap(p => [offsetLine(p, S * 0.2), offsetLine(p, -S * 0.2)]), { width: 1.4, color: 0x3a2a1a });
     for (const pts of rails) walk(pts, 4.2, (x, y, a) => {
       const dx = -Math.sin(a) * S * 0.15, dy = Math.cos(a) * S * 0.15;
-      trackG.moveTo(x - dx, y - dy).lineTo(x + dx, y + dy);
+      ties.moveTo(x - dx, y - dy).lineTo(x + dx, y + dy);
     });
-    trackG.stroke({ width: 2, color: 0x5a3f2a });
+    if (rails.length) ties.stroke({ width: 2, color: 0x5a3f2a });
     // your rails are steel-grey; a rival's are painted in its company colour
     for (const [owner, list] of railsBy) {
       const railLines = list.flatMap(p => [offsetLine(p, S * 0.075), offsetLine(p, -S * 0.075)]);
       const color = owner === 0 ? 0x34373c : rivalOf(game, owner)?.color ?? 0x34373c;
-      strokePaths(trackG, railLines, { width: owner === 0 ? 1.7 : 2.2, color });
-      strokePaths(trackG, railLines, { width: 0.6, color: 0xdfe2e6, alpha: owner === 0 ? 0.8 : 0.5 });
+      strokePaths(top, railLines, { width: owner === 0 ? 1.7 : 2.2, color });
+      strokePaths(top, railLines, { width: 0.6, color: 0xdfe2e6, alpha: owner === 0 ? 0.8 : 0.5 });
+    }
+    [base, ties, top].forEach((g, k) => trackLayers[k].addChild(g));
+    return [base, ties, top];
+  }
+  let trackRedraws = 0; // blocks drawn (for tests)
+  function redrawTrack() {
+    const { world } = game;
+    for (let by = 0; by < world.h; by += TRACK_BLOCK) for (let bx = 0; bx < world.w; bx += TRACK_BLOCK) {
+      const key = by * world.w + bx, sig = blockSig(world, bx, by), old = trackBlocks.get(key);
+      if ((old?.sig ?? '') === sig) continue;
+      // destroyed with their drawings (context), so their memory, GPU too, is freed at once
+      old?.parts.forEach(g => g.destroy({ context: true }));
+      if (!sig) { trackBlocks.delete(key); continue; }
+      trackBlocks.set(key, { sig, parts: drawBlock(world, bx, by) });
+      trackRedraws++;
     }
   }
 
   // ---------- stations & labels ----------
   const stationViews = new Map();
+  let stationRedraws = 0; // (for tests)
   function redrawStations() {
     for (const s of game.stations) {
       const color = s.owner ? rivalOf(game, s.owner)?.color ?? null : null;
-      const old = stationViews.get(s.id);
+      const old = stationViews.get(s.id), sig = `${s.type}/${s.angle}/${s.improvements.join()}/${color}`;
+      if (old?.sig === sig) continue; // unchanged: drawn already
       // destroy, not just remove, and with its drawing (context): only then is its memory, GPU too, freed
       if (old) old.body.destroy({ children: true, context: true });
       const body = drawStation(s, game.world, color);
@@ -106,7 +135,8 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
       let label = old?.label;
       if (!label || old.color !== color) { if (label) label.destroy({ children: true, context: true }); label = plaque(s.name, 13, color); layers.labels.addChild(label); }
       label.position.set((s.x + 0.5) * S, (s.y + 1.45) * S);
-      stationViews.set(s.id, { body, label, color });
+      stationViews.set(s.id, { body, label, color, sig });
+      stationRedraws++;
     }
   }
 
@@ -236,6 +266,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     app, view, W, H,
     on(name, fn) { handlers[name] = fn; },
     redrawTrack, redrawStations, frame, centerOn, floatText, growCity, openIndustry,
+    redraws: () => ({ track: trackRedraws, trackBlocks: trackBlocks.size, stations: stationRedraws }), // (for tests)
     sharpPieces: sharpLayer.pieces, // (for tests)
     townStats: towns.stats,
     landscapeBusy: landscape.busy,

@@ -34,8 +34,9 @@ export function countMemory() {
     for (const [name, kind] of [['deleteBuffer', 'buf'], ['deleteTexture', 'tex']])
       wrap(name, function ([o]) { const l = live.get(o); if (l) { held[kind] -= l.bytes; live.delete(o); } });
   }
-  const getContext = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (...a) { held.canvases.add(new WeakRef(this)); return getContext.apply(this, a); };
+  // (each canvas once: labels and the minimap ask for their drawing context again and again)
+  const getContext = HTMLCanvasElement.prototype.getContext, seen = new WeakSet();
+  HTMLCanvasElement.prototype.getContext = function (...a) { if (!seen.has(this)) { seen.add(this); held.canvases.add(new WeakRef(this)); } return getContext.apply(this, a); };
 }
 // the drawing canvases still alive: how many, and their pixels' memory
 function canvasMemory() {

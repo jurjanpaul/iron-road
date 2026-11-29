@@ -5,7 +5,7 @@ import '@fontsource/eb-garamond/latin-400.css';
 import '@fontsource/eb-garamond/latin-600.css';
 import '@fontsource/eb-garamond/latin-400-italic.css';
 import './style.css';
-import { countMemory, previousCrash, lastCrash, startLog, logEvent, frameTaken } from './diag.js';
+import { countMemory, previousCrash, lastCrash, startLog, logEvent, frameTaken, held } from './diag.js';
 import * as api from './game.js';
 import { createGame, advance } from './game.js';
 import { rememberFresh } from './save.js';
@@ -81,7 +81,7 @@ async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {})
   startLog(() => noted(game, scene));
   logEvent('game', `${saved ? 'continued' : 'new'}: ${game.scenario.id}, ${game.company}, ${game.world.w}×${game.world.h}, landscape at ${k}`);
   current = { game, scene, ui, terrain };
-  window.__game = { ...current, advance, api: { ...api, findBuildPath, routeVia, tilePieces, samplePiece, addRival, takeoverSummary, marketHistory, takeOver } };
+  window.__game = { ...current, advance, held, api: { ...api, findBuildPath, routeVia, tilePieces, samplePiece, addRival, takeoverSummary, marketHistory, takeOver } };
   window.__game.scene.W = scene.W; window.__game.scene.H = scene.H; // handy for tests and tinkering
   loading.hidden = true;
 }

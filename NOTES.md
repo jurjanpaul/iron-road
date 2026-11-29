@@ -169,6 +169,12 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   whenever the page goes out of sight (`visibilitychange`, `pagehide`), into one slot of its own (id `auto`, replaced
   each time, listed first as "Continue where you left off"); removed when the game is over. Saves made by hand are
   kept apart. A new game's map is remembered as it was (`rememberFresh`), so the first save doesn't draw it again.
+- **Track in blocks** (crash log from JP's iPhone, NL 1862, 957 track squares: GPU buffers +20 MB at nearly every track
+  change, 264 → 493 MB in ten minutes; not reproducible in desktop Chrome, where one big track buffer only doubles): the
+  track is drawn in 16×16 blocks (`TRACK_BLOCK`, three layers: ballast, sleepers, rails), each redrawn only when its
+  signature (tiles, owners, colours) changes, old drawings destroyed with their context; stations redrawn only when
+  type/angle/improvements/colour change. `scene.redraws()` for tests (test/e2e/redraw.mjs). The crash log counts each
+  canvas once (it counted every `getContext` call).
 - **Less memory on phones** (November 2026, while hunting crashes on crowded maps): the landscape budget counts the
   mipmaps (a third more; `MIPMAPS` in `chunks.js`), so the US (and the Netherlands of saved games) are drawn at 0.75 on a phone too
   (sharp pieces when zoomed in); no MSAA on phones (`createScene(…, { antialias })`); a city spreads no further than
