@@ -165,12 +165,12 @@ export const NL = {
 
 // The Low Countries' economy in the 1840s (games since December 2026; see economy.js): Groningen's and Zeeland's
 // grain for the jenever of Schiedam and Hasselt; dairy from Friesland and Holland; cotton landed at Rotterdam,
-// Amsterdam and Antwerp for the mills of Twente, Helmond and Ghent, and Kempen and Veluwe wool for Tilburg, Leiden and
-// Aachen; peat dug in Drenthe, the Groningen moors and the Peel for the towns; steel for the works of Amsterdam,
-// Rotterdam, Antwerp and the Rhineland.
+// Amsterdam and Antwerpen for the mills of Twente, Helmond and Gent, and Kempen and Veluwe wool for Tilburg, Leiden and
+// Aken; peat dug in Drenthe, the Groningen moors and the Peel for the towns; steel for the works of Amsterdam,
+// Rotterdam, Antwerpen and the Rhineland.
 const NL_SITES = {
   factory: [[52.37, 4.93, 'Amsterdam'], [51.9, 4.5, 'Fijenoord'], [51.45, 7.01, 'Essen'], [50.94, 6.98, 'Deutz'],
-    [51.22, 4.42, 'Antwerp'], [50.85, 4.35, 'Brussels'], [51.45, 6.73, 'Ruhrort'], [50.77, 6.1, 'Aachen']],
+    [51.22, 4.42, 'Antwerpen'], [50.85, 4.35, 'Brussel'], [51.45, 6.73, 'Ruhrort'], [50.77, 6.1, 'Aken']],
   grainfarm: [[53.35, 6.6, 'Usquert'], [53.3, 6.85, 'Appingedam'], [53.4, 6.4, 'Warffum'], [51.5, 3.85, 'Walcheren'],
     [51.3, 4.0, 'Axel'], [53.25, 5.65, 'Het Bildt'], [51.75, 4.45, 'Hoeksche Waard'], [51.8, 4.0, 'Goeree']],
   distillery: [[51.92, 4.4, 'Schiedam'], [51.915, 4.39, 'Schiedam'], [50.93, 5.34, 'Hasselt'],
@@ -178,10 +178,10 @@ const NL_SITES = {
   dairy: [[53.1, 5.8, 'Leeuwarden'], [53.0, 5.6, 'Sneek'], [53.2, 5.95, 'Dokkum'], [52.95, 5.85, 'Heerenveen'],
     [52.02, 4.71, 'Gouda'], [52.5, 4.95, 'Edam'], [52.63, 4.75, 'Alkmaar'], [52.15, 4.6, 'Leiden'],
     [52.08, 4.88, 'Woerden']],
-  harbour: [[51.91, 4.48, 'Rotterdam'], [52.38, 4.9, 'Amsterdam'], [51.23, 4.4, 'Antwerp']],
+  harbour: [[51.91, 4.48, 'Rotterdam'], [52.38, 4.9, 'Amsterdam'], [51.23, 4.4, 'Antwerpen']],
   textilemill: [[52.22, 6.89, 'Enschede'], [52.27, 6.79, 'Hengelo'], [52.36, 6.66, 'Almelo'],
     [52.31, 6.93, 'Oldenzaal'], [52.36, 6.47, 'Nijverdal'], [51.56, 5.08, 'Tilburg'], [52.16, 4.49, 'Leiden'],
-    [51.48, 5.66, 'Helmond'], [51.06, 3.72, 'Ghent'], [50.77, 6.08, 'Aachen'], [51.19, 6.44, 'Gladbach'],
+    [51.48, 5.66, 'Helmond'], [51.06, 3.72, 'Gent'], [50.77, 6.08, 'Aken'], [51.19, 6.44, 'Gladbach'],
     [51.33, 6.56, 'Krefeld']],
   sheepfarm: [[53.07, 4.8, 'Texel'], [52.2, 5.85, 'Veluwe'], [52.85, 6.5, 'Drenthe'], [51.35, 5.3, 'Kempen'],
     [52.25, 5.2, 'Gooi']],
@@ -189,6 +189,9 @@ const NL_SITES = {
     [52.95, 6.45, 'Smilde'], [51.4, 5.85, 'Peel'], [52.96, 5.92, 'Heerenveen'], [52.21, 4.93, 'Vinkeveen'],
     [52.79, 6.9, 'Emmen']],
 };
+// The Dutch names of Belgian and German towns, as on new games' map (towns with no Dutch name of their own, such as
+// Düsseldorf or Essen, keep theirs; games saved before keep the names their stations were built with)
+const DUTCH = { Brussels: 'Brussel', Ghent: 'Gent', Antwerp: 'Antwerpen', Cologne: 'Keulen', Aachen: 'Aken', Kleve: 'Kleef', Emmerich: 'Emmerik', Jülich: 'Gulik' };
 const filterSites = sites => Object.fromEntries(Object.entries(sites).map(([t, l]) => [t, l.filter(([lat, lon]) => onSnug([lat, lon]))]));
 
 // New games (since December 2026): just the Netherlands (see NL_SNUG_BBOX); towns and industry beyond its edges left
@@ -197,7 +200,7 @@ const inside = b => ([lat, lon]) => lat > b.south && lat < b.north && lon > b.we
 const onSnug = inside(NL_SNUG_BBOX);
 export const NL_SNUG = {
   ...NL, bbox: NL_SNUG_BBOX, land: [frameRing(NL_SNUG_BBOX)],
-  cities: NL_CITIES.filter(([, lat, lon]) => onSnug([lat, lon])), coal: COALFIELDS.filter(onSnug), iron: IRONWORKS.filter(onSnug),
+  cities: NL_CITIES.filter(([, lat, lon]) => onSnug([lat, lon])).map(([name, ...rest]) => [DUTCH[name] ?? name, ...rest]), coal: COALFIELDS.filter(onSnug), iron: IRONWORKS.filter(onSnug),
   farms: 32, sites: filterSites(NL_SITES), scatter: { grainfarm: { n: 6, on: [T.CLEAR] }, dairy: { n: 10, on: [T.CLEAR] }, sheepfarm: { n: 4, on: [T.CLEAR, T.WOODS] } },
   // the Sloe kept open as far as the Western Scheldt: on this map's squares its mouth would be joined by a corner
   straits: [[[51.545, 3.71], [51.42, 3.73]], ...STRAITS.slice(1)],

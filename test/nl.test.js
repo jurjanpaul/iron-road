@@ -36,7 +36,7 @@ test('2 km a square, no more than the Netherlands: the box just around the count
   assert.ok(b.west < EDGES.west && b.south < EDGES.south && b.east > EDGES.east && b.north > EDGES.north, 'all of it on the map');
   assert.ok(EDGES.west - b.west < 0.06 && EDGES.south - b.south < 0.04 && b.east - EDGES.east < 0.06 && b.north - EDGES.north < 0.04, 'a square or so to spare');
   assert.ok(w.w < 140 && w.h < 165, `${w.w}×${w.h}`);
-  for (const name of ['Amsterdam', 'Rotterdam', 'Groningen', 'Den Burg', 'Sluis', 'Kerkrade', 'Winschoten', 'Appingedam', 'Maastricht', 'Antwerp', 'Emden'])
+  for (const name of ['Amsterdam', 'Rotterdam', 'Groningen', 'Den Burg', 'Sluis', 'Kerkrade', 'Winschoten', 'Appingedam', 'Maastricht', 'Antwerpen', 'Emden'])
     assert.ok(!isWater(w.terrain[town(name).y * w.w + town(name).x]), `${name} on land`);
   for (const name of ['Ostend', 'Bruges', 'Liège', 'Verviers', 'Münster', 'Iserlohn', 'Leer', 'Papenburg'])
     assert.equal(w.cities.find(c => c.name === name), undefined, `${name}: off the map`);
@@ -46,6 +46,16 @@ test('nothing off the map is pushed onto its edge', () => {
   const b = NL_SNUG.bbox, inside = ([lat, lon]) => lat > b.south && lat < b.north && lon > b.west && lon < b.east;
   for (const [name, lat, lon] of NL_SNUG.cities) assert.ok(inside([lat, lon]), name);
   for (const p of [...NL_SNUG.coal, ...NL_SNUG.iron]) assert.ok(inside(p), String(p));
+});
+
+test('Belgian and German towns go by their Dutch names: Antwerpen, Gent, Brussel, Keulen, Aken, Kleef, Emmerik, Gulik', () => {
+  const names = new Set(w.cities.map(c => c.name));
+  for (const n of ['Antwerpen', 'Gent', 'Brussel', 'Keulen', 'Aken', 'Kleef', 'Emmerik', 'Gulik', 'Mechelen', 'Leuven', 'Düsseldorf'])
+    assert.ok(names.has(n), n);
+  for (const n of ['Antwerp', 'Ghent', 'Brussels', 'Cologne', 'Aachen', 'Kleve', 'Emmerich', 'Jülich']) assert.ok(!names.has(n), n);
+  const works = new Set(generateNL({ islets: true, straits: true, snug: true, chains: true }).industries.map(i => i.name));
+  assert.ok(works.has('Antwerpen Port') && works.has('Gent Textile Mill'), 'and the industries named for them');
+  assert.ok(![...works].some(n => /Antwerp |Ghent|Brussels|Aachen|Cologne/.test(n)), [...works].filter(n => /Antwerp |Ghent|Brussels|Aachen|Cologne/.test(n)).join());
 });
 
 test('saved games keep their map: from Ostend to Emden, from the Wadden islands to Liège and Cologne', () => {
@@ -65,7 +75,7 @@ test('the sea of 1839: the Zuiderzee, with no Afsluitdijk, Flevoland, Noordoostp
 
 test('Amsterdam to Haarlem over land; Zeeland and the Wadden islands by sea only', () => {
   assert.ok(reach(town('Amsterdam'), town('Haarlem')));
-  assert.ok(reach(town('Rotterdam'), town('Antwerp')) && reach(town('Amsterdam'), town('Groningen')));
+  assert.ok(reach(town('Rotterdam'), town('Antwerpen')) && reach(town('Amsterdam'), town('Groningen')));
   for (const island of ['Middelburg', 'Zierikzee', 'Goes', 'Den Burg', 'Middelharnis'])
     assert.equal(reach(town(island), town('Rotterdam')), false, `${island}: an island`);
   assert.equal(reach(town('Middelburg'), town('Goes')), false, 'Walcheren and Zuid-Beveland: the Sloe between them');
