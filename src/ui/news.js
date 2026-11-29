@@ -37,7 +37,7 @@ export function createNews({ game, openModal, linkPlaces }) {
 
   function annualReport(r, { back } = {}) {
     const row = (k, v, cls = '') => `<tr class="${cls}"><td>${k}</td><td>${money(v)}</td></tr>`;
-    openModal(`<div class="masthead"><span>Board of Directors</span><h1>Annual Report ${r.year}</h1><span>${esc(game.stations[0]?.name ?? '')} &amp; Western</span></div><div class="rule"></div>
+    openModal(`<div class="masthead"><span>Board of Directors</span><h1>Annual Report ${r.year}</h1><span>${esc(game.stations.find(s => s.owner === 0)?.name ?? '')} &amp; Western</span></div><div class="rule"></div>
       <table class="report">${[
         row('Freight &amp; passenger revenue', r.revenue), row('Train maintenance', -r.trainMaint), row('Track maintenance', -r.trackMaint),
         row('Station maintenance', -r.stationMaint), row('Bond interest', -r.interest), row('Operating profit', r.net, 'total'),

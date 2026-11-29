@@ -45,12 +45,15 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
     return n;
   }
 
+  // whether you have a station yet (rivals' do not count: your first can go anywhere)
+  const haveStation = () => game.stations.some(s => s.owner === 0);
+
   function stationCheck(t) {
     const { world } = game;
     const i = t.y * world.w + t.x;
     if ([T.OCEAN, T.LAKE].includes(world.terrain[i])) return 'Cannot build on water';
     if (world.industryAt[i] >= 0) return 'An industry occupies this site';
-    if (game.stations.length && !hasTrack(world, t.x, t.y)) return 'Stations must be built on your track';
+    if (haveStation() && !hasTrack(world, t.x, t.y)) return 'Stations must be built on your track';
     const theirs = competitorAreaAt(game, t.x, t.y, 0);
     if (theirs) return `Inside the area of ${theirs.name}, a competitor’s station`;
     if (game.stations.some(s => Math.max(Math.abs(s.x - t.x), Math.abs(s.y - t.y)) < 3)) return 'Too close to another station';
@@ -76,7 +79,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
     if (st.tool === 'track') {
       if (!st.railhead) {
         if (hasTrack(game.world, t.x, t.y)) { st.railhead = t; scene.setRailhead(t); st.dirty = true; return; }
-        return toast(game.stations.length ? 'Start from one of your stations or your existing line' : 'Build your first station in a town, then lay track from it', 'warn');
+        return toast(haveStation() ? 'Start from one of your stations or your existing line' : 'Build your first station in a town, then lay track from it', 'warn');
       }
       if (sameTile(t, st.railhead)) { st.via = []; st.fixed = null; st.pending = null; previewTrack(null); return; }
       // by touch, a tap on another square steers the route through the one tapped before (a waypoint); a tap on any
@@ -118,7 +121,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
       const why = stationCheck(t);
       if (why) { st.lastTile = t; st.pending = null; st.dirty = true; return toast(why, 'warn'); }
       if (confirmFirst) { st.pending = t; st.lastTile = t; st.dirty = true; return toast(`Tap again to build a ${STATION_TYPES[st.tool].name} for ${money(STATION_TYPES[st.tool].cost)}`); }
-      const first = game.stations.length === 0;
+      const first = !haveStation();
       const r = placeStation(game, t.x, t.y);
       if (!r.ok) return toast(r.error, 'warn');
       scene.redrawStations(); scene.setCatchment(null);
@@ -202,7 +205,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
       const side = spec.radius * 2 + 1;
       return `<h2>New Station · ${money(spec.cost)}</h2><p>Every station opens as a <b>Depot</b> collecting from a ${side}×${side}
         area; upgrade it to a Station or Terminal later to reach further.
-        ${game.stations.length ? 'Must be built on your track.' : 'Your first one can go anywhere — pick a busy town.'}</p>${info}`;
+        ${haveStation() ? 'Must be built on your track.' : 'Your first one can go anywhere — pick a busy town.'}</p>${info}`;
     }
     if (t === 'remove') return '<h2>Remove Track</h2><p>Click a piece of track to tear it up. There is no salvage value.</p>';
     return `<h2>Survey</h2><p>Click a town, industry, station or train for details. Drag to pan, scroll or pinch to zoom.</p>
