@@ -532,15 +532,16 @@ a.place:hover { text-decoration-color: currentColor; }
 #help .fare-classes td:nth-child(2) { white-space: nowrap; }
 
 /* the wagons of a train in the Buy and Refit dialogs: the train drawn, and every kind of wagon with − and + */
-.consist-pic { display: flex; align-items: flex-end; gap: 0; margin: 4px 0 6px; padding-top: 28px; }
+.consist-pic { display: flex; align-items: flex-end; gap: 0; margin: 8px 0 14px; padding-bottom: 30px; }
 .consist-pic > span { min-width: 0; position: relative; }
 .consist-pic svg { display: block; width: 100%; height: auto; }
-.consist-pic .wagon-x { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); color: var(--cream-dim); font-size: 14px; line-height: 1; cursor: pointer; position: absolute; bottom: calc(78.6% + 3px); left: 50%; transform: translateX(-50%); } /* (just above the roof: wagons are drawn from 32 down to 76, of the band 20-76) */
-.consist-pic .wagon-x:hover { color: var(--warn); border-color: var(--warn); }
+/* under its wagon: a plain ×, with a tap area round it */
+.consist-pic .wagon-x { width: 32px; height: 28px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 20px; line-height: 1; cursor: pointer; position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%); }
+.consist-pic .wagon-x:hover, .consist-pic .wagon-x:focus-visible { color: var(--warn); }
 .wagon-types { list-style: none; margin: 6px 0 0; padding: 0; }
 .wagon-types li { display: flex; align-items: center; gap: 10px; padding: 5px 0 5px 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); border-left: 3px solid transparent; }
 .wagon-types li.fits { border-left-color: var(--brass); }
-.wagon-types .pic { width: 92px; display: flex; justify-content: center; }
+.wagon-types .pic { width: 62px; display: flex; justify-content: center; }
 .wagon-types .pic svg { display: block; }
 .wagon-types .what { flex: 1; min-width: 0; line-height: 1.2; }
 .wagon-types .what small { display: block; color: var(--cream-dim); font-size: 13px; }

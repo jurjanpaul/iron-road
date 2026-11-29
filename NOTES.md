@@ -305,8 +305,8 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 ## Choosing wagons (29 November 2026)
 - Buy and Refit dialogs: the train drawn as it will run (carart `carArt`, `locoBackArt`, last wagon added on the left),
   on one line: the pictures cropped to the band where they are drawn (`cropArt`, 20-76 of 80; a chimney overflows)
-  and sharing the width by their own widths (flex), at most 0.9 px a unit. One × per kind (JP's choice), over its
-  last-added wagon, fixed in size: takes one of that kind off, as − does. Below it every wagon kind of the map, A to
+  and sharing the width by their own widths (flex), at most 0.9 px a unit. One × per kind (JP's choice), under its
+  last-added wagon, a plain × (no circle), fixed in size: takes one of that kind off, as − does. Below it every wagon kind of the map, A to
   Z, with − (takes off the last one of its kind added) and +, pictures cropped too (22-76). Wagon order: as added
   (JP's choice; it has no effect in the game).
 - Kinds that suit the route are marked (gold left line) with where they go; the others say why not. JP chose "mark
