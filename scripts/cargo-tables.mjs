@@ -40,6 +40,18 @@ for (const k of cargo) {
 }
 out.push('</table>');
 
+// the industries that produce: what each yields, and on which maps (a port lands what its map carries)
+out.push('<!-- producers -->', '<table class="cargo-table">', '  <tr><th>Industry</th><th>Produces</th><th>Maps</th></tr>');
+for (const t of Object.keys(INDUSTRY).filter(t => !INDUSTRY[t].makes && real.some(id => ECONOMIES[id].industries.includes(t))).sort((a, b) => INDUSTRY_LABEL[a].localeCompare(INDUSTRY_LABEL[b]))) {
+  const maps = real.filter(id => ECONOMIES[id].industries.includes(t));
+  const yields = Object.keys(INDUSTRY[t].supply).map(k => {
+    const on = maps.filter(id => ECONOMIES[id].cars.includes(k));
+    return on.length === maps.length ? name(k).toLowerCase() : `${name(k).toLowerCase()} (${on.map(id => SHORT[id]).join(', ')})`;
+  });
+  out.push(`  <tr><td>${works(t)}</td><td>${yields.join(', ')}</td><td>${maps.length === real.length ? 'all' : maps.map(id => SHORT[id]).join(', ')}</td></tr>`);
+}
+out.push('</table>');
+
 out.push('<!-- mills -->', '<table class="cargo-table">', '  <tr><th>Mill</th><th>Takes</th><th>Makes</th></tr>');
 for (const t of Object.keys(INDUSTRY).filter(t => INDUSTRY[t].makes && real.some(id => ECONOMIES[id].industries.includes(t))).sort((a, b) => INDUSTRY_LABEL[a].localeCompare(INDUSTRY_LABEL[b]))) {
   const takes = [...new Set(real.filter(id => ECONOMIES[id].industries.includes(t)).flatMap(id => INDUSTRY[t].demand.filter(k => ECONOMIES[id].cars.includes(k))))];
