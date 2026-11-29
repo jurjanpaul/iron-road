@@ -141,6 +141,13 @@ export function createPanel({ game, st, places, toolHTML }) {
     return `<p class="level">${pips} <span>${LEVEL_NAME[ind.level]}</span></p><p>${what}</p><p class="muted">${grow} This year so far: ${Math.floor(ind.carried)} loads.</p>`;
   }
 
+  // what an industry is, in a line: 'Mill · steel → goods', 'Industry · cotton, nitrate'
+  function industryKind(ind) {
+    const eco = economyOf(game.world), spec = INDUSTRY[ind.type], lower = k => CARGO[k].name.toLowerCase();
+    if (isMill(ind.type)) return `Mill · ${spec.takes.filter(k => eco.cars.includes(k)).map(lower).join(', ')} → ${lower(spec.makes)}`;
+    return `Industry · ${Object.keys(yieldsOf(ind.type)).filter(k => eco.cars.includes(k)).map(lower).join(', ')}`;
+  }
+
   function tileHTML({ x, y }) {
     const { world } = game;
     const i = y * world.w + x;
@@ -150,7 +157,7 @@ export function createPanel({ game, st, places, toolHTML }) {
     if (world.river[i]) bits.push('river');
     if (world.track[i]) bits.push('your track');
     return `<h2>${city ? esc(city.name) : ind ? esc(ind.name) : TERRAIN_NAME[world.terrain[i]]}</h2>
-      <p class="sub">${bits.join(' · ')}${city ? ` · ${['', 'village', 'town', 'city'][city.size]}` : ''}</p>
+      <p class="sub">${ind ? industryKind(ind) : `${bits.join(' · ')}${city ? ` · ${['', 'village', 'town', 'city'][city.size]}` : ''}`}</p>
       ${ind ? industryHTML(ind) : ''}
       ${city ? `<p>Supplies and accepts passengers and mail${townBuys(economyOf(world), city.size).length ? `; buys ${andOr(townBuys(economyOf(world), city.size).map(k => CARGO[k].name.toLowerCase()), 'and')}` : ''}.</p>
         <p class="muted">Towns grow when your trains carry their passengers and mail. This year so far: ${Math.floor(city.served ?? 0)} loads.</p>` : ''}`;

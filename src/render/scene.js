@@ -162,7 +162,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     return t;
   });
 
-  // ---------- industry markers ----------
+  // ---------- industry markers: a badge each, and its name while it is in focus ----------
   const markers = game.world.industries.map(ind => {
     const c = new Container();
     const badge = new Graphics();
@@ -279,7 +279,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
       if (m.level !== m.ind.level) { m.level = m.ind.level; drawBadge(m.badge, m.ind); }
       m.c.visible = game.world.industryAt[m.ind.y * game.world.w + m.ind.x] === m.ind.id; // (not yet open: see openIndustries)
       m.c.scale.set(ms);
-      m.name.visible = view.z > 1.1;
+      m.name.visible = focused?.obj === m.c; // (only the one in focus is named: in a big town they would stack)
     }
     for (const { label } of stationViews.values()) { label.scale.set(Math.max(0.8, Math.min(2, 0.85 / view.z))); label.visible = view.z > 0.45; }
     pulse += dtReal;

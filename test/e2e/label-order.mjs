@@ -1,5 +1,6 @@
 // Town names are drawn over the industries' badges and names, not under them: a farm's badge on a town's name hid it.
-// And whatever is in focus (an industry, a town, a station) has its badge and name over all the others.
+// And whatever is in focus (an industry, a town, a station) has its badge and name over all the others. An industry's
+// name shows only while it is in focus (crowded towns stacked them unreadably); its panel says what kind it is.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, clickTile } from '../browser.mjs';
 
@@ -43,7 +44,17 @@ const { ind, town } = await p.evaluate(() => {
   return { ind: { x: ind.x, y: ind.y, name: ind.name }, town: { x: town.x, y: town.y, name: town.name } };
 });
 await p.waitForTimeout(300);
+const namesShown = () => p.evaluate(() => {
+  const { scene } = window.__game;
+  const find = (c, label) => c.label === label ? c : c.children?.map(k => find(k, label)).find(Boolean);
+  const all = [...find(scene.app.stage, 'industry markers').children, ...find(scene.app.stage, 'in focus').children];
+  return all.filter(c => c.children?.[1]?.visible).map(c => c.children[1].text);
+});
+assert.deepEqual(await namesShown(), [], 'no industry names while none is in focus');
 await clickTile(p, ind);
+assert.deepEqual(await namesShown(), [ind.name], 'the name of the one in focus');
+const sub = await p.textContent('#context .sub');
+assert.match(sub, /^(Mill · .+ → .+|Industry · .+)$/, `says what kind of industry: ${sub}`);
 let now = await top();
 assert.deepEqual(now.shown, [ind.name], 'the industry in focus is on top');
 assert.equal(now.markers, order.industries - 1);
@@ -53,6 +64,7 @@ await clickTile(p, town);
 now = await top();
 assert.deepEqual(now.shown, [town.name], 'then the town in focus');
 assert.equal(now.markers, order.industries, 'the industry back with the others');
+assert.deepEqual(await namesShown(), [], 'its name gone again');
 
 assert.deepEqual(errors, []);
 await b.close();
