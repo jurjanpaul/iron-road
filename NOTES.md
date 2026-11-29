@@ -291,3 +291,8 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
 - Industry names: `cattlefarm` (Cattle Farm; was `farm`), `port` (Port; was `harbour`). A delivered load an industry uses
   (`usesOf`): a mill's input, or what a producer grows on (`ind.fed`, was `fertilised`): one rule in `convertDelivery`,
   the catchment, the panel and the help tables. Help pictures `works-cattlefarm.webp`, `works-port.webp`.
+- Different kinds of mill in one station's area that take the same cargo (chemicals: factory, fertiliser works) share
+  each delivered load equally, both the product waiting at the station and the growth credit; within a kind, the
+  nearest mill gets its kind's share (JP's choice, 29 November 2026: "split equally or distribute randomly, as long as
+  it is consistent for both production and growth credit"). Before, the product came from whichever mill was listed
+  first while the credit went to the nearest.

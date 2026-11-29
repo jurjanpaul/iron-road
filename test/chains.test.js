@@ -124,7 +124,7 @@ test('a mill expands with twelve loads of its inputs a year, as steel mills do',
   assert.equal(g.world.industries[0].level, 2);
 });
 
-test('a delivery counts towards the growth of the nearest mill that takes it, not shared out (new games)', () => {
+test('a delivery counts towards the growth of the nearest mill of its kind that takes it', () => {
   const g = createGame({ seed: 'chains' });
   g.world.economy = 'gb';
   const c = g.world.cities[0];
@@ -170,4 +170,20 @@ test('farms accept fertiliser where there is some; twelve loads in a year make t
   growIndustries({ ...g, announce: () => {} });
   assert.equal(near.level, 2, 'expands');
   assert.equal(near.fed, 0, 'counted afresh each year');
+});
+
+test('different kinds of mill that take the same cargo share each load equally: what it makes, and the growth', () => {
+  const g = createGame({ seed: 'chains' });
+  g.world.economy = 'gb';
+  const c = g.world.cities[0];
+  // chemicals: goods at a factory, fertiliser at a fertiliser works; the nearer factory gets the factories' share
+  const works = addIndustry(g.world, 'fertiliserworks', c.x + 2, c.y + 2);
+  const far = addIndustry(g.world, 'factory', c.x - 2, c.y - 2), near = addIndustry(g.world, 'factory', c.x + 1, c.y);
+  const s = placeStation(g, c.x, c.y).station;
+  for (let k = 0; k < 4; k++) assert.ok(convertDelivery(g, s, 'chemicals'));
+  assert.equal(s.waiting.goods, 2);
+  assert.equal(s.waiting.fertiliser, 2);
+  assert.equal(near.carried, 2);
+  assert.equal(works.carried, 2);
+  assert.equal(far.carried, 0);
 });

@@ -161,15 +161,20 @@ const nearestIndustry = (list, s) => list.reduce((a, b) => (distance(b, s) < dis
 
 // What becomes of a load delivered to a station whose area has an industry that uses it. A mill turns each load into a
 // load of what it makes (coal into steel, hops into beer), waiting at the station, and the load counts towards the
-// growth of the mill nearest the station. A producer that grows on it (a farm, on fertiliser) is the nearest one's,
+// growth of the mill nearest the station. Where different kinds of mill take it (chemicals: factories and fertiliser
+// works), each kind gets an equal share of the load, both of what is made and of the growth, its nearest mill the
+// share of its kind. A producer that grows on it (a farm, on fertiliser) is the nearest one's,
 // counting towards its growth (growIndustries). Whether there was such an industry.
 export function convertDelivery(g, station, type) {
   const users = station.industries.map(id => g.world.industries[id]).filter(i => usesOf(i.type).includes(type));
   const mills = users.filter(i => isMill(i.type));
   if (mills.length) {
-    nearestIndustry(mills, station).carried += 1;
-    const made = INDUSTRY[mills[0].type].makes;
-    station.waiting[made] = Math.min(capFor(station, made), (station.waiting[made] ?? 0) + 1);
+    const kinds = [...new Set(mills.map(m => m.type))], share = 1 / kinds.length;
+    for (const kind of kinds) {
+      nearestIndustry(mills.filter(m => m.type === kind), station).carried += share;
+      const made = INDUSTRY[kind].makes;
+      station.waiting[made] = Math.min(capFor(station, made), (station.waiting[made] ?? 0) + share);
+    }
     return true;
   }
   if (!users.length) return false;
