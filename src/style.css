@@ -335,6 +335,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .report.train-list td.loss { color: #a33a2a; font-weight: 600; }
 .report.train-list .train-name { display: inline; padding: 0; color: var(--ink); font: 700 16px var(--head); text-decoration-color: #b89a5a; text-align: left; cursor: pointer; }
 .report.train-list .route-line { margin: 2px 0; font-size: 15px; color: var(--ink); }
+.report.train-list .list-edit { margin: 6px 0 2px; }
 .report.train-list .route-line .arrow { color: #7a5a2a; }
 .report.train-list a.place { text-decoration-color: #b89a5a; }
 @media (max-width: 560px) { /* phones: name and route on top, the figures labelled underneath */

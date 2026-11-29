@@ -1,4 +1,4 @@
-// Buy a Train, or refit one: locomotive, consist and route.
+// Buy a Train, or refit one: locomotive, route and consist.
 import { esc, hex, money, byName, fillSheet, dialogNote } from './common.js';
 import { buyTrain, refitTrain, replaceEngine, CAR_PRICE, availableLocos, MAX_CARS, MAX_STOPS, trainSpeed, callable, engineShopFor, routeProblem } from '../game.js';
 import { CARGO, economyOf } from '../economy.js';
@@ -37,13 +37,13 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           ${existing ? `<button class="chip new-engine ${d.newEngine ? 'on' : ''}" data-new-engine>${d.newEngine ? 'Keep the old engine' : 'Fit a new engine'}</button>` : ''}
           <div class="locos">${(existing && !d.newEngine ? [existing.loco] : locos).map(l => `<button class="loco-card ${l.id === d.loco ? 'on' : ''}" data-loco="${l.id}">
             <i class="art">${locoArt(l)}</i><b>${l.name}</b><small>${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed</small><span>${money(l.price)}</span></button>`).join('')}</div></section>
-        <section><h4>Consist <small>${d.cars.length}/${MAX_CARS} cars · ${speed} mph on the level</small></h4>
-          <div class="consist big"><span class="loco"></span>${d.cars.map((c, k) => `<button class="car" data-del="${k}" title="Remove ${CARGO[c].name} car" style="--c:${hex(CARGO[c].color)}"></button>`).join('')}</div>
-          <div class="add">${economyOf(game.world).cars.map(c => `<button class="chip add-car" data-add="${c}" style="--c:${hex(CARGO[c].color)}">+ ${CARGO[c].name}</button>`).join('')}</div>
-          <h4>Route <small>2–${MAX_STOPS} stops, in calling order</small></h4>
+        <section><h4>Route <small>2–${MAX_STOPS} stops, in calling order</small></h4>
           ${routeList()}
           <div class="stops">${game.stations.filter(s => callable(game, s)).sort(byName).map(stopButton).join('')}</div>
           ${builtAt()}
+          <h4>Consist <small>${d.cars.length}/${MAX_CARS} cars · ${speed} mph on the level</small></h4>
+          <div class="consist big"><span class="loco"></span>${d.cars.map((c, k) => `<button class="car" data-del="${k}" title="Remove ${CARGO[c].name} car" style="--c:${hex(CARGO[c].color)}"></button>`).join('')}</div>
+          <div class="add">${economyOf(game.world).cars.map(c => `<button class="chip add-car" data-add="${c}" style="--c:${hex(CARGO[c].color)}">+ ${CARGO[c].name}</button>`).join('')}</div>
         </section>
       </div>
       ${(shown = footer())}`);

@@ -1,5 +1,5 @@
 // The Trains pop-up (every train, drawn, with its route, earnings and upkeep: a train's name or picture, or a
-// station on its route, brings it into focus), and retiring a train, which asks first.
+// station on its route, brings it into focus; each with its Change route & cars button), and retiring a train, which asks first.
 import { MONTHS, trainMaintenance, retireTrain } from '../game.js';
 import { trainArt } from '../render/carart.js';
 import { money, esc } from './common.js';
@@ -13,7 +13,8 @@ export function createTrains({ game, st, openModal, closeModal, toast, places, t
       const cost = trainMaintenance(game, t), age = game.date.year - t.built, last = t.lastYear;
       return `<tr data-row><td><button class="link train-name" data-train="${t.id}">${esc(t.name)}</button>
           <div class="train-pic" data-train="${t.id}">${trainArt(t.loco, t.cars, t.cargo)}</div>
-          ${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<small>${trainStatus(t)}</small></td>
+          ${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<small>${trainStatus(t)}</small>
+          <p class="list-edit"><button class="btn small" data-edit="${t.id}">Change route &amp; cars</button></p></td>
         <td class="num" data-label="This year">${money(t.revenueYear)}</td>
         <td class="num ${last && last.revenue < last.maint ? 'loss' : ''}" data-label="Upkeep a year">${money(-cost)}</td>
         <td class="num" data-label="Age">${age} yr${age === 1 ? '' : 's'}</td></tr>`;
