@@ -21,7 +21,7 @@ export const AREAS = {
   'src/focus.js': ['focus-scroll', 'places'], 'src/pick.js': ['main', 'mobile'],
   // the business
   'src/economy.js': ['costs', 'main', 'books', 'chains'], 'src/render/industryart.js': ['chains', 'gb'], 'src/climate.js': ['costs'], 'src/stocks.js': ['rivals', 'books'],
-  'src/rivals.js': ['rivals', 'main'], 'src/sharechart.js': ['rivals'], 'src/heap.js': ['main'], 'src/rng.js': ['main', 'save'],
+  'src/rivals.js': ['rivals', 'main'], 'src/ratewars.js': ['rivals', 'main'], 'src/operate.js': ['rivals', 'main'], 'src/sharechart.js': ['rivals'], 'src/heap.js': ['main'], 'src/rng.js': ['main', 'save'],
   // track and trains
   'src/track.js': ['main', 'trail', 'rivals', 'places', 'waypoints'], 'src/trackshape.js': ['main', 'trail'], 'src/dirs.js': ['main', 'trail'],
   // drawing

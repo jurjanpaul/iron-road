@@ -1,7 +1,8 @@
 // Laying track (a surveyed route, or one segment at a time) and tearing it up, at the costs of the day.
 import { climate } from './climate.js';
 import { DIRS } from './dirs.js';
-import { startRateWar, warAt, controlledBy, warBan, banEnds, WAR_BAN_MONTHS } from './rivals.js';
+import { startRateWar, warAt, warBan, banEnds, WAR_BAN_MONTHS } from './ratewars.js';
+import { controlledBy } from './stocks.js';
 import { hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segmentSlot, crossesCompetitor } from './track.js';
 import { NO_OWNER, YOU } from './world.js';
 import { rivalOf, spend } from './company.js';

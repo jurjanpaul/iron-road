@@ -2,7 +2,8 @@
 import { esc, hex, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor } from './common.js';
 import { MONTHS, bookValue, rivalOf, stationsOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
-import { operate, operateLimits, operateTargets, servesTown } from '../rivals.js';
+import { operate, operateLimits, operateTargets } from '../operate.js';
+import { servesTown } from '../rivals.js';
 import { shareChartHTML, wireShareChart } from '../sharechart.js';
 import { climate } from '../climate.js';
 import { YOU } from '../world.js';

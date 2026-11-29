@@ -324,7 +324,8 @@ test('before a takeover you can see what it brings: cash, debts, stations, track
 });
 
 // ---------- operating a railroad you control (as in the original), as well as taking it over ----------
-import { operate, operateLimits, controlledBy } from '../src/rivals.js';
+import { operate, operateLimits } from '../src/operate.js';
+import { controlledBy } from '../src/stocks.js';
 
 function controlled() {
   const ctx = contest();
@@ -757,7 +758,7 @@ test('your own diagonal track you may still cross', () => {
 });
 
 // ---------- Operate: where it can be ordered to build ----------
-import { operateTargets, milesBetween } from '../src/rivals.js';
+import { operateTargets, milesBetween } from '../src/operate.js';
 
 test('Operate offers the nearest towns, and the bigger towns and cities further off: Barcelona from Madrid', () => {
   const game = createGame({ map: 'eu' });

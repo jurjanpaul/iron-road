@@ -15,6 +15,8 @@ export const newStock = () => ({ shares: 100000, price: 5, holders: {}, months: 
 
 export const stockOf = (g, owner) => (owner === YOU ? g.stock : rivalOf(g, owner)?.stock);
 export const floatOf = s => s.shares - Object.values(s.holders).reduce((a, b) => a + b, 0);
+// whether you control that railroad by a majority of its stock
+export const controlledBy = (g, owner) => owner !== YOU && !!rivalOf(g, owner)?.active && controller(rivalOf(g, owner).stock) === String(YOU);
 export const controller = s => Object.entries(s.holders).find(([, n]) => n > s.shares / 2)?.[0] ?? null;
 export const companyName = (g, owner) => (+owner === YOU ? g.company : rivalOf(g, +owner)?.name);
 
@@ -142,7 +144,7 @@ export function takeoverSummary(g, owner) {
 export function takeOver(g, owner) {
   const r = rivalOf(g, owner);
   if (!r?.active) return { ok: false, error: 'No such railroad' };
-  if (controller(r.stock) !== '0') return { ok: false, error: `You need a majority of ${r.name}'s stock` };
+  if (controller(r.stock) !== String(YOU)) return { ok: false, error: `You need a majority of ${r.name}'s stock` };
   const { world } = g;
   for (let i = 0; i < world.trackOwner.length; i++) if (world.trackOwner[i] === owner) world.trackOwner[i] = 0;
   for (const st of g.stations) if (st.owner === owner) { st.owner = YOU; st.visited = true; } // no first-train news for these

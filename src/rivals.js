@@ -1,20 +1,16 @@
 // Rival railroads: companies with visible track and stations whose trains run unseen.
-// Their earnings are simulated from the network they own; their presidents trade shares;
-// and where two companies serve the same town, a rate war decides who keeps it.
-import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, companies, BLOCK, BROKER_FEE, companyName } from './stocks.js';
-import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, setRoute, announce, rivalOf, stationsOf, canPlaceStation, trackSegments, MONTHS, tidyRoute } from './game.js';
+// Their earnings are simulated from the network they own, and their presidents trade shares. (Rate wars between
+// railroads: ratewars.js; a railroad you control: operate.js.)
+import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, controlledBy, companies, BLOCK, BROKER_FEE, companyName } from './stocks.js';
+import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, announce, stationsOf, canPlaceStation, trackSegments } from './game.js';
+import { isLive, warAt, warBan, endWar, scoreRateWars } from './ratewars.js';
 import { findBuildPath, trainPathLength } from './track.js';
-import { DIRS, opposite, turnOk } from './dirs.js';
-import { NO_OWNER, YOU } from './world.js';
+import { YOU } from './world.js';
 import { revenueFor } from './economy.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
-import { GB } from './maps/gb.js';
 import { cash } from './format.js';
 import { distance, nearest } from './grid.js';
-import { US } from './maps/us.js';
-import { EU } from './maps/eu.js';
-import { NL } from './maps/nl.js';
 
 // Fictional companies and presidents for each map.
 const RIVALS = {
@@ -41,7 +37,6 @@ const RIVALS = {
 };
 export const rivalRoster = g => RIVALS[g.scenario?.id] ?? RIVALS.us;
 const SPAWN_DAYS = [180, 720, 1440]; // rivals appear after six months, two years and four years
-const LEVEL = { depot: 1, station: 2, terminal: 3 };
 
 export function addRival(g, { cash = 1000000 } = {}) {
   const id = g.rivals.length + 1;
@@ -61,10 +56,10 @@ export function addRival(g, { cash = 1000000 } = {}) {
 export const servesTown = (g, s, cityId) =>
   g.world.cities[cityId].tiles.some(([x, y]) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius);
 const servedBy = (g, cityId, pred) => g.stations.some(s => pred(s) && servesTown(g, s, cityId));
-const ownStations = (g, r) => stationsOf(g, r.id).filter(s => s.linked !== false);
+export const ownStations = (g, r) => stationsOf(g, r.id).filter(s => s.linked !== false);
 
 // A spot for a depot in a town: as near its centre as possible, as long as the depot serves it.
-function siteIn(g, city, owner) {
+export function siteIn(g, city, owner) {
   const spots = [];
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) spots.push({ x: city.x + dx, y: city.y + dy, d: Math.hypot(dx, dy) });
   const serves = p => city.tiles.some(([x, y]) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= 2);
@@ -132,7 +127,7 @@ export const RIVAL_TRAIN = 3000;   // yearly maintenance of the trains serving o
 // them), cached until the track or its stations change. Not part of the game state.
 const NETS = new WeakMap();
 const STOP_DELAY = 2; // squares' worth of time lost calling at a station on the way
-function network(g, r) {
+export function network(g, r) {
   const own = ownStations(g, r);
   const key = `${g.trackVersion}:${own.map(s => s.id).join(',')}`;
   let n = NETS.get(r);
@@ -233,173 +228,6 @@ function trade(g, r) {
   if (sell) sellShares(g, r.id, sell.owner);
 }
 
-// ---------- rate wars ----------
-const warPoints = s => LEVEL[s.type] + s.improvements.length * 0.5 + (s.owner === YOU ? s.traffic : s.service ?? 0) * 0.5;
-const isLive = (g, s) => s.owner === YOU || rivalOf(g, s.owner)?.active;
-
-// A rate war starts when a railroad lays track into a competitor's station. For a year both
-// compete for the town; the better-served side wins it.
-export const warAt = (g, station) => g.rateWars.find(w => w.stations[1] === station.id) ?? null;
-
-// After losing a rate war, a railroad waits 18 months before it may start another over that station.
-export const WAR_BAN_MONTHS = 18;
-const monthIndex = g => g.date.year * 12 + g.date.month;
-export const warBan = (g, station, owner) =>
-  g.warBans.find(b => b.station === station.id && b.owner === owner && b.until > monthIndex(g)) ?? null;
-export const banEnds = b => `${MONTHS[b.until % 12]} ${Math.floor(b.until / 12)}`;
-
-export function startRateWar(g, station, challenger) {
-  const near = nearest(stationsOf(g, challenger).filter(s => s.id !== station.id), station);
-  const city = nearestCity(g, station);
-  const w = { city: city.id, stations: [(near ?? station).id, station.id], owners: [challenger, station.owner], score: [0, 0], months: 0 };
-  g.rateWars.push(w);
-  announce(g, `Rate war in ${city.name}!`,
-    `${companyName(g, challenger)} has built into ${companyName(g, station.owner)}’s ${station.name}. In a year the better-served railroad takes it; the loser’s line into it is torn up.`, 'ratewar');
-  return w;
-}
-
-const nearestCity = (g, s) => nearest(g.world.cities, s);
-
-// Tear up the loser's line(s) into a station: along each line out of it, up to the next station or
-// junction, so that lines running elsewhere survive. A plain crossing of another line is passed through.
-export function tearUpLines(g, station, loser) {
-  const { world } = g, { w } = world;
-  const idx = (x, y) => y * w + x;
-  const removed = new Set(), cuts = [];
-  const unlink = (x, y, d) => { // cut the link from (x,y) in direction d, both sides
-    world.track[idx(x, y)] &= ~(1 << d);
-    world.track[idx(x + DIRS[d][0], y + DIRS[d][1])] &= ~(1 << opposite(d));
-    cuts.push(idx(x, y), idx(x + DIRS[d][0], y + DIRS[d][1]));
-  };
-  for (let d0 = 0; d0 < 8; d0++) {
-    if (!(world.track[idx(station.x, station.y)] & (1 << d0))) continue;
-    let px = station.x, py = station.y, came = d0;
-    for (;;) {
-      const x = px + DIRS[came][0], y = py + DIRS[came][1], i = idx(x, y);
-      if (world.trackOwner[i] !== loser) {
-        if (px === station.x && py === station.y) break; // the winner's own line: keep it
-        unlink(px, py, came); break;
-      }
-      if (world.stationAt[i] >= 0) { unlink(px, py, came); break; }
-      const bits = world.track[i], back = opposite(came);
-      const dirs = [];
-      for (let d = 0; d < 8; d++) if (bits & (1 << d) && d !== back) dirs.push(d);
-      const onward = dirs.filter(d => turnOk(came, d));
-      const rest = dirs.filter(d => !onward.includes(d));
-      const joins = (a, b) => turnOk(opposite(a), b);
-      const crossing = onward.length === 1 && rest.length > 0 && rest.every(r => !joins(r, back) && !joins(r, onward[0]));
-      if (onward.length > 1 || (rest.length && !crossing)) { unlink(px, py, came); break; } // a junction
-      if (crossing) { // keep the other line, take ours out of the tile (if that leaves a stub, it goes later)
-        world.track[i] &= ~((1 << back) | (1 << onward[0]));
-        world.track[idx(px, py)] &= ~(1 << came);
-        cuts.push(i);
-      } else {
-        world.track[i] = 0; world.trackOwner[i] = NO_OWNER;
-        world.track[idx(px, py)] &= ~(1 << came);
-      }
-      removed.add(i);
-      if (!onward.length) break; // a dead end
-      px = x; py = y; came = onward[0];
-    }
-  }
-  for (const i of clearUp(g, loser, cuts)) removed.add(i);
-  // the loser's own trains that were running over it start their routes afresh
-  if (loser === 0 && removed.size) for (const t of g.trains) if (t.path?.some(([x, y]) => removed.has(idx(x, y))) && t.stops.length >= 2) setRoute(g, t, t.stops);
-  g.trackVersion++;
-  return removed.size;
-}
-
-// What a cut leaves behind goes too: stubs that now lead nowhere (followed back to where the line has
-// somewhere to go), and any of the owner's track no longer joined to one of its stations.
-function clearUp(g, owner, cuts) {
-  const { world } = g, { w } = world;
-  const links = i => [...Array(8).keys()].filter(d => world.track[i] & (1 << d));
-  const next = (i, d) => i + DIRS[d][1] * w + DIRS[d][0];
-  const removed = [], todo = [...cuts];
-  const remove = i => { // its neighbours may be left as stubs in turn
-    for (const d of links(i)) { const j = next(i, d); world.track[j] &= ~(1 << opposite(d)); todo.push(j); }
-    world.track[i] = 0; world.trackOwner[i] = NO_OWNER; removed.push(i);
-  };
-  const plain = i => world.trackOwner[i] === owner && world.stationAt[i] < 0 && world.track[i];
-  const stubs = () => { while (todo.length) { const i = todo.pop(); if (plain(i) && links(i).length <= 1) remove(i); } };
-  stubs(); // from the cuts back
-  // track cut off from all the owner's stations
-  const reached = new Set();
-  const stack = stationsOf(g, owner).map(s => s.y * w + s.x);
-  stack.forEach(i => reached.add(i));
-  while (stack.length) {
-    const i = stack.pop();
-    for (const d of links(i)) { const j = next(i, d); if (!reached.has(j) && world.trackOwner[j] === owner) { reached.add(j); stack.push(j); } }
-  }
-  for (let i = 0; i < world.track.length; i++) if (plain(i) && !reached.has(i)) remove(i);
-  stubs();
-  return removed;
-}
-
-function transfer(g, station, owner) {
-  const was = station.owner;
-  station.owner = owner;
-  station.visited = true; // served by its former owner: its first train came long ago
-  station.linked = owner === YOU ? undefined : false;
-  g.world.trackOwner[station.y * g.world.w + station.x] = owner;
-  g.trackVersion++;
-  if (was === YOU) dropFromRoutes(g, station);
-}
-
-// Your trains stop calling at a station you no longer may use.
-function dropFromRoutes(g, station) {
-  for (const t of g.trains) {
-    if (!t.stops.includes(station.id)) continue;
-    const stops = tidyRoute(t.stops.filter(id => id !== station.id));
-    if (stops.length >= 2) setRoute(g, t, stops);
-    else {
-      t.stops = stops; t.stopIdx = 0; t.state = 'stuck'; t.timer = 5; t.path = null;
-      t.cargo = t.cargo.map(() => null);
-      announce(g, `${t.name} has lost its route`, 'Give it a new route with “Change route & cars”.', 'warning');
-    }
-  }
-}
-
-// A rate war that ends before its year is out says so in the news, and why; if you were the challenger, your trains
-// stop calling at the station you no longer may use.
-export function endWar(g, w, why) {
-  w.done = true;
-  const b = g.stations[w.stations[1]];
-  if (w.owners[0] === YOU && b.owner !== YOU) dropFromRoutes(g, b);
-  announce(g, `The rate war in ${g.world.cities[w.city].name} is over`, why, 'ratewar');
-}
-
-function scoreRateWars(g) {
-  for (const w of g.rateWars) {
-    const b = g.stations[w.stations[1]], [challenger, defender] = w.owners;
-    if (b.owner !== defender || !isLive(g, b)) {
-      endWar(g, w, b.owner === challenger ? `${b.name} belongs to ${companyName(g, challenger)} now.` : `${b.name} has passed to ${companyName(g, b.owner) ?? 'another railroad'}.`);
-      continue;
-    }
-    // the challenger fights from whichever of its stations is now nearest the disputed one (a station of its may have
-    // changed hands, or a takeover brought it a nearer one)
-    const a = nearest(stationsOf(g, challenger).filter(s => s.id !== b.id && isLive(g, s)), b);
-    if (!a) { endWar(g, w, `${companyName(g, challenger)} has no station left to fight it from.`); continue; }
-    w.stations[0] = a.id;
-    // the challenger also scores for its trains' work at the contested station (only yours are counted there)
-    w.score[0] += warPoints(a) + (w.owners[0] === YOU ? b.traffic * 0.5 : 0);
-    w.score[1] += warPoints(b);
-    w.months++;
-    if (w.months < 12) continue;
-    const win = w.score[0] >= w.score[1] ? 0 : 1;
-    const winner = w.owners[win], loser = w.owners[1 - win];
-    if (win === 0) transfer(g, b, winner);
-    w.done = true;
-    g.warBans = [...g.warBans.filter(x => x.until > monthIndex(g)), { station: b.id, owner: loser, until: monthIndex(g) + WAR_BAN_MONTHS }];
-    if (loser === 0 && win === 1) dropFromRoutes(g, b); // your challenge failed: your trains no longer call there
-    tearUpLines(g, b, loser);
-    announce(g, `${companyName(g, winner)} wins the rate war in ${g.world.cities[w.city].name}`,
-      win === 0 ? `${b.name} passes to ${companyName(g, winner)}; ${companyName(g, loser)}’s line into it is torn up.`
-        : `${companyName(g, winner)} keeps ${b.name}; ${companyName(g, loser)}’s line into it is torn up.`, 'ratewar');
-  }
-  g.rateWars = g.rateWars.filter(w => !w.done);
-}
-
 // A link between two of its stations, where the route between them is a long detour (or there is
 // none): built when the model says it pays for itself within twelve years. (Track is dear next to what
 // trains earn, as in the original: a railroad builds for the long haul.)
@@ -443,7 +271,7 @@ export function rivalsMonthly(g) {
     const ctl = controlledBy(g, r.id);
     // under your control it builds only on your orders, and it is at peace with you
     if (ctl) {
-      for (const w of g.rateWars.filter(w => w.owners.includes(0) && w.owners.includes(r.id)))
+      for (const w of g.rateWars.filter(w => w.owners.includes(YOU) && w.owners.includes(r.id)))
         endWar(g, w, `${g.company} now controls ${r.name}, so the two make peace; ${g.stations[w.stations[1]].name} stays ${companyName(g, w.owners[1])}’s.`);
       g.rateWars = g.rateWars.filter(w => !w.done);
     }
@@ -465,90 +293,4 @@ export function rivalsYearly(g) {
       if (depot) upgradeStation(g, depot.id, r.id);
     }
   }
-}
-
-// ---------- Operate Railroad: a railroad you control by majority, run at arm's length ----------
-// Distances in miles, by each map's scale (the generated map: about 10 miles a square).
-const KM_A_SQUARE = { gb: GB.km, us: US.km, eu: EU.km, nl: NL.km };
-export const milesBetween = (world, a, b) => Math.round((distance(a, b) * (KM_A_SQUARE[world.region] ?? 16)) / 1.609);
-
-// Where a railroad you control can be ordered to build from one of its towns (not into yours): the fourteen
-// nearest towns (`near`), and further off, the towns and cities (not villages) within about 600 km (`far`).
-const NEAR = 14, FAR_MILES = 373;
-export function operateTargets(g, owner, fromId) {
-  const from = g.world.cities[fromId];
-  const own = stationsOf(g, owner);
-  const yours = c => g.stations.some(s => s.owner === YOU && servesTown(g, s, c.id)); // never built into
-  const all = g.world.cities.filter(c => c !== from && !yours(c))
-    .map(city => ({ city, d: distance(city, from), miles: milesBetween(g.world, city, from), own: own.some(s => servesTown(g, s, city.id)) }))
-    .sort((a, b) => a.d - b.d);
-  return { near: all.slice(0, NEAR), far: all.slice(NEAR).filter(t => t.city.size >= 2 && t.miles <= FAR_MILES) };
-}
-
-export const controlledBy = (g, owner) => owner !== YOU && !!rivalOf(g, owner)?.active && controller(rivalOf(g, owner).stock) === String(YOU);
-
-const TRANSFER = 100000, BIG_TRANSFER = 250000, RICH = 1000000;
-// the amounts you may take from its treasury or give to it: $250,000 too when the giver is rich
-export function operateLimits(g, owner) {
-  const r = rivalOf(g, owner);
-  return { take: r.cash >= RICH ? [TRANSFER, BIG_TRANSFER] : [TRANSFER], give: g.cash >= RICH ? [TRANSFER, BIG_TRANSFER] : [TRANSFER] };
-}
-
-export function operate(g, owner, order) {
-  const r = rivalOf(g, owner);
-  if (!controlledBy(g, owner)) return { ok: false, error: `You do not control ${r?.name ?? 'that railroad'}` };
-  const lim = operateLimits(g, owner);
-  if (order.take) {
-    if (!lim.take.includes(order.take) || r.cash < order.take) return { ok: false, error: `${r.name} cannot spare that much` };
-    r.cash -= order.take; g.cash += order.take;
-    return { ok: true };
-  }
-  if (order.give) {
-    if (!lim.give.includes(order.give) || g.cash < order.give) return { ok: false, error: 'Not enough cash' };
-    g.cash -= order.give; r.cash += order.give;
-    return { ok: true };
-  }
-  if (order.buyBack) {
-    if (r.bonds < 500000) return { ok: false, error: `${r.name} has no bonds to buy back` };
-    if (r.cash < 500000) return { ok: false, error: `${r.name} has too little cash` };
-    r.cash -= 500000; r.bonds -= 500000;
-    return { ok: true };
-  }
-  if (order.build) return buildTo(g, r, order.build);
-  return { ok: false, error: 'Unknown order' };
-}
-
-const tooLittle = (g, r, what, cost) => ({ ok: false, error: `${r.name} has too little cash to build ${what}: it needs ${cash(g, cost)} and has ${cash(g, r.cash)}` });
-
-// Ordered to build from one of its towns to another: a new station there, or (where a competitor
-// other than you serves it) a line into that station, which starts a rate war.
-function buildTo(g, r, { from, to }) {
-  const own = ownStations(g, r);
-  const city = g.world.cities[to], origin = g.world.cities[from];
-  const start = nearest(own.filter(s => servesTown(g, s, from)), city);
-  if (!start) return { ok: false, error: `${r.name} does not serve ${origin.name}` };
-  const there = own.find(s => servesTown(g, s, to));
-  if (there) { // a link between two of its own towns
-    const dist = network(g, r), straight = distance(there, start);
-    if (dist(start, there) <= straight * 1.4 + 2) return { ok: false, error: `${origin.name} and ${city.name} are linked well already` };
-    const path = findBuildPath(g.world, start, there, r.id, { reuse: true });
-    if (!path) return { ok: false, error: `${r.name} attempts to link ${origin.name} and ${city.name}, but cannot find a way` };
-    if (trackCost(g, path) > r.cash) return tooLittle(g, r, 'that link', trackCost(g, path));
-    return layTrack(g, path, r.id);
-  }
-  if (g.stations.some(s => s.owner === YOU && servesTown(g, s, to))) return { ok: false, error: `${city.name} is yours already` };
-  const theirs = g.stations.filter(s => s.owner !== r.id && s.owner !== YOU && isLive(g, s) && servesTown(g, s, to) && !warAt(g, s) && !warBan(g, s, r.id))[0];
-  const target = theirs ?? siteIn(g, city, r.id);
-  if (!target) return { ok: false, error: `No room for a station in ${city.name}` };
-  const path = findBuildPath(g.world, start, target, r.id, { reuse: true });
-  if (!path) return { ok: false, error: `${r.name} attempts to build to ${city.name}, but cannot find a way` };
-  if (trackCost(g, path) + (theirs ? 0 : 25000) > r.cash) return tooLittle(g, r, `to ${city.name}`, trackCost(g, path) + (theirs ? 0 : 25000));
-  const laid = layTrack(g, path, r.id);
-  if (!laid.ok) return laid;
-  if (!theirs) {
-    const st = placeStation(g, target.x, target.y, r.id);
-    if (!st.ok) return st;
-    announce(g, `${r.name} reaches ${city.name}`, '', 'news');
-  }
-  return { ok: true, rateWar: !!theirs };
 }
