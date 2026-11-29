@@ -139,6 +139,15 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     return { c, badge, name, ind, level: ind.level };
   });
 
+  // ---------- industries opening (oil, in 1859: see openIndustries) ----------
+  function openIndustry(ind) {
+    landscape.repaintAt(ind.x, ind.y);
+    sharpLayer.forget(ind.x, ind.y);
+    const m = markers.find(m => m.ind === ind);
+    if (m) m.c.position.set((ind.x + 0.5) * S, (ind.y - 0.15) * S); // (it may have moved to a free square)
+    effects.reopen();
+  }
+
   // ---------- towns growing ----------
   const CITY_FONT = [0, 15, 19, 24];
   function growCity(cityId, tiles) {
@@ -208,6 +217,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     const ms = Math.max(0.75, Math.min(2.2, 0.8 / view.z));
     for (const m of markers) {
       if (m.level !== m.ind.level) { m.level = m.ind.level; drawBadge(m.badge, m.ind); }
+      m.c.visible = game.world.industryAt[m.ind.y * game.world.w + m.ind.x] === m.ind.id; // (not yet open: see openIndustries)
       m.c.scale.set(ms);
       m.name.visible = view.z > 1.1;
     }
@@ -225,7 +235,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
   return {
     app, view, W, H,
     on(name, fn) { handlers[name] = fn; },
-    redrawTrack, redrawStations, frame, centerOn, floatText, growCity,
+    redrawTrack, redrawStations, frame, centerOn, floatText, growCity, openIndustry,
     sharpPieces: sharpLayer.pieces, // (for tests)
     townStats: towns.stats,
     landscapeBusy: landscape.busy,

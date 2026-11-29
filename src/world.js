@@ -169,7 +169,13 @@ function placeIndustries(world, rng) {
   }
 }
 
-export const INDUSTRY_LABEL = { coalmine: 'Coal Mine', farm: 'Farm', steelmill: 'Steel Mill' };
+export const INDUSTRY_LABEL = {
+  coalmine: 'Coal Mine', farm: 'Farm', steelmill: 'Steel Mill', forest: 'Forest', harbour: 'Port', sheepfarm: 'Sheep Farm',
+  hopgarden: 'Hop Garden', saltworks: 'Salt Works', grainfarm: 'Grain Farm', dairy: 'Dairy Farm', peatbog: 'Peat Bog',
+  vineyard: 'Vineyard', oilwell: 'Oil Well', chemicalworks: 'Chemical Works', factory: 'Factory', stockyard: 'Stockyard',
+  papermill: 'Paper Mill', textilemill: 'Textile Mill', refinery: 'Refinery', brewery: 'Brewery', distillery: 'Distillery',
+  winery: 'Winery',
+};
 
 function nearestCity(world, x, y) {
   let best = null, bd = Infinity;
@@ -177,12 +183,14 @@ function nearestCity(world, x, y) {
   return best;
 }
 
-export function addIndustry(world, type, x, y) {
-  const near = nearestCity(world, x, y);
-  let name = `${near ? near.name : 'Prairie'} ${INDUSTRY_LABEL[type]}`;
+// opens: a year from which it works (oil, struck in 1859): till then not on the map (see openIndustries); place: the
+// real place it is named for (else the nearest town)
+export function addIndustry(world, type, x, y, { opens, place } = {}) {
+  const near = place ? null : nearestCity(world, x, y);
+  let name = `${place ?? (near ? near.name : 'Prairie')} ${INDUSTRY_LABEL[type]}`;
   if (world.industries.some(i => i.name === name)) name = `${name} No. ${world.industries.filter(i => i.name.startsWith(name)).length + 1}`;
-  const ind = { id: world.industries.length, type, x, y, name, level: 1, carried: 0, idle: 0 };
-  world.industryAt[y * world.w + x] = ind.id;
+  const ind = { id: world.industries.length, type, x, y, name, level: 1, carried: 0, idle: 0, ...(opens ? { opens } : {}) };
+  if (!opens) world.industryAt[y * world.w + x] = ind.id;
   world.industries.push(ind);
   return ind;
 }

@@ -84,7 +84,7 @@ test('a game on it: 1839, in guilders', () => {
   assert.equal(SCENARIOS.nl.currency, 'ƒ');
   const g = createGame({ map: 'nl', vary: 'abc' });
   assert.equal(g.date.year, 1839);
-  assert.deepEqual(g.worldSpec, { map: 'nl', vary: 'abc', islets: true, straits: true, snug: true });
+  assert.deepEqual(g.worldSpec, { map: 'nl', vary: 'abc', islets: true, straits: true, snug: true, chains: true });
   assert.equal(g.world.w, w.w, 'the map just around the country');
   assert.match(rivalRoster(g)[0].name, /Hollandsche/, 'Dutch rivals');
 });

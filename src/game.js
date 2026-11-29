@@ -12,7 +12,7 @@ import { monthlyMarket, newStock } from './stocks.js';
 import { generateWorld } from './world.js';
 import { newLedger, announce } from './company.js';
 import { annualCosts } from './finance.js';
-import { growIndustries, growCities } from './growth.js';
+import { growIndustries, growCities, openIndustries } from './growth.js';
 import { DAYS_PER_MONTH, SCENARIOS, WEAR, OVERDRAFT_RATE, BOND_SIZE, DEFAULT_COMPANY } from './rules.js';
 import { stationsMonthly, refreshStation } from './stations.js';
 import { stepTrain, trainMaintenance } from './trains.js';
@@ -22,13 +22,14 @@ import { stepTrain, trainMaintenance } from './trains.js';
 // with a seed and no map, the generated map: for tests, and American games saved before the map was real.
 export function worldFor(spec) {
   if (spec.seed !== undefined) return generateWorld({ seed: spec.seed, w: spec.w, h: spec.h });
-  return ({ gb: generateGB, eu: generateEU, nl: generateNL }[spec.map] ?? generateUS)({ vary: spec.vary, islets: spec.islets, straits: spec.straits, snug: spec.snug });
+  return ({ gb: generateGB, eu: generateEU, nl: generateNL }[spec.map] ?? generateUS)({ vary: spec.vary, islets: spec.islets, straits: spec.straits, snug: spec.snug, chains: spec.chains });
 }
 
 export function createGame({ seed, w = 144, h = 96, world, map, company, vary } = {}) {
   // (islets, straits: how small islands are drawn, and islands kept apart from other land, in games since November
-  // 2026; see real.js); snug: the Netherlands without most of Belgium and Germany, since December 2026 (see maps/nl.js)
-  const spec = world ? null : map && seed === undefined ? { map, ...(vary != null ? { vary } : {}), islets: true, straits: true, ...(map === 'nl' ? { snug: true } : {}) } : { map: 'us', seed: seed ?? 'rails', w, h };
+  // 2026; see real.js); snug: the Netherlands without most of Belgium and Germany, and chains: each region's economy
+  // and industries (both since December 2026; see maps/nl.js and economy.js)
+  const spec = world ? null : map && seed === undefined ? { map, ...(vary != null ? { vary } : {}), islets: true, straits: true, ...(map === 'nl' ? { snug: true } : {}), chains: true } : { map: 'us', seed: seed ?? 'rails', w, h };
   map = spec?.map ?? map ?? 'us';
   const scenario = SCENARIOS[map] ?? SCENARIOS.us, year = scenario.startYear;
   return {
@@ -91,7 +92,7 @@ function tickCalendar(g, before) {
   for (let d = d0 + 1; d <= d1; d++) {
     if (d % DAYS_PER_MONTH !== 0) continue;
     monthly(g);
-    if (g.date.month === 11) { yearly(g); g.date.month = 0; g.date.year++; }
+    if (g.date.month === 11) { yearly(g); g.date.month = 0; g.date.year++; openIndustries(g); }
     else g.date.month++;
   }
   g.date.day = 1 + (d1 % DAYS_PER_MONTH);

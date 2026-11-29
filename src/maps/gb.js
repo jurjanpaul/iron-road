@@ -3,6 +3,7 @@
 // Hills, rivers, towns and coalfields are placed from real coordinates; see real.js for how.
 import LAND from './gb-land.json' with { type: 'json' };
 import { generateReal, mapFrame } from './real.js';
+import { T } from '../world.js';
 
 const FRAME = { bbox: { west: -6.7, south: 49.85, east: 2.0, north: 58.75 }, km: 6, midLat: 54.3 };
 const { w: GB_W, h: GB_H, latLonToTile } = mapFrame(FRAME);
@@ -91,10 +92,40 @@ const COALFIELDS = [
 ];
 const IRONWORKS = [[51.73, -3.3], [52.63, -2.48], [52.55, -1.98], [53.42, -1.4], [56.03, -3.8], [55.86, -4.02], [53.75, -1.75], [54.57, -1.22]];
 
+// The rest of the economy of Victorian Britain (games since December 2026; see economy.js): cotton landed at
+// Liverpool and the Clyde for the mills of Lancashire and Paisley; the wool of the Pennines, Wales and the Downs for
+// those of the West Riding and the Borders; hops from Kent and Herefordshire for Burton, London and Edinburgh; salt from
+// Cheshire for the alkali works of Widnes and Tyneside, whose chemicals the factories take with their steel.
+const SITES = {
+  factory: [[52.48, -1.89, 'Birmingham'], [52.59, -2.13, 'Wolverhampton'], [53.38, -1.47, 'Sheffield'],
+    [53.47, -2.25, 'Manchester'], [54.97, -1.62, 'Newcastle'], [51.51, -0.05, 'London'], [55.86, -4.25, 'Glasgow'],
+    [53.79, -1.52, 'Leeds'], [52.92, -1.47, 'Derby'], [51.45, -2.58, 'Bristol']],
+  harbour: [[53.41, -3.0, 'Liverpool'], [55.86, -4.29, 'Glasgow'], [51.5, 0.0, 'London']],
+  textilemill: [[53.49, -2.22, 'Manchester'], [53.54, -2.12, 'Oldham'], [53.76, -2.7, 'Preston'],
+    [53.75, -2.48, 'Blackburn'], [53.58, -2.43, 'Bolton'], [53.41, -2.15, 'Stockport'], [53.8, -1.55, 'Leeds'],
+    [53.79, -1.75, 'Bradford'], [53.72, -1.86, 'Halifax'], [53.65, -1.78, 'Huddersfield'], [55.85, -4.42, 'Paisley'],
+    [55.62, -2.81, 'Galashiels'], [52.63, 1.3, 'Norwich'], [51.75, -2.22, 'Stroud'], [52.95, -1.15, 'Nottingham'],
+    [56.46, -2.97, 'Dundee']],
+  sheepfarm: [[54.3, -2.3, 'Wensleydale'], [53.9, -2.1, 'Rossendale'], [54.5, -3.0, 'Lakeland'],
+    [52.5, -3.6, 'Radnor'], [52.9, -3.8, 'Merioneth'], [51.8, -1.9, 'Cotswold'], [50.9, -0.4, 'South Downs'],
+    [55.4, -2.2, 'Cheviot'], [55.5, -3.2, 'Ettrick'], [53.3, -0.1, 'Lincoln Wolds'], [51.1, -3.8, 'Exmoor'],
+    [50.6, -3.9, 'Dartmoor'], [57.2, -4.0, 'Strathspey']],
+  hopgarden: [[51.22, 0.45, 'Maidstone'], [51.27, 0.75, 'Faversham'], [51.15, 0.6, 'Paddock Wood'],
+    [52.12, -2.6, 'Hereford'], [52.25, -2.4, 'Worcester'], [51.21, -0.8, 'Farnham'], [50.98, 0.4, 'Hawkhurst']],
+  brewery: [[52.8, -1.63, 'Burton'], [51.52, -0.08, 'London'], [55.94, -3.21, 'Edinburgh'],
+    [53.88, -1.26, 'Tadcaster'], [51.15, -0.97, 'Alton'], [51.32, 0.89, 'Faversham'], [53.39, -2.59, 'Warrington'],
+    [56.12, -3.79, 'Alloa']],
+  saltworks: [[53.26, -2.52, 'Northwich'], [53.19, -2.44, 'Middlewich'], [53.07, -2.52, 'Nantwich'],
+    [52.27, -2.15, 'Droitwich'], [53.92, -2.97, 'Preesall']],
+  chemicalworks: [[53.36, -2.73, 'Widnes'], [53.34, -2.7, 'Runcorn'], [53.45, -2.74, 'St Helens'],
+    [55.87, -4.23, 'St Rollox'], [54.98, -1.49, 'Jarrow']],
+};
+
 export const GB = {
   id: 'gb', seed: 'great-britain', ...FRAME, land: LAND, lakes: { lines: LAKES }, ranges: RANGES, rivers: RIVERS,
   cities: GB_CITIES, coal: COALFIELDS, iron: IRONWORKS, farms: 26,
+  sites: SITES, scatter: { sheepfarm: { n: 12, on: [T.HILLS] } },
 };
 
 // Great Britain; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateGB = ({ vary, islets, straits } = {}) => generateReal(GB, { vary, islets, straits });
+export const generateGB = ({ vary, islets, straits, chains } = {}) => generateReal(GB, { vary, islets, straits, chains });

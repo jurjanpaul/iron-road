@@ -4,7 +4,7 @@ import { cash } from './format.js';
 import { findTrainPath } from './track.js';
 import { announce, spend } from './company.js';
 import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, MAX_CARS, MAX_STOPS, IMPROVEMENTS, GRADE_FACTOR } from './rules.js';
-import { hasImp, capFor, loadDays, deliveryRevenue, credit, callable, convertCoal } from './stations.js';
+import { hasImp, capFor, loadDays, deliveryRevenue, credit, callable, convertDelivery } from './stations.js';
 
 export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date.year);
 
@@ -156,7 +156,7 @@ function unloadCars(g, train, station) {
     train.delivered++;
     station.traffic++;
     if (load.type === 'passengers' || load.type === 'mail') credit(g, station, load.type);
-    if (load.type === 'coal') convertCoal(g, station);
+    convertDelivery(g, station, load.type);
   });
   return earned;
 }

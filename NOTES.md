@@ -225,6 +225,23 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   Finances uses folder tabs (Company / Stock market). Focusing anything scrolls the panel to the top.
 - **Maps:** three real maps, Great Britain (its own engines, pounds sterling), the eastern United States, and Europe 1900–2000 as in the original (pounds; `LOCOS_EU` steam to TGV, with electric and diesel `traction`: no tender or smoke); town sizes and industry vary a little each game. A fantasy-map option may come later (not now).
 - **Eras:** `SCENARIOS[id].startYear` (1830, Europe 1900) sets the date, the first bond and `g.startYear`; freight rates fall from it (`rateFactor(year, first)`, the original's formula). **Europe's pace:** its calendar runs at a third (`clock: 1/3`, `daysPerSecond`) and speed rises with √mph from the S 3 (`mphFrom: 56` in `trainSpeed`; TGV ≈ 1.7× an S 3), and every train runs at half that (`trainPace: 0.5`: patience; fewer trips a year, so less income than elsewhere); an S 3 covers about half a square a second at Play. **Trains pop-up:** under each train's name its picture, `trainArt` (src/render/carart.js): side-view wagons showing their loads, the last on the left, coupled on behind the engine (`locoLeft` crops the engine picture to the back of its tender). **Following:** a train in focus is always followed (`select` → `follow`), through zooming (buttons, wheel, pinch), until the map is dragged (scene `panStart`) or tapped; tapping the focus box follows a focused train again; no Follow button. In the Trains pop-up the drawing (`.train-pic`) does what the name does. Steam engines stand on frame plates (`framePlate` in locoart.js). Other maps: speed ∝ mph, clock [0, 3, 7] days a second.
+- **Each map its own economy** (games since December 2026, spec `chains`; asked for: "more types of resources and
+  wagons like in the original, regional specialities, interdependencies that make historical sense"; JP chose the
+  proposal as is, chains like the steel mill, storage like the original). `ECONOMIES` in economy.js: per map `cars`,
+  `industries`, what `towns` buy (size 2, size 3); `classic` (5 cargoes, cities buy steel) for saved games and the
+  generated map: `world.economy` undefined. `INDUSTRY[t].makes` + `demand` = a mill: local input first (up to
+  `converterCapacity`, in INDUSTRY's order, so salt→chemicals→goods works in one area), and `convertDelivery` turns
+  each delivered load into a product load (split `carried` over the area's mills, as steel mills always did: clustered
+  Lancashire mills rarely reach 12 loads each). Steel goes to factories (goods for cities) on every new map. Sites per
+  map (`def.sites`, each `[lat, lon, place]`: industries named for their real place) and `def.scatter` (forests, sheep,
+  dairy...), placed only with `chains` (real.js `placeIndustry`); with variation each site open 3 in 4 but every type
+  kept. `def.opens` (US oil wells and refineries: 1859): not in `industryAt` till `openIndustries` (each new year), which
+  moves one onto the nearest free square if a town took it, refreshes stations, announces it, and queues `g.opened` for
+  the scene (`openIndustry`: landscape `repaintAt`, sharp layer `forget`, effects `reopen`; markers hidden till open).
+  Drawings: src/render/industryart.js (`PAINT`, `CHIMNEYS`), badges in buildings.js (glyph on the product's colour),
+  wagons in carart.js (van/open/flat/tank kinds; oil in 1860s twin tubs, wine in casks) and vehicles.js. Cold Storage
+  (food, grapes, beer); Goods Storage keeps all bulk freight; improvements keeping nothing this map carries are not
+  offered. Gallery to look at all pictures: `node test/visual/gallery.mjs` → shots/gallery-*.png.
 
 ## Open ideas (not agreed; ask before doing)
 

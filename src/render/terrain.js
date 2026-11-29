@@ -4,6 +4,7 @@
 import { T, isWater } from '../world.js';
 import { makeRng, tileRng } from '../rng.js';
 import { chunkLayout } from './chunks.js';
+import { paintIndustry } from './industryart.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -299,7 +300,7 @@ export function house(ctx, x, y, hw, hh, roof, horizontal) {
 
 function paintIndustries(ctx, world, S, near) {
   for (const ind of world.industries) {
-    if (!near(ind.x, ind.y)) continue;
+    if (!near(ind.x, ind.y) || world.industryAt[ind.y * world.w + ind.x] !== ind.id) continue; // (not yet open: see openIndustries)
     const rng = tileRng(world.seed, ind.x, ind.y, 3);
     const cx = (ind.x + 0.5) * S, cy = (ind.y + 0.5) * S;
     if (ind.type === 'farm') {
@@ -333,7 +334,7 @@ function paintIndustries(ctx, world, S, near) {
         ctx.fillStyle = '#4a3a32'; ctx.beginPath(); ctx.arc(cx + ox * S, cy - S * 0.2, 3.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#1b1715'; ctx.beginPath(); ctx.arc(cx + ox * S, cy - S * 0.2, 1.8, 0, Math.PI * 2); ctx.fill();
       }
-    }
+    } else paintIndustry(ctx, ind, cx, cy, S, rng);
   }
 }
 

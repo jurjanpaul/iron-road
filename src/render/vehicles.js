@@ -11,6 +11,25 @@ const CAR_STYLE = {
   livestock: { body: 0x7a5230, roof: 0x936640, trim: 0x4a3018 },
   coal: { body: 0x2c2c2e, roof: 0x3d3d40, trim: 0x55565a },
   steel: { body: 0x3e4247, roof: 0x5d7286, trim: 0x8a96a3 },
+  // the regions' wagons (see carart.js): vans, open wagons with their heap, flats with their load, tanks
+  goods: { body: 0x4a3d6e, roof: 0x5f5288, trim: 0xc9a24a },
+  food: { body: 0xd8d2c4, roof: 0xe8e4da, trim: 0x8a8478 },
+  textiles: { body: 0x6e2a4c, roof: 0x8a3c62, trim: 0xc9a24a },
+  paper: { body: 0x55606c, roof: 0x6c7884, trim: 0xd8d4cc },
+  beer: { body: 0x7a4a2a, roof: 0x94603a, trim: 0x3a2412 },
+  jenever: { body: 0x3f4c58, roof: 0x56646f, trim: 0xa89070 },
+  hops: { kind: 'open', body: 0x556b2f, load: 0xe2dcc8 },
+  salt: { kind: 'open', body: 0x5d6670, load: 0xf2f2ee },
+  grain: { kind: 'open', body: 0x7a5a2a, load: 0xd9b24a },
+  peat: { kind: 'open', body: 0x4a3a28, load: 0x2e2216 },
+  grapes: { kind: 'open', body: 0x6a4a2a, load: 0x5c2a4d },
+  wood: { kind: 'flat', body: 0x4a3a2c, load: 0xb08454 },
+  cotton: { kind: 'flat', body: 0x4a3a2c, load: 0xf2eee2 },
+  wool: { kind: 'flat', body: 0x3a3a3e, load: 0xc8bca2 },
+  oil: { kind: 'tubs', body: 0x3a2c20, load: 0x8a6236 },
+  wine: { kind: 'tubs', body: 0x3a2420, load: 0x8a3a2a },
+  petroleum: { kind: 'tank', body: 0x9a9a96, load: 0xa0782a },
+  chemicals: { kind: 'tank', body: 0x4d6a62, load: 0xd8d4cc },
 };
 
 export function drawLoco(g) {
@@ -60,6 +79,19 @@ export function drawCar(g, type, loaded) {
   } else if (type === 'livestock') {
     g.rect(-6.8, -2.9, 13.6, 5.8).fill(st.roof);
     for (let x = -6; x <= 6; x += 2) g.rect(x, -2.9, 0.7, 5.8).fill(st.trim);
+  } else if (st.kind === 'open') {
+    g.rect(-6.5, -2.6, 13, 5.2).fill({ color: 0x000000, alpha: 0.3 });
+    if (loaded) { g.roundRect(-6.2, -2.3, 12.4, 4.6, 2).fill(st.load); for (let k = 0; k < 5; k++) g.circle(-4.5 + k * 2.2, (k % 2) - 0.5, 0.5).fill({ color: 0x000000, alpha: 0.25 }); }
+  } else if (st.kind === 'flat') {
+    g.rect(-7, -3, 14, 6).fill(st.body);
+    if (loaded) for (const x of [-5.6, -1.4, 2.8]) g.roundRect(x, -2.4, 3.6, 4.8, 0.8).fill(st.load).stroke({ width: 0.4, color: 0x000000, alpha: 0.4 });
+  } else if (st.kind === 'tubs') {
+    g.rect(-7, -3, 14, 6).fill(st.body);
+    for (const x of [-3.4, 3.4]) { g.circle(x, 0, 2.9).fill(st.load); if (loaded) g.circle(x, 0, 2).fill(0x0c0a08); }
+  } else if (st.kind === 'tank') {
+    g.roundRect(-7, -2.8, 14, 5.6, 2.8).fill(st.body);
+    g.rect(-7, -0.5, 14, 1).fill(st.load);
+    g.circle(0, 0, 1.4).fill(loaded ? 0x1a1816 : 0x6a6a66);
   } else {
     g.roundRect(-6.8, -2.6, 13.6, 5.2, 1).fill(st.roof);
     g.rect(-6.2, -0.6, 12.4, 1.2).fill({ color: 0xffffff, alpha: 0.12 });

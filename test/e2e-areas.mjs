@@ -15,23 +15,23 @@ export const AREAS = {
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],
   'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback'],
   'src/ui/news.js': ['news', 'places', 'dialogs', 'europe'],
-  'src/ui/train-dialog.js': ['costs', 'cash', 'dialogs', 'trail', 'main', 'feedback', 'route'],
+  'src/ui/train-dialog.js': ['costs', 'cash', 'dialogs', 'trail', 'main', 'feedback', 'route', 'chains'],
   'src/ui/bottom-sheet.js': ['phone-panel', 'mobile', 'focus-scroll', 'title-phone'],
   'src/ui/minimap.js': ['main', 'phone-panel', 'scroll-edges'],
   'src/focus.js': ['focus-scroll', 'places'], 'src/pick.js': ['main', 'mobile'],
   // the business
-  'src/economy.js': ['costs', 'main', 'books'], 'src/climate.js': ['costs'], 'src/stocks.js': ['rivals', 'books'],
+  'src/economy.js': ['costs', 'main', 'books', 'chains'], 'src/render/industryart.js': ['chains', 'gb'], 'src/climate.js': ['costs'], 'src/stocks.js': ['rivals', 'books'],
   'src/rivals.js': ['rivals', 'main'], 'src/sharechart.js': ['rivals'], 'src/heap.js': ['main'], 'src/rng.js': ['main', 'save'],
   // track and trains
   'src/track.js': ['main', 'trail', 'rivals', 'places', 'waypoints'], 'src/trackshape.js': ['main', 'trail'], 'src/dirs.js': ['main', 'trail'],
   // drawing
   'src/render/terrain.js': ['main', 'memory', 'phone-europe', 'scroll-edges'], 'src/render/chunks.js': ['memory', 'phone-europe', 'scroll-edges'],
-  'src/render/sharpen.js': ['phone-europe'], 'src/render/geometry.js': ['main', 'trail'], 'src/render/locoart.js': ['costs', 'europe', 'gb', 'train-list'], 'src/render/carart.js': ['train-list'],
+  'src/render/sharpen.js': ['phone-europe'], 'src/render/geometry.js': ['main', 'trail'], 'src/render/locoart.js': ['costs', 'europe', 'gb', 'train-list'], 'src/render/carart.js': ['train-list', 'chains'],
   'src/render/gestures.js': ['mobile', 'phone-panel', 'scroll-edges'],
   // the maps
-  'src/maps/real.js': ['gb', 'europe', 'phone-europe', 'netherlands'], 'src/maps/gb.js': ['gb'], 'src/maps/gb-land.json': ['gb'],
-  'src/maps/us.js': ['phone-europe'], 'src/maps/us-geo.json': ['phone-europe'], 'src/maps/us-bbox.js': ['phone-europe'],
-  'src/maps/nl.js': ['netherlands'], 'src/maps/nl-geo.json': ['netherlands'], 'src/maps/nl-bbox.js': ['netherlands'],
+  'src/maps/real.js': ['gb', 'europe', 'phone-europe', 'netherlands', 'chains'], 'src/maps/gb.js': ['gb', 'chains'], 'src/maps/gb-land.json': ['gb'],
+  'src/maps/us.js': ['phone-europe', 'chains'], 'src/maps/us-geo.json': ['phone-europe'], 'src/maps/us-bbox.js': ['phone-europe'],
+  'src/maps/nl.js': ['netherlands', 'chains'], 'src/maps/nl-geo.json': ['netherlands'], 'src/maps/nl-bbox.js': ['netherlands'],
   'src/maps/eu.js': ['europe', 'phone-europe'], 'src/maps/eu-geo.json': ['europe', 'phone-europe'], 'src/maps/eu-bbox.js': ['europe', 'phone-europe'],
   // how the page is built and tested
   'build.mjs': ALL, 'package.json': ALL, 'package-lock.json': ALL, 'test/browser.mjs': ALL, 'test/run-e2e.mjs': ALL,

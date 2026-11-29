@@ -48,8 +48,15 @@ export function createSharpLayer({ app, cam, view, game, terrain, layers, coarse
   }
 
 
+  // the landscape changed at this square (an industry opened): sharp pieces of it are painted afresh when next in view
+  function forget(x, y) {
+    for (const c of [...sharp.keys()]) if (x >= c.tx - 1 && x < c.tx + c.tw + 1 && y >= c.ty - 1 && y < c.ty + c.th + 1) dropSharp(c);
+    if (job && x >= job.chunk.tx - 1 && x < job.chunk.tx + job.chunk.tw + 1 && y >= job.chunk.ty - 1 && y < job.chunk.ty + job.chunk.th + 1) job = null;
+  }
+
   return {
     step: stepSharp,
+    forget,
     pieces: () => [...sharp].map(([c, s]) => ({ tx: c.tx, ty: c.ty, canvas: s.canvas })), // (for tests)
     frames: () => [...sharpFrames],
   };

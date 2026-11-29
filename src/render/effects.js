@@ -4,6 +4,7 @@ import { Sprite, Text } from 'pixi.js';
 import { S } from './units.js';
 import { FONT_HEAD } from './text.js';
 import { softTexture, cloudTexture } from './textures.js';
+import { CHIMNEYS } from './industryart.js';
 
 export function createEffects({ game, layers, W, H, onScreen }) {
   // ---------- smoke ----------
@@ -31,8 +32,11 @@ export function createEffects({ game, layers, W, H, onScreen }) {
       p.sp.alpha = p.a0 * (1 - k) * (1 - k);
     }
   }
-  const chimneys = game.world.industries.filter(i => i.type === 'steelmill')
-    .flatMap(i => [-0.28, -0.08, 0.12].map(ox => ({ x: (i.x + 0.5 + ox) * S, y: (i.y + 0.3) * S, t: Math.random() })));
+  // the chimneys of the works that are open (more open later: see openIndustries), and where on their square
+  const smoking = () => game.world.industries.filter(i => CHIMNEYS[i.type] && game.world.industryAt[i.y * game.world.w + i.x] === i.id);
+  let open = smoking();
+  let chimneys = open.flatMap(i => CHIMNEYS[i.type].map(([ox, oy]) => ({ x: (i.x + 0.5 + ox) * S, y: (i.y + 0.5 + oy) * S, t: Math.random() })));
+  const reopen = () => { open = smoking(); chimneys = open.flatMap(i => CHIMNEYS[i.type].map(([ox, oy]) => ({ x: (i.x + 0.5 + ox) * S, y: (i.y + 0.5 + oy) * S, t: Math.random() }))); };
 
   // ---------- clouds ----------
   const clouds = [];
@@ -81,5 +85,5 @@ export function createEffects({ game, layers, W, H, onScreen }) {
     }
   }
 
-  return { emitSmoke, floatText, step };
+  return { emitSmoke, floatText, step, reopen };
 }

@@ -1,5 +1,5 @@
 // Stations: placing, naming, upgrading and improving them; what waits there and what it pays when delivered; who
-// may call; what each has earned (mainStation); coal into steel at mills.
+// may call; what each has earned (mainStation); what mills make of what is delivered (coal into steel...).
 import { catchment, revenueFor, INDUSTRY } from './economy.js';
 import { hasTrack } from './track.js';
 import { stationAngle } from './trackshape.js';
@@ -11,7 +11,12 @@ import { STATION_TYPES, IMPROVEMENTS } from './rules.js';
 const LOAD_DAYS = 2;
 const WAITING_CAP = 16;
 // Share of waiting cargo still at the station after a month without storage.
-const MONTHLY_KEEP = { passengers: 0.8, mail: 0.85, livestock: 0.8, coal: 0.95, steel: 0.95 };
+const MONTHLY_KEEP = {
+  passengers: 0.8, mail: 0.85, livestock: 0.8, coal: 0.95, steel: 0.95,
+  food: 0.7, grapes: 0.7, hops: 0.85, beer: 0.85, // fresh, perishable
+  wine: 0.95, jenever: 0.95, goods: 0.95, textiles: 0.95, paper: 0.95, cotton: 0.95, wool: 0.95, wood: 0.95, salt: 0.95,
+  chemicals: 0.95, oil: 0.95, petroleum: 0.95, peat: 0.95, grain: 0.9,
+};
 
 export const hasImp = (s, id) => s.improvements.includes(id);
 const keeps = (s, type) => s.improvements.some(id => IMPROVEMENTS[id].keeps?.includes(type));
@@ -146,12 +151,15 @@ export function mainStation(g, owner) {
   return best;
 }
 
-// A steel mill in the catchment turns each load of coal into a load of steel.
-export function convertCoal(g, station) {
-  const mills = station.industries.map(id => g.world.industries[id]).filter(i => i.type === 'steelmill');
-  if (!mills.length) return;
+// A mill in the catchment that takes this cargo turns each load delivered into a load of what it makes (coal into
+// steel, hops into beer), waiting at the station. Whether there was one.
+export function convertDelivery(g, station, type) {
+  const mills = station.industries.map(id => g.world.industries[id]).filter(i => INDUSTRY[i.type].makes && INDUSTRY[i.type].demand.includes(type));
+  if (!mills.length) return false;
   mills.forEach(m => (m.carried += 1 / mills.length));
-  station.waiting.steel = Math.min(capFor(station, 'steel'), (station.waiting.steel ?? 0) + 1);
+  const made = INDUSTRY[mills[0].type].makes;
+  station.waiting[made] = Math.min(capFor(station, made), (station.waiting[made] ?? 0) + 1);
+  return true;
 }
 
 export const stationUpkeep = s => STATION_TYPES[s.type].upkeep + s.improvements.reduce((n, id) => n + (IMPROVEMENTS[id].upkeep ?? 0), 0);

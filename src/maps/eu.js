@@ -4,6 +4,7 @@
 // coordinates; see real.js for how the map is built.
 import GEO from './eu-geo.json' with { type: 'json' };
 import { generateReal, mapFrame } from './real.js';
+import { T } from '../world.js';
 import { EU_BBOX } from './eu-bbox.js';
 
 const FRAME = { bbox: EU_BBOX, km: 12, midLat: 50 };
@@ -100,6 +101,40 @@ const IRONWORKS = [
 const LAKES = { rings: GEO.lakes.map(l => l.ring) };
 const RIVERS = GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]) => [lat, lon]) }));
 
+// The rest of Europe's economy around 1900 (games since December 2026; see economy.js): the vineyards of Bordeaux,
+// Champagne, Burgundy, the Rhine and the Douro for their wineries; hops from Saaz, the Hallertau and Poperinge for
+// Pilsen, Munich, Dortmund and Burton; the wool of the Meseta, the Massif Central and the Balkans for the mills of
+// Lille, Verviers, Brno and Łódź; steel for the works of the Ruhr, Liège, Le Creusot, Milan and Vienna.
+const SITES = {
+  factory: [[48.9, 2.35, 'Paris'], [51.45, 7.0, 'Essen'], [50.63, 5.57, 'Liège'], [52.52, 13.4, 'Berlin'],
+    [48.2, 16.37, 'Vienna'], [45.47, 9.18, 'Milan'], [46.8, 4.42, 'Le Creusot'], [50.41, 4.44, 'Charleroi'],
+    [45.07, 7.69, 'Turin'], [52.48, -1.89, 'Birmingham'], [53.47, -2.25, 'Manchester'], [55.86, -4.25, 'Glasgow'],
+    [59.93, 30.32, 'St Petersburg'], [52.23, 21.01, 'Warsaw'], [41.38, 2.17, 'Barcelona'], [49.74, 13.37, 'Pilsen'],
+    [47.5, 19.05, 'Budapest'], [50.83, 12.92, 'Chemnitz']],
+  vineyard: [[44.9, -0.3, 'Médoc'], [47.02, 4.84, 'Côte d’Or'], [49.04, 3.96, 'Champagne'],
+    [49.98, 7.93, 'Rheingau'], [49.92, 7.05, 'Mosel'], [47.3, 0.7, 'Touraine'], [44.95, 4.85, 'Hermitage'],
+    [48.1, 7.3, 'Alsace'], [48.12, 21.4, 'Tokaj'], [42.5, -2.6, 'Rioja'], [41.15, -7.8, 'Douro'],
+    [43.47, 11.25, 'Chianti'], [44.7, 8.0, 'Barolo'], [43.4, 3.2, 'Languedoc'], [36.7, -6.1, 'Jerez'],
+    [44.5, 34.2, 'Massandra'], [47.0, 28.8, 'Cricova'], [45.45, 11.0, 'Valpolicella'], [48.37, 15.42, 'Wachau']],
+  winery: [[44.84, -0.58, 'Bordeaux'], [49.26, 4.03, 'Reims'], [47.03, 4.84, 'Beaune'], [50.0, 8.27, 'Mainz'],
+    [41.14, -8.61, 'Porto'], [36.69, -6.14, 'Jerez'], [43.77, 11.25, 'Florence'], [44.9, 8.21, 'Asti'],
+    [42.47, -2.45, 'Logroño'], [43.61, 3.88, 'Montpellier'], [48.12, 21.41, 'Tokaj']],
+  hopgarden: [[50.33, 13.55, 'Saaz'], [48.6, 11.8, 'Hallertau'], [49.17, 10.93, 'Spalt'], [50.86, 2.73, 'Poperinge'],
+    [48.7, 7.6, 'Hagenau'], [51.22, 0.45, 'Kent'], [46.35, 15.1, 'Žalec'], [47.67, 9.59, 'Tettnang']],
+  brewery: [[49.75, 13.38, 'Pilsen'], [48.14, 11.58, 'Munich'], [51.51, 7.47, 'Dortmund'],
+    [48.14, 16.47, 'Schwechat'], [48.97, 14.47, 'Budweis'], [50.85, 4.35, 'Brussels'], [55.67, 12.53, 'Copenhagen'],
+    [51.5, -0.08, 'London'], [52.8, -1.63, 'Burton'], [53.34, -6.29, 'Dublin'], [52.36, 4.89, 'Amsterdam'],
+    [48.58, 7.75, 'Strasbourg'], [52.52, 13.38, 'Berlin']],
+  sheepfarm: [[40.5, -4.5, 'Segovia'], [41.5, -5.5, 'Zamora'], [39.5, -3.0, 'La Mancha'], [55.4, -3.2, 'Ettrick'],
+    [52.5, -3.6, 'Radnor'], [45.3, 2.8, 'Cantal'], [42.3, 13.5, 'Abruzzo'], [40.1, 9.0, 'Sardinia'],
+    [42.5, 23.5, 'Rhodope'], [46.5, 24.0, 'Transylvania'], [54.2, -2.2, 'Wensleydale']],
+  textilemill: [[50.69, 3.18, 'Roubaix'], [50.59, 5.86, 'Verviers'], [51.05, 3.72, 'Ghent'],
+    [53.48, -2.24, 'Manchester'], [53.79, -1.75, 'Bradford'], [47.75, 7.34, 'Mulhouse'], [41.39, 2.17, 'Barcelona'],
+    [51.76, 19.46, 'Łódź'], [49.2, 16.61, 'Brno'], [50.77, 15.06, 'Reichenberg'], [51.26, 7.15, 'Elberfeld'],
+    [50.78, 6.08, 'Aachen'], [45.57, 8.05, 'Biella'], [43.88, 11.1, 'Prato'], [49.25, 4.02, 'Reims'],
+    [55.75, 37.62, 'Moscow'], [50.83, 12.92, 'Chemnitz']],
+};
+
 export const EU = {
   id: 'eu', seed: 'europe', ...FRAME, land: GEO.land, lakes: LAKES, ranges: RANGES, rivers: RIVERS, riversThroughLakes: true,
   cities: EU_CITIES, coal: COALFIELDS, iron: IRONWORKS, farms: 160,
@@ -107,7 +142,8 @@ export const EU = {
   // straits within one coast, open water in 1900: the Bosporus and the Dardanelles
   joined: [[53.27, -4.35]],
   straits: [[[41.23, 29.12], [41.0, 28.98]], [[40.45, 26.7], [40.02, 26.22]]],
+  sites: SITES, scatter: { sheepfarm: { n: 15, on: [T.HILLS] } },
 };
 
 // Europe; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateEU = ({ vary, islets, straits } = {}) => generateReal(EU, { vary, islets, straits });
+export const generateEU = ({ vary, islets, straits, chains } = {}) => generateReal(EU, { vary, islets, straits, chains });

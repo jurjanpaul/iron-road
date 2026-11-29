@@ -1,49 +1,77 @@
 <h1>Cargo and industry</h1>
 
-<p class="lead">Five kinds of cargo move on your railroad: mail and passengers between towns, livestock from farms to
-towns, coal from mines to steel mills, and steel from the mills to the cities. Each pays by distance, and better when
-it arrives quickly.</p>
+<p class="lead">Mail and passengers travel between towns on every map. Freight depends on the region, as in the original:
+each map has its own industries and its own wagons, and many of its industries make one cargo out of another, coal into
+steel or hops into beer. Every load pays by distance, and better when it arrives quickly.</p>
 
-<h2 id="kinds">The five cargoes</h2>
+<h2 id="kinds">Each map its own economy</h2>
+<p>Every map has passengers, mail, coal, steel and goods: coal mines supply steel mills, steel mills supply factories,
+and factories make the goods that cities buy. The rest is the region's own:</p>
 <table>
-  <tr><th>Cargo</th><th>Comes from</th><th>Goes to</th><th>Pays (most first)</th></tr>
-  <tr><td>Mail</td><td>Every town</td><td>Every town</td><td>Best</td></tr>
-  <tr><td>Passengers</td><td>Every town</td><td>Every town</td><td>Well</td></tr>
-  <tr><td>Steel</td><td>A station with a steel mill, given coal</td><td>Cities</td><td>Well</td></tr>
-  <tr><td>Livestock</td><td>Farms</td><td>Towns and cities (not villages)</td><td>Fair</td></tr>
-  <tr><td>Coal</td><td>Coal mines</td><td>Steel mills</td><td>Least, but plentiful</td></tr>
+  <tr><th>Map</th><th>Its own freight, and where it goes</th></tr>
+  <tr><td><a href="#maps/united-states">Eastern United States</a></td><td>Livestock to the stockyards (Cincinnati,
+    Chicago, the seaboard cities), which make food for the towns. Wood from the forests of Maine, Pennsylvania and
+    Michigan to the paper mills of Holyoke and the Berkshires. Cotton shipped through Charleston, Savannah and the
+    northern ports to the textile mills of Lowell, Lawrence and Fall River. From 1859, oil from western Pennsylvania to
+    the refineries, for petroleum.</td></tr>
+  <tr><td><a href="#maps/great-britain">Great Britain</a></td><td>Cotton landed at Liverpool, Glasgow and London for the
+    mills of Lancashire and Paisley; the wool of the Pennines, Wales and the Downs for those of the West Riding and the
+    Borders. Hops from Kent and Herefordshire to the breweries of Burton, London and Edinburgh. Salt from Cheshire to
+    the chemical works of Widnes and Tyneside, whose chemicals the factories take as they do steel. Livestock from farms
+    to the towns.</td></tr>
+  <tr><td><a href="#maps/netherlands">The Netherlands</a></td><td>Grain from Groningen and Zeeland to the distilleries
+    of Schiedam and Hasselt, for jenever. Food from the dairy farms of Friesland and Holland. Cotton landed at
+    Rotterdam, Amsterdam and Antwerp for the mills of Twente, Helmond and Ghent, and wool for Tilburg, Leiden and Aachen.
+    Peat dug in Drenthe and the Peel, and livestock, for the towns.</td></tr>
+  <tr><td><a href="#maps/europe">Europe, 1900</a></td><td>Grapes from Bordeaux, Champagne, Burgundy, the Rhine and the
+    Douro to the wineries. Hops from Saaz, the Hallertau and Poperinge to the breweries of Pilsen, Munich, Dortmund and
+    Burton. Wool from the Meseta, the Massif Central and the Balkans to the mills of Lille, Verviers, Brno and Łódź.
+    Livestock from farms to the towns.</td></tr>
 </table>
+<p class="muted">Games saved before December 2026 keep the economy they were started with: mail, passengers, livestock,
+coal and steel, with cities buying the steel.</p>
 
 <h2 id="supply-demand">Who supplies and who wants what</h2>
 <p>A station's <a href="#stations/catchment">area</a> decides it. Every town square in it supplies passengers and mail
-(more in bigger towns) and makes the station accept them. A <b>town</b> (size two) or <b>city</b> also accepts
-livestock; only a city accepts steel. A coal mine supplies coal; a farm supplies livestock; a steel mill makes the
-station accept coal.</p>
+(more in bigger towns) and makes the station accept them. A <b>town</b> (size two) or <b>city</b> also buys the region's
+everyday wares: food, drink, cloth, livestock or fuel. Only a city buys goods (and, in America, paper and petroleum).
+A farm, mine, forest, port or the like supplies its cargo; a mill makes the station accept what it takes.</p>
 <p>The panel of a station shows what it supplies and accepts, and the Station tool shows it for a site before you
-build (see <a href="#stations/building">building a station</a>).</p>
+build (see <a href="#stations/building">building a station</a>). Click an industry or a town to see what it produces,
+takes or buys, and who buys its cargo.</p>
 
 <h2 id="industries">Industries</h2>
 <div class="pair">
-  <figure><img src="img/industry.webp" alt="Coal mines near Manchester, marked with a pick symbol"><figcaption>Coal mines near Manchester.</figcaption></figure>
+  <figure><img src="img/cotton.webp" alt="Lancashire: Liverpool's port and chemical works, and textile mills around Manchester, Oldham, Bolton and Preston"><figcaption>Lancashire: cotton landed at Liverpool for the mills around Manchester.</figcaption></figure>
   <figure><img src="img/steel-mill.webp" alt="A steel mill near Leeds, marked with a furnace symbol"><figcaption>A steel mill.</figcaption></figure>
 </div>
-<p>Coal mines, farms and steel mills stand on the map with their names; click one to see its output. On the real maps
-the mines and ironworks are where they really were (each game opens about three in four of them, a square or two off,
-so no two games are quite alike).</p>
+<p>Industries stand on the map with their names; click one to see its output. On the real maps they are where they
+really were: the mines on the coalfields, the mills in their mill towns, the vineyards in their valleys. Each game opens
+about three in four of them, a square or two off, so no two games are quite alike.</p>
 <p>Industries respond to service. One whose output is mostly carried away <b>expands</b>, up to four times its first
-output; one left without service for two years <b>cuts back</b>. Both make the <a href="#news">news</a>.</p>
+output; one left without service for two years <b>cuts back</b>. A mill expands when twelve loads of what it takes are
+delivered to it by train in a year. Both make the <a href="#news">news</a>.</p>
+<p>On the American map, oil is not struck until <b>1859</b>: the wells of western Pennsylvania and the refineries open
+that year, with the news.</p>
 
-<h2 id="steel">Coal into steel</h2>
-<p>Coal delivered to a station with a steel mill in its area is paid for, and the mill turns each load into a load of
-steel, waiting at that station for a train to a city. A mine and a mill in the same station's area also work together on their own: the
-mill uses the local coal, and the station supplies steel.</p>
-<div class="example"><b>Example</b>A train runs Pit, Mill, City, Mill: coal from the pit to the mill, steel from the
-mill to the city, and back. Both legs earn, where coal alone would earn one way only.</div>
+<h2 id="steel">One thing into another</h2>
+<figure>
+  <img src="img/mill-panel.webp" alt="A textile mill's panel: it turns cotton and wool into textiles, which towns and cities buy">
+  <figcaption>A mill's panel says what it takes and what it makes of it.</figcaption>
+</figure>
+<p>A load delivered to a station with a mill in its area is paid for, and the mill turns it into a load of what it
+makes, waiting at that station for a train onwards: coal into steel, steel (or chemicals) into goods, hops into beer,
+cotton or wool into textiles, and so on. A supplier and a mill in the same station's area also work together on their
+own: the mill uses up to two loads a month (more as it grows) of what is grown or mined around it, and the station
+supplies the product. A chain can run within one area: salt into chemicals, and those into goods.</p>
+<div class="example"><b>Example</b>A train runs Pit, Mill, Works, Mill: coal from the pit to the steel mill, steel from
+the mill to the works, which makes goods for a city. Each leg earns, where coal alone would earn one way only.</div>
 
 <h2 id="fares">How a fare is reckoned</h2>
 <p>Each load pays when it is delivered, according to:</p>
 <ul>
-  <li><b>The cargo</b>: mail pays most, then passengers, steel, livestock and coal.</li>
+  <li><b>The cargo</b>: mail pays most, then goods, wine, textiles, food and jenever, passengers and beer; bulky freight
+    (coal, salt, wood, peat) pays least, but there is plenty of it.</li>
   <li><b>The distance</b> between the station where it was loaded and where it was delivered, as the crow flies.
     Longer hauls pay more.</li>
   <li><b>The time on the way</b>: delivered promptly, a load pays up to half as much again; dawdling, its fare falls,
@@ -62,5 +90,5 @@ mill to the city, and back. Both legs earn, where coal alone would earn one way 
   <figcaption>Leeds: every town square supplies passengers and mail.</figcaption>
 </figure>
 <p>Towns grow with the passengers and mail your trains carry from and to them: a village becomes a town, a town a city,
-and with each step it covers more squares, supplies more and accepts more (livestock at a town, steel at a city). A
+and with each step it covers more squares, supplies more and buys more (everyday wares at a town, goods at a city). A
 town that becomes a city makes the front page. See <a href="#news">News, towns and the economy</a>.</p>

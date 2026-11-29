@@ -113,11 +113,18 @@ await clickTile(p, net.man.x, net.man.y);
 await p.waitForTimeout(500);
 await panel(p, 'station-panel');
 await shot(p, 'station-map', { clip: { x: 160, y: 120, width: 640, height: 480 }, max: 640 });
-// industries: the pit and the ironworks
-await centre(p, net.pitInd.x, net.pitInd.y, 1.8);
-await shot(p, 'industry', { clip: { x: 170, y: 140, width: 620, height: 460 }, max: 620 });
+// industries: the ironworks, and a chain
 await centre(p, net.mill.x, net.mill.y, 1.8);
 await shot(p, 'steel-mill', { clip: { x: 170, y: 140, width: 620, height: 460 }, max: 620 });
+// a chain: cotton landed at Liverpool for the mills of Lancashire, and a mill's panel
+const cottonMill = await p.evaluate(() => { const w = window.__game.game.world; const i = w.industries.find(i => i.name === 'Oldham Textile Mill') ?? w.industries.find(i => i.type === 'textilemill'); return { x: i.x, y: i.y }; });
+const port = await p.evaluate(() => { const i = window.__game.game.world.industries.find(i => i.type === 'harbour'); return { x: i.x, y: i.y }; });
+await centre(p, Math.round((cottonMill.x + port.x) / 2), Math.round((cottonMill.y + port.y) / 2), 1.25);
+await shot(p, 'cotton', { clip: { x: 120, y: 110, width: 700, height: 520 }, max: 620 });
+await p.keyboard.press('i');
+await centre(p, cottonMill.x, cottonMill.y, 1.6);
+await clickTile(p, cottonMill.x, cottonMill.y);
+await panel(p, 'mill-panel');
 // a town close up
 await centre(p, net.leeds.x, net.leeds.y, 2.2);
 await shot(p, 'town', { clip: { x: 170, y: 140, width: 620, height: 460 }, max: 620 });

@@ -5,6 +5,7 @@
 // see real.js for how the map is built.
 import GEO from './us-geo.json' with { type: 'json' };
 import { generateReal, mapFrame } from './real.js';
+import { T } from '../world.js';
 import { US_BBOX } from './us-bbox.js';
 
 const FRAME = { bbox: US_BBOX, km: 11, midLat: 38.8 };
@@ -71,10 +72,41 @@ const IRONWORKS = [
 const LAKES = { rings: GEO.lakes.map(l => l.ring) };
 const RIVERS = GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]) => [lat, lon]) }));
 
+// The rest of the economy of the eastern states (games since December 2026; see economy.js): cotton shipped from
+// Charleston, Savannah and Mobile, and through New York and Boston, for the mills of Lowell, Lawrence and Fall River;
+// lumber from Maine, the Adirondacks, Pennsylvania and Michigan for the paper mills of Holyoke and the Berkshires; the
+// stockyards of Cincinnati, Chicago and the seaboard cities; and from 1859 the oil of western Pennsylvania, refined at
+// Pittsburgh, Cleveland and the harbour of New York.
+const SITES = {
+  factory: [[40.44, -80.0, 'Pittsburgh'], [39.97, -75.13, 'Philadelphia'], [40.74, -74.17, 'Newark'],
+    [39.29, -76.6, 'Baltimore'], [42.1, -72.59, 'Springfield'], [41.77, -72.67, 'Hartford'],
+    [39.11, -84.5, 'Cincinnati'], [41.5, -81.69, 'Cleveland'], [41.88, -87.63, 'Chicago'],
+    [37.53, -77.45, 'Richmond'], [42.73, -73.69, 'Troy'], [42.26, -71.8, 'Worcester']],
+  stockyard: [[39.12, -84.53, 'Cincinnati'], [41.82, -87.66, 'Chicago'], [40.46, -79.97, 'Pittsburgh'],
+    [39.95, -75.2, 'Philadelphia'], [39.3, -76.65, 'Baltimore'], [42.66, -73.78, 'Albany'],
+    [42.35, -71.15, 'Brighton'], [42.88, -78.85, 'Buffalo'], [40.76, -74.0, 'New York'], [38.25, -85.76, 'Louisville']],
+  papermill: [[42.2, -72.62, 'Holyoke'], [42.3, -73.25, 'Lee'], [39.77, -75.57, 'Brandywine'],
+    [43.31, -73.64, 'Glens Falls'], [43.68, -70.36, 'Westbrook'], [44.55, -70.55, 'Rumford'],
+    [44.26, -88.42, 'Appleton'], [43.97, -75.91, 'Watertown'], [43.13, -72.44, 'Bellows Falls']],
+  forest: [[41.24, -77.0, 'Williamsport'], [44.8, -68.77, 'Bangor'], [44.0, -74.3, 'Adirondack'],
+    [43.42, -83.95, 'Saginaw'], [43.23, -86.25, 'Muskegon'], [45.2, -69.5, 'Moosehead'],
+    [44.9, -71.5, 'White Mountain']],
+  harbour: [[32.78, -79.93, 'Charleston'], [32.08, -81.09, 'Savannah'], [36.85, -76.29, 'Norfolk'],
+    [34.23, -77.94, 'Wilmington'], [40.7, -74.01, 'New York'], [42.36, -71.05, 'Boston'], [30.69, -88.04, 'Mobile']],
+  textilemill: [[42.64, -71.32, 'Lowell'], [42.71, -71.16, 'Lawrence'], [42.99, -71.46, 'Manchester'],
+    [41.7, -71.15, 'Fall River'], [41.88, -71.38, 'Pawtucket'], [40.92, -74.17, 'Paterson'],
+    [40.03, -75.22, 'Manayunk'], [43.49, -70.45, 'Biddeford'], [32.46, -84.99, 'Columbus'], [33.47, -81.97, 'Augusta']],
+  oilwell: [[41.63, -79.67, 'Titusville'], [41.43, -79.71, 'Oil City'], [41.52, -79.58, 'Pithole'],
+    [41.4, -79.83, 'Franklin'], [41.96, -78.64, 'Bradford'], [39.1, -81.25, 'Burning Springs']],
+  refinery: [[40.47, -79.95, 'Pittsburgh'], [41.49, -81.67, 'Cleveland'], [40.67, -74.11, 'Bayonne'],
+    [39.91, -75.2, 'Point Breeze'], [41.62, -79.65, 'Titusville']],
+};
+
 export const US = {
   id: 'us', seed: 'eastern-united-states', ...FRAME, land: GEO.land, lakes: LAKES, ranges: RANGES, rivers: RIVERS, riversThroughLakes: true,
   cities: US_CITIES, coal: COALFIELDS, iron: IRONWORKS, farms: 60,
+  sites: SITES, scatter: { forest: { n: 24, on: [T.WOODS] } }, opens: { oilwell: 1859, refinery: 1859 },
 };
 
 // The eastern United States; `vary` (a seed for the game) shifts town sizes and industries a little: see real.js.
-export const generateUS = ({ vary, islets, straits } = {}) => generateReal(US, { vary, islets, straits });
+export const generateUS = ({ vary, islets, straits, chains } = {}) => generateReal(US, { vary, islets, straits, chains });

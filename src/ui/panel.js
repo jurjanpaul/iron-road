@@ -1,11 +1,18 @@
 // The side panel's views of what is in focus: a station (yours, or a rival's), a train, a town, an industry or a
 // piece of land; with no focus, or another tool in hand, the tool's own help (map-tools.js).
-import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity } from '../economy.js';
+import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity, economyOf, townBuys } from '../economy.js';
+import { INDUSTRY_LABEL } from '../world.js';
+
 import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById } from '../game.js';
 import { T } from '../world.js';
 import { warBan, banEnds } from '../rivals.js';
 import { controller } from '../stocks.js';
 import { $, hex, money, esc, companyLink, chips, fmtRate } from './common.js';
+// "a", "a and b", "a, b and c"
+const andOr = (list, word) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} ${word} ${list.at(-1)}` : list[0] ?? '');
+const capital = s => s[0].toUpperCase() + s.slice(1);
+// an industry's name for many of them: steel mills, factories, salt works
+const plural = type => { const l = INDUSTRY_LABEL[type].toLowerCase(); return /works$/.test(l) ? l : /y$/.test(l) ? `${l.slice(0, -1)}ies` : `${l}s`; };
 
 const TERRAIN_NAME = { [T.OCEAN]: 'Ocean', [T.LAKE]: 'Lake', [T.CLEAR]: 'Farmland', [T.WOODS]: 'Woods', [T.HILLS]: 'Hills', [T.MOUNTAINS]: 'Mountains' };
 const LEVEL_NAME = ['', 'small', 'growing', 'large', 'booming'];
@@ -45,7 +52,7 @@ export function createPanel({ game, st, places, toolHTML }) {
           <button class="link" data-train="${t.id}">${esc(t.name)}</button><p class="route-line">${routeLine(t, s.id)}</p></div>`).join('')
         || '<p class="muted">None — buy a train to serve this station.</p>'}
       ${earnedHTML(s)}
-      <h4>Improvements</h4><div class="imps">${Object.entries(IMPROVEMENTS).map(([id, imp]) => s.improvements.includes(id)
+      <h4>Improvements</h4><div class="imps">${Object.entries(IMPROVEMENTS).filter(([, imp]) => usefulHere(imp)).map(([id, imp]) => s.improvements.includes(id)
         ? `<div class="imp owned" title="${esc(imp.desc)}"><b>✓ ${imp.name}</b><small>${esc(imp.desc)}</small></div>`
         : `<button class="imp" data-imp="${id}" data-st="${s.id}" ${imp.cost > game.cash ? 'disabled' : ''}><b>${imp.name}</b>`
           + `<span>${money(imp.cost)}${imp.cost > game.cash ? ' · not enough cash' : ''}</span><small>${esc(imp.desc)}</small></button>`).join('')}</div>`;
@@ -111,17 +118,27 @@ export function createPanel({ game, st, places, toolHTML }) {
       ${shop ? '' : '<p class="muted small-note">No stop on its route has an engine or maintenance shop: it pays full maintenance and wears out twice as fast.</p>'}`;
   }
 
+  // an improvement that keeps only cargo this map has no wagons for (Cold Storage on the first maps) is not offered
+  const usefulHere = imp => !imp.keeps || imp.bonus || imp.keeps.some(k => economyOf(game.world).cars.includes(k));
+  // who buys a cargo, as words: "steel mills", "towns and cities", "cities and factories"
+  function buyersOf(eco, type, startOfSentence) {
+    const who = [];
+    if (eco.towns[2].includes(type)) who.push('towns and cities'); else if (eco.towns[3].includes(type)) who.push('cities');
+    for (const t of eco.industries) if (INDUSTRY[t].demand.includes(type)) who.push(plural(t));
+    return andOr(who, 'and') || (startOfSentence ? 'No one here' : 'no one here');
+  }
+
   function industryHTML(ind) {
     const spec = INDUSTRY[ind.type];
     const out = Object.entries(spec.supply).map(([k, v]) => `${(v * LEVEL_OUTPUT[ind.level]).toFixed(1)} carloads of ${CARGO[k].name.toLowerCase()} a month`).join(', ');
     const pips = [1, 2, 3, 4].map(k => `<i class="${k <= ind.level ? 'on' : ''}"></i>`).join('');
-    const what = {
-      coalmine: `Produces ${out}. Steel mills buy coal.`,
-      farm: `Produces ${out}. Towns and cities buy livestock.`,
-      steelmill: `Turns coal into steel, which cities buy. With a station covering it, it uses up to ${millCapacity(ind).toFixed(1)}
-        loads a month from coal mines in the same area, and every load of coal delivered by train becomes another load of steel.`,
-    }[ind.type];
-    const grow = spec.demand.length ? 'Deliver 12 loads of coal by train in a year to expand it.' : 'Carry away half its yearly output to expand it; two idle years and it shrinks.';
+    const eco = economyOf(game.world), lower = k => CARGO[k].name.toLowerCase();
+    const inputs = spec.demand.filter(k => eco.cars.includes(k));
+    const what = spec.makes
+      ? `Turns ${andOr(inputs.map(lower), 'and')} into ${lower(spec.makes)}, which ${buyersOf(eco, spec.makes, false)} buy. With a station covering it, it uses up to ${millCapacity(ind).toFixed(1)}
+        loads a month from ${andOr(eco.industries.filter(t => inputs.some(k => INDUSTRY[t].supply[k] || INDUSTRY[t].makes === k)).map(plural), 'and')} in the same area, and every load of ${andOr(inputs.map(lower), 'or')} delivered by train becomes another load of ${lower(spec.makes)}.`
+      : `Produces ${out}. ${Object.keys(spec.supply).map(k => `${capital(buyersOf(eco, k, true))} buy ${lower(k)}.`).join(' ')}`;
+    const grow = spec.demand.length ? `Deliver 12 loads of ${andOr(inputs.map(lower), 'or')} by train in a year to expand it.` : 'Carry away half its yearly output to expand it; two idle years and it shrinks.';
     return `<p class="level">${pips} <span>${LEVEL_NAME[ind.level]}</span></p><p>${what}</p><p class="muted">${grow} This year so far: ${Math.floor(ind.carried)} loads.</p>`;
   }
 
@@ -136,7 +153,7 @@ export function createPanel({ game, st, places, toolHTML }) {
     return `<h2>${city ? esc(city.name) : ind ? esc(ind.name) : TERRAIN_NAME[world.terrain[i]]}</h2>
       <p class="sub">${bits.join(' · ')}${city ? ` · ${['', 'village', 'town', 'city'][city.size]}` : ''}</p>
       ${ind ? industryHTML(ind) : ''}
-      ${city ? `<p>Supplies and accepts passengers and mail${city.size >= 2 ? '; buys livestock' : ''}${city.size >= 3 ? ' and steel' : ''}.</p>
+      ${city ? `<p>Supplies and accepts passengers and mail${townBuys(economyOf(world), city.size).length ? `; buys ${andOr(townBuys(economyOf(world), city.size).map(k => CARGO[k].name.toLowerCase()), 'and')}` : ''}.</p>
         <p class="muted">Towns grow when your trains carry their passengers and mail. This year so far: ${Math.floor(city.served ?? 0)} loads.</p>` : ''}`;
   }
 

@@ -46,8 +46,21 @@ export function createLandscape({ app, terrain, layer }) {
   const onRestored = () => repaint();
   app.canvas.addEventListener('webglcontextrestored', onRestored);
 
+  // the landscape changed at this square (an industry opened): the pieces showing it painted again, at once
+  function repaintAt(x, y) {
+    for (const c of terrain.chunks) {
+      if (x < c.tx - 1 || x >= c.tx + c.tw + 1 || y < c.ty - 1 || y >= c.ty + c.th + 1) continue;
+      c.canvas = terrain.repaint(c);
+      const source = textures.get(c).source;
+      source.resource = c.canvas;
+      source.update();
+      upload(c);
+    }
+  }
+
   return {
     sprites,
+    repaintAt,
     busy: () => repainting > 0,
     repaints: () => repaints, // (for tests)
     destroy: () => app.canvas.removeEventListener('webglcontextrestored', onRestored),

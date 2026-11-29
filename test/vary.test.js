@@ -53,8 +53,8 @@ test('the coalfields stay coalfields: in every game there is coal in the main on
 
 test('a game on a real map remembers its variation, and a save brings back the same map', async () => {
   const g = createGame({ map: 'us', vary: 'xyz' });
-  assert.deepEqual(g.worldSpec, { map: 'us', vary: 'xyz', islets: true, straits: true }); // (since November 2026: see real.js)
-  assert.equal(towns(g.world), towns(generateUS({ vary: 'xyz', islets: true, straits: true })));
+  assert.deepEqual(g.worldSpec, { map: 'us', vary: 'xyz', islets: true, straits: true, chains: true }); // (since November and December 2026: see real.js)
+  assert.equal(towns(g.world), towns(generateUS({ vary: 'xyz', islets: true, straits: true, chains: true })));
   const back = await decodeGame(await encodeGame(g));
   assert.equal(fingerprint(back.world), fingerprint(g.world));
 });

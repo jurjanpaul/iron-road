@@ -1,25 +1,101 @@
 import { inBounds } from './world.js';
 
+// Every kind of cargo; each map carries only those of its economy (ECONOMIES).
 export const CARGO = {
   mail: { name: 'Mail', perTile: 520, color: 0x2f5d50 },
   passengers: { name: 'Passengers', perTile: 400, color: 0x7a2a2a },
   livestock: { name: 'Livestock', perTile: 330, color: 0x8a5a2b },
   coal: { name: 'Coal', perTile: 260, color: 0x2b2b2b },
   steel: { name: 'Steel', perTile: 380, color: 0x5d7286 },
+  goods: { name: 'Goods', perTile: 450, color: 0x5b4a8a },
+  food: { name: 'Food', perTile: 420, color: 0x3f7a8c },
+  wood: { name: 'Wood', perTile: 240, color: 0x7b5b34 },
+  paper: { name: 'Paper', perTile: 360, color: 0xa89878 },
+  cotton: { name: 'Cotton', perTile: 300, color: 0xb8b09a },
+  wool: { name: 'Wool', perTile: 300, color: 0x8f8470 },
+  textiles: { name: 'Textiles', perTile: 430, color: 0x9c3f6b },
+  oil: { name: 'Oil', perTile: 280, color: 0x3d3226 },
+  petroleum: { name: 'Petroleum', perTile: 360, color: 0xa0782a },
+  hops: { name: 'Hops', perTile: 320, color: 0x6f8f3a },
+  beer: { name: 'Beer', perTile: 400, color: 0xb0662a },
+  salt: { name: 'Salt', perTile: 250, color: 0x9aa3a8 },
+  chemicals: { name: 'Chemicals', perTile: 380, color: 0x4d8a7a },
+  grain: { name: 'Grain', perTile: 270, color: 0xc29a3a },
+  jenever: { name: 'Jenever', perTile: 420, color: 0x6f8696 },
+  peat: { name: 'Peat', perTile: 220, color: 0x5a4632 },
+  grapes: { name: 'Grapes', perTile: 330, color: 0x5c2a4d },
+  wine: { name: 'Wine', perTile: 440, color: 0x7a1e34 },
 };
 export const LEVEL_OUTPUT = [0, 1, 1.6, 2.2, 2.8];
 export const CARGO_TYPES = Object.keys(CARGO);
 
 // Monthly supply (in carloads) contributed by one tile.
 const CITY_SUPPLY = { passengers: 0.55, mail: 0.3 };
+// What each industry produces each month (supply), or takes (demand) and turns into another cargo (makes), as
+// steel mills turn coal into steel; mills are listed after their suppliers, so a chain works within one area
+// (salt into chemicals into goods).
 export const INDUSTRY = {
   coalmine: { supply: { coal: 2.5 }, demand: [] },
   farm: { supply: { livestock: 2 }, demand: [] },
-  steelmill: { supply: {}, demand: ['coal'] },
+  forest: { supply: { wood: 2 }, demand: [] },
+  harbour: { supply: { cotton: 2.5 }, demand: [] },
+  sheepfarm: { supply: { wool: 2 }, demand: [] },
+  hopgarden: { supply: { hops: 2 }, demand: [] },
+  saltworks: { supply: { salt: 2.5 }, demand: [] },
+  grainfarm: { supply: { grain: 2 }, demand: [] },
+  dairy: { supply: { food: 2 }, demand: [] },
+  peatbog: { supply: { peat: 2.5 }, demand: [] },
+  vineyard: { supply: { grapes: 2 }, demand: [] },
+  oilwell: { supply: { oil: 3 }, demand: [] },
+  steelmill: { supply: {}, demand: ['coal'], makes: 'steel' },
+  chemicalworks: { supply: {}, demand: ['salt'], makes: 'chemicals' },
+  factory: { supply: {}, demand: ['steel', 'chemicals'], makes: 'goods' },
+  stockyard: { supply: {}, demand: ['livestock'], makes: 'food' },
+  papermill: { supply: {}, demand: ['wood'], makes: 'paper' },
+  textilemill: { supply: {}, demand: ['cotton', 'wool'], makes: 'textiles' },
+  refinery: { supply: {}, demand: ['oil'], makes: 'petroleum' },
+  brewery: { supply: {}, demand: ['hops'], makes: 'beer' },
+  distillery: { supply: {}, demand: ['grain'], makes: 'jenever' },
+  winery: { supply: {}, demand: ['grapes'], makes: 'wine' },
 };
+
+// Each map's economy: the wagons there are, its industries, and what towns buy besides passengers and mail (from
+// towns of size 2 on, and more from cities, size 3). `classic`: the first economy, kept by games saved before
+// December 2026 and the generated map; the real maps' since then are their region's, as in the original.
+export const ECONOMIES = {
+  classic: {
+    cars: ['passengers', 'mail', 'livestock', 'coal', 'steel'],
+    industries: ['coalmine', 'farm', 'steelmill'],
+    towns: { 2: ['livestock'], 3: ['steel'] },
+  },
+  us: {
+    cars: ['passengers', 'mail', 'livestock', 'food', 'coal', 'steel', 'goods', 'wood', 'paper', 'cotton', 'textiles', 'oil', 'petroleum'],
+    industries: ['coalmine', 'farm', 'forest', 'harbour', 'oilwell', 'steelmill', 'factory', 'stockyard', 'papermill', 'textilemill', 'refinery'],
+    towns: { 2: ['food', 'textiles'], 3: ['goods', 'paper', 'petroleum'] },
+  },
+  gb: {
+    cars: ['passengers', 'mail', 'livestock', 'coal', 'steel', 'goods', 'wool', 'cotton', 'textiles', 'hops', 'beer', 'salt', 'chemicals'],
+    industries: ['coalmine', 'farm', 'sheepfarm', 'harbour', 'hopgarden', 'saltworks', 'steelmill', 'chemicalworks', 'factory', 'textilemill', 'brewery'],
+    towns: { 2: ['livestock', 'beer', 'textiles'], 3: ['goods'] },
+  },
+  nl: {
+    cars: ['passengers', 'mail', 'livestock', 'coal', 'steel', 'goods', 'grain', 'jenever', 'food', 'cotton', 'wool', 'textiles', 'peat'],
+    industries: ['coalmine', 'farm', 'grainfarm', 'dairy', 'harbour', 'sheepfarm', 'peatbog', 'steelmill', 'factory', 'textilemill', 'distillery'],
+    towns: { 2: ['livestock', 'food', 'jenever', 'peat', 'textiles'], 3: ['goods'] },
+  },
+  eu: {
+    cars: ['passengers', 'mail', 'livestock', 'coal', 'steel', 'goods', 'grapes', 'wine', 'hops', 'beer', 'wool', 'textiles'],
+    industries: ['coalmine', 'farm', 'vineyard', 'hopgarden', 'sheepfarm', 'steelmill', 'factory', 'winery', 'brewery', 'textilemill'],
+    towns: { 2: ['livestock', 'wine', 'beer', 'textiles'], 3: ['goods'] },
+  },
+};
+export const economyOf = world => ECONOMIES[world.economy ?? 'classic'];
+// what a town of this size buys, besides passengers and mail
+export const townBuys = (eco, size) => [...(size >= 2 ? eco.towns[2] : []), ...(size >= 3 ? eco.towns[3] : [])];
 
 export function catchment(world, cx, cy, r) {
   const supply = {}, demand = new Set(), cities = new Set(), industries = [];
+  const eco = economyOf(world), carried = new Set(eco.cars);
   const add = (k, v) => { supply[k] = (supply[k] ?? 0) + v; };
   for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
     if (!inBounds(world, x, y)) continue;
@@ -30,31 +106,37 @@ export function catchment(world, cx, cy, r) {
       cities.add(c);
       for (const [k, v] of Object.entries(CITY_SUPPLY)) add(k, v * (0.6 + 0.2 * city.size));
       demand.add('passengers'); demand.add('mail');
-      if (city.size >= 2) demand.add('livestock');
-      if (city.size >= 3) demand.add('steel');
+      townBuys(eco, city.size).forEach(k => demand.add(k));
     }
     const ind = world.industryAt[i];
     if (ind >= 0) {
       const spec = INDUSTRY[world.industries[ind].type];
       industries.push(world.industries[ind]);
       for (const [k, v] of Object.entries(spec.supply)) add(k, v * LEVEL_OUTPUT[world.industries[ind].level ?? 1]);
-      spec.demand.forEach(d => demand.add(d));
+      spec.demand.forEach(d => carried.has(d) && demand.add(d));
     }
   }
-  // Steel mills first use coal mined within the same area, up to their capacity.
-  let coal = supply.coal ?? 0;
-  for (const mill of industries.filter(i => i.type === 'steelmill')) {
-    const used = Math.min(coal, millCapacity(mill));
-    if (used <= 0) continue;
-    coal -= used;
-    add('steel', used);
+  // Mills first use what is mined or grown within the same area, up to their capacity, in the order of INDUSTRY
+  // (so salt made into chemicals here can be made into goods here too).
+  const mills = industries.filter(i => INDUSTRY[i.type].makes).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+  for (const mill of mills) {
+    const spec = INDUSTRY[mill.type];
+    let room = converterCapacity(mill), used = 0;
+    for (const k of spec.demand) {
+      const take = Math.min(room, supply[k] ?? 0);
+      if (take <= 0) continue;
+      supply[k] -= take; room -= take; used += take;
+      if (supply[k] <= 1e-9) delete supply[k];
+    }
+    if (used > 0) add(spec.makes, used);
   }
-  if (supply.coal != null) { if (coal > 1e-9) supply.coal = coal; else delete supply.coal; }
   return { supply, demand, cities, industries };
 }
+const ORDER = Object.keys(INDUSTRY);
 
-// Loads of local coal a mill can use each month.
-export const millCapacity = mill => 2 * LEVEL_OUTPUT[mill.level ?? 1];
+// Loads of local input (coal for a steel mill, hops for a brewery) a mill can use each month.
+export const converterCapacity = mill => 2 * LEVEL_OUTPUT[mill.level ?? 1];
+export const millCapacity = converterCapacity;
 
 // Freight rates fall as the decades pass from the map's first year, as in the original (whose divisor is
 // YEAR − (1170 + FIRST/3)): from 1830, half the rates by 1880 and a third by 1930; from 1900, more slowly.

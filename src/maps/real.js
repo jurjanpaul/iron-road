@@ -318,8 +318,9 @@ function placeTowns(world, cities, frame, rng, vrng) {
 
 // With variation, each pit or ironworks is open this game three times in four, a square or two off.
 const OPEN = 0.75;
-function placeIndustry(world, def, frame, rng, vrng) {
-  const free = i => !isWater(world.terrain[i]) && world.cityAt[i] < 0 && world.industryAt[i] < 0 && !world.river[i];
+function placeIndustry(world, def, frame, rng, vrng, chains) {
+  const later = new Set(); // squares of industries that open later (see addIndustry)
+  const free = i => !isWater(world.terrain[i]) && world.cityAt[i] < 0 && world.industryAt[i] < 0 && !world.river[i] && !later.has(i);
   for (const [list, type] of [[def.coal, 'coalmine'], [def.iron, 'steelmill']])
     for (const [lat, lon] of list) {
       if (vrng && vrng() > OPEN) continue;
@@ -336,12 +337,37 @@ function placeIndustry(world, def, frame, rng, vrng) {
     addIndustry(world, 'farm', x, y);
     n++;
   }
+  if (!chains) return;
+  // the region's other industries (games since December 2026): at their real sites, open three times in four,
+  // then scattered over the land that suits them
+  for (const [type, list] of Object.entries(def.sites ?? {}))
+    for (const [k, [lat, lon, place]] of list.entries()) {
+      // (the last site of a type is always open if none before it was: every industry is on every map)
+      if (vrng && vrng() > OPEN && !(k === list.length - 1 && !world.industries.some(i => i.type === type))) continue;
+      const t = frame.latLonToTile(lat, lon);
+      const [jx, jy] = vrng ? [vrng.int(-1, 1), vrng.int(-1, 1)] : [0, 0];
+      const site = nearestSite(world, Math.max(0, Math.min(world.w - 1, t.x + jx)), Math.max(0, Math.min(world.h - 1, t.y + jy)), free);
+      if (!site) continue;
+      const opens = def.opens?.[type];
+      addIndustry(world, type, site.x, site.y, { opens, place });
+      if (opens) later.add(site.y * world.w + site.x);
+    }
+  for (const [type, { n: count, on }] of Object.entries(def.scatter ?? {}))
+    for (let n = 0, tries = 0; n < count && tries < 20000; tries++) {
+      const x = r.int(1, world.w - 2), y = r.int(1, world.h - 2), i = y * world.w + x;
+      if (!on.includes(world.terrain[i]) || !free(i)) continue;
+      if (world.industries.some(o => Math.hypot(o.x - x, o.y - y) < 3)) continue;
+      addIndustry(world, type, x, y);
+      n++;
+    }
+  world.economy = def.id;
 }
 
 // islets: small islands painted from their outlines (games since November 2026); without it, as maps were before,
 // so saved games load the very map they were played on
 // straits: no land squares of an island touching other land (games since November 2026): see separateCoasts
-export function generateReal(def, { vary, islets: outlines = false, straits = false } = {}) {
+// chains: the region's economy and its industries, as in the original (games since December 2026): see economy.js
+export function generateReal(def, { vary, islets: outlines = false, straits = false, chains = false } = {}) {
   const frame = mapFrame(def);
   const proj = line => line.map(([lat, lon]) => frame.project(lat, lon));
   const toMap = ring => ring.map(([lon, lat]) => frame.project(lat, lon));
@@ -376,6 +402,6 @@ export function generateReal(def, { vary, islets: outlines = false, straits = fa
   computeShore(world);
   refineShore(world, [...coast, ...channels]); // (a strait's banks: its channel's sides)
   for (const i of cut) world.shore[i] = Math.min(world.shore[i], -0.6); // open water, though the outline says land
-  placeIndustry(world, def, frame, rng, vrng);
+  placeIndustry(world, def, frame, rng, vrng, chains);
   return world;
 }
