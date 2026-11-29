@@ -2,7 +2,7 @@
 // (with the area they would serve), removing track; and Survey, which brings what is tapped into focus.
 import { routeVia, routeStart, hasTrack, TERRAIN_COST, BRIDGE_COST } from '../track.js';
 import { catchment } from '../economy.js';
-import { placeStation, layTrack, layStep, tearUp, STATION_TYPES, competitorAreaAt, trackCost } from '../game.js';
+import { placeStation, layTrack, layStep, tearUp, STATION_TYPES, stationProblem, trackCost } from '../game.js';
 import { T } from '../world.js';
 import { pickAt } from '../pick.js';
 import { S } from '../render/scene.js';
@@ -49,14 +49,8 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
   const haveStation = () => game.stations.some(s => s.owner === 0);
 
   function stationCheck(t) {
-    const { world } = game;
-    const i = t.y * world.w + t.x;
-    if ([T.OCEAN, T.LAKE].includes(world.terrain[i])) return 'Cannot build on water';
-    if (world.industryAt[i] >= 0) return 'An industry occupies this site';
-    if (haveStation() && !hasTrack(world, t.x, t.y)) return 'Stations must be built on your track';
-    const theirs = competitorAreaAt(game, t.x, t.y, 0);
-    if (theirs) return `Inside the area of ${theirs.name}, a competitor’s station`;
-    if (game.stations.some(s => Math.max(Math.abs(s.x - t.x), Math.abs(s.y - t.y)) < 3)) return 'Too close to another station';
+    const why = stationProblem(game, t.x, t.y);
+    if (why) return why;
     const spec = STATION_TYPES[st.tool] ?? STATION_TYPES.depot;
     if (spec.cost > game.cash) return `Not enough cash: a ${spec.name} costs ${money(spec.cost)}, you have ${money(game.cash)}`;
     return null;

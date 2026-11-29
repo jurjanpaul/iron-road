@@ -84,35 +84,40 @@ export function credit(g, station, type) {
   sources.forEach(i => (i.carried += 1 / sources.length));
 }
 
-export function canPlaceStation(g, x, y, owner = 0) {
-  const { world } = g;
-  const i = y * world.w + x;
-  if (x < 0 || y < 0 || x >= world.w || y >= world.h) return false;
-  if (isWater(world.terrain[i]) || world.stationAt[i] >= 0 || world.industryAt[i] >= 0) return false;
-  if (world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner) return false;
-  if (competitorAreaAt(g, x, y, owner)) return false;
-  return !g.stations.some(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < 3);
-}
-
 // A competitor's station whose area covers (x, y): no one may open a depot there.
 export const competitorAreaAt = (g, x, y, owner) =>
   g.stations.find(s => s.owner !== owner && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius) ?? null;
+
+const hasStations = (g, owner) => g.stations.some(s => s.owner === owner);
+
+// Why `owner` may not open a station at (x, y), or null if it may: the one rule for the game, the Station tool and
+// the rivals. A railroad's first station can go anywhere; later ones only on its own track. With onTrack false, that
+// last rule is left out (a good site to lay a line to).
+export function stationProblem(g, x, y, owner = 0, { onTrack = true } = {}) {
+  const { world } = g;
+  const i = y * world.w + x;
+  if (x < 0 || y < 0 || x >= world.w || y >= world.h) return 'Off the map';
+  if (isWater(world.terrain[i])) return 'Cannot build on water';
+  if (world.stationAt[i] >= 0) return 'There is already a station here';
+  if (world.industryAt[i] >= 0) return 'An industry occupies this site';
+  if (onTrack && hasStations(g, owner) && !hasTrack(world, x, y, owner)) return 'Stations must be built on your track';
+  if (world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner) return 'Stations must be built on your track';
+  const theirs = competitorAreaAt(g, x, y, owner);
+  if (theirs) return `Inside the area of ${theirs.name}, a competitor’s station`;
+  if (g.stations.some(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < 3)) return 'Too close to another station';
+  return null;
+}
+
+export const canPlaceStation = (g, x, y, owner = 0) => !stationProblem(g, x, y, owner, { onTrack: false });
 
 export function placeStation(g, x, y, owner = 0) {
   const { world } = g;
   const type = 'depot'; // every station starts small; upgrade it later
   const spec = STATION_TYPES[type];
   const i = y * world.w + x;
-  if (!spec) return { ok: false, error: 'Unknown station type' };
-  if (isWater(world.terrain[i])) return { ok: false, error: 'Cannot build on water' };
-  if (world.stationAt[i] >= 0) return { ok: false, error: 'There is already a station here' };
-  if (world.industryAt[i] >= 0) return { ok: false, error: 'An industry occupies this site' };
-  if (g.stations.some(s => s.owner === owner) && !hasTrack(world, x, y, owner)) return { ok: false, error: 'Stations must be built on your track' };
-  if (world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner) return { ok: false, error: 'Stations must be built on your track' };
-  const theirs = competitorAreaAt(g, x, y, owner);
-  if (theirs) return { ok: false, error: `Inside the area of ${theirs.name}, a competitor’s station` };
-  if (g.stations.some(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < 3)) return { ok: false, error: 'Too close to another station' };
-  const first = !g.stations.some(s => s.owner === owner); // a railroad's first station comes with an engine shop
+  const why = stationProblem(g, x, y, owner);
+  if (why) return { ok: false, error: why };
+  const first = !hasStations(g, owner); // a railroad's first station comes with an engine shop
   if (!spend(g, spec.cost, 'stations', owner)) return { ok: false, error: 'Not enough cash' };
   const station = {
     id: g.stations.length, name: stationName(g, x, y, type), type, x, y, radius: spec.radius,
