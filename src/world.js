@@ -179,6 +179,9 @@ export const INDUSTRY_LABEL = {
   winery: 'Winery', fertiliserworks: 'Fertiliser Works',
 };
 
+// an industry's name for many of them: steel mills, factories, salt works
+export const industryPlural = type => { const l = INDUSTRY_LABEL[type].toLowerCase(); return /works$/.test(l) ? l : /y$/.test(l) ? `${l.slice(0, -1)}ies` : `${l}s`; };
+
 function nearestCity(world, x, y) {
   let best = null, bd = Infinity;
   for (const c of world.cities) { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } }

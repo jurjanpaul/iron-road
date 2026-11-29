@@ -156,13 +156,15 @@ export function mainStation(g, owner) {
   return best;
 }
 
+// the nearest of these industries to the station; of equally near ones, the oldest
+const nearestIndustry = (list, s) => list.reduce((a, b) => (distance(b, s) < distance(a, s) || (distance(b, s) === distance(a, s) && b.id < a.id) ? b : a));
+
 // Fertiliser delivered goes to the nearest farm in the catchment that takes it, counting towards its growth
 // (growIndustries). Whether there was one.
 function fertilise(g, station) {
   const farms = station.industries.map(id => g.world.industries[id]).filter(i => INDUSTRY[i.type].fertilise);
   if (!farms.length) return false;
-  const d = f => Math.hypot(f.x - station.x, f.y - station.y);
-  const farm = farms.reduce((a, b) => (d(b) < d(a) || (d(b) === d(a) && b.id < a.id) ? b : a));
+  const farm = nearestIndustry(farms, station);
   farm.fertilised = (farm.fertilised ?? 0) + 1;
   return true;
 }
@@ -176,8 +178,7 @@ export function convertDelivery(g, station, type) {
   const mills = station.industries.map(id => g.world.industries[id]).filter(i => INDUSTRY[i.type].makes && INDUSTRY[i.type].demand.includes(type));
   if (!mills.length) return false;
   if (g.world.economy) {
-    const d = m => Math.hypot(m.x - station.x, m.y - station.y);
-    mills.reduce((a, b) => (d(b) < d(a) || (d(b) === d(a) && b.id < a.id) ? b : a)).carried += 1;
+    nearestIndustry(mills, station).carried += 1;
   } else mills.forEach(m => (m.carried += 1 / mills.length));
   const made = INDUSTRY[mills[0].type].makes;
   station.waiting[made] = Math.min(capFor(station, made), (station.waiting[made] ?? 0) + 1);

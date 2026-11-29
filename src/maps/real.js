@@ -14,6 +14,7 @@
 //   coal, iron          [[lat, lon]…]; farms: how many
 import { createNoise2D } from 'simplex-noise';
 import { T, isWater, emptyWorld, fbm, growCity, computeShore, addCity, addIndustry, inBounds } from '../world.js';
+import { aroundFirst } from '../grid.js';
 import { makeRng } from '../rng.js';
 import { DIRS } from '../dirs.js';
 import { ECONOMIES, INDUSTRY } from '../economy.js';
@@ -381,12 +382,7 @@ function besideMills(world, economy, free) {
     const inputs = INDUSTRY[mill.type].demand.filter(k => eco.cars.includes(k));
     const within = (a, r) => Math.max(Math.abs(a.x - mill.x), Math.abs(a.y - mill.y)) <= r;
     if (world.industries.some(i => i !== mill && inputs.some(k => INDUSTRY[i.type].supply[k]) && within(i, 2))) continue;
-    let site = null;
-    for (let r = 1; r <= 2 && !site; r++)
-      for (let dy = -r; dy <= r && !site; dy++) for (let dx = -r; dx <= r && !site; dx++) {
-        const x = mill.x + dx, y = mill.y + dy;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && x > 0 && y > 0 && x < world.w - 1 && y < world.h - 1 && free(y * world.w + x)) site = { x, y };
-      }
+    const site = aroundFirst(world, mill.x, mill.y, free, { from: 1, to: 2 });
     if (site) addIndustry(world, near, site.x, site.y, { place: mill.place });
   }
 }

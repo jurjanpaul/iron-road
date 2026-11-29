@@ -2,6 +2,7 @@
 import { DIRS } from './dirs.js';
 import { INDUSTRY, LEVEL_OUTPUT } from './economy.js';
 import { isWater, T } from './world.js';
+import { aroundFirst } from './grid.js';
 import { announce } from './company.js';
 import { refreshStation } from './stations.js';
 
@@ -41,12 +42,7 @@ export function openIndustries(g) {
   const free = i => !isWater(world.terrain[i]) && world.cityAt[i] < 0 && world.industryAt[i] < 0 && world.stationAt[i] < 0 && !world.track[i] && !world.river[i];
   for (const ind of world.industries) {
     if (!ind.opens || ind.opens > g.date.year || world.industryAt[ind.y * world.w + ind.x] === ind.id) continue;
-    let site = null;
-    for (let r = 0; r <= 4 && !site; r++)
-      for (let dy = -r; dy <= r && !site; dy++) for (let dx = -r; dx <= r && !site; dx++) {
-        const x = ind.x + dx, y = ind.y + dy;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && x > 0 && y > 0 && x < world.w - 1 && y < world.h - 1 && free(y * world.w + x)) site = { x, y };
-      }
+    const site = aroundFirst(world, ind.x, ind.y, free, { to: 4 });
     if (!site) continue;
     Object.assign(ind, site);
     world.industryAt[site.y * world.w + site.x] = ind.id;

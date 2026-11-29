@@ -1,10 +1,9 @@
 // The help's tables of cargo (help/chapters/06-cargo.html), from the game's own economy: node scripts/cargo-tables.mjs
 // prints them; paste them over the old ones when the economy changes.
 import { CARGO, INDUSTRY, ECONOMIES } from '../src/economy.js';
-import { INDUSTRY_LABEL } from '../src/world.js';
+import { INDUSTRY_LABEL, industryPlural } from '../src/world.js';
 
 const real = Object.keys(ECONOMIES).filter(id => id !== 'classic');
-const plural = t => { const l = INDUSTRY_LABEL[t].toLowerCase(); return /works$/.test(l) ? l : /y$/.test(l) ? `${l.slice(0, -1)}ies` : `${l}s`; };
 const works = t => `<span class="works"><img src="img/works-${t}.webp" alt="${INDUSTRY_LABEL[t]} on the map">${INDUSTRY_LABEL[t]}</span>`;
 const cargo = Object.keys(CARGO).filter(k => real.some(id => ECONOMIES[id].cars.includes(k))).sort((a, b) => CARGO[a].name.localeCompare(CARGO[b].name));
 // pay per square, against passengers (100); and the original's classes by it
@@ -36,7 +35,7 @@ for (const k of cargo) {
     if (INDUSTRY[t].demand.includes(k) || (k === 'fertiliser' && INDUSTRY[t].fertilise)) to.add(t);
   }
   const towns = maps.some(id => ECONOMIES[id].towns[2].includes(k)) ? 'towns and cities' : maps.some(id => ECONOMIES[id].towns[3].includes(k)) ? 'cities' : null;
-  out.push(`  <tr><td><b>${name(k)}</b></td><td>${[...from].sort((a, b) => INDUSTRY_LABEL[a].localeCompare(INDUSTRY_LABEL[b])).map(works).join(' ')}</td><td>${[towns, ...[...to].map(plural).sort()].filter(Boolean).join(', ')}</td></tr>`);
+  out.push(`  <tr><td><b>${name(k)}</b></td><td>${[...from].sort((a, b) => INDUSTRY_LABEL[a].localeCompare(INDUSTRY_LABEL[b])).map(works).join(' ')}</td><td>${[towns, ...[...to].map(industryPlural).sort()].filter(Boolean).join(', ')}</td></tr>`);
 }
 out.push('</table>');
 

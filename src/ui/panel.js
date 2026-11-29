@@ -1,7 +1,8 @@
 // The side panel's views of what is in focus: a station (yours, or a rival's), a train, a town, an industry or a
 // piece of land; with no focus, or another tool in hand, the tool's own help (map-tools.js).
 import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity, economyOf, townBuys } from '../economy.js';
-import { INDUSTRY_LABEL, YOU } from '../world.js';
+import { INDUSTRY_LABEL, industryPlural, YOU } from '../world.js';
+import { andOr } from '../format.js';
 
 import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById } from '../game.js';
 import { T } from '../world.js';
@@ -9,10 +10,7 @@ import { warBan, banEnds } from '../ratewars.js';
 import { controller, companyName } from '../stocks.js';
 import { $, hex, money, esc, companyLink, companyColor, chips, fmtRate } from './common.js';
 // "a", "a and b", "a, b and c"
-const andOr = (list, word) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} ${word} ${list.at(-1)}` : list[0] ?? '');
 const capital = s => s[0].toUpperCase() + s.slice(1);
-// an industry's name for many of them: steel mills, factories, salt works
-const plural = type => { const l = INDUSTRY_LABEL[type].toLowerCase(); return /works$/.test(l) ? l : /y$/.test(l) ? `${l.slice(0, -1)}ies` : `${l}s`; };
 
 const TERRAIN_NAME = { [T.OCEAN]: 'Ocean', [T.LAKE]: 'Lake', [T.CLEAR]: 'Farmland', [T.WOODS]: 'Woods', [T.HILLS]: 'Hills', [T.MOUNTAINS]: 'Mountains' };
 const LEVEL_NAME = ['', 'small', 'growing', 'large', 'booming'];
@@ -124,7 +122,7 @@ export function createPanel({ game, st, places, toolHTML }) {
   function buyersOf(eco, type, startOfSentence) {
     const who = [];
     if (eco.towns[2].includes(type)) who.push('towns and cities'); else if (eco.towns[3].includes(type)) who.push('cities');
-    for (const t of eco.industries) if (INDUSTRY[t].demand.includes(type) || (type === 'fertiliser' && INDUSTRY[t].fertilise)) who.push(plural(t));
+    for (const t of eco.industries) if (INDUSTRY[t].demand.includes(type) || (type === 'fertiliser' && INDUSTRY[t].fertilise)) who.push(industryPlural(t));
     return andOr(who, 'and') || (startOfSentence ? 'No one here' : 'no one here');
   }
 
@@ -136,7 +134,7 @@ export function createPanel({ game, st, places, toolHTML }) {
     const inputs = spec.demand.filter(k => eco.cars.includes(k));
     const what = spec.makes
       ? `Turns ${andOr(inputs.map(lower), 'and')} into ${lower(spec.makes)}, which ${buyersOf(eco, spec.makes, false)} buy. With a station covering it, it uses up to ${millCapacity(ind).toFixed(1)}
-        loads a month from ${andOr(eco.industries.filter(t => inputs.some(k => INDUSTRY[t].supply[k] || INDUSTRY[t].makes === k)).map(plural), 'and')} in the same area, and every load of ${andOr(inputs.map(lower), 'or')} delivered by train becomes another load of ${lower(spec.makes)}.`
+        loads a month from ${andOr(eco.industries.filter(t => inputs.some(k => INDUSTRY[t].supply[k] || INDUSTRY[t].makes === k)).map(industryPlural), 'and')} in the same area, and every load of ${andOr(inputs.map(lower), 'or')} delivered by train becomes another load of ${lower(spec.makes)}.`
       : `Produces ${out}. ${Object.keys(spec.supply).filter(k => eco.cars.includes(k)).map(k => `${capital(buyersOf(eco, k, true))} buy ${lower(k)}.`).join(' ')}`;
     const grow = (spec.demand.length ? `Deliver 12 loads of ${andOr(inputs.map(lower), 'or')} by train in a year to expand it.` : 'Carry away half its yearly output to expand it; two idle years and it shrinks.')
       + (spec.fertilise && eco.cars.includes('fertiliser') ? ' Twelve loads of fertiliser delivered in a year expand it too.' : '');
