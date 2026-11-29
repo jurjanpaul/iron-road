@@ -301,3 +301,12 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   nearest mill gets its kind's share (JP's choice, 29 November 2026: "split equally or distribute randomly, as long as
   it is consistent for both production and growth credit"). Before, the product came from whichever mill was listed
   first while the credit went to the nearest.
+
+## Choosing wagons (29 November 2026)
+- Buy and Refit dialogs: the train drawn as it will run (carart `carArt`, `locoBackArt(loco, h)`, last wagon added on
+  the left, a × over each to take it off); below it every wagon kind of the map, A to Z, with − (takes off the last one
+  of its kind added) and +. Wagon order: as added (JP's choice; it has no effect in the game).
+- Kinds that suit the route are marked (gold left line) with where they go; the others say why not. JP chose "mark
+  them in one list" over a separate section, so nothing moves around. The rule: trains.js `routeCargo(g, stops)`,
+  pairs of stops where a cargo is supplied (or made by a mill in the area) and wanted at another, the same rule as
+  what a train loads (`deliverable`).

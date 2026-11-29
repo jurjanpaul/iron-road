@@ -149,7 +149,7 @@ const contested = p.locator(`.stop[data-stop="${target.to.id}"]`);
 assert.match(await contested.textContent(), /rate war/);
 await p.click(`.stop[data-stop="${target.from.id}"]`);
 await contested.click();
-await p.click('.add-car[data-add="mail"]');
+await p.click('#modal [data-add="mail"]');
 await p.screenshot({ path: 'shots/rival-04b-route.png' });
 await p.click('[data-buy]');
 const bought = await p.evaluate(id => window.__game.game.trains.at(-1).stops.includes(id), target.to.id);

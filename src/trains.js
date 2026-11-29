@@ -6,6 +6,7 @@ import { announce, spend } from './company.js';
 import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, MAX_CARS, MAX_STOPS, IMPROVEMENTS, GRADE_FACTOR } from './rules.js';
 import { hasImp, capFor, loadDays, deliveryRevenue, credit, callable, convertDelivery } from './stations.js';
 import { YOU } from './world.js';
+import { INDUSTRY } from './economy.js';
 
 export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date.year);
 
@@ -126,6 +127,21 @@ export function setRoute(g, train, stops) {
 
 // Can a load of `type` picked up at station `from` be delivered somewhere on this train's route?
 const deliverable = (g, train, type, from) => train.stops.some(id => id !== from && g.stations[id].demand.has(type));
+
+// What a route offers each cargo: { cargo: [{ from, to }] }, the pairs of stops where a load of it can be picked up
+// (supplied there, or made there by a mill in the station's area) and delivered (another stop that wants it). Only
+// cargo with at least one pair: the wagons that suit the route, as a train loads only what it can deliver.
+export function routeCargo(g, stops) {
+  const ids = [...new Set(stops)];
+  const at = id => g.stations[id];
+  const made = s => new Set((s.industries ?? []).map(i => INDUSTRY[g.world.industries[i].type].makes).filter(Boolean));
+  const out = {};
+  for (const from of ids) {
+    const s = at(from), here = new Set([...Object.keys(s.supply).filter(k => s.supply[k] > 0), ...made(s)]);
+    for (const k of here) for (const to of ids) if (to !== from && at(to).demand.has(k)) (out[k] ??= []).push({ from, to });
+  }
+  return out;
+}
 
 function loadCars(g, train, station) {
   // cargo that can't be delivered anywhere on the route goes back on the platform

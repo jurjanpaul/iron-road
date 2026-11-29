@@ -177,6 +177,9 @@ for (const [type, color, hoop] of [['oil', '#8a6236', '#3a2412'], ['wine', '#8a3
   };
 }
 
+// a wagon picture's width, for a height of 80
+export const carWidth = type => DRAW[type].w;
+
 export function carArt(type, loaded) {
   const d = DRAW[type], w = d.w;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 80" role="img" aria-label="${CARGO[type].name}, ${loaded ? 'loaded' : 'empty'}">`
@@ -188,6 +191,12 @@ export function carArt(type, loaded) {
 // the engine (its picture cropped to start at the back of its tender). Each part keeps its own label.
 const GAP = 2;
 const place = (svg, x, w, viewBox) => svg.replace(/^<svg xmlns="[^"]+" viewBox="[^"]+"/, `<svg x="${f(x)}" y="0" width="${f(w)}" height="80" viewBox="${viewBox}"`);
+
+// The engine alone, cropped to start at the back of its tender (to stand at the head of a row of wagons), `h` high
+export function locoBackArt(loco, h = 80) {
+  const left = locoLeft(loco), lw = 200 - left;
+  return locoArt(loco).replace(/viewBox="[^"]+"/, `width="${f(lw * h / 80)}" height="${h}" viewBox="${f(left)} 0 ${f(lw)} 80"`);
+}
 
 export function trainArt(loco, cars, cargo) {
   let x = 0, s = '';

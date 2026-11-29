@@ -94,7 +94,7 @@ await page.keyboard.press('b');
 await page.waitForSelector('.buy');
 await page.click(`.stop[data-stop="0"]`);
 await page.click(`.stop[data-stop="1"]`);
-await page.click('.add-car[data-add="passengers"]');
+await page.click('#modal [data-add="passengers"]');
 await page.screenshot({ path: 'shots/04-buy.png' });
 await page.click('[data-buy]');
 assert.equal(await page.evaluate(() => window.__game.game.trains.length), 1, 'train bought');

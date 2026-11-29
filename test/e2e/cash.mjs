@@ -33,7 +33,7 @@ await setCash(1000);
 await pickTrain(p, line.train);
 await p.click(`[data-edit="${line.train}"]`);
 await p.waitForSelector('.buy');
-await p.click('.add-car[data-add="mail"]');
+await p.click('#modal [data-add="mail"]');
 assert.ok(await p.locator('.buy [data-buy]').isDisabled(), 'apply disabled');
 assert.match(await p.textContent('.buy footer'), NOT_ENOUGH);
 await p.click('#modal [data-close]');

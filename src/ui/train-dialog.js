@@ -1,6 +1,10 @@
 // Buy a Train, or refit one: locomotive, route and consist.
-import { esc, hex, money, byName, fillSheet, dialogNote } from './common.js';
+import { esc, money, byName, fillSheet, dialogNote } from './common.js';
 import { buyTrain, refitTrain, replaceEngine, CAR_PRICE, availableLocos, MAX_CARS, MAX_STOPS, trainSpeed, callable, engineShopFor, routeProblem } from '../game.js';
+import { routeCargo } from '../trains.js';
+import { carArt, carWidth, locoBackArt } from '../render/carart.js';
+// a picture at a height (its width to match)
+const sized = (svg, w, h) => svg.replace('<svg ', `<svg width="${Math.round(w * h / 80)}" height="${h}" `);
 import { CARGO, economyOf } from '../economy.js';
 import { T, YOU } from '../world.js';
 import { locoArt } from '../render/locoart.js';
@@ -42,8 +46,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           <div class="stops">${game.stations.filter(s => callable(game, s)).sort(byName).map(stopButton).join('')}</div>
           ${builtAt()}
           <h4>Consist <small>${d.cars.length}/${MAX_CARS} cars · ${speed} mph on the level</small></h4>
-          <div class="consist big"><span class="loco"></span>${d.cars.map((c, k) => `<button class="car" data-del="${k}" title="Remove ${CARGO[c].name} car" style="--c:${hex(CARGO[c].color)}"></button>`).join('')}</div>
-          <div class="add">${economyOf(game.world).cars.map(c => `<button class="chip add-car" data-add="${c}" style="--c:${hex(CARGO[c].color)}">+ ${CARGO[c].name}</button>`).join('')}</div>
+          ${consistPicture(loco)}
+          ${wagonTypes()}
         </section>
       </div>
       ${(shown = footer())}`);
@@ -64,6 +68,36 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     if (now && html !== shown) { now.outerHTML = html; shown = html; }
   };
   // only cars added are paid for
+  // The train as it will run, heading right: the last wagon added on the left, each with its × to take it off
+  function consistPicture(loco) {
+    const wagons = d.cars.map((c, k) => `<span class="wagon"><button class="wagon-x" data-del="${k}" title="Take off this ${CARGO[c].name.toLowerCase()} wagon" aria-label="Take off this ${CARGO[c].name.toLowerCase()} wagon">×</button>${sized(carArt(c, false), carWidth(c), 50)}</span>`).reverse();
+    return `<div class="consist-pic">${wagons.join('')}<span class="engine">${locoBackArt(loco, 50)}</span></div>`
+      + (d.cars.length ? '' : '<p class="muted">No wagons yet: add them below.</p>');
+  }
+  // Every kind of wagon the map has, A to Z, with how many the train has (− and + to change it). Those that suit
+  // the route are marked, saying where they load and unload; the others say why not.
+  function wagonTypes() {
+    const fit = routeCargo(game, d.stops), name = id => esc(game.stations[id].name);
+    const stops = [...new Set(d.stops)];
+    const why = c => {
+      const pairs = fit[c];
+      if (pairs) {
+        if (stops.length > 1 && pairs.length === stops.length * (stops.length - 1)) return 'every stop';
+        return `${name(pairs[0].from)} → ${name(pairs[0].to)}${pairs.length > 1 ? ` and ${pairs.length - 1} more` : ''}`;
+      }
+      if (stops.length < 2) return '';
+      const at = stops.find(id => game.stations[id].supply[c] > 0);
+      return at !== undefined ? `loaded at ${name(at)}, but no stop on the route takes it` : 'not loaded anywhere on this route';
+    };
+    const cars = economyOf(game.world).cars.slice().sort((a, b) => CARGO[a].name.localeCompare(CARGO[b].name));
+    return `<ul class="wagon-types">${cars.map(c => {
+      const n = d.cars.filter(k => k === c).length, label = CARGO[c].name.toLowerCase();
+      return `<li class="${fit[c] ? 'fits' : ''}"><span class="pic">${sized(carArt(c, true), carWidth(c), 30)}</span>
+        <span class="what"><b>${CARGO[c].name}</b>${why(c) ? `<small>${why(c)}</small>` : ''}</span>
+        <span class="stepper"><button class="step" data-less="${c}" aria-label="One ${label} wagon fewer"${n ? '' : ' disabled'}>−</button><b>${n}</b><button class="step" data-add="${c}" aria-label="One ${label} wagon more"${d.cars.length < MAX_CARS ? '' : ' disabled'}>+</button></span></li>`;
+    }).join('')}</ul>`;
+  }
+
   const refitCost = () => Math.max(0, d.cars.length - existing.cars.length) * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);
   function refitNote() {
     const added = Math.max(0, d.cars.length - existing.cars.length);
@@ -85,6 +119,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     else if (b.dataset.loco) d.loco = b.dataset.loco;
     else if (b.dataset.add && d.cars.length < MAX_CARS) d.cars.push(b.dataset.add);
     else if (b.dataset.del) d.cars.splice(+b.dataset.del, 1);
+    else if (b.dataset.less) d.cars.splice(d.cars.lastIndexOf(b.dataset.less), 1); // (the last one of its kind added)
     else if (b.dataset.stop) {
       const id = +b.dataset.stop;
       if (d.stops.at(-1) !== id && d.stops.length < MAX_STOPS) d.stops.push(id);
