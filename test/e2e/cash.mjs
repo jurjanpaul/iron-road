@@ -2,7 +2,7 @@
 // as the cash is there after all (or no longer), that shows at once, in dialogs too. Dialogs don't stop the clock,
 // but for the Game menu.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, pickTrain, closeModals, clickPast } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, pickTrain, closeModals, clickPast, tileOnScreen } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -42,7 +42,7 @@ await p.click('#modal [data-close]');
 await p.evaluate(() => window.__game.selectStation?.(0));
 await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[0]; scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.3); });
 await p.waitForTimeout(200);
-const s0 = await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[0]; const v = scene.viewport(); const r = scene.app.canvas.getBoundingClientRect(); return { x: r.left + ((s.x + 0.5) * 32 - v.x) * scene.view.z, y: r.top + ((s.y + 0.5) * 32 - v.y) * scene.view.z }; });
+const s0 = await tileOnScreen(p, await p.evaluate(() => window.__game.game.stations[0]));
 await p.keyboard.press('i');
 await p.mouse.click(s0.x, s0.y);
 await p.waitForSelector('#context [data-upgrade]');
@@ -62,7 +62,7 @@ const site = await p.evaluate(() => {
     if (w.track[i] && w.industryAt[i] < 0 && game.stations.every(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) >= 3)) return { x, y };
   }
 });
-const sp = await p.evaluate(t => { const { scene } = window.__game; const v = scene.viewport(); const r = scene.app.canvas.getBoundingClientRect(); return { x: r.left + ((t.x + 0.5) * 32 - v.x) * scene.view.z, y: r.top + ((t.y + 0.5) * 32 - v.y) * scene.view.z }; }, site);
+const sp = await tileOnScreen(p, site);
 await p.mouse.move(sp.x, sp.y, { steps: 3 });
 await p.mouse.click(sp.x, sp.y);
 await p.waitForTimeout(200);

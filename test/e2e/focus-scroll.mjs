@@ -1,7 +1,7 @@
 // Bringing something into focus (a train in the list, a place named in the panel, a click on the map)
 // scrolls the panel back to the top, where the focused item's details begin.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, tileOnScreen } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 520 } });
@@ -19,11 +19,10 @@ const toBottom = async () => {
 };
 
 // (a station, whose details are long enough to scroll)
-const pos = await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[0]; scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.3); return null; });
+await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[0]; scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.3); });
 await p.waitForTimeout(150);
-const at0 = await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[0]; const v = scene.viewport(); const r = scene.app.canvas.getBoundingClientRect(); return { x: r.left + ((s.x + 0.5) * 32 - v.x) * scene.view.z, y: r.top + ((s.y + 0.5) * 32 - v.y) * scene.view.z }; });
+const at0 = await tileOnScreen(p, await p.evaluate(() => window.__game.game.stations[0]));
 await p.mouse.click(at0.x, at0.y);
-assert.ok(pos === null);
 
 // 1. a train from the Trains pop-up
 await toBottom();
@@ -42,13 +41,12 @@ assert.equal(await scrolled(), 0, 'a place link: back at the top');
 
 // 3. a station on the map
 await toBottom();
-const s0 = await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[1]; const v = scene.viewport(); const r = scene.app.canvas.getBoundingClientRect(); scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.3); return null; });
+await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[1]; scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.3); });
 await p.waitForTimeout(150);
-const pt = await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[1]; const v = scene.viewport(); const r = scene.app.canvas.getBoundingClientRect(); return { x: r.left + ((s.x + 0.5) * 32 - v.x) * scene.view.z, y: r.top + ((s.y + 0.5) * 32 - v.y) * scene.view.z }; });
+const pt = await tileOnScreen(p, await p.evaluate(() => window.__game.game.stations[1]));
 await p.mouse.click(pt.x, pt.y);
 await p.waitForTimeout(150);
 assert.equal(await scrolled(), 0, 'a station on the map: back at the top');
-assert.ok(s0 === null);
 
 assert.deepEqual(errors, []);
 await browser.close();

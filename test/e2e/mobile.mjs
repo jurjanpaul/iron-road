@@ -1,6 +1,6 @@
 // Phone-sized smoke test with touch: tap-to-preview, tap-again-to-confirm.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, tileOnScreen } from '../browser.mjs';
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
@@ -13,7 +13,7 @@ await p.tap('text=Begin');
 await ready(p);
 const city = await p.evaluate(() => { const { game, scene } = window.__game; const c = game.world.cities.find(c => c.size >= 2); scene.centerOn((c.x + 0.5) * 32, (c.y + 0.5) * 32, 1.4); return { x: c.x, y: c.y }; });
 await p.tap('.tool[data-tool="depot"]');
-const pt = await p.evaluate(([x, y]) => { const { scene } = window.__game; const v = scene.viewport(); return { x: ((x + 0.5) * 32 - v.x) * scene.view.z, y: ((y + 0.5) * 32 - v.y) * scene.view.z }; }, [city.x, city.y]);
+const pt = await tileOnScreen(p, city);
 await p.touchscreen.tap(pt.x, pt.y);
 assert.equal(await p.evaluate(() => window.__game.game.stations.length), 0, 'first tap only previews');
 await p.screenshot({ path: 'shots/m2-preview.png' });

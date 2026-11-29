@@ -80,3 +80,21 @@ export async function pickTrain(page, id) {
   await page.waitForSelector('#modal .trains-sheet');
   if (id !== undefined) await page.click(`#modal .train-list [data-train="${id}"]`);
 }
+
+// Where a map square is on the page now (its middle; with { corner: true }, its top-left corner), for clicks and taps.
+export const tileOnScreen = (page, { x, y }, { corner = false } = {}) => page.evaluate(([x, y, k]) => {
+  const { scene } = window.__game, v = scene.viewport(), r = scene.app.canvas.getBoundingClientRect(), S = 32;
+  return { x: r.left + ((x + k) * S - v.x) * scene.view.z, y: r.top + ((y + k) * S - v.y) * scene.view.z };
+}, [x, y, corner ? 0 : 0.5]);
+// A click on a map square (the mouse moved there first, as a player's would be); a tap on one, by touch.
+export async function clickTile(page, t, { wait = 150 } = {}) {
+  const p = await tileOnScreen(page, t);
+  await page.mouse.move(p.x, p.y, { steps: 3 });
+  await page.mouse.click(p.x, p.y);
+  await page.waitForTimeout(wait);
+}
+export async function tapTile(page, t, { wait = 150 } = {}) {
+  const p = await tileOnScreen(page, t);
+  await page.touchscreen.tap(p.x, p.y);
+  await page.waitForTimeout(wait);
+}

@@ -2,7 +2,7 @@
 // wagons; oil struck in Pennsylvania in 1859 comes onto the map then, with the news, its badge shown and the
 // landscape painted again there.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, tileOnScreen } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
@@ -14,7 +14,7 @@ await closeModals(p);
 // a textile mill: click it
 const mill = await p.evaluate(() => { const { game, scene } = window.__game; const i = game.world.industries.find(i => i.type === 'textilemill'); scene.centerOn((i.x + .5) * 32, (i.y + .5) * 32, 1.6); return { x: i.x, y: i.y, name: i.name }; });
 await p.waitForTimeout(400);
-const pt = await p.evaluate(([x, y]) => { const { scene } = window.__game, v = scene.viewport(); return { x: ((x + .5) * 32 - v.x) * scene.view.z, y: ((y + .5) * 32 - v.y) * scene.view.z }; }, [mill.x, mill.y]);
+const pt = await tileOnScreen(p, mill);
 await p.mouse.click(pt.x, pt.y);
 await p.waitForTimeout(400);
 const panel = await p.textContent('#context');

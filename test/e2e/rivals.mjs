@@ -1,6 +1,6 @@
 // Rivals, rate wars, the stock market and takeovers, through the UI.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, closeModals, collectErrors, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, closeModals, collectErrors, buildLine, tileOnScreen } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
@@ -10,10 +10,7 @@ await startGame(p);
 const dismiss = async () => {
   await closeModals(p, { max: 40, wait: 60, selector: '#modal:not([hidden]) .paper [data-close]' });
 };
-const toScreen = t => p.evaluate(([x, y]) => {
-  const { scene } = window.__game; const v = scene.viewport(); const r = scene.app.canvas.getBoundingClientRect();
-  return { x: r.left + ((x + 0.5) * 32 - v.x) * scene.view.z, y: r.top + ((y + 0.5) * 32 - v.y) * scene.view.z };
-}, [t.x, t.y]);
+const toScreen = t => tileOnScreen(p, t);
 const click = async t => { const q = await toScreen(t); await p.mouse.click(q.x, q.y); await p.waitForTimeout(250); };
 
 // a working line of our own, then two years go by

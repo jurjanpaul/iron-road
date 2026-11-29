@@ -1,6 +1,6 @@
 // End-to-end: drive the built page through real clicks and key presses, take screenshots.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, clickTile as clickOn, tileOnScreen } from '../browser.mjs';
 
 const browser = await launch(['--ignore-gpu-blocklist']);
 const width = +(process.env.W ?? 1440), height = +(process.env.H ?? 900);
@@ -37,13 +37,8 @@ const pair = await page.evaluate(() => {
   scene.centerOn(((best.a.x + best.b.x) / 2) * 32, ((best.a.y + best.b.y) / 2) * 32, 0.85);
   return best;
 });
-const toScreen = t => page.evaluate(([x, y]) => {
-  const { scene } = window.__game;
-  const v = scene.viewport();
-  const r = scene.app.canvas.getBoundingClientRect();
-  return { x: r.left + ((x + 0.5) * 32 - v.x) * scene.view.z, y: r.top + ((y + 0.5) * 32 - v.y) * scene.view.z };
-}, [t.x, t.y]);
-const clickTile = async t => { const p = await toScreen(t); await page.mouse.move(p.x, p.y, { steps: 3 }); await page.mouse.click(p.x, p.y); await page.waitForTimeout(150); };
+const toScreen = t => tileOnScreen(page, t);
+const clickTile = t => clickOn(page, t);
 
 await page.keyboard.press('s');
 await clickTile(pair.a);

@@ -1,4 +1,4 @@
-import { PAGE, launch, startGame, ready } from '../browser.mjs';
+import { PAGE, launch, startGame, ready, tileOnScreen } from '../browser.mjs';
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 await p.goto(PAGE);
@@ -21,7 +21,7 @@ await p.keyboard.press('i');
 await p.evaluate(() => { const s = window.__game.game.stations[0]; window.__game.advance(window.__game.game, 70); });
 await p.waitForTimeout(300);
 const s = await p.evaluate(() => window.__game.game.stations[0]);
-const pt = await p.evaluate(([x, y]) => { const { scene } = window.__game; const v = scene.viewport(); return { x: ((x + .5) * 32 - v.x) * scene.view.z, y: ((y + .5) * 32 - v.y) * scene.view.z }; }, [s.x, s.y]);
+const pt = await tileOnScreen(p, s);
 await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(600);
 await p.screenshot({ path: 'shots/gb-10-local-steel.png' });
 await b.close();

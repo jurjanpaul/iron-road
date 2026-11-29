@@ -1,7 +1,7 @@
 // Europe, 1900: the extra large map in the browser. It starts in 1900 in pounds, with the engines
 // of the day and the Continental Railway Journal; trains run and earn.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, tileOnScreen } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
@@ -40,7 +40,7 @@ const wadden = await p.evaluate(() => {
 assert.ok(wadden.length >= 4, `Texel, Vlieland, Terschelling, Ameland (${wadden.length})`);
 await p.waitForTimeout(800);
 for (const [x, y] of wadden) {
-  const pt = await p.evaluate(([x, y]) => { const { scene } = window.__game; const v = scene.viewport(); return { x: (x * 32 - v.x) * scene.view.z, y: (y * 32 - v.y) * scene.view.z }; }, [x, y]);
+  const pt = await tileOnScreen(p, { x, y }, { corner: true });
   const png = await p.screenshot({ clip: { x: pt.x - 2, y: pt.y - 2, width: 4, height: 4 } });
   const [r, g, b] = await p.evaluate(async b64 => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
@@ -62,7 +62,7 @@ const bosporus = await p.evaluate(() => {
 });
 await p.waitForTimeout(800);
 {
-  const pt = await p.evaluate(([x, y]) => { const { scene } = window.__game; const v = scene.viewport(); return { x: ((x + 0.5) * 32 - v.x) * scene.view.z, y: ((y + 0.5) * 32 - v.y) * scene.view.z }; }, bosporus);
+  const pt = await tileOnScreen(p, { x: bosporus[0], y: bosporus[1] });
   const png = await p.screenshot({ clip: { x: pt.x - 2, y: pt.y - 2, width: 4, height: 4 } });
   const [r, g, b] = await p.evaluate(async b64 => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());

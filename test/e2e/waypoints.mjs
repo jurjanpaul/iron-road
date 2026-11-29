@@ -3,7 +3,7 @@
 // back to it: the later waypoints and the last square are dropped. So does a tap on any square of the route shown,
 // which keeps the route up to there exactly as it was. With a mouse, every click still builds at once.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, tapTile } from '../browser.mjs';
 
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -25,8 +25,7 @@ const home = await p.evaluate(() => {
   scene.centerOn((c.x + 6.5) * 32, (c.y + 0.5) * 32, 0.8);
   return { x: c.x, y: c.y };
 });
-const screen = (x, y) => p.evaluate(([x, y]) => { const { scene } = window.__game; const v = scene.viewport(); return { x: ((x + 0.5) * 32 - v.x) * scene.view.z, y: ((y + 0.5) * 32 - v.y) * scene.view.z }; }, [x, y]);
-const tap = async (x, y) => { const pt = await screen(x, y); await p.touchscreen.tap(pt.x, pt.y); await p.waitForTimeout(150); };
+const tap = (x, y) => tapTile(p, { x, y });
 const track = (x, y) => p.evaluate(([x, y]) => window.__game.game.world.track[y * window.__game.game.world.w + x], [x, y]);
 const onRoute = (route, x, y) => route?.some(([a, b]) => a === x && b === y);
 const preview = () => p.evaluate(() => window.__game.scene.preview()?.path.tiles ?? null);
