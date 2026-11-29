@@ -46,7 +46,8 @@ export function createGame({ seed, w = 144, h = 96, world, map, company, vary } 
     stations: [], trains: [], trainSeq: 0,
     news: [], newsSeq: 0,
     revenueTotal: 0,
-    ledger: newLedger(), reports: [], growth: [],
+    ledger: newLedger(), reports: [],
+    events: [], // what the screen has yet to show: towns grown ({ kind: 'town' }), industries opened ('industry'); not saved
     trackVersion: 0, routeCache: new Map(),
     // the wider world of business
     rivals: [], rateWars: [], warBans: [], over: null,

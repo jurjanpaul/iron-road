@@ -276,8 +276,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       }
     });
     if (st.following != null) { const h = scene.trainHead(st.following); if (h) scene.centerOn(h.x, h.y); }
-    while (game.growth.length) { const e = game.growth.shift(); scene.growCity(e.cityId, e.tiles); }
-    while (game.opened?.length) scene.openIndustry(game.world.industries[game.opened.shift()]);
+    for (const e of game.events.splice(0)) {
+      if (e.kind === 'town') scene.growCity(e.cityId, e.tiles);
+      else if (e.kind === 'industry') scene.openIndustry(game.world.industries[e.id]);
+    }
     const sig = `${game.trackVersion}/${game.stations.length}/${game.stations.reduce((n, s) => n + s.owner, 0)}/${game.stations.reduce((n, s) => n + s.type.length, 0)}`;
     if (sig !== st.drawn) { st.drawn = sig; scene.redrawTrack(); scene.redrawStations(); }
     processNews();

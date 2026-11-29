@@ -58,7 +58,7 @@ export function openIndustries(g) {
     const n = opened.filter(i => i.type === type).length;
     if (n) announce(g, headline, body(n), 'growth');
   }
-  g.opened = [...(g.opened ?? []), ...opened.map(i => i.id)]; // (for the map to draw them: see ui.js)
+  for (const i of opened) g.events.push({ kind: 'industry', id: i.id });
   return opened;
 }
 
@@ -85,7 +85,7 @@ export function growCities(g) {
     const tiles = growthSites(g, city, Math.min(served >= need * 2 ? 2 : 1, CITY_MAX_TILES - city.tiles.length));
     if (!tiles.length) continue;
     for (const [x, y] of tiles) { g.world.cityAt[y * g.world.w + x] = city.id; city.tiles.push([x, y]); }
-    g.growth.push({ cityId: city.id, tiles });
+    g.events.push({ kind: 'town', cityId: city.id, tiles });
     const size = Math.max(city.size, sizeFor(city.tiles.length));
     if (size > city.size) {
       city.size = size;

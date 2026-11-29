@@ -182,3 +182,12 @@ test('format-6 saves, from before the books were kept per asset, get them from w
   assert.equal(bookValue(g2), book, 'built at normal prices: the same');
   assert.equal(g2.capital, undefined);
 });
+
+test('what the screen still has to draw (towns grown, industries opened) is not saved', async () => {
+  const g = createGame({ map: 'us', vary: 'events' });
+  g.events.push({ kind: 'town', cityId: 0, tiles: [] }, { kind: 'industry', id: 0 });
+  const back = await decodeGame(await encodeGame(g));
+  assert.deepEqual(back.events, []);
+  assert.equal(back.growth, undefined);
+  assert.equal(back.opened, undefined);
+});

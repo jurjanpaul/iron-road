@@ -108,7 +108,7 @@ test('well-served towns grow new blocks and can become cities', () => {
   town.served = 200;
   advance(g, 360);
   assert.ok(town.tiles.length > 1, 'new blocks');
-  assert.ok(g.growth.some(e => e.cityId === town.id && e.tiles.length));
+  assert.ok(g.events.some(e => e.kind === 'town' && e.cityId === town.id && e.tiles.length), 'the map is told');
   assert.ok(s1.supply.passengers > supply, 'more passengers');
   for (let k = 0; k < 6; k++) { town.served = 200; advance(g, 360); }
   assert.ok(town.size >= 2, `grew to size ${town.size}`);

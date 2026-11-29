@@ -40,7 +40,7 @@ export const MIGRATIONS = {
 // Steps that need the rebuilt game: AFTER[n] runs after loading a format-n save (or older).
 const AFTER = { 6: g => estimateBooks(g) };
 const CURRENT = { format: SAVE_FORMAT, min: MIN_SAVE_FORMAT, migrations: MIGRATIONS, after: AFTER };
-const TRANSIENT = new Set(['routeCache']); // rebuilt as needed
+const TRANSIENT = new Set(['routeCache', 'events']); // rebuilt as needed; what the screen has yet to show
 const TYPED = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array };
 const isTyped = v => ArrayBuffer.isView(v) && !(v instanceof DataView);
 

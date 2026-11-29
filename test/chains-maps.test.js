@@ -99,6 +99,7 @@ test('oil is struck in Pennsylvania in 1859: wells and refineries open then, wit
   const opened = openIndustries(g);
   assert.equal(opened.length, oil.length);
   assert.ok(oil.every(i => open(g.world, i)));
+  assert.deepEqual(g.events.filter(e => e.kind === 'industry').map(e => e.id).sort(), oil.map(i => i.id).sort(), 'the map is told');
   assert.ok(g.news.some(n => /oil/i.test(n.headline)), g.news.map(n => n.headline).join('; '));
   assert.deepEqual(openIndustries(g), [], 'once');
 });
