@@ -141,6 +141,10 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     }
   }
 
+  // the industries' badges and names, under the towns' names (added before them)
+  const markerLayer = new Container({ label: 'industry markers' });
+  layers.labels.addChild(markerLayer);
+
   const cityLabels = game.world.cities.map(city => {
     const t = new Text({
       text: city.name,
@@ -166,7 +170,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     name.anchor.set(0, 0.5); name.position.set(14, 0);
     c.addChild(badge, name);
     c.position.set((ind.x + 0.5) * S, (ind.y - 0.15) * S);
-    layers.labels.addChild(c);
+    markerLayer.addChild(c);
     return { c, badge, name, ind, level: ind.level };
   });
 
