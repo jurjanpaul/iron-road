@@ -139,6 +139,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
       stationViews.set(s.id, { body, label, color, sig });
       stationRedraws++;
     }
+    raiseFocus();
   }
 
   // the industries' badges and names, under the towns' names (added before them)
@@ -173,6 +174,30 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     markerLayer.addChild(c);
     return { c, badge, name, ind, level: ind.level };
   });
+
+  // ---------- in focus: its badge and name over every other label ----------
+  // (moved into a layer of its own, always the last of the labels, and back to its place when the focus moves on)
+  const focusLayer = new Container({ label: 'in focus' });
+  let focused = null; // { obj, home }
+  function raiseFocus() {
+    layers.labels.addChild(focusLayer); // (to the end: station names added since come before it)
+  }
+  // sel: what is in focus (a station, or a map square: an industry or town on it)
+  function setFocus(sel) {
+    if (focused && !focused.obj.destroyed) focused.home.addChild(focused.obj); // (a station's name, redrawn since: gone)
+    focused = null;
+    const { world } = game;
+    let obj = null;
+    if (sel?.kind === 'station') obj = stationViews.get(sel.id)?.label;
+    else if (sel?.kind === 'tile') {
+      const i = sel.y * world.w + sel.x;
+      if (world.stationAt[i] >= 0) obj = stationViews.get(world.stationAt[i])?.label;
+      else if (world.industryAt[i] >= 0) obj = markers.find(m => m.ind.id === world.industryAt[i])?.c;
+      else if (world.cityAt[i] >= 0) obj = cityLabels[world.cityAt[i]];
+    }
+    if (obj) { focused = { obj, home: obj.parent }; focusLayer.addChild(obj); }
+    raiseFocus();
+  }
 
   // ---------- industries opening (oil, in 1859: see openIndustries) ----------
   function openIndustry(ind) {
@@ -286,6 +311,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     setHover(t) { hoverTile = t; redrawOverlay(); },
     setCatchment(c) { catchmentFor = c; redrawOverlay(); },
     setSelectedStation(s) { selectedStation = s; redrawOverlay(); },
+    setFocus,
     setPreview(p) { preview = p; redrawPreview(); },
     preview: () => preview, // (for tests)
     catchment: () => catchmentFor,

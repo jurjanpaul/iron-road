@@ -115,6 +115,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const train = sel?.kind === 'train' && trainById(game, sel.id);
     if (train) follow(train); else st.following = null;
     scene.setSelectedStation(sel?.kind === 'station' ? game.stations[sel.id] : null);
+    scene.setFocus(sel);
     st.dirty = true;
     if (st.tool === 'inspect') sheet.open();
     $('#side .scroll').scrollTop = 0; // the focused item's details begin at the top of the panel
