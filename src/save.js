@@ -1,9 +1,10 @@
 // Saved games.
 //
 // Format: everything in the game state is saved generically, so state added in the
-// future is included automatically. The map is not stored: it is regenerated from
-// its seed, and only the parts of the world that differ from a fresh map (track,
-// grown towns, stations, industry levels...) are kept. Large typed arrays travel as
+// future is included automatically. The land is not stored: it is the same in every game on a map, and is built
+// again on loading. A save keeps its own towns and industries (VARIED: what the game's variation picked at its start,
+// so a later change to how variation works leaves older saves as they were), and of the rest of the world only what
+// differs from the fresh land (track, stations...). Large typed arrays travel as
 // raw bytes after the JSON, and the lot is deflate-compressed, then base64'd for
 // localStorage.
 import { createGame, SCENARIOS, MONTHS, worldFor } from './game.js';
@@ -15,8 +16,8 @@ const FORMAT = 'IH1:'; // container: deflated bytes, base64
 // SAVE_FORMAT whenever saved state changes shape, and add a migration from the
 // previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
 export const GAME_VERSION = '0.20.0';
-export const SAVE_FORMAT = 8;
-export const MIN_SAVE_FORMAT = 8; // earlier saves are no longer supported (from before the cleanup of December 2026)
+export const SAVE_FORMAT = 9;
+export const MIN_SAVE_FORMAT = 9; // earlier saves are no longer supported (before 9, saves did not keep their towns and industries)
 // MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
 // it also gets the map size { w, h }.
 // Missing top-level fields are filled in from a fresh game, so migrations only fix what that can't.
@@ -29,21 +30,25 @@ const TYPED = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int
 const isTyped = v => ArrayBuffer.isView(v) && !(v instanceof DataView);
 
 // ---------- regenerating maps (cached: the same map is often saved many times) ----------
+// What a game's variation picks, kept in every save; the rest of a fresh map is its land, the same in every game.
+const VARIED = new Set(['cities', 'industries', 'cityAt', 'industryAt', 'vary']);
+const landSpec = ({ vary, ...spec }) => spec;
 const freshCache = new Map();
+// The fresh land of a map: of any game on it, before play (its towns and industries are not used: see VARIED)
 function freshWorld(spec, w, h) {
-  const key = JSON.stringify(spec ?? { flat: [w, h] });
+  const key = JSON.stringify(spec ? landSpec(spec) : { flat: [w, h] });
   if (!freshCache.has(key)) {
     freshCache.clear();
-    freshCache.set(key, !spec ? flatWorld(w, h) : worldFor(spec));
+    freshCache.set(key, !spec ? flatWorld(w, h) : worldFor(landSpec(spec)));
   }
   return freshCache.get(key);
 }
 // A new game's map, as it was before play: kept (a copy), so the first save needn't draw the map again (which takes
-// a moment, and memory, on a phone: the automatic save comes unasked)
+// a moment, and memory, on a phone: the automatic save comes unasked). Its land is the land of every game on it.
 export function rememberFresh(spec, world) {
   if (!spec) return;
   freshCache.clear();
-  freshCache.set(JSON.stringify(spec), cloneFresh(world));
+  freshCache.set(JSON.stringify(landSpec(spec)), cloneFresh(world));
 }
 const cloneFresh = world => Object.fromEntries(Object.entries(world).map(([k, v]) => [k, isTyped(v) ? v.slice() : structuredClone(v)]));
 
@@ -98,7 +103,7 @@ const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 export async function encodeGame(g, { format = SAVE_FORMAT } = {}) {
   const fresh = freshWorld(g.worldSpec, g.world.w, g.world.h);
   const world = {};
-  for (const [k, v] of Object.entries(g.world)) if (!same(v, fresh[k])) world[k] = v;
+  for (const [k, v] of Object.entries(g.world)) if (VARIED.has(k) || !same(v, fresh[k])) world[k] = v;
   const state = {};
   for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(g)))
     if (!d.get && !TRANSIENT.has(k)) state[k] = d.value;
@@ -140,7 +145,8 @@ export async function decodeGame(text, current = CURRENT) {
   if (!compat.ok) throw new Error(compat.reason);
   let state = unpack(data.state, bytes, { at: 4 + len });
   for (let f = data.format; f < current.format; f++) state = current.migrations[f](state, { w: data.w, h: data.h });
-  const world = Object.assign(cloneFresh(freshWorld(state.worldSpec, data.w, data.h)), state.world);
+  const fresh = freshWorld(state.worldSpec, data.w, data.h);
+  const world = Object.assign(cloneFresh(Object.fromEntries(Object.entries(fresh).filter(([k]) => !VARIED.has(k)))), state.world);
   const g = createGame({ world, map: state.scenario });
   for (const [k, v] of Object.entries(state)) if (k !== 'world' && k !== 'scenario') g[k] = v;
   g.scenario = SCENARIOS[state.scenario] ?? SCENARIOS.us;

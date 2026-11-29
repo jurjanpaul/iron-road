@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, issueBond, buyImprovement, upgradeStation, announce, bookValue } from '../src/game.js';
 import { findBuildPath } from '../src/track.js';
-import { encodeGame, decodeGame, saveGame, listSaves, loadSave, deleteSave } from '../src/save.js';
+import { encodeGame, decodeGame, saveGame, listSaves, loadSave, deleteSave, rememberFresh } from '../src/save.js';
 
 // A game in full swing on the default generated map.
 function busyGame() {
@@ -162,8 +162,29 @@ test('what the screen still has to draw (towns grown, industries opened) is not 
   assert.deepEqual(back.events, []);
 });
 
-test('saves from before the cleanup of December 2026 (format 7 and older) are refused as too old', async () => {
+test('saves from before towns and industries were kept in them (format 8 and older) are refused as too old', async () => {
   const g = createGame({ seed: 'v' });
-  await assert.rejects(decodeGame(await encodeGame(g, { format: 7 })), /too old/);
-  assert.equal(SAVE_FORMAT, 8);
+  await assert.rejects(decodeGame(await encodeGame(g, { format: 8 })), /too old/);
+  assert.equal(SAVE_FORMAT, 9);
+});
+
+// A save keeps its own towns and industries; only the land is built again from the map. So a change to how a game's
+// variation is picked (which works are open, town sizes) leaves the saves made before it as they were.
+test('a save brings back its own towns and industries, whatever variation the map would get now', async () => {
+  const g = createGame({ map: 'nl', vary: 'mine' });
+  const text = await encodeGame(g);
+  rememberFresh({ map: 'nl', vary: 'other' }, createGame({ map: 'nl', vary: 'other' }).world); // as if variation worked differently now
+  const back = await decodeGame(text);
+  for (const k of ['cities', 'industries']) assert.deepEqual(back.world[k], g.world[k], k);
+  for (const k of ['cityAt', 'industryAt', 'terrain', 'elev']) assert.deepEqual([...back.world[k]], [...g.world[k]], k);
+  assert.equal(back.world.vary, 'mine');
+});
+
+test('even a brand-new game\'s save holds its towns and industries', async () => {
+  const { inflateRawSync } = await import('node:zlib');
+  const g = createGame({ map: 'us', vary: 'fresh' });
+  const bytes = inflateRawSync(Buffer.from((await encodeGame(g)).slice(4), 'base64'));
+  const { state } = JSON.parse(bytes.subarray(4, 4 + bytes.readUInt32BE(0)).toString());
+  for (const k of ['cities', 'industries', 'cityAt', 'industryAt', 'vary']) assert.ok(k in state.world, k);
+  assert.ok(!('terrain' in state.world), 'not the land');
 });

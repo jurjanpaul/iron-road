@@ -9,7 +9,7 @@ import { encodeGame, decodeGame } from '../src/save.js';
 
 const fingerprint = w => {
   const h = createHash('sha256');
-  for (const [k, v] of Object.entries(w)) h.update(k + ':' + (ArrayBuffer.isView(v) ? Buffer.from(v.buffer).toString('base64') : JSON.stringify(v)));
+  for (const [k, v] of Object.entries(w).sort(([a], [b]) => a.localeCompare(b))) h.update(k + ':' + (ArrayBuffer.isView(v) ? Buffer.from(v.buffer).toString('base64') : JSON.stringify(v)));
   return h.digest('hex').slice(0, 16);
 };
 const towns = w => w.cities.map(c => `${c.name}:${c.size}:${c.tiles.length}`).join();
@@ -18,7 +18,7 @@ const industry = w => w.industries.map(i => `${i.type}@${i.x},${i.y}`).join();
 // A save keeps only what differs from a fresh map, so the map a save was made on must come back exactly: a change
 // to a map is a new save format (see save.js). Intended? Then put the new fingerprint here.
 test('without variation, Great Britain is exactly the same map every time', () => {
-  assert.equal(fingerprint(generateGB()), '97fb5fa3fa5d575e'); // (Cattle Farm, Port: names changed, 29 November 2026)
+  assert.equal(fingerprint(generateGB()), '434e42db5faa0bb6'); // (fingerprinted in key order since 29 November 2026)
 });
 
 for (const [name, generate] of [['Great Britain', generateGB], ['the eastern United States', generateUS]]) {

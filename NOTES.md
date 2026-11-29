@@ -280,9 +280,14 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   `straits`, `snug` and `chains` (now always on), the five-cargo economy of old games (kept, as `small`, only for the
   generated test map), the larger first Netherlands map, the books estimated for format-6 saves and the old
   migrations. SAVE_FORMAT 8 = MIN_SAVE_FORMAT: older saves are refused as too old, with that message.
-- For the future: a save stores only what differs from a fresh map, so any change to how a map is generated, or to the
-  shape of saved state, is a new SAVE_FORMAT with a migration in save.js (MIGRATIONS, AFTER), or, for a map, a spec
-  flag again. test/vary.test.js pins Great Britain's map and test/golden.test.js ten years of play.
+- For the future: a save keeps its own towns and industries and the grids marking their squares (save.js `VARIED`:
+  what `vary` picked at the start; SAVE_FORMAT 9, 29 November 2026, JP: "strange that we did not run into this
+  before" - the flags above were exactly that), and of the rest only what differs from the fresh land, built again
+  from the map's fixed seed (the land is the same with any `vary`: checked). So changing how variation works (open
+  sites, town sizes, scattered industries) leaves saves alone; only a change to the land itself (coasts, relief,
+  rivers), or to the shape of saved state, needs a new SAVE_FORMAT with a migration (MIGRATIONS, AFTER).
+  test/vary.test.js pins Great Britain's land and test/golden.test.js ten years of play. Save sizes: a new game about
+  12 KB (was 2.5), ten years about 21-24 KB (was 20-23).
 - Company numbers: `YOU` (world.js) is your railroad (0), rivals are 1…; `NO_OWNER` (255) on unowned squares.
 - Where a station may go: `stationProblem` (stations.js), the one rule for placeStation, the Station tool and rivals
   (`canPlaceStation`: the same without "on your own track").
