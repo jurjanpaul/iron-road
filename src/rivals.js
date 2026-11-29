@@ -360,10 +360,27 @@ function dropFromRoutes(g, station) {
   }
 }
 
+// A rate war that ends before its year is out says so in the news, and why; if you were the challenger, your trains
+// stop calling at the station you no longer may use.
+export function endWar(g, w, why) {
+  w.done = true;
+  const b = g.stations[w.stations[1]];
+  if (w.owners[0] === 0 && b.owner !== 0) dropFromRoutes(g, b);
+  announce(g, `The rate war in ${g.world.cities[w.city].name} is over`, why, 'ratewar');
+}
+
 function scoreRateWars(g) {
   for (const w of g.rateWars) {
-    const [a, b] = w.stations.map(id => g.stations[id]);
-    if (!isLive(g, a) || !isLive(g, b) || a.owner === b.owner) { w.done = true; continue; }
+    const b = g.stations[w.stations[1]], [challenger, defender] = w.owners;
+    if (b.owner !== defender || !isLive(g, b)) {
+      endWar(g, w, b.owner === challenger ? `${b.name} belongs to ${companyName(g, challenger)} now.` : `${b.name} has passed to ${companyName(g, b.owner) ?? 'another railroad'}.`);
+      continue;
+    }
+    // the challenger fights from whichever of its stations is now nearest the disputed one (a station of its may have
+    // changed hands, or a takeover brought it a nearer one)
+    const a = nearest(stationsOf(g, challenger).filter(s => s.id !== b.id && isLive(g, s)), b);
+    if (!a) { endWar(g, w, `${companyName(g, challenger)} has no station left to fight it from.`); continue; }
+    w.stations[0] = a.id;
     // the challenger also scores for its trains' work at the contested station (only yours are counted there)
     w.score[0] += warPoints(a) + (w.owners[0] === 0 ? b.traffic * 0.5 : 0);
     w.score[1] += warPoints(b);
@@ -425,7 +442,11 @@ export function rivalsMonthly(g) {
   for (const r of g.rivals.filter(x => x.active)) {
     const ctl = controlledBy(g, r.id);
     // under your control it builds only on your orders, and it is at peace with you
-    if (ctl) g.rateWars = g.rateWars.filter(w => !(w.owners.includes(0) && w.owners.includes(r.id)));
+    if (ctl) {
+      for (const w of g.rateWars.filter(w => w.owners.includes(0) && w.owners.includes(r.id)))
+        endWar(g, w, `${g.company} now controls ${r.name}, so the two make peace; ${g.stations[w.stations[1]].name} stays ${companyName(g, w.owners[1])}’s.`);
+      g.rateWars = g.rateWars.filter(w => !w.done);
+    }
     else if ((month + r.id) % 6 === 0) expand(g, r); // a new town every six months, cash permitting
     else if ((month + r.id) % 3 === 1) linkUp(g, r); // and links its stations where that pays
     earnings(g, r, ctl);

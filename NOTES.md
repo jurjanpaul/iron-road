@@ -242,6 +242,11 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   wagons in carart.js (van/open/flat/tank kinds; oil in 1860s twin tubs, wine in casks) and vehicles.js. Cold Storage
   (food, grapes, beer); Goods Storage keeps all bulk freight; improvements keeping nothing this map carries are not
   offered. Gallery to look at all pictures: `node test/visual/gallery.mjs` → shots/gallery-*.png.
+- **Rate wars never end silently** (JP: a war over Maastricht vanished after a takeover). `endWar` (rivals.js) announces
+  every early end with its reason (station changed hands, challenger has no station left, peace when you come to control
+  the defender; takeovers announce their ended wars too) and drops the station from your routes if you were the
+  challenger. The challenger fights from its station nearest the contested one each month (`w.stations[0]` updated),
+  not the one recorded at the start.
 
 ## Open ideas (not agreed; ask before doing)
 

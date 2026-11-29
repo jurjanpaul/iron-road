@@ -155,11 +155,13 @@ export function takeOver(g, owner) {
     c.stock.holders[0] = (c.stock.holders[0] ?? 0) + n;
   }
   r.cash = 0; r.bonds = 0; r.active = false;
-  // its rate wars with you end; those with other railroads are now yours to win or lose
-  g.rateWars = g.rateWars.filter(w => !(w.owners.includes(0) && w.owners.includes(owner)));
+  // its rate wars with you end (each with the news); those with other railroads are now yours to win or lose
+  const ended = g.rateWars.filter(w => w.owners.includes(0) && w.owners.includes(owner));
+  g.rateWars = g.rateWars.filter(w => !ended.includes(w));
   for (const w of g.rateWars) w.owners = w.owners.map(o => (o === owner ? 0 : o));
   g.trackVersion++;
   announce(g, `${g.company} takes over ${r.name}!`, `${r.president.name} hands over the keys to the railroad.`, 'takeover');
+  for (const w of ended) announce(g, `The rate war in ${g.world.cities[w.city].name} is over`, `${g.stations[w.stations[1]].name} is ${g.company}’s, with all of ${r.name}.`, 'ratewar');
   return { ok: true };
 }
 
