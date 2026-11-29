@@ -321,3 +321,29 @@ test('an annual report keeps the year-end cash and bonds, to read back later', (
   assert.equal(r.cash, g.cash);
   assert.equal(r.bonds, g.bonds);
 });
+
+test('a locomotive may run on its own, without any wagons: bought so, or refitted to none', async () => {
+  const { refitTrain, trainLoad } = await import('../src/trains.js');
+  const g = createGame({ seed: 'e2e' });
+  const [a, b] = pickPair(g.world);
+  placeStation(g, a.x, a.y);
+  const path = findBuildPath(g.world, { x: a.x, y: a.y }, { x: b.x, y: b.y });
+  buildPath(g.world, path);
+  placeStation(g, b.x, b.y);
+  const loco = availableLocos(g)[0];
+  const cash = g.cash;
+  const t = buyTrain(g, loco.id, [], g.stations.map(s => s.id));
+  assert.ok(t.ok, t.error);
+  assert.equal(cash - g.cash, loco.price, 'only the engine is paid for');
+  const calls = new Set();
+  for (let d = 0; d < 400; d++) { advance(g, 1); calls.add(t.train.stopIdx); }
+  assert.deepEqual([...calls].sort(), [0, 1], 'it runs its route, calling at both stops');
+  g.cash = 1e7;
+  const bought = buyTrain(g, loco.id, ['mail'], t.train.stops);
+  assert.ok(bought.ok, bought.error);
+  const other = bought.train;
+  assert.ok(refitTrain(g, other, { cars: [], stops: other.stops }).ok, 'refitted to no wagons');
+  advance(g, 60);
+  assert.deepEqual(other.cars, []);
+  assert.equal(buyTrain(g, loco.id, Array(9).fill('mail'), t.train.stops).ok, false, 'still at most eight');
+});

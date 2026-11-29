@@ -54,7 +54,7 @@ export function tidyRoute(stops) {
 export function buyTrain(g, locoId, cars, stops) {
   const loco = availableLocos(g).find(l => l.id === locoId);
   if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
-  if (cars.length < 1 || cars.length > MAX_CARS) return { ok: false, error: `A train needs 1–${MAX_CARS} cars` };
+  if (cars.length > MAX_CARS) return { ok: false, error: `A train pulls at most ${MAX_CARS} cars` }; // (or none: an engine alone)
   const bad = routeProblem(g, stops);
   if (bad) return { ok: false, error: bad };
   const shop = engineShopFor(g, g.stations[stops[0]]);
@@ -79,7 +79,7 @@ export function buyTrain(g, locoId, cars, stops) {
 
 // A refit: new cars and route. As in the original, only cars added are paid for.
 export function refitTrain(g, train, { cars, stops }) {
-  if (cars.length < 1 || cars.length > MAX_CARS) return { ok: false, error: `A train needs 1–${MAX_CARS} cars` };
+  if (cars.length > MAX_CARS) return { ok: false, error: `A train pulls at most ${MAX_CARS} cars` }; // (or none: an engine alone)
   const bad = routeProblem(g, stops);
   if (bad) return { ok: false, error: bad };
   const added = Math.max(0, cars.length - train.cars.length);

@@ -61,7 +61,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     const loco = LOCOS.find(l => l.id === d.loco);
     // too little cash: say so, and don't offer the button
     const short = (existing ? refitCost() : loco.price + d.cars.length * CAR_PRICE) > game.cash;
-    const ready = !routeProblem(game, d.stops) && d.cars.length && (existing || shopFor()) && !short;
+    const ready = !routeProblem(game, d.stops) && (existing || shopFor()) && !short; // (no wagons is fine: an engine alone)
     return `<footer><span>${existing ? refitNote() : `Price <b>${money(loco.price + d.cars.length * CAR_PRICE)}</b> <small>engine ${money(loco.price)} + ${d.cars.length} car${d.cars.length === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}
           ${short ? `<small class="warn-note">Not enough cash: you have ${money(game.cash)}</small>` : ''}</span>
         <span class="footer-btns"><button class="btn ghost" data-close>Close</button><button class="btn" data-buy ${ready ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></span></footer>`;
@@ -87,7 +87,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     parts.push({ w: engine.w, html: `<span class="engine" style="flex: ${engine.w} 1 0">${engine}</span>` });
     const width = Math.round(parts.reduce((n, p) => n + p.w, 0) * TRAIN_SCALE);
     return `<div class="consist-pic" style="max-width: ${width}px">${parts.map(p => p.html).join('')}</div>`
-      + (d.cars.length ? '' : '<p class="muted">No wagons yet: add them below.</p>');
+      + (d.cars.length ? '' : '<p class="muted">No wagons: the engine runs on its own.</p>');
   }
   // Every kind of wagon the map has, A to Z, with how many the train has (− and + to change it). Those that suit
   // the route are marked, saying where they load and unload; the others say why not.
