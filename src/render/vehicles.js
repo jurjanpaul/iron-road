@@ -2,9 +2,11 @@
 // kind of wagon, empty or loaded.
 
 
+import { LOCO_LOOKS } from './locoart.js';
+
 // ---------- rolling stock, drawn facing +x ----------
 export const VS = 1.2; // rolling stock scale
-export const VEHICLE = { loco: 22 * VS, tender: 11 * VS, car: 15 * VS, gap: 2.5 * VS };
+export const VEHICLE = { car: 15 * VS, gap: 2.5 * VS }; // (engines and tenders: engineLength, tenderLength)
 const CAR_STYLE = {
   passengers: { body: 0x6d2323, roof: 0x8d3a2e, trim: 0xc9a24a },
   mail: { body: 0x23493f, roof: 0x3a6a5c, trim: 0xc9a24a },
@@ -34,38 +36,138 @@ const CAR_STYLE = {
   chemicals: { kind: 'tank', body: 0x4d6a62, load: 0xd8d4cc },
 };
 
-export function drawLoco(g) {
-  g.roundRect(-9.5, -3.6, 21, 9, 2).fill({ color: 0x000000, alpha: 0.28 }); // shadow
-  g.rect(-11, -3.4, 21, 6.8).fill(0x151515); // frame
-  g.roundRect(-4, -2.8, 13, 5.6, 2.6).fill(0x1f3b2d); // boiler
-  g.rect(-4, -1.6, 13, 1.1).fill({ color: 0x8fb5a0, alpha: 0.35 });
-  for (const x of [-1, 3, 7]) g.rect(x, -2.9, 0.9, 5.8).fill(0xc9a24a);
-  g.roundRect(-11, -4, 7.5, 8, 1).fill(0x6b1f1f); // cab
-  g.rect(-10.6, -3.6, 6.7, 7.2).fill(0x2a2a2a);
-  g.rect(-10.6, -3.6, 6.7, 1.4).fill({ color: 0xffffff, alpha: 0.12 });
-  g.circle(2, 0, 1.5).fill(0xc9a24a); // dome
-  g.circle(7.4, 0, 2.2).fill(0x0d0d0d).circle(7.4, 0, 1.2).fill(0x333333); // smokestack
-  g.poly([10, -3.4, 13, 0, 10, 3.4]).fill(0x9a2b1f); // cowcatcher
-  g.circle(10.2, 0, 0.9).fill(0xffe9a8);
+// ---------- engines, each from its own look (locoart.js LOCO_LOOKS: the same as its picture in the dialogs) ----------
+const hexN = s => parseInt(s.slice(1), 16);
+const lookOf = loco => LOCO_LOOKS[loco?.id] ?? LOCO_LOOKS.american;
+const modernLook = look => look.special === 'modern';
+// lengths, unscaled: a steam engine grows with its wheels (a leading bogie, a trailing axle); an electric or diesel
+// with its shape; a tender with its own size
+function engineUnits(loco) {
+  const look = lookOf(loco);
+  if (look.special === 'grasshopper') return 15;
+  if (modernLook(look)) return { railcar: 34, tgv: 27, streamliner: 26, crocodile: 25 }[look.shape] ?? 23;
+  return 17 + (look.bogie ? 3 : look.leadR ? 1.5 : 0) + (look.trailR ? 2 : 0);
+}
+export const engineLength = loco => engineUnits(loco) * VS;
+const tenderUnits = loco => ((loco?.traction ?? 'steam') === 'steam' ? 11 * (lookOf(loco).tender?.w ?? 40) / 42 : 0);
+export const tenderLength = loco => tenderUnits(loco) * VS;
+
+const shadow = (g, x0, x1, w) => g.roundRect(x0 + 1.2, -w / 2 + 0.6, x1 - x0, w, 2).fill({ color: 0x000000, alpha: 0.28 });
+
+export function drawEngine(g, loco) {
+  const look = lookOf(loco);
+  if (look.special === 'grasshopper') return drawGrasshopper(g, look);
+  if (modernLook(look)) return drawBodied(g, look, engineUnits(loco));
+  const L = engineUnits(loco), x0 = -L / 2, x1 = L / 2, c = look.colors;
+  const cabLen = look.cab === 'none' ? 4.5 : 6.5, front = x1 - (look.pilot ? 3 : 1.2);
+  shadow(g, x0, x1, 8.2);
+  g.rect(x0, -3.4, front - x0, 6.8).fill(hexN(c.frame)); // frame and footplate
+  if (look.board) g.rect(x0 + cabLen, -3.4, front - x0 - cabLen, 0.8).fill(0x8a6a44).rect(x0 + cabLen, 2.6, front - x0 - cabLen, 0.8).fill(0x8a6a44);
+  if (look.splasher) for (const s of [-1, 1]) g.roundRect(x0 + cabLen + 1.5, s > 0 ? 2.3 : -3.8, 4.5, 1.5, 0.75).fill(hexN(look.splasher === 'slotted' ? c.wheel : c.boiler));
+  if (look.cyl) for (const s of [-1, 1]) g.rect(front - 4.5, s > 0 ? 2.6 : -3.9, 3.2, 1.3).fill(hexN(c.frame)).rect(front - 4.5, s > 0 ? 2.6 : -3.9, 3.2, 0.4).fill({ color: 0xffffff, alpha: 0.15 });
+  // the boiler, with its bands
+  const b0 = x0 + cabLen - 0.5, b1 = front - 0.6, bl = b1 - b0;
+  g.roundRect(b0, -2.7, bl, 5.4, 2.6).fill(hexN(c.boiler));
+  g.rect(b0 + 0.5, -1.7, bl - 1, 1).fill({ color: 0xffffff, alpha: 0.16 });
+  for (const p of [0.08, 0.45, 0.82]) g.rect(b0 + p * bl, -2.75, 0.7, 5.5).fill(hexN(c.band));
+  // the firebox, at the cab end: a copper haystack, a pointed Gothic one, or flush with the boiler
+  if (look.firebox === 'haystack') g.circle(b0 + 1.6, 0, 2.9).fill(hexN(c.band)).circle(b0 + 1.6, 0, 1.4).fill({ color: 0xffffff, alpha: 0.2 });
+  else if (look.firebox === 'gothic') g.poly([b0, -2.6, b0 + 2.4, -2.6, b0 + 3.6, 0, b0 + 2.4, 2.6, b0, 2.6]).fill(hexN(c.band)).poly([b0 + 0.6, -1.4, b0 + 2.2, -1.4, b0 + 2.9, 0, b0 + 2.2, 1.4, b0 + 0.6, 1.4]).fill({ color: 0x000000, alpha: 0.18 });
+  for (const p of look.domes ?? []) g.circle(b0 + p * bl, 0, 1.5).fill(hexN(c.band)).circle(b0 + p * bl - 0.4, -0.4, 0.5).fill({ color: 0xffffff, alpha: 0.35 });
+  if (look.valves) g.circle(b0 + 2.4, 0, 0.9).fill(hexN(c.band));
+  if (look.bell) g.circle(b0 + look.bell * bl, 1.6, 0.8).fill(0xd4ad52);
+  // the chimney, by its shape
+  const sx = b1 - 2.6;
+  const stack = { balloon: [2.3, 0x1a1a1a], diamond: [2, 0x1a1a1a], tall: [1.5, 0x111111], straight: [1.6, 0x151515], copper: [1.6, 0x151515] }[look.stack] ?? [1.6, 0x151515];
+  g.circle(sx, 0, stack[0]).fill(stack[1]).circle(sx, 0, stack[0] * 0.55).fill(0x050505);
+  if (look.stack === 'copper') g.circle(sx, 0, stack[0]).stroke({ width: 0.7, color: 0xc87533 });
+  if (look.stack === 'balloon') g.circle(sx, 0, stack[0]).stroke({ width: 0.5, color: 0x3a3a3a });
+  // the cab: a roof over the footplate, or none (the crew in the open, with a handrail)
+  if (look.cab === 'none') g.rect(x0 + 0.4, -3, cabLen - 1, 6).stroke({ width: 0.5, color: 0x9a8a6a });
+  else g.roundRect(x0, -3.9, cabLen, 7.8, look.cab === 'wood' ? 0.8 : 1.6).fill(hexN(c.cab ?? c.boiler)).rect(x0 + 0.5, -3.4, cabLen - 1, 1.2).fill({ color: 0xffffff, alpha: 0.14 });
+  // the front: a cowcatcher and lamp, or a buffer beam
+  if (look.pilot) g.poly([front, -3.4, x1, 0, front, 3.4]).fill(0x9a2b1f);
+  else g.rect(front - 0.2, -3.6, 1.2, 7.2).fill(0x8a2a1e).circle(front + 1.2, -2.5, 0.7).fill(0x2a2a2a).circle(front + 1.2, 2.5, 0.7).fill(0x2a2a2a);
+  if (look.lamp) g.rect(front - 0.4, -1, 1.2, 2).fill(0x2a2a2a).circle(front + 0.3, 0, 0.8).fill(0xffe9a8); // (on the smokebox front)
 }
 
-// Electric and diesel engines from above: a long body with a roof, cab windows at both ends (a pantograph
-// on the electrics); no tender, no smoke.
-export function drawModernLoco(g, traction) {
-  const body = traction === 'electric' ? 0x2f5a7a : 0x8a2a24;
-  g.roundRect(-9.5, -3.6, 21, 9, 2).fill({ color: 0x000000, alpha: 0.28 }); // shadow
-  g.roundRect(-11, -3.6, 23, 7.2, 2.4).fill(body);
-  g.rect(-8.5, -2.4, 17, 4.8).fill({ color: 0xffffff, alpha: 0.1 }); // roof
-  g.rect(9.2, -2.6, 1.6, 5.2).fill(0xcfe0e8).rect(-10.2, -2.6, 1.6, 5.2).fill(0xcfe0e8); // cab windows
-  if (traction === 'electric') for (const x of [-4, 4]) g.rect(x - 1.5, -2.2, 3, 4.4).stroke({ width: 0.7, color: 0x1a1a1a });
-  g.circle(11.6, 0, 0.9).fill(0xffe9a8);
+// the Grasshopper: an upright boiler on a little frame
+function drawGrasshopper(g, look) {
+  const c = look.colors;
+  shadow(g, -7.5, 7.5, 8);
+  g.rect(-7.5, -3.2, 15, 6.4).fill(hexN(c.frame));
+  for (const s of [-1, 1]) g.rect(-6.5, s > 0 ? 2.4 : -3.6, 13, 1.2).fill(hexN(c.wheel));
+  g.circle(0.5, 0, 3.5).fill(hexN(c.boiler)).circle(0.5, 0, 3.5).stroke({ width: 0.7, color: hexN(c.band) });
+  g.circle(0.5, 0, 1.4).fill(0x111111).circle(0.5, 0, 0.8).fill(0x050505);
+  g.rect(-7.2, -2.6, 3, 5.2).stroke({ width: 0.5, color: 0x9a8a6a }); // the open footplate
 }
 
-export function drawTender(g) {
-  g.roundRect(-5, -3.2, 11.5, 8, 1.5).fill({ color: 0x000000, alpha: 0.28 });
-  g.roundRect(-5.5, -3.4, 11, 6.8, 1).fill(0x1d1d1d);
-  g.rect(-4.5, -2.4, 9, 4.8).fill(0x0c0c0c);
-  for (let k = 0; k < 7; k++) g.circle(-3.6 + (k % 4) * 2.4, -1.2 + Math.floor(k / 4) * 2.2, 0.7).fill(0x3a3a3a);
+// electrics, diesels and the streamliner: a body by its shape, its stripe along the sides, the roof, pantographs
+function drawBodied(g, look, L) {
+  const x0 = -L / 2, x1 = L / 2, body = hexN(look.body), stripe = hexN(look.stripe), roof = hexN(look.roof);
+  shadow(g, x0, x1, 8);
+  const cabWindows = (a, b) => g.rect(a, -2.6, 1.4, 5.2).fill(0xbfd6e0).rect(b - 1.4, -2.6, 1.4, 5.2).fill(0xbfd6e0);
+  const sides = (a, b, w) => g.rect(a, -w / 2, b - a, 0.7).fill(stripe).rect(a, w / 2 - 0.7, b - a, 0.7).fill(stripe);
+  switch (look.shape) {
+    case 'crocodile': { // a cab in the middle, long low hoods at both ends
+      g.roundRect(x0, -2.6, L, 5.2, 1.4).fill(body).rect(x0 + 1, -1.6, L - 2, 3.2).fill({ color: 0x000000, alpha: 0.12 });
+      g.roundRect(-5.5, -3.6, 11, 7.2, 1).fill(body).rect(-4.4, -2, 8.8, 4).fill(roof);
+      sides(-5.5, 5.5, 7.2); cabWindows(-5.3, 5.3);
+      break;
+    }
+    case 'railcar': { // two cars, joined over a shared bogie, rounded at both ends
+      const mid = 0;
+      for (const [a, b] of [[x0, mid - 0.6], [mid + 0.6, x1]]) {
+        g.roundRect(a, -3.5, b - a, 7, 3).fill(body).roundRect(a + 1.8, -1.8, b - a - 3.6, 3.6, 1.4).fill(roof);
+        sides(a + 2, b - 2, 7);
+      }
+      g.rect(mid - 0.7, -2.4, 1.4, 4.8).fill(0x2a2a2a);
+      cabWindows(x0 + 0.6, x1 - 0.6);
+      break;
+    }
+    case 'tgv': { // a long pointed nose
+      g.poly([x0, -3.5, x1 - 7, -3.5, x1, -0.8, x1, 0.8, x1 - 7, 3.5, x0, 3.5]).fill(body);
+      g.rect(x0 + 1.4, -1.8, L - 9.4, 3.6).fill(roof);
+      sides(x0, x1 - 7, 7);
+      g.poly([x1 - 6.5, -2.4, x1 - 3.2, -1.4, x1 - 3.2, 1.4, x1 - 6.5, 2.4]).fill(0x1d2a33); // the windscreen
+      break;
+    }
+    case 'streamliner': { // a steam engine under a full casing, rounded nose, the cab at the back
+      g.roundRect(x0, -3.6, L, 7.2, 3.4).fill(body).roundRect(x0 + 1.4, -1.6, L - 5, 3.2, 1.6).fill(roof);
+      sides(x0 + 2, x1 - 3, 7.2);
+      g.circle(x1 - 6, 0, 1.4).fill(0x151515); // the chimney through the casing
+      g.rect(x0 + 0.5, -2.6, 1.4, 5.2).fill(0xbfd6e0);
+      break;
+    }
+    default: { // box, round: a body with a cab at each end
+      const r = look.shape === 'round' ? 3.2 : 1;
+      g.roundRect(x0, -3.6, L, 7.2, r).fill(body).rect(x0 + 2.6, -1.8, L - 5.2, 3.6).fill(roof);
+      sides(x0 + 1.5, x1 - 1.5, 7.2); cabWindows(x0 + 0.7, x1 - 0.7);
+    }
+  }
+  if (look.pantograph) {
+    const at = look.shape === 'tgv' ? [x0 + 4] : look.shape === 'crocodile' ? [-2.5, 2.5] : [-L / 4, L / 4];
+    for (const x of at) g.poly([x - 1.6, 0, x, -1.6, x + 1.6, 0, x, 1.6]).stroke({ width: 0.6, color: 0x1a1a1a });
+  }
+  g.circle(x1 - 0.6, 0, 0.8).fill(0xffe9a8);
+}
+
+// a steam engine's tender, by its look: its colour and size, coal or wood
+export function drawEngineTender(g, loco) {
+  const look = lookOf(loco), T = tenderUnits(loco);
+  if (!T) return;
+  const colour = hexN(modernLook(look) ? look.body : look.colors.tender), x0 = -T / 2;
+  shadow(g, x0, T / 2, 8);
+  g.roundRect(x0, -3.4, T, 6.8, 1).fill(colour);
+  g.rect(x0 + 0.5, -3.4, T - 1, 0.7).fill({ color: 0xffffff, alpha: 0.12 });
+  if (modernLook(look)) return void g.roundRect(x0 + 1.4, -1.6, T - 2.8, 3.2, 1.4).fill(hexN(look.roof)); // (cased)
+  if ((look.tender?.load ?? 'coal') === 'wood') {
+    g.rect(x0 + 0.9, -2.5, T - 1.8, 5).fill(0x5a3a22);
+    for (let y = -2.1; y < 2.5; y += 1.1) g.rect(x0 + 1.1, y, T - 2.2, 0.75).fill(0xa8784a);
+  } else {
+    g.rect(x0 + 0.9, -2.5, T - 1.8, 5).fill(0x0c0c0c);
+    for (let k = 0; k < Math.floor(T / 1.5); k++) g.circle(x0 + 1.8 + (k % Math.floor(T / 2.4)) * 2.4, -1.2 + Math.floor(k / Math.floor(T / 2.4)) * 2.2, 0.7).fill(0x3a3a3a);
+  }
 }
 
 export function drawCar(g, type, loaded) {

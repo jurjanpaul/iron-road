@@ -3,7 +3,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { routePolyline, pointAt, extendTrail } from './geometry.js';
 import { S } from './units.js';
-import { VS, VEHICLE, drawLoco, drawModernLoco, drawTender, drawCar } from './vehicles.js';
+import { VS, VEHICLE, drawEngine, drawEngineTender, engineLength, tenderLength, drawCar } from './vehicles.js';
 
 export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
   const trainViews = new Map();
@@ -42,11 +42,10 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
     if (v) v.root.destroy({ children: true, context: true, texture: false });
     const root = new Container();
     const parts = [];
-    const traction = train.loco?.traction ?? 'steam';
-    if (traction === 'steam') {
-      parts.push({ g: vehicleSprite('loco', drawLoco), len: VEHICLE.loco });
-      parts.push({ g: vehicleSprite('tender', drawTender), len: VEHICLE.tender });
-    } else parts.push({ g: vehicleSprite(`loco-${traction}`, g => drawModernLoco(g, traction)), len: VEHICLE.loco });
+    const traction = train.loco?.traction ?? 'steam', id = train.loco?.id;
+    // the engine (and its tender), each drawn from its own look
+    parts.push({ g: vehicleSprite(`engine-${id}`, g => drawEngine(g, train.loco)), len: engineLength(train.loco) });
+    if (tenderLength(train.loco)) parts.push({ g: vehicleSprite(`tender-${id}`, g => drawEngineTender(g, train.loco)), len: tenderLength(train.loco) });
     train.cars.forEach((type, k) => parts.push({ g: vehicleSprite(`${type}-0`, g => drawCar(g, type, false)), len: VEHICLE.car, type, k, loaded: false }));
     parts.slice().reverse().forEach(p => root.addChild(p.g));
     layers.trains.addChild(root);

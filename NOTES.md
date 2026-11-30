@@ -313,3 +313,11 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   them in one list" over a separate section, so nothing moves around. The rule: trains.js `routeCargo(g, stops)`,
   pairs of stops where a cargo is supplied (or made by a mill in the area) and wanted at another, the same rule as
   what a train loads (`deliverable`).
+
+## Engines on the map (30 November 2026)
+- Each engine is drawn on the map from its own look (locoart.js `LOCO_LOOKS`, the same as its picture in the dialogs):
+  vehicles.js `drawEngine` (steam: boiler and bands, firebox, domes, bell, chimney by shape, cab or open footplate,
+  cylinders, splashers, cowcatcher and lamp or buffer beam; the Grasshopper upright; electrics, diesels and the cased
+  Class 05 by `shape`: body, side stripes, roof, pantographs), `drawEngineTender` (colour, size from `tender.w`, coal
+  or logs). Lengths for spacing: `engineLength`, `tenderLength` (0 for electrics and diesels). Textures cached per
+  engine id. To look at them all: `node test/visual/engines.mjs` (shots/engines.png).
