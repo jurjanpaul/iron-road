@@ -33,6 +33,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* the title, small: as on the title screen, without the engine, in the panel's colours (cream on dark, "of the" and its rules dimmer) */
 .brand .game-title { --r: 22px; margin: 0 !important; color: var(--cream); text-shadow: 0 1px 0 #000; }
 .brand .game-title .t-of { color: var(--cream-dim); text-shadow: none; }
+.brand .game-title .t-of::before, .brand .game-title .t-of::after { color: var(--brass); } /* (the rules in the brass of the box's frame) */
 .clock { top: 14px; left: 50%; transform: translateX(calc(-50% - var(--side) / 2)); display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 18px; }
 #date { font: 700 21px var(--head); min-width: 170px; color: var(--cream); white-space: nowrap; cursor: pointer; }
 #date:hover { color: #fff; }

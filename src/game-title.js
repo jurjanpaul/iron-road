@@ -8,5 +8,5 @@ export const TITLE = 'Magnate of the Iron Road';
 
 export const gameTitleHTML = (tag = 'h1', { engine = true } = {}) =>
   `<${tag} class="game-title" aria-label="${TITLE}"><span class="t-magnate">Magnate</span>`
-  + `<span class="t-of"><span class="t-of-text">of the</span>${engine ? `<span class="t-engine" aria-hidden="true">${locoArt(LOCOS.find(l => l.id === 'american'))}</span>` : ''}</span>`
+  + `<span class="t-of"><span class="t-of-text">of the</span>${engine ? `<span class="t-engine" aria-hidden="true">${locoArt(LOCOS.find(l => l.id === 'american'), { moving: true })}</span>` : ''}</span>`
   + `<span class="t-road">Iron Road</span></${tag}>`;

@@ -50,27 +50,49 @@ export const LOCO_LOOKS = {
 
 };
 
-function wheel(cls, cx, r, color) {
+function wheel(cls, cx, r, color, motion) {
   const cy = RAIL - r;
   let s = `<circle class="wheel ${cls}" cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${color}" stroke="#141210" stroke-width="1.6"/>`;
+  let inner = '';
   const spokes = r > 12 ? 14 : r > 9 ? 10 : 8;
   for (let k = 0; k < spokes; k++) {
     const a = (k / spokes) * Math.PI * 2;
-    s += `<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(cx + Math.cos(a) * (r - 1.5))}" y2="${f(cy + Math.sin(a) * (r - 1.5))}" stroke="#141210" stroke-width="0.7" opacity="0.7"/>`;
+    inner += `<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(cx + Math.cos(a) * (r - 1.5))}" y2="${f(cy + Math.sin(a) * (r - 1.5))}" stroke="#141210" stroke-width="0.7" opacity="0.7"/>`;
   }
-  return s + `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(1.6, r * 0.22))}" fill="#c9a24a" stroke="#141210" stroke-width="0.6"/>`;
+  inner += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(1.6, r * 0.22))}" fill="#c9a24a" stroke="#141210" stroke-width="0.6"/>`;
+  if (!motion) return s + inner;
+  if (cls === 'drv') inner += `<circle cx="${f(cx)}" cy="${f(cy + motion.crank(r))}" r="1.5" fill="#c0c4c8" stroke="#141210" stroke-width="0.5"/>`; // crank pin
+  return s + spin(cx, cy, r, motion, inner);
 }
 
-function tenderWheel(cx, r) {
-  return `<circle class="twheel" cx="${f(cx)}" cy="${f(RAIL - r)}" r="${f(r)}" fill="#2a2622" stroke="#141210" stroke-width="1.4"/><circle cx="${f(cx)}" cy="${f(RAIL - r)}" r="1.4" fill="#c9a24a"/>`;
+// Motion (the title screen's engine): wheels turning at the same speed along the rail, rods driven by the
+// crank pins, and puffs of steam from the chimney (CSS animations).
+const SPEED = 80; // along the rail, per second
+const turn = (r) => (2 * Math.PI * r) / SPEED; // seconds per turn of a wheel of radius r
+const spin = (cx, cy, r, motion, inner) => `<g style="${motion.anim('lw-spin', turn(r), cx, cy)}">${inner}</g>`;
+const anim = (name, dur, ox = 0, oy = 0, delay = 0) => `transform-box:view-box;transform-origin:${f(ox)}px ${f(oy)}px;animation:${name} ${dur.toFixed(3)}s linear ${delay.toFixed(3)}s infinite`;
+// keyframes from samples of a transform over one turn of the drivers (from the crank pin at the bottom, turning
+// forwards: clockwise for an engine facing right)
+function keyframes(name, at, n = 36) {
+  let s = `@keyframes ${name}{`;
+  for (let k = 0; k <= n; k++) { const th = Math.PI / 2 + (k / n) * 2 * Math.PI; s += `${f((k / n) * 100)}%{transform:${at(th)}}`; }
+  return s + '}';
 }
 
-function tender(x1, look) {
+function tenderWheel(cx, r, motion) {
+  const cy = RAIL - r, rim = `<circle class="twheel" cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="#2a2622" stroke="#141210" stroke-width="1.4"/>`, hub = `<circle cx="${f(cx)}" cy="${f(cy)}" r="1.4" fill="#c9a24a"/>`;
+  if (!motion) return rim + hub;
+  let spokes = ''; // (only when turning, to show it)
+  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; spokes += `<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(cx + Math.cos(a) * (r - 1))}" y2="${f(cy + Math.sin(a) * (r - 1))}" stroke="#141210" stroke-width="0.6" opacity="0.8"/>`; }
+  return rim + spin(cx, cy, r, motion, spokes + hub);
+}
+
+function tender(x1, look, motion) {
   const { axles, load, w } = look.tender, c = look.colors;
   const x0 = x1 - w, r = axles === 4 ? 4.5 : 5.5, top = RAIL - 30, bottom = RAIL - 2 * r - 2;
   let s = '';
   const xs = axles === 4 ? [x0 + 6, x0 + 15, x1 - 15, x1 - 6] : axles === 3 ? [x0 + 7, (x0 + x1) / 2, x1 - 7] : [x0 + 8, x1 - 8];
-  for (const x of xs) s += tenderWheel(x, r);
+  for (const x of xs) s += tenderWheel(x, r, motion);
   s += `<rect x="${f(x0)}" y="${f(bottom - 1)}" width="${f(w)}" height="3" fill="#1a1816"/>`;
   if (load === 'wood') for (let k = 0; k < Math.floor((w - 8) / 5); k++) s += `<rect x="${f(x0 + 4 + k * 5)}" y="${f(top - 6 + (k % 2) * 1.5)}" width="5.5" height="6" rx="2.5" fill="#8a6038" stroke="#4a2e18" stroke-width="0.7"/>`;
   else s += `<path d="M${f(x0 + 4)} ${f(top)} Q${f(x0 + w * 0.3)} ${f(top - 7)} ${f(x0 + w * 0.5)} ${f(top - 3)} Q${f(x0 + w * 0.7)} ${f(top - 8)} ${f(x1 - 4)} ${f(top)} Z" fill="#1c1c1e"/>`;
@@ -118,10 +140,11 @@ function grasshopper(look) {
   return tender(124, look) + s;
 }
 
-export function locoArt(loco) {
+// { moving: true } sets a steam engine's wheels, rods and steam going (for the title screen)
+export function locoArt(loco, { moving = false } = {}) {
   const look = LOCO_LOOKS[loco.id];
-  const body = look.special === 'grasshopper' ? grasshopper(look) : look.special === 'modern' ? modern(look) : engine(loco, look);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" role="img" aria-label="${loco.name}, ${loco.wheels}">`
+  const body = look.special === 'grasshopper' ? grasshopper(look) : look.special === 'modern' ? modern(look) : engine(loco, look, moving);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" role="img" aria-label="${loco.name}, ${loco.wheels}"${moving ? ' class="moving" overflow="visible"' : ''}>`
     + `<rect x="0" y="${RAIL}" width="200" height="2.4" fill="#8b8f93"/><rect x="0" y="${RAIL + 2.4}" width="200" height="2" fill="#3a3430" opacity="0.6"/>`
     + body + '</svg>';
 }
@@ -147,25 +170,45 @@ export function locoLeft(loco) {
   return tenderEnd - look.tender.w - 1;
 }
 
-function engine(loco, look) {
+function engine(loco, look, moving) {
   const c = look.colors;
   const front = FRONT;
   const { wheels, rear } = layout(loco, look);
+  const crank = r => r * 0.45;
+  let css = '', steam = '';
+  const motion = moving && { crank, anim: (name, dur, ox, oy, delay) => anim(name, dur, ox, oy, delay) };
   const plate = RAIL - Math.min(2 * look.drvR, 26) - 4; // running board
   const R = 8.5, bTop = plate - 2 * R; // the boiler sits on the running board
   const cabW = look.cab === 'wood' ? 22 : look.cab === 'iron' ? 18 : 0;
   const fbx1 = rear + Math.max(cabW, 4), fbx0 = fbx1 + 16, smoke = front - 15;
-  let s = tender(rear - 2, look);
+  let s = tender(rear - 2, look, motion);
   s += `<rect x="${f(rear - 3)}" y="${f(plate + 2)}" width="4" height="2" fill="#1a1816"/>`; // drawbar
   s += framePlate(rear + 1, front - 2, plate + 3, RAIL - 8);
-  for (const w of wheels) s += wheel(w.cls, w.x, w.r, w.cls === 'drv' ? c.wheel : '#2a2622');
+  for (const w of wheels) s += wheel(w.cls, w.x, w.r, w.cls === 'drv' ? c.wheel : '#2a2622', motion);
   // coupling rods between drivers, and the main rod from the cylinder
   const drv = wheels.filter(w => w.cls === 'drv');
-  if (drv.length > 1) s += `<line x1="${f(drv.at(-1).x)}" y1="${f(RAIL - drv[0].r + 3)}" x2="${f(drv[0].x)}" y2="${f(RAIL - drv[0].r + 3)}" stroke="#c0c4c8" stroke-width="2.2" stroke-linecap="round"/>`;
+  const axle = RAIL - drv[0].r, T = turn(drv[0].r), cr = crank(drv[0].r);
+  if (drv.length > 1) {
+    if (!motion) s += `<line x1="${f(drv.at(-1).x)}" y1="${f(axle + 3)}" x2="${f(drv[0].x)}" y2="${f(axle + 3)}" stroke="#c0c4c8" stroke-width="2.2" stroke-linecap="round"/>`;
+    else { // carried round by the crank pins
+      css += keyframes('lw-rod', th => `translate(${f(cr * Math.cos(th))}px,${f(cr * Math.sin(th))}px)`);
+      s += `<line x1="${f(drv.at(-1).x)}" y1="${f(axle)}" x2="${f(drv[0].x)}" y2="${f(axle)}" stroke="#c0c4c8" stroke-width="2.2" stroke-linecap="round" style="${anim('lw-rod', T)}"/>`;
+    }
+  }
   if (look.cyl) {
     const cy = plate + 6;
+    let main = `<line x1="${f(smoke - 2)}" y1="${f(cy)}" x2="${f(drv[0].x + drv[0].r * 0.45)}" y2="${f(axle + 3)}" stroke="#c0c4c8" stroke-width="2.4" stroke-linecap="round"/>`;
+    if (motion) { // the crosshead slides in and out of the cylinder; the main rod joins it to the front driver's crank pin
+      const x0 = drv[0].x, dy = cy - axle, L = Math.hypot(smoke - 4 - cr - x0, dy);
+      const head = th => { const px = x0 + cr * Math.cos(th), py = axle + cr * Math.sin(th); return { px, py, qx: px + Math.sqrt(L * L - (cy - py) ** 2) }; };
+      const rest = head(Math.PI / 2).qx;
+      css += keyframes('lw-head', th => `translateX(${f(head(th).qx - rest)}px)`);
+      css += keyframes('lw-main', th => { const { px, py, qx } = head(th); return `translate(${f(px)}px,${f(py)}px) rotate(${f(Math.atan2(cy - py, qx - px) * 180 / Math.PI)}deg)`; });
+      s += `<g style="${anim('lw-head', T)}"><line x1="${f(rest)}" y1="${f(cy)}" x2="${f(smoke + 10)}" y2="${f(cy)}" stroke="#c0c4c8" stroke-width="1.4"/><rect x="${f(rest - 2.5)}" y="${f(cy - 2)}" width="5" height="4" rx="0.8" fill="#8a8e92" stroke="#141210" stroke-width="0.5"/></g>`;
+      main = `<line x1="0" y1="0" x2="${f(L)}" y2="0" stroke="#c0c4c8" stroke-width="2.4" stroke-linecap="round" style="transform-box:view-box;transform-origin:0 0;animation:lw-main ${T.toFixed(3)}s linear infinite"/>`;
+    }
     s += `<rect x="${f(smoke - 2)}" y="${f(cy - 5)}" width="16" height="10" rx="2" fill="${c.boiler}" stroke="#141210" stroke-width="1"/><rect x="${f(smoke - 2)}" y="${f(cy - 1)}" width="16" height="1.5" fill="${c.band}"/>`;
-    s += `<line x1="${f(smoke - 2)}" y1="${f(cy)}" x2="${f(drv[0].x + drv[0].r * 0.45)}" y2="${f(RAIL - drv[0].r + 3)}" stroke="#c0c4c8" stroke-width="2.4" stroke-linecap="round"/>`;
+    s += main;
   }
   // frame and running board
   s += `<rect x="${f(rear)}" y="${f(plate)}" width="${f(front - rear)}" height="4" fill="${c.frame}" stroke="#141210" stroke-width="1"/>`;
@@ -199,6 +242,11 @@ function engine(loco, look) {
   // chimney and headlamp
   const sx = smoke + 6;
   s += stack(look.stack, sx, Math.round(bTop + 1), c);
+  if (motion) { // puffs of steam, four to a turn of the drivers, blown back as they rise
+    const n = 6, chuff = T / 4, top = Math.round(bTop + 1) - (look.stack === 'tall' ? 29 : look.stack === 'balloon' ? 25 : 20);
+    css += `@keyframes lw-puff{0%{transform:translate(0,0) scale(.35);opacity:0}8%{opacity:.9}60%{opacity:.6}100%{transform:translate(-46px,-16px) scale(2.4);opacity:0}}`;
+    for (let k = 0; k < n; k++) steam += `<circle class="steam" cx="${f(sx)}" cy="${f(top)}" r="4.5" fill="#d9d3c6" stroke="#9c9381" stroke-width="0.6" style="transform-box:fill-box;transform-origin:center;opacity:0;animation:lw-puff ${(n * chuff).toFixed(3)}s ease-out ${(-k * chuff).toFixed(3)}s infinite"/>`;
+  }
   if (look.lamp) s += `<rect x="${f(front - 9)}" y="${f(bTop - 8)}" width="9" height="8" rx="1" fill="#2a2622" stroke="#141210" stroke-width="0.8"/><circle cx="${f(front - 0.8)}" cy="${f(bTop - 4)}" r="2.6" fill="#f3e2a0"/><path d="M${f(front - 10)} ${f(bTop - 8)} L${f(front - 4.5)} ${f(bTop - 11)} L${f(front + 1)} ${f(bTop - 8)} Z" fill="#2a2622"/>`;
   // cowcatcher
   if (look.pilot) s += `<path class="pilot" d="M${f(front)} ${f(plate + 4)} L${f(front + 12)} ${f(RAIL - 0.5)} L${f(front)} ${f(RAIL - 0.5)} Z" fill="#6b4a2a" stroke="#141210" stroke-width="1"/>`
@@ -219,6 +267,7 @@ function engine(loco, look) {
   }
   // handrail for the crew on open footplates
   if (!cabW) s += `<line x1="${f(rear + 1)}" y1="${f(plate - 9)}" x2="${f(rear + 1)}" y2="${f(plate)}" stroke="#c9a24a" stroke-width="1"/>`;
+  if (motion) s = `<style>@keyframes lw-spin{to{transform:rotate(360deg)}}${css}</style>` + s + steam;
   return s;
 }
 

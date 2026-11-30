@@ -56,3 +56,16 @@ test('every steam engine stands on a frame: plates behind the wheels, down from 
   const steam = [...new Set([...LOCOS, ...LOCOS_GB, ...LOCOS_EU])].filter(l => LOCO_LOOKS[l.id].special !== 'modern');
   for (const l of steam) assert.match(locoArt(l), /class="frame-plate"/, l.name);
 });
+
+test('an engine set moving: turning wheels, rods driven by the cranks, steam; still by default', () => {
+  const american = all.find(l => l.id === 'american');
+  const still = locoArt(american), moving = locoArt(american, { moving: true });
+  assert.doesNotMatch(still, /animation|steam|<style/, 'the train dialog\'s pictures stand still');
+  // every wheel turns: 4 bogie + 4 driver + 8 tender wheels, the smaller ones faster
+  const spins = [...moving.matchAll(/animation:lw-spin ([\d.]+)s/g)].map(m => +m[1]);
+  assert.equal(spins.length, 2 + 2 + 4);
+  assert.ok(Math.min(...spins) < Math.max(...spins), 'small wheels turn faster');
+  for (const k of ['lw-rod', 'lw-main', 'lw-head', 'lw-puff']) assert.match(moving, new RegExp(`@keyframes ${k}\\{`), k);
+  assert.ok((moving.match(/class="steam"/g) ?? []).length >= 4, 'puffs of steam');
+  assert.equal(count(moving, 'drv'), count(still, 'drv'), 'the same engine');
+});

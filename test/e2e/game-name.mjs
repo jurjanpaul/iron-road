@@ -11,7 +11,7 @@ for (const vp of [{ viewport: { width: 1280, height: 900 } }, { viewport: { widt
   await p.waitForSelector('.intro .game-title');
   assert.equal(await p.title(), 'Magnate of the Iron Road — a Railroad Tycoon tribute');
   assert.equal(await p.getAttribute('.intro .game-title', 'aria-label'), 'Magnate of the Iron Road');
-  assert.deepEqual(await p.$$eval('.intro .game-title > span', s => s.map(e => e.textContent)), ['Magnate', 'of the', 'Iron Road']);
+  assert.deepEqual(await p.$$eval('.intro .game-title > span', s => s.map(e => e.innerText.trim())), ['Magnate', 'of the', 'Iron Road']);
   const fit = await p.evaluate(() => {
     const sheet = document.querySelector('.intro').getBoundingClientRect();
     return [...document.querySelectorAll('.intro .game-title > span')].map(s => { const r = s.getBoundingClientRect(); return r.left >= sheet.left - 1 && r.right <= sheet.right + 1; });
@@ -38,6 +38,13 @@ for (const vp of [{ viewport: { width: 1280, height: 900 } }, { viewport: { widt
   assert.ok(eng, 'an engine on the title');
   assert.deepEqual(eng, { hidden: 'true', right: true, inside: true, clear: true, american: true, flipped: false });
   assert.ok(!(await p.locator('.intro .year').count()), 'no year in the title');
+  // the engine runs on the spot: its wheels, rods and steam all moving
+  const running = await p.$eval('.intro .t-engine', e => e.getAnimations({ subtree: true }).filter(a => a.playState === 'running').map(a => a.animationName));
+  for (const k of ['lw-spin', 'lw-rod', 'lw-main', 'lw-head', 'lw-puff']) assert.ok(running.includes(k), `${k} running`);
+  await p.waitForTimeout(1500); // (the sheet settled)
+  const at = await p.$eval('.intro .t-engine', e => e.getBoundingClientRect().x);
+  await p.waitForTimeout(300);
+  assert.equal(await p.$eval('.intro .t-engine', e => e.getBoundingClientRect().x), at, 'the engine stays in place');
   if (vp.viewport.width > 900) {
     await startGame(p);
     // the box at the top left: the title set the same way, small, in the panel's colours
@@ -49,6 +56,7 @@ for (const vp of [{ viewport: { width: 1280, height: 900 } }, { viewport: { widt
     assert.equal(await p.locator('.brand .t-engine').count(), 0, 'no engine in the box');
     assert.equal(await p.$eval('.brand .t-magnate', e => getComputedStyle(e).color), 'rgb(243, 234, 210)', 'Magnate in cream');
     assert.equal(await p.$eval('.brand .t-road', e => getComputedStyle(e).color), 'rgb(243, 234, 210)', 'Iron Road in cream');
+    assert.equal(await p.$eval('.brand .t-of', e => getComputedStyle(e, '::before').borderTopColor), 'rgb(201, 162, 74)', 'its rules in the brass of the frame');
     // the double rules drawn to the same proportions as on the title screen (not as coarse)
     const ruleRatio = q => p.$eval(q, e => { const s = getComputedStyle(e, '::before'); return parseFloat(s.height) / parseFloat(getComputedStyle(e.closest('.game-title')).getPropertyValue('--r')); });
     const small = await ruleRatio('.brand .t-of');

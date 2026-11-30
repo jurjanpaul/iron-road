@@ -325,5 +325,9 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   engine id. To look at them all: `node test/visual/engines.mjs` (shots/engines.png).
 
 ## The title (30 November 2026)
-- Title screen: MAGNATE (widely spaced capitals), "of the" (Playfair italic, between double rules), IRON ROAD (largest);
-  sizes in cqw of the intro sheet, so it fits a 320 px phone. The brand box: MAGNATE over "of the Iron Road".
+- Title screen: Magnate and Iron Road the same width, "of the" (Playfair italic) between double rules that reach past
+  them; sizes from one --r (cqw of the intro sheet), so it fits a 320 px phone; the rules scale with it too.
+- The American 4-4-0 stands on the right-hand rule, running on the spot: locoArt(loco, { moving: true }) adds CSS
+  animations (wheels turning at one speed along the rail, crank pins, coupling and main rods, a sliding crosshead,
+  four puffs of steam per turn). It moves for everyone, "reduce motion" included (the user's choice: it is a game).
+- The in-game box (game-title.js, shared): the same title, small, without the engine; cream words, brass rules.
