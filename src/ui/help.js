@@ -33,7 +33,7 @@ export function openHelp(topic = 'introduction', { onOpen, onClose } = {}) {
     <header class="help-head">
       <button class="help-nav" data-help-back disabled title="Back">‹ Back</button>
       <button class="help-nav help-contents" data-help-toc aria-expanded="false" title="Table of contents">Contents</button>
-      <b class="help-book">Iron Horse · Help</b>
+      <b class="help-book"><i>Magnate of the Iron Road</i> · Help</b>
       <button class="close-x" data-help-close aria-label="Close the help" title="Close">×</button>
     </header>
     <div class="help-body"><nav class="help-toc" aria-label="Contents"></nav><article class="help-page" tabindex="-1"><p class="help-loading">Opening the help…</p></article></div>

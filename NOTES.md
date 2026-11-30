@@ -1,7 +1,9 @@
-# Iron Horse 1830: notes for picking up the work
+# Magnate of the Iron Road: notes for picking up the work
 
 A browser remake of the original **Railroad Tycoon (1990)**, the first one, not its sequels.
-Working name: Iron Horse 1830 (JP floated "Mogul of the Rails" as an alternative).
+Name: Magnate of the Iron Road (since 30 November 2026; before: Iron Horse 1830, and JP once floated "Mogul of the Rails").
+Internal names keep the old one, so saves and settings survive: localStorage keys `ironhorse:*`, `window.__ironHorseHelp`,
+`window.__ironHorseAutosaveSeconds`.
 
 ## Commands
 
@@ -321,3 +323,7 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   Class 05 by `shape`: body, side stripes, roof, pantographs), `drawEngineTender` (colour, size from `tender.w`, coal
   or logs). Lengths for spacing: `engineLength`, `tenderLength` (0 for electrics and diesels). Textures cached per
   engine id. To look at them all: `node test/visual/engines.mjs` (shots/engines.png).
+
+## The title (30 November 2026)
+- Title screen: MAGNATE (widely spaced capitals), "of the" (Playfair italic, between double rules), IRON ROAD (largest);
+  sizes in cqw of the intro sheet, so it fits a 320 px phone. The brand box: MAGNATE over "of the Iron Road".

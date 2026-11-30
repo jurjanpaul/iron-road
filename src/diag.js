@@ -116,7 +116,7 @@ export function crashText(l) {
     return `${e.t.slice(11, 19)} (+${e.up}s) GPU buffers ${e.gpuMB.buffers} MB, textures ${e.gpuMB.textures} MB; canvases ${e.canvases.n} (${e.canvases.MB} MB)` +
       `${e.heapMB != null ? `; heap ${e.heapMB} MB` : ''}${e.frameMs ? `; frames ${e.frameMs.avg} ms (worst ${e.frameMs.worst})` : ''} | ${g}`;
   };
-  return [`Iron Horse crash log: a game started ${l.started}, last noted ${l.entries.at(-1)?.t ?? '?'}`,
+  return [`Magnate of the Iron Road crash log: a game started ${l.started}, last noted ${l.entries.at(-1)?.t ?? '?'}`,
     `Device: ${l.device.ua}; screen ${l.device.screen}; memory ${l.device.memory ?? '?'} GB; cores ${l.device.cores ?? '?'}`,
     '', 'Events:', ...(l.events.length ? l.events.map(e => `${e.t.slice(11, 19)} ${e.kind}: ${e.detail}`) : ['(none)']),
     '', 'Every 15 seconds:', ...l.entries.map(row)].join('\n');

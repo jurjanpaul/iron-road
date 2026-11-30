@@ -11,10 +11,11 @@ await p.waitForSelector('.intro', { timeout: 90000 });
 const begin = p.locator('[data-begin]');
 const out = await begin.evaluate(el => el.getBoundingClientRect().top > innerHeight);
 assert.ok(out, 'Begin starts below the fold (the case being tested)');
-// the year sits centred under the title, its text too (not just its box)
+// the title's three lines sit centred on each other, their text too (not just their boxes: the widely spaced
+// MAGNATE gives back the space after its last letter)
 const centre = q => p.evaluate(sel => { const el = document.querySelector(sel), r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.left + b.width / 2; }, q);
-const [title, year] = [await centre('.intro h1'), await centre('.intro .year')];
-assert.ok(Math.abs(title - year) < 6, `— 1830 — centred under the title: ${year} vs ${title}`);
+const [magnate, of, road] = [await centre('.game-title .t-magnate'), await centre('.game-title .t-of'), await centre('.game-title .t-road')];
+assert.ok(Math.abs(magnate - road) < 6 && Math.abs(of - road) < 6, `the title's lines centred: ${magnate}, ${of}, ${road}`);
 // scroll as a finger would: a swipe up over the sheet
 const sheet = await p.locator('#modal .sheet').boundingBox();
 await p.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height / 2);

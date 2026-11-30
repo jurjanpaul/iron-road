@@ -39,7 +39,7 @@ await p.waitForSelector('.intro .crash-note');
 assert.match(await p.textContent('.crash-note'), /ended unexpectedly/);
 await p.click('.crash-note [data-crash-show]');
 const text = await p.inputValue('.crash-note textarea');
-assert.match(text, /Iron Horse crash log/);
+assert.match(text, /Magnate of the Iron Road crash log/);
 assert.match(text, /error: something broke \(x\.js:7\)/, 'errors noted');
 assert.match(text, /GPU buffers [\d.]+ MB, textures [\d.]+ MB/);
 await p.screenshot({ path: 'shots/crashlog.png' });

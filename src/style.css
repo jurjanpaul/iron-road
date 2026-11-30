@@ -30,8 +30,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .hud { position: fixed; z-index: 5; background: rgba(22, 27, 24, 0.93); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); }
 .brand { top: 14px; left: 14px; padding: 8px 18px 9px; display: flex; flex-direction: column; align-items: center; }
-.brand .mark { font: 900 24px/1 var(--head); letter-spacing: 0.06em; text-transform: uppercase; color: var(--brass-hi); text-shadow: 0 1px 0 #000; }
-.brand .tag { font: italic 13px var(--body); letter-spacing: 0.3em; text-transform: uppercase; color: var(--cream-dim); margin-top: 3px; }
+.brand .mark { font: 900 27px/1 var(--head); color: var(--brass-hi); text-shadow: 0 1px 0 #000; }
+.brand .tag { font: italic 400 15px/1 var(--head); letter-spacing: 0.04em; color: var(--cream-dim); margin-top: 4px; } /* (as on the title: MAGNATE, then the rest in italic) */
 .clock { top: 14px; left: 50%; transform: translateX(calc(-50% - var(--side) / 2)); display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 18px; }
 #date { font: 700 21px var(--head); min-width: 170px; color: var(--cream); white-space: nowrap; cursor: pointer; }
 #date:hover { color: #fff; }
@@ -159,8 +159,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .intro-sheet { width: min(600px, 100%); }
 .intro .kicker { font: italic 15px var(--body); letter-spacing: 0.08em; color: #6a5634; margin: 0; }
 .intro h1 { font: 900 64px/1 var(--head); margin: 8px 0 0; letter-spacing: 0.02em; }
-.intro .year { font: italic 400 20px var(--head); margin: 2px 0 14px; color: #6a5634; letter-spacing: 0.3em; text-indent: 0.3em; } /* the spacing after the last letter, matched before the first */
-.intro p.year { text-align: center; }
+/* the title, set as on a Victorian bill: Magnate and Iron Road in black, of the same width (Magnate 1.172 times Iron
+   Road's size: their ink measured, 401 and 470 at 100 px), "of the" in italic between rules as wide, on the middle of its
+   small letters. Sizes follow the sheet (cqw), so it fits a phone. The gaps are measured from Magnate's baseline (its
+   g hangs below it) and from "of the"'s baseline to the top of Iron Road's capitals: margin = gap - what the line
+   boxes already leave (0.174 and 0.27 of Iron Road's size). */
+.intro { container-type: inline-size; }
+.game-title { --r: clamp(40px, 17cqw, 80px); display: flex; flex-direction: column; align-items: center; margin: 6px 0 18px !important; }
+.game-title .t-magnate { font: 900 calc(var(--r) * 1.172)/1 var(--head); }
+.game-title .t-of { display: flex; align-items: center; gap: 0.5em; width: calc(var(--r) * 5.3); max-width: 100%; font: italic 400 calc(var(--r) * 0.3)/1.25 var(--head); color: #6a5634; margin: calc(var(--r) * 0.096) 0 calc(var(--r) * -0.02); }
+.game-title .t-of::before, .game-title .t-of::after { content: ''; flex: 1; height: 4px; border-top: 1.5px solid #6a5634; border-bottom: 0.75px solid #6a5634; transform: translateY(calc(var(--r) * 0.045)); }
+.game-title .t-road { font: 900 var(--r)/1 var(--head); }
 .intro p, .intro ol { font-size: 17.5px; text-align: left; }
 .intro ol { padding-left: 22px; }
 .intro li { margin: 4px 0; }
@@ -248,7 +257,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .intro-sheet .sheet-body { padding: 20px 18px; }
   .masthead h1 { font-size: 24px; }
   .headline { font-size: 26px; }
-  .intro h1 { font-size: 46px; }
 }
 .finance .report td:nth-child(3), .finance .report th:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
 

@@ -18,7 +18,7 @@ const place = await p.evaluate(() => {
 assert.deepEqual(place, { position: 'static', after: true }, 'the title ? sits at the end of the introduction');
 await p.click('.intro-sheet [data-help-here]');
 await p.waitForSelector('#help .help-page h1');
-assert.match(await p.textContent('#help .help-page h1'), /Iron Horse|Welcome/i, 'the introduction');
+assert.match(await p.textContent('#help .help-page h1'), /Welcome to Magnate of the Iron Road/, 'the introduction');
 const toc = await p.$$eval('#help .help-toc > ol > li > a', as => as.map(a => a.textContent.trim()));
 assert.ok(toc.length >= 15 && toc.some(t => /Differences/.test(t)), `a table of contents: ${toc.join(' · ')}`);
 // a link to another chapter, and back
