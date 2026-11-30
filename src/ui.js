@@ -34,8 +34,10 @@ const TOOLS = [
   ['inspect', 'Survey', 'I'], ['track', 'Lay Track', 'T'], ['depot', 'Station', 'S'],
   ['remove', 'Remove Track', 'R'], ['train', 'Buy Train', 'B'],
 ];
+import { gameTitleHTML } from './game-title.js';
 
 export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
+  $('.brand').innerHTML = gameTitleHTML('div', { engine: false }); // (the title, small: as on the title screen)
   setCurrency(game.scenario.currency);
   const ac = new AbortController();
   const sig = { signal: ac.signal };

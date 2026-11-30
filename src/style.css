@@ -30,8 +30,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .hud { position: fixed; z-index: 5; background: rgba(22, 27, 24, 0.93); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); }
 .brand { top: 14px; left: 14px; padding: 8px 18px 9px; display: flex; flex-direction: column; align-items: center; }
-.brand .mark { font: 900 27px/1 var(--head); color: var(--brass-hi); text-shadow: 0 1px 0 #000; }
-.brand .tag { font: italic 400 15px/1 var(--head); letter-spacing: 0.04em; color: var(--cream-dim); margin-top: 4px; } /* (as on the title: MAGNATE, then the rest in italic) */
+/* the title, small: as on the title screen, without the engine, in the panel's colours (cream on dark, "of the" and its rules dimmer) */
+.brand .game-title { --r: 22px; margin: 0 !important; color: var(--cream); text-shadow: 0 1px 0 #000; }
+.brand .game-title .t-of { color: var(--cream-dim); text-shadow: none; }
 .clock { top: 14px; left: 50%; transform: translateX(calc(-50% - var(--side) / 2)); display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 18px; }
 #date { font: 700 21px var(--head); min-width: 170px; color: var(--cream); white-space: nowrap; cursor: pointer; }
 #date:hover { color: #fff; }
@@ -167,9 +168,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .intro { container-type: inline-size; }
 .game-title { --r: clamp(40px, 17cqw, 80px); display: flex; flex-direction: column; align-items: center; margin: 6px 0 18px !important; }
 .game-title .t-magnate { font: 900 calc(var(--r) * 1.172)/1 var(--head); }
-.game-title .t-of { display: flex; align-items: center; gap: 0.5em; width: calc(var(--r) * 5.3); max-width: 100%; font: italic 400 calc(var(--r) * 0.3)/1.25 var(--head); color: #6a5634; margin: calc(var(--r) * 0.096) 0 calc(var(--r) * -0.02); }
-.game-title .t-of::before, .game-title .t-of::after { content: ''; flex: 1; height: 4px; border-top: 1.5px solid #6a5634; border-bottom: 0.75px solid #6a5634; transform: translateY(calc(var(--r) * 0.045)); }
+.game-title .t-of { display: flex; align-items: center; gap: 0.5em; width: calc(var(--r) * 5.3); max-width: 100%; font: italic 400 calc(var(--r) * 0.42)/1.25 var(--head); color: #6a5634; /* (and its rules: their colour is this) */ margin: calc(var(--r) * 0.096) 0 calc(var(--r) * -0.095); } /* (larger than the gaps allow: it may touch the big lines; its line's extra height taken out of the margins, so the title is as high) */
+.game-title .t-of::before, .game-title .t-of::after { content: ''; flex: 1; height: calc(var(--r) * 0.05); border-top: calc(var(--r) * 0.019) solid; border-bottom: calc(var(--r) * 0.0094) solid; transform: translateY(calc(var(--r) * 0.063)); } /* (on the middle of its small letters: 0.15 of its size below the line's middle) */
 .game-title .t-road { font: 900 var(--r)/1 var(--head); }
+/* on the rule right of "of the", an American 4-4-0 heading out: the journey starts. Half Iron Road's size high (its
+   picture 200 by 80, the rails at 76), centred on the rule, its wheels on the rule's top line; more room above "of the"
+   for it. */
+.game-title .t-of { position: relative; margin-top: calc(var(--r) * 0.195); }
+.game-title .t-engine { position: absolute; width: calc(var(--r) * 1.25); height: calc(var(--r) * 0.5); right: calc(var(--r) * 0.45); top: calc(50% - var(--r) * 0.362 - 2px); pointer-events: none; }
+.game-title .t-engine svg { display: block; width: 100%; height: 100%; }
 .intro p, .intro ol { font-size: 17.5px; text-align: left; }
 .intro ol { padding-left: 22px; }
 .intro li { margin: 4px 0; }

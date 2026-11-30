@@ -7,6 +7,7 @@ import { suggestCompany } from './names.js';
 import { introArt } from './intro-art.js';
 import { openHelp } from './ui/help.js';
 import { crashText, dismissCrash } from './diag.js';
+import { gameTitleHTML } from './game-title.js';
 
 const MAP_ORDER = ['gb', 'us', 'eu', 'nl']; // Great Britain, the default, on the left
 
@@ -27,7 +28,7 @@ export function showTitle({ map = 'gb', company, crash, onBegin, onLoad }) {
     modal.innerHTML = `<div class="sheet paper intro-sheet"><div class="sheet-body"><div class="intro">
       <div class="intro-art">${introArt()}</div>
       <p class="kicker">A tribute to Sid Meier’s Railroad Tycoon (1990)</p>
-      <h1 class="game-title" aria-label="Magnate of the Iron Road"><span class="t-magnate">Magnate</span><span class="t-of">of the</span><span class="t-road">Iron Road</span></h1>
+      ${gameTitleHTML()}
       <p>The age of steam is dawning. You have <b>${sc.currency}1,000,000</b> in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities. <button class="help-x title-help" data-help-here aria-label="Help" title="Help">?</button></p>
       <fieldset class="maps"><legend>Map</legend>${MAP_ORDER.map(id => SCENARIOS[id]).map(s => `<label class="map-option" data-map="${s.id}">
         <input type="radio" name="map" value="${s.id}" ${s.id === choice.map ? 'checked' : ''}><span><b>${s.name}</b><small>${s.blurb}</small></span></label>`).join('')}</fieldset>
