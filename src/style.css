@@ -222,9 +222,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .route-back, .route-note { margin: 0 0 8px; font-size: 14px; }
 .buy .train-name-field { display: flex; align-items: center; gap: 12px; padding: 14px 22px 4px; }
 .buy .train-name-field span { font: 600 12px var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass); }
-.buy .train-name-field input { flex: 1; min-width: 0; max-width: 24em; font: 600 18px var(--body); color: var(--cream); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.buy .train-name-field input { flex: 1; min-width: 0; font: 600 18px var(--body); color: var(--cream); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 .buy .train-name-field input:focus { outline: none; border-color: var(--brass); }
-.buy .retire-row { margin: 0; padding: 8px 22px 0; } /* (right under the name) */
+.buy .retire-row { margin: 0; padding: 8px 22px 0; text-align: right; } /* (right under the name, at its end) */
+.buy .retire-row .btn { padding: 3px 12px; font-size: 14px; }
 .buy footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, 0.2); font-size: 16px; }
 .buy footer b { color: var(--brass-hi); font-family: var(--head); }
 

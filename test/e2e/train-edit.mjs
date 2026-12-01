@@ -33,6 +33,12 @@ for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { 
   const look = await p.$eval('#modal [data-retire]', e => { const c = getComputedStyle(e); return { bg: c.backgroundImage, shadow: c.boxShadow }; });
   assert.match(look.bg, /linear-gradient\(rgb\(2\d\d, \d{2,3}, \d{2,3}\), rgb\(1\d\d, \d{2}, \d{2}\)\)/, `filled red: ${look.bg}`);
   assert.match(look.shadow, /rgba\(224, 100, 84, 0\.35\)/, `a red glow: ${look.shadow}`);
+  // the name field as wide as the dialog allows; the (small) button under its right end
+  const fieldBox = await p.$eval('#modal input[name="train-name"]', e => e.getBoundingClientRect());
+  const cols = await p.$eval('#modal .cols', e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.right - parseFloat(c.paddingRight); });
+  assert.ok(Math.abs(fieldBox.right - cols) < 1.5, `the name field reaches the dialog's padding (${fieldBox.right} vs ${cols})`);
+  assert.ok(Math.abs(retire.right - fieldBox.right) < 1.5, `Retire right-aligned with it (${retire.right} vs ${fieldBox.right})`);
+  assert.ok(retire.height < 30, `a small button (${retire.height})`);
   assert.ok(retire.top >= nameBox.bottom && retire.top - nameBox.bottom < 16 && retire.bottom < engine, 'Retire right under the name');
   await p.waitForTimeout(500); // (faded in)
   await p.screenshot({ path: `shots/train-edit-${device.isMobile ? 'phone' : 'desk'}.png` });
