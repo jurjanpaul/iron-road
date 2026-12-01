@@ -77,7 +77,7 @@ test('British scenario: own locomotives, pounds sterling, its own newspaper', ()
   const g = createGame({ map: 'gb' });
   assert.equal(g.world.region, 'gb');
   assert.equal(g.scenario.currency, '£');
-  assert.equal(availableLocos(g)[0].name, 'Planet');
+  assert.equal(availableLocos(g)[0].name, 'Locomotion No. 1');
   assert.match(g.scenario.gazette, /Railway Times/);
   const us = createGame({ seed: 'x' });
   assert.equal(us.scenario.currency, '$');

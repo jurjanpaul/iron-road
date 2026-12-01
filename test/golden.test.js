@@ -9,7 +9,7 @@ import { findBuildPath } from '../src/track.js';
 
 const EXPECTED = {
   'snap-a': '8792602df0d13040', // the generated test map
-  'snap-b': 'bd666c71485dc45f', // Great Britain
+  'snap-b': '6b678b2fd8ed570a', // Great Britain (from 1828, with Locomotion No. 1)
 };
 
 function tenYears(seed, map) {

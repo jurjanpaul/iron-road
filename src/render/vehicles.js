@@ -75,6 +75,7 @@ export function drawEngine(g, loco) {
   else if (look.firebox === 'gothic') g.poly([b0, -2.6, b0 + 2.4, -2.6, b0 + 3.6, 0, b0 + 2.4, 2.6, b0, 2.6]).fill(hexN(c.band)).poly([b0 + 0.6, -1.4, b0 + 2.2, -1.4, b0 + 2.9, 0, b0 + 2.2, 1.4, b0 + 0.6, 1.4]).fill({ color: 0x000000, alpha: 0.18 });
   for (const p of look.domes ?? []) g.circle(b0 + p * bl, 0, 1.5).fill(hexN(c.band)).circle(b0 + p * bl - 0.4, -0.4, 0.5).fill({ color: 0xffffff, alpha: 0.35 });
   if (look.valves) g.circle(b0 + 2.4, 0, 0.9).fill(hexN(c.band));
+  if (look.beams) for (const p of [0.3, 0.72]) g.circle(b0 + p * bl, 0, 1.5).fill(0x3a3a3a).rect(b0 + p * bl - 0.5, -3.2, 1, 6.4).fill(0x2a2622); // the cylinders on top, crossheads across
   if (look.bell) g.circle(b0 + look.bell * bl, 1.6, 0.8).fill(0xd4ad52);
   // the chimney, by its shape
   const sx = b1 - 2.6;
@@ -161,7 +162,11 @@ export function drawEngineTender(g, loco) {
   g.roundRect(x0, -3.4, T, 6.8, 1).fill(colour);
   g.rect(x0 + 0.5, -3.4, T - 1, 0.7).fill({ color: 0xffffff, alpha: 0.12 });
   if (modernLook(look)) return void g.roundRect(x0 + 1.4, -1.6, T - 2.8, 3.2, 1.4).fill(hexN(look.roof)); // (cased)
-  if ((look.tender?.load ?? 'coal') === 'wood') {
+  if (look.tender?.load === 'barrel') { // a water barrel on a low wagon
+    g.rect(x0 + 0.9, -2.5, T - 1.8, 5).fill(0x5a3a22);
+    g.roundRect(x0 + 1.2, -2.2, T * 0.62, 4.4, 2.2).fill(0x8a6038);
+    for (const t of [0.25, 0.5, 0.75]) g.rect(x0 + 1.2 + T * 0.62 * t - 0.3, -2.2, 0.6, 4.4).fill(0x2a2622);
+  } else if ((look.tender?.load ?? 'coal') === 'wood') {
     g.rect(x0 + 0.9, -2.5, T - 1.8, 5).fill(0x5a3a22);
     for (let y = -2.1; y < 2.5; y += 1.1) g.rect(x0 + 1.1, y, T - 2.2, 0.75).fill(0xa8784a);
   } else {

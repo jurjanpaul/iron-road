@@ -44,7 +44,7 @@ await page.screenshot({ path: 'shots/gb-02-line.png' });
 
 await page.keyboard.press('b');
 await page.waitForSelector('.buy');
-assert.match(await page.textContent('.loco-card.on'), /Planet/, 'British engines');
+assert.match(await page.textContent('.loco-card.on'), /Locomotion No. 1/, 'British engines: in 1828, the Locomotion');
 assert.match(await page.textContent('.buy footer'), /Price £/, 'priced in pounds');
 await page.screenshot({ path: 'shots/gb-03-buy.png' });
 

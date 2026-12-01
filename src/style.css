@@ -1,4 +1,5 @@
 :root {
+  --edge: 14px; /* the panel's side margin, shared by its rows so they line up */
   --ink: #1c1a16;
   --panel: rgba(22, 27, 24, 0.86);
   --panel-solid: #1a201c;
@@ -48,7 +49,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* sidebar */
 #side { position: fixed; z-index: 6; top: 0; right: 0; bottom: 0; width: var(--side); background: linear-gradient(180deg, #1d2420, #151a17); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -10px 0 40px rgba(0, 0, 0, 0.35); }
 #drawer-toggle { display: none; }
-.ledger { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(201, 162, 74, 0.1), transparent); }
+.ledger { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 10px; padding: 12px var(--edge); border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(201, 162, 74, 0.1), transparent); }
 .ledger button { text-align: left; border: 1px solid transparent; border-radius: 10px; background: none; padding: 4px 8px; min-width: 0; }
 .ledger button:hover { border-color: var(--line); background: rgba(255, 255, 255, 0.04); }
 .cash-box { padding: 4px 8px; }
@@ -72,8 +73,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ledger b { font: 700 18px var(--head); font-variant-numeric: lining-nums tabular-nums; }
 #cash { font-size: 24px; color: var(--brass-hi); }
 #cash.neg { color: var(--warn); }
-#minimap { display: block; width: calc(100% - 24px); margin: 12px 12px 0; border-radius: 8px; border: 1px solid var(--line); cursor: crosshair; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
-#tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 12px; }
+#minimap { display: block; width: calc(100% - 2 * var(--edge)); margin: 12px var(--edge) 0; border-radius: 8px; border: 1px solid var(--line); cursor: crosshair; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+#tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 12px var(--edge); }
 .tool { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 6px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06); background: rgba(255, 255, 255, 0.035); color: var(--cream-dim); transition: background 0.15s, color 0.15s, border-color 0.15s; }
 .tool svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .tool span { font-size: 12.5px; line-height: 1.05; text-align: center; }
@@ -81,6 +82,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tool:hover { color: var(--cream); background: rgba(255, 255, 255, 0.07); }
 .tool.on { background: linear-gradient(180deg, var(--brass-hi), var(--brass)); color: var(--ink); border-color: var(--brass-hi); box-shadow: 0 2px 10px rgba(201, 162, 74, 0.35); }
 .tool[data-tool="train"] { color: var(--brass-hi); border-color: var(--line); }
+.tool[data-tool="train"]:not(.on) svg, .ledger .ledger-links svg { color: var(--cream-dim); } /* (icons in the tools' cream; only the words of the buttons that open a dialog are gold) */
 .scroll { flex: 1; overflow-y: auto; padding: 0 16px 16px; scrollbar-width: thin; scrollbar-color: #3a3f3a transparent; }
 #context { border-top: 1px solid var(--line); padding-top: 12px; }
 #context h2 { font: 700 21px/1.15 var(--head); margin: 0 0 2px; color: var(--cream); }
@@ -230,6 +232,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* phones & narrow windows: the sidebar becomes a bottom drawer */
 @media (max-width: 820px) {
+  :root { --edge: 12px; }
   :root { --side: 0px; }
   #stage, #vignette { right: 0; }
   .brand { display: none; }
@@ -245,12 +248,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #drawer-toggle { display: block; position: absolute; top: 0; left: 0; right: 0; height: 22px; border: 0; background: none; z-index: 1; }
   #drawer-toggle { display: flex; align-items: flex-start; justify-content: center; padding: 0; }
   #drawer-toggle span { display: block; margin: 8px auto 0; width: 44px; height: 4px; border-radius: 2px; background: var(--cream-dim); opacity: 0.6; }
-  .ledger { padding: 26px 12px 4px; border-bottom: 0; }
+  .ledger { padding: 26px var(--edge) 4px; border-bottom: 0; }
   .ledger button { padding-top: 1px; padding-bottom: 1px; }
   #context { border-top: 0; padding-top: 4px; }
   #cash { font-size: 21px; }
   #minimap { display: none; }
-  #tools { grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 8px; }
+  #tools { grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px var(--edge); }
   .tool { padding: 6px 0 4px; }
   .tool span { font-size: 10.5px; }
   .tool kbd { display: none; }

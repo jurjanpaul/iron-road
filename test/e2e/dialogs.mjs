@@ -64,6 +64,15 @@ const tw = await p.$eval('#trains-btn svg', e => e.getBoundingClientRect().width
 assert.ok(tw > 1.15, `the Trains icon is wide (${tw.toFixed(2)})`);
 assert.equal(await p.locator('#trains-btn svg mask').count(), 1, 'the engine behind hidden where the front one stands');
 assert.equal(await p.locator('#tools [data-tool="train"] svg circle').count(), 3, 'Buy Train: an engine with three wheels');
+// the panel's top rows share their edges: the focused item and Cash, the three buttons, the tools (and the minimap)
+const edges = await p.evaluate(() => ['#focus', '.ledger-links', '#tools .tool:first-child', '#minimap'].map(q => document.querySelector(q)).filter(e => e && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().left)));
+assert.equal(new Set(edges).size, 1, `left edges line up: ${edges}`);
+const rights = await p.evaluate(() => ['.cash-box', '.ledger-links', '#tools .tool:last-child', '#minimap'].map(q => document.querySelector(q)).filter(e => e && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().right)));
+assert.equal(new Set(rights).size, 1, `right edges line up: ${rights}`);
+// the icons in the dim cream of the tool icons; only the words of buttons that open a dialog are gold
+const cream = await p.$eval('#tools [data-tool="track"] svg', e => getComputedStyle(e).stroke);
+for (const q of ['#tools [data-tool="train"] svg', '#trains-btn svg', '#finance-btn svg', '#news-btn svg']) assert.equal(await p.$eval(q, e => getComputedStyle(e).stroke), cream, `${q} in cream`);
+assert.notEqual(await p.$eval('#trains-btn span', e => getComputedStyle(e).color), cream, 'the word stays gold');
 assert.equal(await p.locator('#side #train-list, #side .news-entry').count(), 0, 'no train list or news button lower down the panel');
 await p.click('#trains-btn'); await check('trains', 'x');
 await p.click('#news-btn'); await check('news (button)', 'bottom');

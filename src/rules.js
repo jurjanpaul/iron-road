@@ -23,6 +23,8 @@ export const LOCOS = [
 ];
 // The British roster.
 export const LOCOS_GB = [
+  // Stephenson's engine for the Stockton & Darlington (1825), the first on a public railway: 15 mph at best
+  { id: 'locomotion', name: 'Locomotion No. 1', wheels: '0-4-0', year: 1825, mph: 15, power: 2, price: 18000, upkeep: 2500 },
   { id: 'planet', name: 'Planet', wheels: '2-2-0', year: 1830, mph: 20, power: 2, price: 20000, upkeep: 3000 },
   { id: 'patentee', name: 'Patentee', wheels: '2-2-2', year: 1834, mph: 28, power: 3, price: 28000, upkeep: 4000 },
   { id: 'ironduke', name: 'Iron Duke', wheels: '4-2-2', year: 1847, mph: 45, power: 3, price: 45000, upkeep: 5500 },
@@ -51,11 +53,11 @@ export const LOCOS_EU = [
 
 export const SCENARIOS = {
   us: { id: 'us', name: 'Eastern United States', blurb: 'The real states, from Maine to Georgia, and the Great Lakes', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS, startYear: 1830 },
-  gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB, startYear: 1830 },
-  eu: { id: 'eu', name: 'Europe, 1900', blurb: 'Lisbon to Moscow, Sicily to Trondheim. Very large: best on a computer', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900,
+  gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB, startYear: 1828 }, // (as in the original),
+  eu: { id: 'eu', name: 'Europe', blurb: 'Lisbon to Moscow, Sicily to Trondheim. Very large: best on a computer', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900,
     clock: 1 / 3, mphFrom: 56, trainPace: 0.5 }, // a calendar at a third of the pace, and speeds compressed (see trainSpeed)
-  // (the first Dutch engines, De Arend and Snelheid of 1839, were British-built Patentees: the British roster)
-  nl: { id: 'nl', name: 'The Netherlands, 1839', blurb: 'In detail, from Cadzand to Emden, from Rottumeroog to Vaals; the Zuiderzee still open sea. Coastline © OpenStreetMap contributors', currency: 'ƒ', gazette: 'De Spoorweg-Courant', locos: LOCOS_GB, startYear: 1839 },
+  // (the first Dutch engines, De Arend and Snelheid of 1839, were British-built Patentees: the British roster, from the Planet on)
+  nl: { id: 'nl', name: 'The Netherlands', blurb: 'In detail, from Cadzand to Emden, from Rottumeroog to Vaals; the Zuiderzee still open sea. Coastline © OpenStreetMap contributors', currency: 'ƒ', gazette: 'De Spoorweg-Courant', locos: LOCOS_GB.filter(l => l.id !== 'locomotion'), startYear: 1839 },
 };
 
 export const CAR_PRICE = 5000; // each car, as in the original

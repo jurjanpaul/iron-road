@@ -1,4 +1,4 @@
-// Each map has its own era, as in the original: Great Britain and the United States from 1830,
+// Each map has its own era, as in the original: Great Britain from 1828, the United States from 1830,
 // Europe from 1900 to 2000, with fast engines from the start and the TGV at the end.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,13 +21,24 @@ test('Europe starts in 1900, in pounds, with the engines of 1900', () => {
   assert.equal(g.world.region, 'eu');
 });
 
-test('the other maps still start in 1830', () => {
-  for (const map of ['gb', 'us']) {
-    const g = createGame({ map });
-    assert.equal(g.date.year, 1830);
-    assert.equal(g.startYear, 1830);
-  }
+test('the United States starts in 1830 (also the default), Great Britain in 1828 with Locomotion No. 1', () => {
+  const us = createGame({ map: 'us' });
+  assert.equal(us.date.year, 1830);
+  assert.equal(us.startYear, 1830);
   assert.equal(createGame({ seed: 'x' }).startYear, 1830);
+  const gb = createGame({ map: 'gb' });
+  assert.equal(gb.date.year, 1828);
+  assert.equal(gb.startYear, 1828);
+  assert.equal(gb.bondList[0].issued, 1828);
+  // the Stockton & Darlington's engine of 1825: slow (15 mph), the only one until the Planet of 1830
+  assert.deepEqual(availableLocos(gb).map(l => l.name), ['Locomotion No. 1']);
+  const loco = SCENARIOS.gb.locos[0];
+  assert.deepEqual([loco.wheels, loco.year, loco.mph], ['0-4-0', 1825, 15]);
+  assert.ok(loco.mph < SCENARIOS.gb.locos[1].mph && loco.price <= SCENARIOS.gb.locos[1].price, 'the Planet is better');
+});
+
+test('map names carry no year (the title screen list adds it; the game menu shows the date)', () => {
+  for (const s of Object.values(SCENARIOS)) assert.doesNotMatch(s.name, /\d{4}/, s.id);
 });
 
 test('the European roster: steam, then electric and diesel, ending with the TGV in 1981', () => {
@@ -110,4 +121,11 @@ test("Europe's calendar runs at a third of the pace, so its trains can be watche
   // on screen at Play: an S 3 about half a square a second at most, a TGV under 2
   assert.ok(flat('eu', 's3') * daysPerSecond(SCENARIOS.eu, 1) < 1.2);
   assert.ok(flat('eu', 'tgv') * daysPerSecond(SCENARIOS.eu, 1) < 2);
+});
+
+test('the Netherlands has the British engines from the Planet on: no Locomotion No. 1 in 1839', () => {
+  const nl = createGame({ map: 'nl' });
+  const ids = availableLocos(nl).map(l => l.id);
+  assert.ok(!ids.includes('locomotion'), ids.join());
+  assert.ok(ids.includes('planet') && ids.includes('patentee'), ids.join());
 });
