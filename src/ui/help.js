@@ -115,6 +115,6 @@ async function show(topic, push) {
   for (const img of page.querySelectorAll('img[src^="img/"]')) { img.loading = 'lazy'; img.src = BASE() + img.getAttribute('src'); }
   for (const a of page.querySelectorAll('a[href^="http"]')) { a.target = '_blank'; a.rel = 'noopener'; }
   const target = sid && page.querySelector(`#help-${chapter.id}-${sid}`);
-  if (target) target.scrollIntoView({ block: 'start' });
-  else page.scrollTop = 0;
+  if (target) target.scrollIntoView({ block: 'start' }); // (under the bar at the top: the headings' scroll margin)
+  else v.el.scrollTop = 0; // (the book scrolls as a whole)
 }

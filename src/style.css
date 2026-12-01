@@ -138,10 +138,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #toast.warn { background: #f6dcd5; border-color: #b4483a; color: #4a1712; }
 
 /* modals */
-#modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8, 12, 10, 0.62); padding: 16px; animation: fade 0.25s; }
+#modal { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; background: rgba(8, 12, 10, 0.62); padding: 0 16px; animation: fade 0.25s; }
 #modal[hidden] { display: none; }
+#modal::before, #modal::after, #help::before, #help::after { content: ''; flex: none; height: 16px; } /* (room above and below the sheet: sticky parts meet the window's edge) */
 @keyframes fade { from { opacity: 0; } }
-.sheet { position: relative; display: flex; flex-direction: column; max-height: calc(100vh - 32px); overflow: hidden; border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); animation: rise 0.35s cubic-bezier(.2, .9, .3, 1.1); }
+.sheet { position: relative; display: flex; flex-direction: column; flex: none; margin: auto; overflow: clip; border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); animation: rise 0.35s cubic-bezier(.2, .9, .3, 1.1); }
 @keyframes rise { from { transform: translateY(20px) scale(0.97); opacity: 0; } }
 .paper { width: min(560px, 100%); padding: 26px 34px 28px; text-align: center; color: var(--ink);
   background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.5), transparent 60%), radial-gradient(ellipse at 80% 90%, rgba(150, 110, 50, 0.18), transparent 60%), var(--paper);
@@ -164,11 +165,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .report .total td { border-top: 2px solid #3a2e1c; border-bottom: 3px double #3a2e1c; font-weight: 700; }
 .report .gap td { padding-top: 14px; font: 600 12px var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: #7a5a2a; text-align: left; }
 .intro-sheet { width: min(600px, 100%); }
-/* the start page scrolls as a whole, not inside its rounded sheet: the sheet at its full height, the screen behind
-   it scrolling (its scrollbar at the window's edge); centred while it fits */
-#modal:has(> .intro-sheet) { overflow-y: auto; place-items: start center; }
-.intro-sheet { max-height: none; overflow: visible; margin-block: auto; }
-.intro-sheet .sheet-body { overflow: visible; }
+
 .intro .kicker { font: italic 15px var(--body); letter-spacing: 0.08em; color: #6a5634; margin: 0; }
 .intro h1 { font: 900 64px/1 var(--head); margin: 8px 0 0; letter-spacing: 0.02em; }
 /* the title, set as on a Victorian bill: Magnate and Iron Road in black, of the same width (Magnate 1.172 times Iron
@@ -231,7 +228,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .buy .train-name-field input:focus { outline: none; border-color: var(--brass); }
 .buy .retire-row { margin: 0; padding: 8px 22px 0; text-align: right; } /* (right under the name, at its end) */
 .buy .retire-row .btn { padding: 3px 12px; font-size: 14px; }
-.buy footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, 0.2); font-size: 16px; }
+.buy footer { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--line); background: #151a17; font-size: 16px; } /* (at the bottom of the window while the page scrolls) */
 .buy footer b { color: var(--brass-hi); font-family: var(--head); }
 
 #loading { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 14px; background: radial-gradient(ellipse at center, #22302a, #0f1412); color: var(--cream); font: italic 20px var(--body); }
@@ -325,7 +322,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .company-field input, .save-now input { font: 600 16px var(--body); border: 1px solid #b89a5a; background: rgba(255, 255, 255, 0.6); border-radius: 8px; padding: 6px 10px; width: 260px; max-width: 60vw; color: var(--ink); margin-left: 6px; }
 .save-now { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 6px 0 4px; }
 .saves-title { font: 700 15px var(--head); letter-spacing: 0.1em; text-transform: uppercase; color: #6a4a1a; margin: 18px 0 8px; text-align: left; }
-.saves { display: grid; gap: 6px; text-align: left; max-height: 40vh; overflow-y: auto; }
+.saves { display: grid; gap: 6px; text-align: left; }
 .save-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid #c9b48a; border-radius: 10px; background: rgba(255, 255, 255, 0.45); }
 .save-id b { display: block; font: 700 16px var(--head); }
 .save-id span { display: block; font-size: 15px; color: #3a2e1c; }
@@ -389,7 +386,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .report.summary td small { display: block; font-size: 13.5px; font-style: italic; color: #5a4a30; }
 
 /* the news archive */
-.news-log { max-height: min(60vh, 560px); overflow-y: auto; margin: 0 -4px 14px; padding: 0 4px; }
+.news-log { margin: 0 -4px 14px; padding: 0 4px; }
 .news-log .year { font: 700 15px var(--head); letter-spacing: 0.08em; color: var(--ink-dim, #6b5a3a); margin: 14px 0 4px; border-bottom: 1px solid rgba(60, 40, 20, .25); }
 .news-item { display: grid; grid-template-columns: 7.5em 1fr; gap: 2px 12px; padding: 7px 0; border-bottom: 1px dotted rgba(60, 40, 20, .25); text-align: left; }
 .news-item time { font-style: italic; color: #7a6646; font-size: 14px; }
@@ -451,9 +448,16 @@ a.place:hover { text-decoration-color: currentColor; }
 .warn-note { display: block; color: var(--warn); font-size: 13px; margin-top: 4px; }
 .paper .warn-note { color: #a33a2a; }
 
-/* every dialog: a fixed head (its heading, and the × at the top right) over a body that scrolls */
+/* every dialog scrolls as a whole page, never inside its rounded sheet: the sheet at its full height, the screen
+   behind it scrolling (its scrollbar at the window's edge), centred while it fits. Its ? and × hang from a strip
+   that sticks to the top of the window, so they stay at the sheet's top right */
+.sheet-controls { position: sticky; top: 0; height: 0; z-index: 3; }
+.sheet-controls .close-x, .sheet-controls .help-x { background: rgba(22, 27, 24, 0.88); } /* (a disc in the sheet's colour: clear over what scrolls under) */
+.paper .sheet-controls .close-x, .paper .sheet-controls .help-x { background: rgba(244, 236, 214, 0.92); }
+.sheet-controls .close-x:hover, .sheet-controls .help-x:hover { background: #2a312c; }
+.paper .sheet-controls .close-x:hover, .paper .sheet-controls .help-x:hover { background: #e9dfc4; }
 .sheet-head { flex: none; position: relative; }
-.sheet-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.sheet-body { flex: none; }
 .close-x { position: absolute; top: 8px; right: 10px; z-index: 2; width: 34px; height: 34px; border: 0; border-radius: 50%;
   background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--cream-dim); }
 .close-x:hover { background: rgba(255, 255, 255, 0.08); color: var(--cream); }
@@ -484,18 +488,19 @@ a.place:hover { text-decoration-color: currentColor; }
 .paper .help-x:hover { color: var(--ink); background: rgba(40, 30, 18, 0.08); }
 .title-help { position: static; display: inline-grid; vertical-align: middle; width: 28px; height: 28px; margin-left: 4px; font-size: 15px; }
 .buy header { padding-right: 96px; }
-#help { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 16px; background: rgba(8, 12, 10, 0.55); animation: fade 0.2s; }
-.help-sheet { width: min(1060px, 100%); height: min(860px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: hidden;
+#help { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px; background: rgba(8, 12, 10, 0.55); animation: fade 0.2s; }
+/* the book scrolls as a whole (its scrollbar at the window's edge); its bar stays at the top, its contents beside the page */
+.help-sheet { width: min(1060px, 100%); flex: none; margin: auto; min-height: min(860px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: clip;
   background: var(--paper); color: var(--ink); border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
-.help-head { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 56px 10px 12px; border-bottom: 1px solid rgba(40, 30, 18, 0.18); }
+.help-head { position: sticky; top: 0; z-index: 3; background: var(--paper); flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 56px 10px 12px; border-bottom: 1px solid rgba(40, 30, 18, 0.18); }
 .help-head .close-x { top: 7px; color: rgba(40, 30, 18, 0.55); }
 .help-head .close-x:hover { background: rgba(40, 30, 18, 0.08); color: var(--ink); }
 .help-book { font: 700 17px var(--head); margin-left: 6px; color: #5a4a30; }
 .help-nav { border: 1px solid rgba(40, 30, 18, 0.3); background: #fbf6e8; border-radius: 8px; padding: 4px 10px; font: 600 15px var(--body); color: var(--ink); }
 .help-nav:disabled { opacity: 0.4; cursor: default; }
 .help-contents { display: none; }
-.help-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr; }
-.help-toc { overflow: auto; padding: 14px 10px 20px 14px; border-right: 1px solid rgba(40, 30, 18, 0.14); background: rgba(201, 162, 74, 0.08); font-size: 15.5px; }
+.help-body { flex: 1; display: grid; grid-template-columns: 250px 1fr; }
+.help-toc { position: sticky; top: 53px; align-self: start; max-height: calc(100vh - 53px); box-sizing: border-box; overflow: auto; scrollbar-width: thin; padding: 14px 10px 20px 14px; border-right: 1px solid rgba(40, 30, 18, 0.14); background: rgba(201, 162, 74, 0.08); font-size: 15.5px; }
 .help-toc ol { list-style: none; margin: 0; padding: 0; counter-reset: ch; }
 .help-toc > ol > li { counter-increment: ch; margin: 1px 0; }
 .help-toc > ol > li > a::before { content: counter(ch) '. '; color: #8a7450; }
@@ -504,9 +509,9 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-toc a:hover { background: rgba(40, 30, 18, 0.07); }
 .help-toc li.on > a { background: rgba(201, 162, 74, 0.3); font-weight: 600; }
 .help-toc li ol { margin: 2px 0 6px 14px; font-size: 14.5px; border-left: 2px solid rgba(201, 162, 74, 0.5); }
-.help-page { overflow: auto; padding: 18px 34px 28px; line-height: 1.5; font-size: 17.5px; outline: none; -webkit-user-select: text; user-select: text; }
+.help-page { padding: 18px 34px 28px; line-height: 1.5; font-size: 17.5px; outline: none; -webkit-user-select: text; user-select: text; }
 .help-page h1 { font: 700 32px/1.15 var(--head); margin: 4px 0 14px; }
-.help-page h2 { font: 700 23px/1.2 var(--head); margin: 26px 0 8px; scroll-margin-top: 10px; }
+.help-page h2 { font: 700 23px/1.2 var(--head); margin: 26px 0 8px; scroll-margin-top: 66px; } /* (clear of the bar at the top) */
 .help-page h3 { font: 700 18px var(--head); margin: 18px 0 6px; }
 .help-page p { margin: 0 0 11px; }
 .help-page a { color: #7a3a1a; text-decoration-color: rgba(122, 58, 26, 0.4); text-underline-offset: 2px; }
@@ -538,11 +543,12 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-loading, .help-error { font-style: italic; color: #5a4a30; }
 @media (max-width: 760px) { /* phones: the page alone, the contents behind a button */
   #help { padding: 0; }
-  .help-sheet { height: 100%; border-radius: 0; }
+  .help-sheet { min-height: 100%; margin: 0; border-radius: 0; }
+  #help::before, #help::after { display: none; }
   .help-contents { display: inline-block; }
   .help-book { display: none; }
   .help-body { grid-template-columns: 1fr; position: relative; }
-  .help-toc { position: absolute; inset: 0; z-index: 2; display: none; background: var(--paper); border-right: 0; font-size: 17px; }
+  .help-toc { position: fixed; inset: 53px 0 0; max-height: none; z-index: 2; display: none; background: var(--paper); border-right: 0; font-size: 17px; }
   #help.toc-open .help-toc { display: block; }
   .help-page { padding: 14px 16px 24px; font-size: 17px; }
   .help-page h1 { font-size: 27px; }
@@ -553,12 +559,6 @@ a.place:hover { text-decoration-color: currentColor; }
 /* the automatic save: where the last game left off, first in the list */
 .save-row.auto { border-color: var(--brass); background: rgba(201, 162, 74, 0.16); }
 .save-auto { display: block; font: italic 600 14px var(--body); color: #7a5a1a; }
-/* the last game ended unexpectedly: its crash log (title.js, diag.js) */
-.crash-note { margin: 16px 0 6px; padding: 10px 12px; border: 1px solid #b8603a; border-radius: 10px; background: rgba(184, 96, 58, 0.1); font-size: 15.5px; }
-.crash-note p { margin: 0 0 8px; }
-.crash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.crash-note textarea { display: none; width: 100%; margin-top: 8px; font: 11.5px/1.35 ui-monospace, Menlo, monospace; color: #2a2016; background: #fbf6e8; border: 1px solid #c9b48a; border-radius: 6px; padding: 6px; }
-.crash-note.open textarea { display: block; }
 
 /* the help's table of cargo: wagons, and industries as they look on the map */
 #help .cargo-table img { width: 72px; height: auto; vertical-align: middle; }

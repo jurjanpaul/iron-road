@@ -37,7 +37,8 @@ await p.waitForFunction(() => document.querySelector('#help').dataset.chapter ==
 assert.ok(await p.$('#help .help-page a[href*="myabandonware"][target="_blank"]'), 'where to play the original, in a new tab');
 await p.click('#help .help-page a[href="#known-issues"]');
 await p.waitForFunction(() => document.querySelector('#help').dataset.chapter === 'known-issues');
-assert.match(await p.textContent('#help .help-page'), /runs out\s+of memory/, 'the known issues');
+assert.match(await p.textContent('#help .help-page'), /Beating the rivals is too easy/, 'the known issues');
+assert.doesNotMatch(await p.textContent('#help .help-page'), /crash/i, 'crashes no longer among them');
 await p.click('#help [data-help-back]');
 await p.waitForFunction(() => document.querySelector('#help').dataset.chapter === 'differences');
 assert.ok((await p.$$('#help .help-toc li.on ol a')).length >= 2, 'its sections in the contents');
@@ -64,7 +65,11 @@ await clickPast(p, '#tools [data-tool="train"]');
 await p.waitForSelector('.buy [data-buy]');
 await p.click('#modal [data-help-here]');
 await p.waitForFunction(() => document.querySelector('#help')?.dataset.chapter === 'trains');
-const inView = await p.evaluate(() => { const h = document.querySelector('#help-trains-buying'), page = document.querySelector('#help .help-page'); return h && Math.abs(h.getBoundingClientRect().top - page.getBoundingClientRect().top) < 60; });
+// (the book scrolls as a whole, its bar with Back and × staying at the top: the section just under that bar)
+const inView = await p.evaluate(() => { const h = document.querySelector('#help-trains-buying'), bar = document.querySelector('#help .help-head'); return h && h.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom - 2 && h.getBoundingClientRect().top - bar.getBoundingClientRect().bottom < 60; });
+// nothing scrolls inside the book but its contents, and only when they are taller than the window
+assert.equal(await p.evaluate(() => { const e = document.querySelector('#help .help-page'); return e.scrollHeight - e.clientHeight; }), 0, 'the page does not scroll inside the book');
+assert.ok(await p.evaluate(() => { const e = document.getElementById('help'); return e.scrollHeight > e.clientHeight; }), 'the book scrolls as a whole');
 assert.ok(inView, 'at the section on buying a train');
 await p.screenshot({ path: 'shots/help-2-buying.png' });
 await p.keyboard.press('Escape');

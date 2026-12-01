@@ -181,14 +181,13 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   20 squares (`CITY_MAX_TILES` in `growth.js`: the best-served ones had swallowed whole countries over the decades;
   a saved game's larger towns stay as they are). Measured in desktop Chrome made to act like a phone (crowded games
   of 12 and 30 years): no leak (town rebuilds, track and station redraws, revenue texts all leave nothing behind).
-- **The crash log** (`src/diag.js`): the game sometimes stops on a phone (the browser kills the page) and desktop
-  browsers show nothing, so each game keeps a log in localStorage (`ironhorse:diag`): every 15 seconds the map, date,
-  track and town squares, stations, trains, rivals, objects drawn, zoom; the graphics card's buffers and textures
-  (counted by wrapping WebGL's calls, `countMemory`, before PixiJS starts), the live drawing canvases, the script heap
-  (where the browser tells) and frame times; and events: errors, a lost graphics context, the game started or
-  continued, visibility. `pagehide` marks it clean; a killed page doesn't, so the next start keeps it
-  (`ironhorse:diag-crash`) and the title screen says the last game ended unexpectedly, with the log to show, copy and
-  send, until dismissed. Tested by crashing the page (`Page.crash`).
+- **The crash log** is gone (1 December 2026: the crashes are solved). What stays is its memory counter
+  (`src/gpu-memory.js`: the graphics card's buffers and textures, counted by wrapping WebGL's calls before PixiJS
+  starts, and the live drawing canvases), which the redraw test watches for leaks. The old log's two localStorage
+  entries are cleared at start.
+- **Dialogs scroll as a whole page** (`#modal`, `#help`): the sheet at its full height, the screen behind it
+  scrolling; the ? and × in a zero-height sticky strip (`.sheet-controls`), footers (Buy, Apply) sticky at the bottom;
+  in the help, its bar sticky at the top and the contents beside the page.
 - **Help** (`src/ui/help.js`): a book over everything (z-index 45), opened by a **?**: on the title screen, at the top
   of the game (`#help-btn`) and in every dialog's head (`openModal(…, { help: 'chapter/section' })`, or
   `body.helpTopic()` where it depends on the view, as in Finances). A dialog's ? opens its own chapter; closing the

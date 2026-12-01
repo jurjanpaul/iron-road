@@ -207,14 +207,14 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   // ---------- modals ----------
   const modal = $('#modal');
-  // Every dialog has a fixed head (its heading, with the × to close it at the top right) over a body that
-  // scrolls, ending in a button that closes it too. Callers redraw the returned body with fillSheet. The game goes on
+  // Every dialog: a head (its heading) over a body, ending in a button that closes it; a long one scrolls as a whole
+  // page, its ? and × staying at its top right (sheet-controls). Callers redraw the returned body with fillSheet. The game goes on
   // meanwhile, unless the dialog pauses it (the Game menu); body.live, if a dialog sets it, is called when the cash
   // changes (what can be paid for).
   // Its ? opens the help at the dialog's chapter (`help`; or body.helpTopic, a function, where it depends on the view).
   function openModal(html, cls = '', { pause = false, help = 'introduction' } = {}) {
-    modal.innerHTML = `<div class="sheet ${cls}"><div class="sheet-head"><div class="head-content"></div><button class="help-x" data-help-here aria-label="Help" title="Help">?</button><button class="close-x" data-close aria-label="Close" title="Close">×</button></div><div class="sheet-body"></div></div>`;
-    modal.hidden = false; st.modalOpen = true; st.modalPauses = pause;
+    modal.innerHTML = `<div class="sheet ${cls}"><div class="sheet-controls"><button class="help-x" data-help-here aria-label="Help" title="Help">?</button><button class="close-x" data-close aria-label="Close" title="Close">×</button></div><div class="sheet-head"><div class="head-content"></div></div><div class="sheet-body"></div></div>`;
+    modal.hidden = false; modal.scrollTop = 0; st.modalOpen = true; st.modalPauses = pause; // (each dialog from its top)
     const body = modal.querySelector('.sheet-body');
     body.helpDefault = help;
     fillSheet(body, html);
