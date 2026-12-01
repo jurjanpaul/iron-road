@@ -186,8 +186,9 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   starts, and the live drawing canvases), which the redraw test watches for leaks. The old log's two localStorage
   entries are cleared at start.
 - **Dialogs scroll as a whole page** (`#modal`, `#help`): the sheet at its full height, the screen behind it
-  scrolling; the ? and × in a zero-height sticky strip (`.sheet-controls`), footers (Buy, Apply) sticky at the bottom;
-  in the help, its bar sticky at the top and the contents beside the page.
+  scrolling, all of the sheet moving together (its ? and ×, heading and footer: the user wants nothing detached
+  from it). Only in the help do its bar (Back, ×) and the contents beside the page stay put; and an action's note
+  in a dialog stays at the bottom of the window.
 - **Help** (`src/ui/help.js`): a book over everything (z-index 45), opened by a **?**: on the title screen, at the top
   of the game (`#help-btn`) and in every dialog's head (`openModal(…, { help: 'chapter/section' })`, or
   `body.helpTopic()` where it depends on the view, as in Finances). A dialog's ? opens its own chapter; closing the

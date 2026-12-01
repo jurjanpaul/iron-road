@@ -14,7 +14,7 @@ await closeModals(p);
 // checks the open dialog, closes it with `how`, and checks it is gone
 async function check(name, how) {
   await p.waitForSelector('#modal:not([hidden]) .sheet');
-  const x = p.locator('#modal .sheet-controls > .close-x[data-close]');
+  const x = p.locator('#modal .sheet-head > .close-x[data-close]');
   assert.equal(await x.count(), 1, `${name}: a × at the top`);
   const box = await x.boundingBox(), sheet = await p.locator('#modal .sheet').boundingBox();
   assert.ok(box.x + box.width > sheet.x + sheet.width - 40 && box.y < sheet.y + 40, `${name}: the × is at the top right`);
@@ -77,29 +77,28 @@ assert.equal(await p.locator('#side #train-list, #side .news-entry').count(), 0,
 await p.click('#trains-btn'); await check('trains', 'x');
 await p.click('#news-btn'); await check('news (button)', 'bottom');
 const api = f => p.evaluate(f);
-// a long dialog scrolls as a whole page, not inside its sheet: the × stays at the sheet's top right, and the Buy
-// button's footer at the bottom of the window
+// a long dialog scrolls as a whole page, not inside its sheet; the ? and ×, the heading and the footer with Buy are
+// all part of that page and move with it
 if (device.viewport.width < 500) await p.setViewportSize({ width: 375, height: 480 }); // a small phone: the dialog must scroll
 await p.keyboard.press('b');
 await p.waitForSelector('#modal .buy');
 // (the dialog slides in: measure once it is still, however long that takes on a busy machine)
 await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'), null, { timeout: 15000 });
+const parts = () => p.evaluate(() => { const r = q => document.querySelector(`#modal ${q}`).getBoundingClientRect().top; return { x: r('.close-x'), help: r('.help-x'), h1: r('.sheet-head h1'), foot: r('footer'), sheet: r('.sheet') }; });
+const atTop = await parts();
 const scrolled = await p.evaluate(() => {
   const m = document.getElementById('modal'), b = document.querySelector('#modal .sheet-body');
   const inner = b.scrollHeight - b.clientHeight, outer = m.scrollHeight - m.clientHeight;
-  m.scrollTop = 300;
-  return { inner, outer };
+  m.scrollTop = 200;
+  return { inner, outer, by: m.scrollTop };
 });
 assert.equal(scrolled.inner, 0, 'nothing scrolls inside the sheet');
 if (device.viewport.width < 500) assert.ok(scrolled.outer > 0, 'on a phone the Buy dialog is taller than the window: the page scrolls');
 await p.waitForTimeout(100);
-const after = await p.evaluate(() => {
-  const r = q => document.querySelector(`#modal ${q}`).getBoundingClientRect();
-  return { x: r('.close-x'), sheet: r('.sheet'), foot: r('footer'), h1: r('.sheet-head h1'), vh: innerHeight };
-});
-assert.ok(after.x.top >= Math.max(0, after.sheet.top) && after.x.top < Math.max(0, after.sheet.top) + 30 && after.x.right > after.sheet.right - 20, `the × in reach at the top right (${after.x.top})`);
-assert.ok(after.foot.bottom <= after.vh + 1, `the footer with Buy at the bottom of the window (${after.foot.bottom} of ${after.vh})`);
-if (scrolled.outer > 0) assert.ok(after.h1.top < 0, 'the heading scrolled away with the page');
+const after = await parts();
+for (const k of ['x', 'help', 'h1', 'foot', 'sheet']) assert.ok(Math.abs(atTop[k] - after[k] - scrolled.by) < 1.5, `${k} moves with the page (${atTop[k]} → ${after[k]}, scrolled ${scrolled.by})`);
+// the ? and × as they were: no disc behind them
+assert.equal(await p.$eval('#modal .close-x', e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'no disc behind the ×');
 await p.screenshot({ path: `shots/dialogs-buy-scrolled-${device.viewport.width}.png` });
 await p.click('#modal .close-x');
 await p.setViewportSize(device.viewport);

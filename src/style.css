@@ -228,7 +228,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .buy .train-name-field input:focus { outline: none; border-color: var(--brass); }
 .buy .retire-row { margin: 0; padding: 8px 22px 0; text-align: right; } /* (right under the name, at its end) */
 .buy .retire-row .btn { padding: 3px 12px; font-size: 14px; }
-.buy footer { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--line); background: #151a17; font-size: 16px; } /* (at the bottom of the window while the page scrolls) */
+.buy footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, 0.2); font-size: 16px; }
 .buy footer b { color: var(--brass-hi); font-family: var(--head); }
 
 #loading { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 14px; background: radial-gradient(ellipse at center, #22302a, #0f1412); color: var(--cream); font: italic 20px var(--body); }
@@ -449,13 +449,7 @@ a.place:hover { text-decoration-color: currentColor; }
 .paper .warn-note { color: #a33a2a; }
 
 /* every dialog scrolls as a whole page, never inside its rounded sheet: the sheet at its full height, the screen
-   behind it scrolling (its scrollbar at the window's edge), centred while it fits. Its ? and × hang from a strip
-   that sticks to the top of the window, so they stay at the sheet's top right */
-.sheet-controls { position: sticky; top: 0; height: 0; z-index: 3; }
-.sheet-controls .close-x, .sheet-controls .help-x { background: rgba(22, 27, 24, 0.88); } /* (a disc in the sheet's colour: clear over what scrolls under) */
-.paper .sheet-controls .close-x, .paper .sheet-controls .help-x { background: rgba(244, 236, 214, 0.92); }
-.sheet-controls .close-x:hover, .sheet-controls .help-x:hover { background: #2a312c; }
-.paper .sheet-controls .close-x:hover, .paper .sheet-controls .help-x:hover { background: #e9dfc4; }
+   behind it scrolling (its scrollbar at the window's edge), centred while it fits; all of the sheet moves together */
 .sheet-head { flex: none; position: relative; }
 .sheet-body { flex: none; }
 .close-x { position: absolute; top: 8px; right: 10px; z-index: 2; width: 34px; height: 34px; border: 0; border-radius: 50%;
