@@ -29,6 +29,7 @@ for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { 
   const retire = await p.$eval('#modal [data-retire]', e => e.getBoundingClientRect());
   const nameBox = await p.$eval('#modal .train-name-field', e => e.getBoundingClientRect());
   const engine = await p.$eval('#modal .cols h4', e => e.getBoundingClientRect().top);
+  assert.equal(await p.$eval('#modal [data-retire]', e => getComputedStyle(e).color), 'rgb(240, 140, 126)', 'Retire in warning red');
   assert.ok(retire.top >= nameBox.bottom && retire.top - nameBox.bottom < 16 && retire.bottom < engine, 'Retire right under the name');
   await p.waitForTimeout(500); // (faded in)
   await p.screenshot({ path: `shots/train-edit-${device.isMobile ? 'phone' : 'desk'}.png` });
