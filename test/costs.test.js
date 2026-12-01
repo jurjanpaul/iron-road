@@ -174,3 +174,26 @@ test('new trains never reuse the number of a retired one', () => {
   assert.equal(next.id, 2);
   assert.match(next.name, /^No\. 3 /);
 });
+
+import { renameTrain } from '../src/game.js';
+
+test('a train can be given a name of its own, which a new engine leaves alone', () => {
+  const g = line();
+  g.cash = 1e7;
+  const t = buyTrain(g, 'grasshopper', ['mail'], [0, 1]).train;
+  assert.match(t.name, /^No\. 1 Grasshopper$/);
+  // without a name of its own, a new engine renames it
+  g.date.year = 1850;
+  assert.ok(replaceEngine(g, t, 'norris').ok);
+  assert.equal(t.name, 'No. 1 Norris');
+  // a name of its own: spaces tidied, kept short, and kept through a new engine
+  assert.ok(renameTrain(g, t, '  The   Flying  Dutchman ').ok);
+  assert.equal(t.name, 'The Flying Dutchman');
+  assert.ok(replaceEngine(g, t, 'grasshopper').ok);
+  assert.equal(t.name, 'The Flying Dutchman');
+  assert.equal(renameTrain(g, t, 'x'.repeat(60)).ok, true);
+  assert.equal(t.name.length, 32);
+  // no empty names
+  assert.equal(renameTrain(g, t, '   ').ok, false);
+  assert.equal(t.name, 'x'.repeat(32));
+});

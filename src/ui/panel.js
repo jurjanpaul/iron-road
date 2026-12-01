@@ -99,8 +99,7 @@ export function createPanel({ game, st, places, toolHTML }) {
       <div class="consist"><span class="loco"></span>${consist}</div>
       ${loadHTML(t)}
       <div class="stats"><div><small>This year</small><b>${money(t.revenueYear)}</b></div><div><small>Lifetime</small><b>${money(t.revenueTotal)}</b></div><div><small>Last trip</small><b>${money(t.lastTrip)}</b></div></div>
-      ${maintenanceHTML(t)}
-      <button class="btn ghost danger" data-retire="${t.id}">Retire this train</button>`;
+      ${maintenanceHTML(t)}`;
   }
 
   // the original's train income report: what it earns against what it costs to keep

@@ -78,7 +78,8 @@ await p.screenshot({ path: 'shots/costs-4-report.png' });
 // 6. retiring a train: asked first, then it is gone, from the list and the map
 await closeModals(p);
 await pickTrain(p, line.train);
-await p.click(`[data-retire="${line.train}"]`);
+await p.click(`[data-edit="${line.train}"]`); // (retiring is in the edit dialog)
+await p.click(`#modal [data-retire="${line.train}"]`);
 await p.waitForSelector('[data-confirm-retire]');
 await p.screenshot({ path: 'shots/costs-5-retire.png' });
 await p.click('[data-confirm-retire]');

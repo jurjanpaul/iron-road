@@ -113,7 +113,16 @@ export function replaceEngine(g, train, locoId) {
   if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
   if (!spend(g, loco.price, 'trains')) return { ok: false, error: 'Not enough cash for a new engine' };
   train.loco = loco; train.wear = 0; train.built = g.date.year;
-  train.name = train.name.replace(/^(No\. \d+) .*$/, `$1 ${loco.name}`);
+  if (!train.named) train.name = train.name.replace(/^(No\. \d+) .*$/, `$1 ${loco.name}`); // (a name of its own stays)
+  return { ok: true };
+}
+
+// A name of the player's own for a train: spaces tidied, at most 32 characters, never empty.
+export const TRAIN_NAME_MAX = 32;
+export function renameTrain(g, train, name) {
+  const tidy = String(name).replace(/\s+/g, ' ').trim().slice(0, TRAIN_NAME_MAX).trim();
+  if (!tidy) return { ok: false, error: 'A train needs a name' };
+  if (tidy !== train.name) { train.name = tidy; train.named = true; }
   return { ok: true };
 }
 

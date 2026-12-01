@@ -100,8 +100,10 @@ await p.keyboard.press('b'); await check('buy a train', 'bottom');
 // refit
 await pickTrain(p, line.train);
 await p.click(`[data-edit="${line.train}"]`); await check('refit', 'bottom');
-// retire (asks first)
-await p.click(`[data-retire="${line.train}"]`); await check('retire', 'x');
+// retire (asks first), from the refit dialog
+await pickTrain(p, line.train);
+await p.click(`[data-edit="${line.train}"]`);
+await p.click(`#modal [data-retire="${line.train}"]`); await check('retire', 'x');
 // finances: company, stocks, take over, operate
 await p.click('#finance-btn'); await check('finances', 'x');
 await p.click('#finance-btn'); await p.click('[data-tab="stocks"]'); await check('stocks', 'bottom');

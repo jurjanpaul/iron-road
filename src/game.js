@@ -112,6 +112,6 @@ export function advance(g, days) {
 export { MONTHS, STATION_TYPES, LOCOS, LOCOS_GB, LOCOS_EU, SCENARIOS, CAR_PRICE, CAR_UPKEEP, WEAR, SERVICED_SHARE, TRACK_UPKEEP, OVERDRAFT_RATE, MAX_CARS, MAX_STOPS, BOND_SIZE, MAX_BONDS, IMPROVEMENTS, DEFAULT_COMPANY, GAME_SPEEDS, daysPerSecond } from './rules.js';
 export { fmtDate, announce, rivalOf, stationsOf, spend } from './company.js';
 export { loadDays, nextStationType, upgradeStation, refreshStation, buyImprovement, deliveryRevenue, canPlaceStation, competitorAreaAt, stationProblem, placeStation, callable, mainStation, stationUpkeep } from './stations.js';
-export { routeProblem, tidyRoute, availableLocos, trainSpeed, engineShopFor, buyTrain, refitTrain, trainById, retireTrain, replaceEngine, setRoute, trainMaintenance, trainBookValue, loadByType } from './trains.js';
+export { routeProblem, tidyRoute, availableLocos, trainSpeed, engineShopFor, buyTrain, refitTrain, trainById, retireTrain, renameTrain, TRAIN_NAME_MAX, replaceEngine, setRoute, trainMaintenance, trainBookValue, loadByType } from './trains.js';
 export { trackCost, trackSegments, layTrack, layStep, tearUp } from './construction.js';
 export { annualCosts, bookValue, nextBondRate, issueBond, repayBond } from './finance.js';

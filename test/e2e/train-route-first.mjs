@@ -24,7 +24,7 @@ assert.equal(await edit.count(), 1, 'a Change route & cars button for the train'
 assert.match(await edit.textContent(), /Change route & cars/);
 await edit.click();
 await p.waitForSelector('#modal [data-buy]');
-assert.match(await p.textContent('#modal header h1'), /^Refit /, 'the Refit dialog opens');
+assert.equal(await p.textContent('#modal header h1'), 'Refit', 'the Refit dialog opens');
 // in it, the route before the wagons
 assert.ok(await before('#modal', '.route-list', '.consist-pic'), 'Refit: the route before the consist');
 const heads = await p.$$eval('#modal h4', hs => hs.map(h => h.firstChild.textContent.trim()));
