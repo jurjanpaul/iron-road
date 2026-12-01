@@ -28,16 +28,18 @@ const ICON = {
   depot: '<svg viewBox="0 0 24 24"><path d="M3 10 12 4l9 6M5 9v10h14V9M3 19h18M9 19v-5h6v5M8 11h2M14 11h2"/></svg>',
   terminal: '<svg viewBox="0 0 24 24"><path d="M2 11h20M4 11v9h16v-9M12 3a4 4 0 0 1 4 4v4H8V7a4 4 0 0 1 4-4ZM12 5v2M8 20v-5M12 20v-5M16 20v-5"/></svg>',
   remove: '<svg viewBox="0 0 24 24"><path d="M5 19 14 10M12 4l8 8M14 4c3 0 6 3 6 6"/></svg>',
-  train: '<svg viewBox="0 0 24 24"><path d="M3 16h15l3-3v-3h-5V6H7v4H3zM9 6V4M5 19a1.5 1.5 0 1 0 0-.1M11 19a1.5 1.5 0 1 0 0-.1M17 19a1.5 1.5 0 1 0 0-.1M16 10V8"/></svg>',
+  train: ICONS.engine,
 };
 const TOOLS = [
   ['inspect', 'Survey', 'I'], ['track', 'Lay Track', 'T'], ['depot', 'Station', 'S'],
   ['remove', 'Remove Track', 'R'], ['train', 'Buy Train', 'B'],
 ];
 import { gameTitleHTML } from './game-title.js';
+import { ICONS } from './ui/icons.js';
 
 export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('.brand').innerHTML = gameTitleHTML('div', { engine: false }); // (the title, small: as on the title screen)
+  for (const [id, icon] of [['trains-btn', 'trains'], ['finance-btn', 'ledger'], ['news-btn', 'news']]) $(`#${id}`).insertAdjacentHTML('afterbegin', ICONS[icon]);
   setCurrency(game.scenario.currency);
   const ac = new AbortController();
   const sig = { signal: ac.signal };

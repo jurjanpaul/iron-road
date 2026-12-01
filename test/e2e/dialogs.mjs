@@ -49,7 +49,21 @@ assert.ok(fin && trn && nws, 'the three buttons');
 assert.ok(fin.top === trn.top && trn.top === nws.top && trn.left < fin.left && fin.left < nws.left, `in one row, in order ${JSON.stringify(boxes)}`);
 assert.ok(fin.top >= foc.bottom && fin.top >= cashBox.bottom, 'under Cash and the focused item');
 assert.ok(foc.left < cashBox.left, 'the focused item first, on the left; Cash on its right');
-for (const q of ['#finance-btn', '#trains-btn', '#news-btn']) assert.match(await p.textContent(q), /›/, `${q} carries the ›`);
+// each with a small line icon before its word (no ›, no counts), in one line: no taller than before
+for (const [q, word] of [['#trains-btn', 'Trains'], ['#finance-btn', 'Finances'], ['#news-btn', 'News']]) {
+  const b = await p.$eval(q, e => { const svg = e.querySelector('svg'), r = svg?.getBoundingClientRect(), t = e.querySelector('span')?.getBoundingClientRect();
+    return { text: e.innerText.trim(), first: e.firstElementChild?.tagName, hidden: svg?.getAttribute('aria-hidden'), icon: r && { w: r.width, h: r.height, mid: r.top + r.height / 2 }, word: t && { left: t.left, mid: t.top + t.height / 2 }, iconRight: r?.right, height: e.getBoundingClientRect().height }; });
+  assert.equal(b.text, word, `${q}: just the word`);
+  assert.equal(b.first, 'svg', `${q}: the icon first`);
+  assert.equal(b.hidden, 'true', `${q}: the icon is decoration`);
+  assert.ok(b.iconRight <= b.word.left && Math.abs(b.icon.mid - b.word.mid) < 3, `${q}: the icon left of the word, on its line`);
+  assert.ok(b.height <= 40, `${q}: one line high (${b.height})`);
+}
+// Trains: a row of engines, wider than the square icons; Buy Train: one engine (cab, chimney, three wheels), no plus
+const tw = await p.$eval('#trains-btn svg', e => e.getBoundingClientRect().width / e.getBoundingClientRect().height);
+assert.ok(tw > 1.15, `the Trains icon is wide (${tw.toFixed(2)})`);
+assert.equal(await p.locator('#trains-btn svg mask').count(), 1, 'the engine behind hidden where the front one stands');
+assert.equal(await p.locator('#tools [data-tool="train"] svg circle').count(), 3, 'Buy Train: an engine with three wheels');
 assert.equal(await p.locator('#side #train-list, #side .news-entry').count(), 0, 'no train list or news button lower down the panel');
 await p.click('#trains-btn'); await check('trains', 'x');
 await p.click('#news-btn'); await check('news (button)', 'bottom');

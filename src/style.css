@@ -54,7 +54,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cash-box { padding: 4px 8px; }
 /* Finances, Trains and News: one row of buttons under Cash and the focused item */
 .ledger-links { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.ledger .ledger-links button { text-align: center; min-height: 34px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 9px; color: var(--brass-hi); font: 600 15px var(--body); letter-spacing: 0.03em; background: rgba(255, 255, 255, 0.03); }
+.ledger .ledger-links button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 9px; color: var(--brass-hi); font: 600 15px var(--body); letter-spacing: 0.03em; background: rgba(255, 255, 255, 0.03); }
+.ledger .ledger-links svg { flex: none; height: 19px; width: 19px; fill: none; stroke: currentColor; stroke-width: 1.35px; stroke-linecap: round; stroke-linejoin: round; }
+.ledger .ledger-links svg :is(path, circle):not(mask *) { vector-effect: non-scaling-stroke; } /* (the same line weight in the scaled-down engines) */
+.ledger .ledger-links #trains-btn svg { width: 23.75px; } /* (two engines: wider) */
 .ledger .ledger-links button:hover { background: rgba(201, 162, 74, 0.12); }
 #focus { background: rgba(201, 162, 74, 0.1); border-color: var(--line); display: flex; flex-direction: column; justify-content: center; }
 #focus b { font: 700 17px/1.15 var(--head); color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
