@@ -18,7 +18,7 @@ const [magnate, of, road] = [await centre('.intro .game-title .t-magnate'), awai
 assert.ok(Math.abs(magnate - road) < 6 && Math.abs(of - road) < 6, `the title's lines centred: ${magnate}, ${of}, ${road}`);
 // scroll as a finger would: a swipe up over the sheet
 const sheet = await p.locator('#modal .sheet').boundingBox();
-await p.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height / 2);
+await p.mouse.move(sheet.x + sheet.width / 2, Math.min(sheet.y + sheet.height / 2, 300)); // (the visible part of the sheet)
 for (let i = 0; i < 6; i++) await p.mouse.wheel(0, 400);
 await p.waitForTimeout(300);
 const box = await begin.boundingBox();

@@ -164,6 +164,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .report .total td { border-top: 2px solid #3a2e1c; border-bottom: 3px double #3a2e1c; font-weight: 700; }
 .report .gap td { padding-top: 14px; font: 600 12px var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: #7a5a2a; text-align: left; }
 .intro-sheet { width: min(600px, 100%); }
+/* the start page scrolls as a whole, not inside its rounded sheet: the sheet at its full height, the screen behind
+   it scrolling (its scrollbar at the window's edge); centred while it fits */
+#modal:has(> .intro-sheet) { overflow-y: auto; place-items: start center; }
+.intro-sheet { max-height: none; overflow: visible; margin-block: auto; }
+.intro-sheet .sheet-body { overflow: visible; }
 .intro .kicker { font: italic 15px var(--body); letter-spacing: 0.08em; color: #6a5634; margin: 0; }
 .intro h1 { font: 900 64px/1 var(--head); margin: 8px 0 0; letter-spacing: 0.02em; }
 /* the title, set as on a Victorian bill: Magnate and Iron Road in black, of the same width (Magnate 1.172 times Iron

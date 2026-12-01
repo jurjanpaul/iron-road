@@ -92,4 +92,25 @@ await p.waitForFunction(() => window.__game?.game.company === 'Midland Iron Way'
 assert.equal(await p.locator('#modal:not([hidden])').count(), 0, 'the saved game resumes');
 assert.deepEqual(errors, []);
 console.log('title ok');
+// on a short window the start page scrolls as a whole: the sheet at full height, the scrollbar at the window's edge
+{
+  const q = await b.newPage({ viewport: { width: 1280, height: 600 } });
+  await q.goto(PAGE); await q.waitForTimeout(600);
+  const s = await q.evaluate(() => {
+    const body = document.querySelector('.intro-sheet .sheet-body'), modal = document.getElementById('modal');
+    return { inner: body.scrollHeight - body.clientHeight, sheetH: document.querySelector('.intro-sheet').getBoundingClientRect().height,
+      outer: modal.scrollHeight - modal.clientHeight, overflow: getComputedStyle(modal).overflowY };
+  });
+  assert.equal(s.inner, 0, 'nothing scrolls inside the sheet');
+  assert.ok(s.sheetH > 600, `the sheet at its full height (${s.sheetH})`);
+  assert.ok(s.outer > 0 && s.overflow === 'auto', 'the screen behind it scrolls');
+  // scrolled to the end, the Start button is reachable; at the top, the sheet starts on screen
+  assert.ok(await q.evaluate(() => document.querySelector('.intro-sheet').getBoundingClientRect().top >= 0), 'the top on screen');
+  await q.evaluate(() => { const m = document.getElementById('modal'); m.scrollTop = m.scrollHeight; });
+  assert.ok(await q.isVisible('[data-begin]'));
+  const r = await q.$eval('[data-begin]', e => e.getBoundingClientRect());
+  assert.ok(r.bottom <= 600, 'the Begin button within the window');
+  await q.close();
+}
 await b.close();
+
