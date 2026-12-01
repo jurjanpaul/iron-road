@@ -325,6 +325,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .save-id span { display: block; font-size: 15px; color: #3a2e1c; }
 .save-id small { display: block; font-style: italic; color: #6a5634; font-size: 13.5px; }
 .btn.ghost.danger { color: var(--warn); border-color: rgba(240, 140, 126, 0.45); } /* (something that can't be undone: in red) */
+.btn.danger:not(.ghost) { background: linear-gradient(180deg, #e07a6a, #b4483a); border-color: var(--warn); color: #fff4ec; box-shadow: 0 2px 10px rgba(224, 100, 84, 0.35); } /* (filled, glowing red as the gold buttons glow gold) */
 .btn.ghost.danger:hover { color: #ffb3a8; border-color: var(--warn); background: rgba(240, 140, 126, 0.1); }
 #context .btn.ghost.danger { display: block; width: 100%; margin-top: 8px; }
 .paper .btn.ghost.danger { color: #8a1d12; border-color: #b4483a; }

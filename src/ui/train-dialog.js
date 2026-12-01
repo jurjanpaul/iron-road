@@ -41,7 +41,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     const speed = Math.round(trainSpeed({ loco, cars: d.cars }, T.CLEAR) * 25);
     fillSheet(sheet, `<header><h1>${existing ? 'Refit' : 'Buy a Train'}</h1></header>
       ${existing ? `<label class="train-name-field"><span>Name</span><input name="train-name" type="text" maxlength="${TRAIN_NAME_MAX}" value="${esc(d.name)}" autocomplete="off" spellcheck="false"></label>
-        <p class="retire-row"><button class="btn ghost danger" data-retire="${existing.id}">Retire this train</button></p>` : ''}
+        <p class="retire-row"><button class="btn danger" data-retire="${existing.id}">Retire this train</button></p>` : ''}
       <div class="cols">
         <section><h4>Locomotive${existing ? ` <small>${esc(existing.loco.name)}, ${game.date.year - existing.built} years old</small>` : ''}</h4>
           ${existing ? `<button class="chip new-engine ${d.newEngine ? 'on' : ''}" data-new-engine>${d.newEngine ? 'Keep the old engine' : 'Fit a new engine'}</button>` : ''}
