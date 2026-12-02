@@ -33,7 +33,7 @@ export function createNews({ game, openModal, linkPlaces }) {
   function gazette(item) {
     openModal(`<div class="masthead"><span>Est. ${game.startYear ?? 1830}</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(item.date)}</span></div>
       <div class="rule"></div>${LOCO_SVG}<h2 class="headline">${linkPlaces(item.headline, { preferCity: item.kind === 'growth' })}</h2><p class="dek">${linkPlaces(item.body)}</p>
-      <button class="btn" data-close>Close</button>`, 'paper', { help: 'news' });
+      <button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news' });
   }
 
   function annualReport(r, { back } = {}) {
@@ -45,7 +45,7 @@ export function createNews({ game, openModal, linkPlaces }) {
       ].join('')}
       <tr class="gap"><td colspan="2">Capital invested</td></tr>${row('Track', r.track)}${row('Stations', r.stations)}${row('Rolling stock', r.trains)}</table>
       <p class="dek">Cash on hand ${money(r.cash)} · bonds outstanding ${money(r.bonds)}</p>
-      ${back ? '<button class="btn ghost" data-back-news>Back to the archive</button> ' : ''}<button class="btn" data-close>Close</button>`, 'paper', { help: 'money/annual-report' });
+      ${back ? '<button class="btn ghost" data-back-news>Back to the archive</button> ' : ''}<button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'money/annual-report' });
     if (back) $('#modal [data-back-news]').onclick = back;
   }
 

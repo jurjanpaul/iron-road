@@ -70,6 +70,18 @@ for (const device of [{ viewport: { width: 1280, height: 800 } }, { viewport: { 
     assert.ok((await box('#side')).top < closed.top - 100, 'and opens it again');
   } else await p.screenshot({ path: 'shots/panel-layout-desk.png' });
 
+  // one look for what is chosen (a gold outline, a light wash): the speed too, not gold-filled
+  const speed = await p.$eval('#speed button.on', e => { const c = getComputedStyle(e); return { bg: c.backgroundImage, shadow: c.boxShadow, color: c.backgroundColor }; });
+  assert.equal(speed.bg, 'none'); assert.match(speed.shadow, /inset/, 'the chosen speed outlined');
+  assert.notEqual(speed.color, 'rgb(201, 162, 74)', 'not filled with brass');
+  // cargo chips can't be pressed: no outline
+  if (!phone) {
+    await p.locator('#context .sub a, #context p a').first().click(); await p.waitForTimeout(300);
+    const chip = await p.$eval('#context .chip', e => getComputedStyle(e).borderTopColor);
+    assert.equal(chip, 'rgba(0, 0, 0, 0)', 'a cargo chip has no outline');
+    await pickTrain(p, line.train); await p.waitForTimeout(200);
+  }
+
   // the Trains list and Finances: brass for their actions
   await p.click('#trains-btn'); await p.waitForTimeout(400);
   assert.ok(await p.$eval('#modal [data-edit]', e => e.classList.contains('brass')), 'Trains list: brass');
@@ -83,6 +95,17 @@ for (const device of [{ viewport: { width: 1280, height: 800 } }, { viewport: { 
   await p.click('#modal [data-retire]'); await p.waitForSelector('[data-confirm-retire]');
   assert.ok(await p.$eval('[data-confirm-retire]', e => e.classList.contains('danger')), 'the yes in red');
   await closeModals(p);
+
+  // the newspaper's Close only leaves: an outline, not gold
+  await p.evaluate(() => { const g = window.__game.game; g.speed = 2; });
+  await p.waitForSelector('#modal .gazette, #modal [data-close].btn', { timeout: 20000 }).catch(() => {});
+  await p.evaluate(() => { window.__game.game.speed = 0; });
+  if (await p.locator('#modal .btn[data-close]').count()) assert.ok(await p.$eval('#modal .btn[data-close]', e => e.classList.contains('ghost')), 'Close in an outline');
+  await closeModals(p);
+  // the Help's current chapter: chosen
+  await p.click('#help-btn'); await p.waitForTimeout(500);
+  if (!phone) assert.match(await p.$eval('#help .help-toc li.on > a', e => getComputedStyle(e).boxShadow), /inset/, 'the current chapter outlined');
+  await p.keyboard.press('Escape');
 
   assert.deepEqual(errors, []);
   await p.close();

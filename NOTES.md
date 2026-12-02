@@ -191,7 +191,10 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   longer repeat the name (the tab has it; the station tool's price is in the tab's small line). Folded on a phone,
   the panel reaches down to the tab. Button rules: gold fill finishes a task (Begin, Buy train, Apply, Save
   game); brass (`.btn.brass`, an engraved plate) for ordinary actions (Change route & cars, Issue/Repay a bond);
-  an outline for leaving (Close, Keep it); red for what can't be undone; the chosen tool outlined in gold.
+  an outline for leaving (Close, Keep it, the newspaper's Close); red for what can't be undone. One look for what
+  is chosen: a gold outline with a light wash (the tool, the speed, the engine card, the map on the start page, the
+  Help's current chapter); the Finances tabs stay folder tabs. Nothing that can't be pressed is outlined (cargo
+  chips have none).
 - **Dialogs scroll as a whole page** (`#modal`, `#help`): the sheet at its full height, the screen behind it
   scrolling, all of the sheet moving together (its ? and ×, heading and footer: the user wants nothing detached
   from it). Only in the help do its bar (Back, ×) and the contents beside the page stay put; and an action's note

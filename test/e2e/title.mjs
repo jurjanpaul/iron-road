@@ -18,6 +18,8 @@ await p.waitForSelector('.intro', { timeout: 15000 });
 assert.equal(await p.evaluate(() => !!window.__game), false, 'no game yet');
 assert.equal(await p.locator('#loading').isHidden(), true, 'no surveying');
 assert.equal(await p.locator('#stage canvas').count(), 0, 'no map drawn');
+// the chosen map in the look for what is chosen: outlined, with a light wash
+assert.match(await p.$eval('.map-option:has(input:checked)', e => getComputedStyle(e).boxShadow), /inset/, 'the chosen map outlined');
 // every map with its starting year, in the order offered
 assert.deepEqual(await p.$$eval('.map-option b', bs => bs.map(b => b.textContent)), ['Great Britain, 1828', 'Eastern United States, 1830', 'Europe, 1900', 'The Netherlands, 1839']);
 assert.equal(await p.locator('#side').isVisible(), false, 'no game interface behind the title');

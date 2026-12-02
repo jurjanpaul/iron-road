@@ -46,7 +46,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #speed button { display: flex; align-items: center; justify-content: center; padding: 6px 9px; }
 #speed svg { display: block; }
 .zoom button { font-size: 18px; letter-spacing: 0; padding: 2px 11px; }
-#speed button.on { background: var(--brass); color: var(--ink); }
+#speed button.on { background: rgba(201, 162, 74, 0.16); color: var(--brass-hi); box-shadow: inset 0 0 0 1px var(--brass-hi); } /* (chosen: outlined, as everything chosen) */
 #speed button:hover, .zoom button:hover { color: var(--cream); background: rgba(255, 255, 255, 0.08); }
 
 /* sidebar */
@@ -106,7 +106,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .muted { color: #9b927e; font-size: 14.5px !important; }
 .warn { color: var(--warn); }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; padding: 2px 9px 2px 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; padding: 2px 9px 2px 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); border: 1px solid transparent; } /* (not pressable: no outline) */
 .chip::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
 .chip b { font-weight: 600; color: var(--brass-hi); }
 .bar { display: grid; grid-template-columns: 90px 1fr 26px; align-items: center; gap: 8px; font-size: 14px; margin: 3px 0; }
@@ -319,7 +319,8 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 /* the map: a choice of one, as radio buttons */
 .intro .maps { border: 0; padding: 0; margin: 14px 0 12px; display: grid; grid-template-columns: repeat(2, 1fr); /* four maps: two by two */ gap: 6px 16px; text-align: left; }
 .intro .maps legend { padding: 0; margin-bottom: 4px; font: 600 15px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #6a5634; }
-.map-option { display: flex; gap: 10px; align-items: flex-start; padding: 6px 4px; cursor: pointer; }
+.map-option { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.map-option:has(input:checked) { background: rgba(201, 162, 74, 0.16); box-shadow: inset 0 0 0 1.5px #b08a3a; } /* (chosen: outlined, as everything chosen) */
 .map-option input { appearance: none; flex: none; width: 20px; height: 20px; margin: 3px 0 0; border: 2px solid #3a2e1c; border-radius: 50%; background: #fbf6e8; display: grid; place-content: center; cursor: pointer; }
 .map-option input::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #3a2e1c; transform: scale(0); transition: transform 0.12s; }
 .map-option input:checked::before { transform: scale(1); }
@@ -519,7 +520,7 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-toc > ol > li:first-child > a::before { content: ''; }
 .help-toc a { display: block; padding: 3px 6px; border-radius: 6px; color: #3a2e1c; text-decoration: none; }
 .help-toc a:hover { background: rgba(40, 30, 18, 0.07); }
-.help-toc li.on > a { background: rgba(201, 162, 74, 0.3); font-weight: 600; }
+.help-toc li.on > a { background: rgba(201, 162, 74, 0.16); box-shadow: inset 0 0 0 1.5px #b08a3a; font-weight: 600; } /* (chosen: outlined, as everything chosen) */
 .help-toc li ol { margin: 2px 0 6px 14px; font-size: 14.5px; border-left: 2px solid rgba(201, 162, 74, 0.5); }
 .help-page { padding: 18px 34px 28px; line-height: 1.5; font-size: 17.5px; outline: none; -webkit-user-select: text; user-select: text; }
 .help-page h1 { font: 700 32px/1.15 var(--head); margin: 4px 0 14px; }
