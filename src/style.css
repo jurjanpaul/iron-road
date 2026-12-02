@@ -18,7 +18,7 @@
   --paper: #f4ecd7;
   --head: "Playfair Display", Georgia, serif;
   --body: "EB Garamond", Georgia, serif;
-  --side: 312px;
+  --side: clamp(312px, calc(100vw - 560px), 410px); /* (on a computer: room in the focus tab for a name beside the cash; narrower only where the map would get under 560px) */
 }
 * { box-sizing: border-box; }
 /* the title screen stands on its own: no game interface behind it yet */
@@ -252,7 +252,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .spinner { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(201, 162, 74, 0.25); border-top-color: var(--brass-hi); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-@media (max-width: 1360px) and (min-width: 821px) { .clock { left: 274px; transform: none; } }
+@media (max-width: 1360px) and (min-width: 1230px) { .clock { left: 274px; transform: none; } } /* (beside the logo) */
+@media (max-width: 1229px) and (min-width: 821px) { .clock { left: 14px; top: 104px; transform: none; } } /* (no room beside it: under it) */
+@media (max-width: 900px) and (min-width: 821px) { .clock { gap: 8px; } #date { min-width: 0; } } /* (the narrowest windows: a tighter bar) */
 
 /* phones & narrow windows: the sidebar becomes a bottom drawer */
 @media (max-width: 820px) {

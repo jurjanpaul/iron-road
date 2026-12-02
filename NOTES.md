@@ -124,8 +124,11 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   page with everything in them; only the Help's bar and contents stay put.
 - **The panel:** a dark deck (Trains/Finances/News, minimap, tools) over a folder whose tab (`#focus`) names what is
   in focus; the cash beside the tab in a column of fixed width (up to hundreds of millions, 14px clear), so the tab
-  keeps its width; "Cash" labelled like the tab's own label. On a computer the panel is 312px (JP is testing whether
-  it should be wider, perhaps 410px). On a phone it is a bottom sheet folding down to the tab.
+  keeps its width; "Cash" labelled like the tab's own label. On a computer the panel is 410px (`--side`: room for
+  "New Station" beside the most cash), narrower only where the map would get under 560px; the text stays as it was
+  (JP: bigger would cramp it again). The top bar sits centred over the map, beside the logo from 1360px down to
+  1230px, under it below that, tighter below 900px (`test/e2e/hud-fit.mjs`). On a phone the panel is a bottom sheet
+  folding down to the tab.
 - **Buttons:** gold fill finishes a task; brass (`.btn.brass`) for ordinary actions; an outline for leaving; red for
   what can't be undone (Retire this train, Declare bankruptcy). What is chosen: a gold outline with a light wash.
   Nothing that can't be pressed is outlined.
@@ -169,4 +172,3 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - A pop-up for a station's improvements; count badges on the Trains/News buttons.
 - One ban covering all rate wars, rather than one per station.
 - A different map sprite for each engine.
-- A wider panel on computers, perhaps with larger text (JP to decide after testing).

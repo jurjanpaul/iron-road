@@ -40,7 +40,7 @@ const copies = await p.evaluate(() => window.__game.terrain.chunks.filter(c => c
 assert.equal(copies, 0, 'no landscape pictures kept in memory');
 // …and it is still on screen: open country north of London is green, not the background colour
 const london = await centre('London');
-const land = await pixel(420, 100);
+const land = await pixel(400, 230); // (below the top bar, which sits under the logo in a window this narrow)
 assert.ok(land[1] > 90 && land[1] > land[2], `land drawn: ${land}`);
 
 // a town grows: a new square, with its picture and a street to it
@@ -67,14 +67,14 @@ const mini = await p.evaluate(() => {
 assert.ok(mini[0] > mini[1], `a town on the minimap: ${mini}`);
 
 // the GPU loses everything (as a phone may when the browser is in the background): painted again
-const before = await pixel(420, 100);
+const before = await pixel(400, 230);
 await p.evaluate(() => { const ext = window.__game.scene.app.renderer.gl.getExtension('WEBGL_lose_context'); window.__lose = ext; ext.loseContext(); });
 await p.waitForTimeout(300);
 await p.evaluate(() => window.__lose.restoreContext());
 await p.waitForFunction(() => !window.__game.scene.landscapeBusy() && window.__game.terrain.chunks.every(c => !c.canvas), null, { timeout: 60000 });
 await p.waitForTimeout(800);
 assert.equal(await p.evaluate(() => window.__game.scene.landscapeRepaints()), 1, 'painted again');
-const after = await pixel(420, 100);
+const after = await pixel(400, 230);
 assert.ok(Math.abs(after[1] - before[1]) < 12 && after[1] > 90, `the landscape back: ${before} → ${after}`);
 const houses = await p.evaluate(() => window.__game.scene.townStats().houses);
 assert.equal(houses, towns.houses + 1, 'towns still there');

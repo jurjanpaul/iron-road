@@ -27,6 +27,13 @@ for (const device of [{ viewport: { width: 1280, height: 800 } }, { viewport: { 
   const gap = (await p.$eval('#cash', e => e.getBoundingClientRect().left)) - (await box('#focus')).right;
   assert.ok(gap >= 13, `the cash clear of the tab (${gap}px)`);
   assert.ok(await p.$eval('#cash', e => e.scrollWidth <= e.clientWidth + 1), 'and fits');
+  // room in the tab for the tools' names, beside the most cash: "New Station" in full (the panel is wider on a computer)
+  if (!phone) {
+    await p.click('.tool[data-tool="depot"]'); await tabWidth(999999999);
+    assert.equal(await p.textContent('#focus-name'), 'New Station');
+    assert.ok(await p.$eval('#focus-name', e => e.scrollWidth <= e.clientWidth), '"New Station" not cut short');
+    await p.click('.tool[data-tool="inspect"]'); await pickTrain(p, line.train);
+  }
   await tabWidth(1000000);
   // "Cash" labelled as the tab's own label: not in italics, in small capitals
   const label = sel => p.$eval(sel, e => { const c = getComputedStyle(e); return { style: c.fontStyle, transform: c.textTransform, size: c.fontSize, color: c.color, spacing: c.letterSpacing }; });
