@@ -19,13 +19,16 @@ cash below zero. Cash below zero at a year's end costs <b>12% interest</b> on wh
 </figure>
 <p><b>Finances</b> (or <kbd>F</kbd>) has two tabs. <b>Company</b> shows the bonds outstanding, the
 <a href="#news/climate">economic climate</a>, cash, <a href="#money/book-value">book value</a>, revenue so far this
-year and last year's operating profit. <b>Stock market</b> is a chapter of its own: <a href="#stock-market">the stock
+year, last year's operating profit and how your <a href="#money/stockholders">stockholders</a> feel; below the bond
+buttons is <a href="#money/bankruptcy">Declare bankruptcy</a>. <b>Stock market</b> is a chapter of its own: <a href="#stock-market">the stock
 market</a>. Both keep up to date while the game runs.</p>
 
 <h2 id="bonds">Bonds</h2>
-<p>When you need money, <b>issue a bond</b>: 500,000 at once, up to eight bonds in all. The rate depends on the
+<p>When you need money, <b>issue a bond</b>: 500,000 at once. The rate depends on the
 <a href="#news/climate">economic climate</a> (from 2% in a boom to 6% in a panic) plus 1% for every bond already
-outstanding, so each one costs more than the last. Interest is paid at the end of each year.</p>
+outstanding, so each one costs more than the last. Once a new bond would cost <b>9%</b>, the bankers lend no more: in a
+boom you can have up to seven bonds, in normal times five, in a panic three. Interest is paid at the end of each
+year.</p>
 <p>With 500,000 to spare, <b>repay a bond</b>: the dearest goes first.</p>
 <div class="example"><b>Example</b>In a normal year, with the starting bond outstanding, a second bond might cost 5%:
 25,000 a year in interest. If a new line it pays for earns more than that, it was worth it.</div>
@@ -46,8 +49,33 @@ outstanding, so each one costs more than the last. Interest is paid at the end o
 </figure>
 <p>At the start of every year the Board of Directors publishes the past year's report: revenue, each kind of
 maintenance, interest and the <b>operating profit</b>; then the capital invested in track, stations and trains, and cash
-and bonds at the year's end. Old reports are kept with the <a href="#news/back-issues">back issues</a> of the
+and bonds at the year's end, and the verdict of your <a href="#money/stockholders">stockholders</a>. Old reports are kept with the <a href="#news/back-issues">back issues</a> of the
 newspaper.</p>
+
+<h2 id="stockholders">Your stockholders</h2>
+<p>Your stockholders want a rising share price. From the end of your third year, each annual report gives their
+verdict: <b>Pleased</b>, <b>Uneasy</b>, <b>Unhappy</b> or <b>Angry</b>.</p>
+<table>
+  <tr><th>The year's share price</th><th>Stockholders</th></tr>
+  <tr><td>Up, and up over the last five years</td><td>Calmer by a step</td></tr>
+  <tr><td>Up, but still down over the last five years</td><td>No change</td></tr>
+  <tr><td>Down</td><td>Angrier by a step</td></tr>
+</table>
+<p>When they are angry the newspaper warns you. One more year of a falling share price and they throw you out of office:
+the game is over. They cannot do that while your railroad holds at least half of its own stock (treasury stock, bought
+on the <a href="#stock-market/trading">stock market</a>).</p>
+
+<h2 id="bankruptcy">Bankruptcy</h2>
+<p>Deep in debt, you can <b>declare bankruptcy</b>, at the bottom of the Company tab. You are shown what it means
+first, and asked again.</p>
+<ul>
+  <li>Your cash repays what bonds it can.</li>
+  <li>Half of the bonds left are cancelled (rounded down).</li>
+  <li>Your railroad's own stock, and what other railroads hold of it, is cancelled: the public holds all 100,000
+    shares.</li>
+  <li>No new track until every bond is repaid and there is cash in hand.</li>
+  <li>Every bankruptcy makes new bonds 1% dearer, so after a few you cannot borrow at all.</li>
+</ul>
 
 <h2 id="book-value">Book value</h2>
 <p>A railroad's <b>book value</b> (its net worth) is what it owns less what it owes: cash less bonds, plus every station,

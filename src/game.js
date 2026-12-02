@@ -12,6 +12,7 @@ import { monthlyMarket, newStock } from './stocks.js';
 import { generateWorld } from './world.js';
 import { newLedger, announce } from './company.js';
 import { annualCosts } from './finance.js';
+import { judgeStockholders, newBoard, JUDGED_FROM } from './board.js';
 import { growIndustries, growCities, openIndustries } from './growth.js';
 import { DAYS_PER_MONTH, SCENARIOS, WEAR, OVERDRAFT_RATE, BOND_SIZE, DEFAULT_COMPANY } from './rules.js';
 import { stationsMonthly, refreshStation } from './stations.js';
@@ -50,6 +51,7 @@ export function createGame({ seed, w = 144, h = 96, world, map, company, vary } 
     rivals: [], rateWars: [], warBans: [], over: null,
     economy: newEconomy(),
     stock: newStock(),
+    board: newBoard(), bankruptcies: 0,
     rngState: seedState(`${seed ?? vary ?? 'rails'}-business`), // the business news of this game
   };
 }
@@ -66,7 +68,7 @@ function monthly(g) {
 function yearly(g) {
   growIndustries(g);
   growCities(g);
-  g.stations.forEach(s => refreshStation(g, s));
+  g.stations.forEach(s => s.gone || refreshStation(g, s));
   const costs = annualCosts(g);
   g.cash -= costs.upkeep + costs.interest;
   for (const k of ['trainMaint', 'trackMaint', 'stationMaint', 'interest']) g.ledger[k] += costs[k];
@@ -80,6 +82,9 @@ function yearly(g) {
   const report = { year: g.date.year, ...L, net: L.revenue - L.trainMaint - L.trackMaint - L.stationMaint - L.interest, cash: g.cash, bonds: g.bonds };
   g.reports.push(report);
   announce(g, `Annual Report for ${g.date.year}`, '', 'report');
+  // the stockholders' verdict on the year, in the report (once they judge), and their news after it
+  judgeStockholders(g);
+  if (g.board.prices.length >= JUDGED_FROM) report.mood = g.board.mood;
   rivalsYearly(g);
   for (const t of g.trains) t.revenueYear = 0;
   g.ledger = newLedger();
@@ -109,9 +114,9 @@ export function advance(g, days) {
 }
 
 // the game's rules, from its modules
-export { MONTHS, STATION_TYPES, LOCOS, LOCOS_GB, LOCOS_EU, SCENARIOS, CAR_PRICE, CAR_UPKEEP, WEAR, SERVICED_SHARE, TRACK_UPKEEP, OVERDRAFT_RATE, MAX_CARS, MAX_STOPS, BOND_SIZE, MAX_BONDS, IMPROVEMENTS, DEFAULT_COMPANY, GAME_SPEEDS, daysPerSecond } from './rules.js';
+export { MONTHS, STATION_TYPES, LOCOS, LOCOS_GB, LOCOS_EU, SCENARIOS, CAR_PRICE, CAR_UPKEEP, WEAR, SERVICED_SHARE, TRACK_UPKEEP, OVERDRAFT_RATE, MAX_CARS, MAX_STOPS, BOND_SIZE, IMPROVEMENTS, DEFAULT_COMPANY, GAME_SPEEDS, daysPerSecond } from './rules.js';
 export { fmtDate, announce, rivalOf, stationsOf, spend } from './company.js';
 export { loadDays, nextStationType, upgradeStation, refreshStation, buyImprovement, deliveryRevenue, canPlaceStation, competitorAreaAt, stationProblem, placeStation, callable, mainStation, stationUpkeep } from './stations.js';
 export { routeProblem, tidyRoute, availableLocos, trainSpeed, engineShopFor, buyTrain, refitTrain, trainById, retireTrain, renameTrain, TRAIN_NAME_MAX, replaceEngine, setRoute, trainMaintenance, trainBookValue, loadByType } from './trains.js';
 export { trackCost, trackSegments, layTrack, layStep, tearUp } from './construction.js';
-export { annualCosts, bookValue, nextBondRate, issueBond, repayBond } from './finance.js';
+export { annualCosts, bookValue, nextBondRate, issueBond, repayBond, canIssueBond, declareBankruptcy, trackBanned, BOND_RATE_LIMIT } from './finance.js';

@@ -1,6 +1,7 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
 import { esc, hex, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor } from './common.js';
-import { MONTHS, bookValue, rivalOf, stationsOf, issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../game.js';
+import { MONTHS, bookValue, rivalOf, stationsOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, trackBanned, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
+import { MOODS, JUDGED_FROM, safeFromBoard } from '../board.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, operateTargets } from '../operate.js';
 import { servesTown } from '../rivals.js';
@@ -83,13 +84,44 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         <tr><td>Book value <small>what it owns (track, stations and trains at cost) less what it owes</small></td><td>${money(bookValue(game))}</td></tr>
         <tr><td>Revenue so far in ${game.date.year}</td><td>${money(game.ledger.revenue)}</td></tr>
         ${last ? `<tr><td>Operating profit ${last.year}</td><td>${money(last.net)}</td></tr>` : ''}
+        ${stockholdersRow()}
       </table>
+      ${trackBanned(game) ? '<p class="danger-note">Since the bankruptcy, no new track until every bond is repaid and there is cash in hand.</p>' : ''}
       <div class="fin-actions">
-        <button class="btn brass" data-issue ${game.bondList.length >= MAX_BONDS ? 'disabled' : ''}>Issue ${money(BOND_SIZE)} bond at ${pct(nextBondRate(game))}</button>
+        <button class="btn brass" data-issue ${canIssueBond(game) ? '' : 'disabled'}>Issue ${money(BOND_SIZE)} bond at ${pct(nextBondRate(game))}</button>
         <button class="btn brass" data-repay ${dearest && game.cash >= BOND_SIZE ? '' : 'disabled'}>${dearest ? `Repay a ${pct(dearest.rate)} bond` : 'Repay a bond'}</button>
       </div>
-      <p class="fin-note"><i>Bonds come in ${money(BOND_SIZE)} blocks, at most ${MAX_BONDS}. Each one outstanding raises the rate on the next; repaying retires the dearest first. Interest is paid at year end.</i></p>
+      ${canIssueBond(game) ? '' : `<p class="muted">The bankers will lend no more: a new bond would cost ${pct(nextBondRate(game))}.</p>`}
+      <p class="fin-note"><i>Bonds come in ${money(BOND_SIZE)} blocks. Each one outstanding raises the rate on the next, and once a new one would cost ${pct(BOND_RATE_LIMIT)} the bankers lend no more. Repaying retires the dearest first. Interest is paid at year end.</i></p>
+      <div class="fin-actions end"><button class="btn danger small" data-bankrupt>Declare bankruptcy…</button></div>
       <button class="btn ghost" data-close>Close the books</button>`;
+  };
+  // how the stockholders feel about the president (once they judge, from the third year)
+  const stockholdersRow = () => {
+    const b = game.board;
+    if (!b || b.prices.length < JUDGED_FROM) return '';
+    const note = b.mood === MOODS.length - 1 ? (safeFromBoard(game) ? 'but the treasury’s half of the stock keeps you in office' : 'another year of a falling share price and they throw you out') : 'they want a rising share price';
+    return `<tr><td>Stockholders <small>${note}</small></td><td>${MOODS[b.mood]}</td></tr>`;
+  };
+  // bankruptcy is big and cannot be undone: first say what it means and ask again
+  const bankruptHTML = () => {
+    const repaid = (() => { let cash = game.cash, n = 0; for (const b of [...game.bondList].sort((a, c) => c.rate - a.rate)) { if (cash < b.amount) break; cash -= b.amount; n++; } return n; })();
+    const left = game.bondList.length - repaid, cancelled = Math.floor(left / 2);
+    return `<div class="masthead"><span>Board of Directors</span><h1>Bankruptcy?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+      <div class="takeover-confirm">
+        <p class="dek">${esc(game.company)} would go to court to be rid of its debts. This cannot be undone.</p>
+        <table class="report summary">
+          <tr><td>Bonds repaid from the cash</td><td>${repaid}</td></tr>
+          <tr><td>Bonds cancelled: half of the rest</td><td>${cancelled}</td></tr>
+          <tr><td>Bonds still owed</td><td>${left - cancelled}</td></tr>
+          <tr><td>Its own stock, and what other railroads hold of it</td><td>cancelled</td></tr>
+          <tr><td>Shares, all with the public</td><td>${(100000).toLocaleString('en-US')}</td></tr>
+        </table>
+        <p class="fin-note"><i>Until every bond is repaid and there is cash in hand, no new track may be laid. Each bankruptcy makes new bonds 1% dearer.</i></p>
+        <div class="fin-actions"><button class="btn danger" data-confirm-bankrupt>Declare bankruptcy</button>
+        <button class="btn ghost" data-cancel-bankrupt>Cancel</button></div>
+      <button class="btn ghost" data-close>Close the books</button>
+      </div>`;
   };
   // taking over is big and cannot be undone: first show what it brings and ask again
   const takeoverHTML = owner => {
@@ -186,6 +218,9 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       return;
     }
     if (b('[data-take]')) return drawTakeover(+b('[data-take]').dataset.take);
+    if (b('[data-bankrupt]')) return show(bankruptHTML);
+    if (b('[data-cancel-bankrupt]')) return draw();
+    if (b('[data-confirm-bankrupt]')) { declareBankruptcy(game); draw(); renderLedger(); return; }
     if (b('[data-cancel-take]')) return draw();
     const r = b('[data-issue]') ? issueBond(game) : b('[data-repay]') ? repayBond(game)
       : b('[data-tender]') ? tender(game, YOU, +b('[data-tender]').dataset.tender, b('[data-tender]').dataset.holder)

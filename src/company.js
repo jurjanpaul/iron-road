@@ -15,7 +15,7 @@ export function announce(g, headline, body = '', kind = 'news') {
 // Companies are numbered: YOU (0) is your railroad, rivals are 1… (g.rivals[owner - 1]).
 export { YOU };
 // a company's stations
-export const stationsOf = (g, owner) => g.stations.filter(s => s.owner === owner);
+export const stationsOf = (g, owner) => g.stations.filter(s => s.owner === owner && !s.gone); // (not a dissolved railroad's)
 export const rivalOf = (g, owner) => g.rivals?.[owner - 1];
 
 export function spend(g, amount, category, owner = YOU) {

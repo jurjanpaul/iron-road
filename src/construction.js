@@ -7,6 +7,7 @@ import { hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segm
 import { NO_OWNER, YOU } from './world.js';
 import { rivalOf, spend } from './company.js';
 import { settleStations } from './stations.js';
+import { trackBanned } from './finance.js';
 
 // What building along a path costs now: land and labour follow the economic climate.
 export const trackCost = (g, path) => Math.round(path.cost * climate(g).build);
@@ -19,6 +20,7 @@ export function trackSegments(world, owner = YOU) {
 
 export function layTrack(g, path, owner = YOU) {
   if (!path) return { ok: false, error: 'No route there' };
+  if (owner === YOU && trackBanned(g)) return { ok: false, error: 'Since the bankruptcy, no new track until every bond is repaid and there is cash in hand' };
   const [sx, sy] = path.tiles[0];
   if (!hasTrack(g.world, sx, sy, owner)) return { ok: false, error: 'Track must start from your railway' };
   const { world } = g;

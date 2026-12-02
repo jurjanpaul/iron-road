@@ -38,7 +38,7 @@ for (const seed of ['gc-1', 'gc-2', 'gc-3', 'gc-4', 'gc-5', 'gc-6', 'gc-7', 'gc-
       advance(g, 30);
       wars = Math.max(wars, g.news.filter(n => /wins the rate war/.test(n.headline)).length);
     }
-    assert.ok(wars >= 10, `${wars} rate wars fought`);
+    assert.ok(wars >= 5, `${wars} rate wars fought`); // (fewer where a failing rival is dissolved early on)
     assert.deepEqual(garbage(g), []);
   });
 }

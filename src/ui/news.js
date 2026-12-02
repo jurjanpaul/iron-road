@@ -1,6 +1,7 @@
 // The gazette, annual reports, the ticker and the news archive.
 import { $, esc, money } from './common.js';
 import { MONTHS } from '../game.js';
+import { MOODS } from '../board.js';
 import { YOU } from '../world.js';
 
 const LOCO_SVG = `<svg class="engraving" viewBox="0 0 220 90"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
@@ -44,7 +45,7 @@ export function createNews({ game, openModal, linkPlaces }) {
         row('Station maintenance', -r.stationMaint), row('Bond interest', -r.interest), row('Operating profit', r.net, 'total'),
       ].join('')}
       <tr class="gap"><td colspan="2">Capital invested</td></tr>${row('Track', r.track)}${row('Stations', r.stations)}${row('Rolling stock', r.trains)}</table>
-      <p class="dek">Cash on hand ${money(r.cash)} · bonds outstanding ${money(r.bonds)}</p>
+      <p class="dek">Cash on hand ${money(r.cash)} · bonds outstanding ${money(r.bonds)}${r.mood != null ? ` · stockholders ${MOODS[r.mood].toLowerCase()}` : ''}</p>
       ${back ? '<button class="btn ghost" data-back-news>Back to the archive</button> ' : ''}<button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'money/annual-report' });
     if (back) $('#modal [data-back-news]').onclick = back;
   }

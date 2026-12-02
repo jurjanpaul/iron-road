@@ -93,7 +93,7 @@ export function refitTrain(g, train, { cars, stops }) {
 function servedByOthers(g, station) {
   const near = (s, [x, y]) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius;
   const towns = g.world.cities.filter(c => c.tiles.some(t => near(station, t)));
-  return g.stations.some(o => o.owner !== station.owner && towns.some(c => c.tiles.some(t => near(o, t))));
+  return g.stations.some(o => o.owner !== station.owner && !o.gone && towns.some(c => c.tiles.some(t => near(o, t))));
 }
 
 // A train's number is its id; trains are found by it, as retiring one leaves a gap.

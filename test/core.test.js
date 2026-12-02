@@ -206,7 +206,7 @@ test('tearing up track removes rails but never a station', () => {
   assert.ok(!tearUp(g, 2, 2).ok);
 });
 
-import { issueBond, repayBond, nextBondRate, BOND_SIZE, MAX_BONDS } from '../src/game.js';
+import { issueBond, repayBond, nextBondRate, BOND_SIZE } from '../src/game.js';
 
 test('bonds: start with one, issue more at rising rates, up to a limit', () => {
   const g = createGame({ world: flatWorld(10, 10) });
@@ -217,7 +217,7 @@ test('bonds: start with one, issue more at rising rates, up to a limit', () => {
   assert.equal(g.cash, cash + BOND_SIZE);
   assert.equal(g.bondList.at(-1).rate, rate);
   assert.ok(nextBondRate(g) > rate, 'credit gets dearer');
-  while (g.bondList.length < MAX_BONDS) issueBond(g);
+  while (issueBond(g).ok);
   assert.ok(!issueBond(g).ok, 'limit reached');
 });
 

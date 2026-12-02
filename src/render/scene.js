@@ -126,6 +126,11 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
   let stationRedraws = 0; // (for tests)
   function redrawStations() {
     for (const s of game.stations) {
+      if (s.gone) { // a dissolved railroad's: off the map
+        const old = stationViews.get(s.id);
+        if (old) { old.body.destroy({ children: true, context: true }); old.label.destroy({ children: true, context: true }); stationViews.delete(s.id); }
+        continue;
+      }
       const color = s.owner ? rivalOf(game, s.owner)?.color ?? null : null;
       const old = stationViews.get(s.id), sig = `${s.type}/${s.angle}/${s.improvements.join()}/${color}`;
       if (old?.sig === sig) continue; // unchanged: drawn already

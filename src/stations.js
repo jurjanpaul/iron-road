@@ -27,7 +27,7 @@ function stationName(g, x, y, type) {
   const near = nearest(world.cities, { x, y });
   const base = near ? near.name : 'Prairie';
   const close = near && distance(near, { x, y }) <= 5;
-  const used = n => g.stations.some(s => s.name === n);
+  const used = n => g.stations.some(s => s.name === n && !s.gone);
   const candidates = close
     ? [base, `${base} ${STATION_TYPES[type].name}`, `${base} Junction`, `East ${base}`, `West ${base}`]
     : [`${base} Crossing`, `${base} Siding`, `${base} Summit`, `${base} Falls`];
@@ -86,9 +86,9 @@ export function credit(g, station, type) {
 
 // A competitor's station whose area covers (x, y): no one may open a depot there.
 export const competitorAreaAt = (g, x, y, owner) =>
-  g.stations.find(s => s.owner !== owner && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius) ?? null;
+  g.stations.find(s => s.owner !== owner && !s.gone && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius) ?? null;
 
-const hasStations = (g, owner) => g.stations.some(s => s.owner === owner);
+const hasStations = (g, owner) => g.stations.some(s => s.owner === owner && !s.gone);
 
 // Why `owner` may not open a station at (x, y), or null if it may: the one rule for the game, the Station tool and
 // the rivals. A railroad's first station can go anywhere; later ones only on its own track. With onTrack false, that
@@ -104,7 +104,7 @@ export function stationProblem(g, x, y, owner = YOU, { onTrack = true } = {}) {
   if (world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner) return 'Stations must be built on your track';
   const theirs = competitorAreaAt(g, x, y, owner);
   if (theirs) return `Inside the area of ${theirs.name}, a competitor’s station`;
-  if (g.stations.some(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < 3)) return 'Too close to another station';
+  if (g.stations.some(s => !s.gone && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < 3)) return 'Too close to another station';
   return null;
 }
 
@@ -152,7 +152,7 @@ export function settleStations(g) {
 // None for a company without stations. (Company names link to it.)
 export function mainStation(g, owner) {
   let best = null;
-  for (const s of g.stations) if (s.owner === owner && (!best || (s.earned ?? 0) > (best.earned ?? 0))) best = s;
+  for (const s of g.stations) if (s.owner === owner && !s.gone && (!best || (s.earned ?? 0) > (best.earned ?? 0))) best = s;
   return best;
 }
 
@@ -189,6 +189,7 @@ export const stationUpkeep = s => STATION_TYPES[s.type].upkeep + s.improvements.
 // supply arrives, up to what the platform holds (`more`: good times bring more cargo)
 export function stationsMonthly(g, more) {
   for (const s of g.stations) {
+    if (s.gone) continue; // (a dissolved railroad's)
     for (const k of Object.keys(s.waiting)) if (!keeps(s, k)) s.waiting[k] *= MONTHLY_KEEP[k] ?? 0.9;
     for (const [k, v] of Object.entries(s.supply)) s.waiting[k] = Math.min(capFor(s, k), (s.waiting[k] ?? 0) + v * more);
   }

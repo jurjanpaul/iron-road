@@ -349,3 +349,20 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   changes. Faded towards the text and at every edge by two masks (.map-art, .map-outline), so no straight edge shows.
   Sizes per map in style.css (Great Britain 150%, the Netherlands 115%: zoomed out, others 170% of the option).
 - The OpenStreetMap credit is in the Help's credits only, not in the Netherlands' description.
+
+## Borrowing, bankruptcy, stockholders, failing rivals (2 December 2026)
+- Bonds (finance.js): no fixed maximum any more. `canIssueBond`: the next rate (climate's 2–6% + 1% a bond outstanding
+  + 1% a bankruptcy) must stay under `BOND_RATE_LIMIT` 9%: 7 bonds in a boom, 5 normal, 3 in a panic (the original's table).
+- `declareBankruptcy`: cash repays bonds (dearest first) while it can; half the rest (rounded down, the dearest) are
+  cancelled; `g.stock.holders = {}`, shares 100,000; `g.bankruptcies++`. `trackBanned(g)` (no track for YOU in layTrack)
+  until cash > 0 and no bonds. Finances: a confirmation view like Take over; "Declare bankruptcy…" small, red, right.
+- Stockholders (board.js, `g.board = { mood, prices }`): judged at each year end after the report, from the third year.
+  Price up and the 5-year average return positive: mood −1; up but average not positive: unchanged; down: +1. MOODS
+  Pleased/Uneasy/Unhappy/Angry; angry → a 'board' gazette warning; another down year → `g.over` (fired), unless the
+  treasury holds half the stock. The report keeps `mood`. The original judged every two years and doesn't document the
+  rule; this is a reading of its manual. A passive player (one line) is thrown out after 6–9 years.
+- Failing rivals (rivals.js): `r.lowMonths` counts months below `LOW_PRICE` 5; at a year end, after `LOW_MONTHS` 24,
+  odds `DISSOLVE_ODDS` 0.5 (not one you control): `dissolveRival` ends its rate wars, marks its stations `gone`
+  (stationAt cleared; skipped by stationsOf, mainStation, the renderer, minimap, places, siting and supply), removes its
+  track, clears other rivals' stubs (`clearUp`; your track stays), and its holdings go back to the public. Station ids
+  are positions, so gone stations stay in g.stations. No new rivals replace them (only three are ever chartered).

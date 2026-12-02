@@ -6,7 +6,8 @@ const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
 await p.goto(PAGE);
 await startGame(p);
 // a big game: twenty years of rivals building
-await p.evaluate(() => { const { game, advance } = window.__game; advance(game, 360 * 20); game.news.length = 0; });
+// (failing rivals are kept in business, so that the network grows as big as it can: this is about memory)
+await p.evaluate(() => { const { game, advance } = window.__game; for (let y = 0; y < 20; y++) { advance(game, 360); for (const r of game.rivals) r.lowMonths = 0; } game.news.length = 0; });
 await closeModals(p, { max: 80, wait: 20 });
 const cdp = await p.context().newCDPSession(p);
 const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); await p.waitForTimeout(200); await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
@@ -60,7 +61,9 @@ assert.ok(h1 - h0 < 4e6, `heap grew by ${((h1 - h0) / 1e6).toFixed(1)} MB over 6
 // and with trains running for a while at fast speed: nothing piles up either
 await p.evaluate(() => {
   const { game, api } = window.__game;
-  const r = game.rivals[0];
+  // (the biggest rival still in business: failing ones fold; and the test's idle president is kept in office)
+  const r = game.rivals.filter(x => x.active).sort((x, y) => api.stationsOf(game, y.id).length - api.stationsOf(game, x.id).length)[0];
+  game.over = null; game.board.mood = 0;
   r.stock.holders = { 0: 60000 };
   api.takeOver(game, r.id);
   game.cash = 1e8;

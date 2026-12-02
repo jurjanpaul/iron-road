@@ -9,7 +9,7 @@ export function createGameMenu({ game, scene, st, openModal, closeModal, onNewMa
     const sheet = openModal(`<div class="masthead"><span>Extra edition</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(n.date)}</span></div>
       <div class="rule"></div><h2 class="headline">${esc(n.headline)}</h2><p class="dek">${esc(n.body)}</p>
       <div class="fin-actions"><button class="btn" data-new>New game</button><button class="btn ghost" data-saves>Load a saved game</button></div>
-      <button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'stock-market/taken-over' });
+      <button class="btn ghost" data-close>Close</button>`, 'paper', { help: /thrown out/.test(n.headline) ? 'money/stockholders' : 'stock-market/taken-over' });
     sheet.querySelector('[data-new]').onclick = () => { closeModal(); onNewMap({ map: game.scenario.id }); };
     sheet.querySelector('[data-saves]').onclick = () => openGameMenu();
   }

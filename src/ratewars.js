@@ -84,7 +84,7 @@ export function tearUpLines(g, station, loser) {
 
 // What a cut leaves behind goes too: stubs that now lead nowhere (followed back to where the line has
 // somewhere to go), and any of the owner's track no longer joined to one of its stations.
-function clearUp(g, owner, cuts) {
+export function clearUp(g, owner, cuts) {
   const { world } = g, { w } = world;
   const links = i => [...Array(8).keys()].filter(d => world.track[i] & (1 << d));
   const next = (i, d) => i + DIRS[d][1] * w + DIRS[d][0];

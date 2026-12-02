@@ -240,7 +240,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       else if (n.kind === 'warning') toast(n.headline, 'warn');
       else if (n.kind === 'growth') { if (/into a city/.test(n.headline)) gazette(n); else toast(n.headline); }
       else if (n.kind === 'rival' || n.kind === 'ratewar' || n.kind === 'takeover') { gazette(n); scene.redrawTrack(); scene.redrawStations(); st.dirty = true; }
-      else if (n.kind === 'economy') gazette(n);
+      else if (n.kind === 'economy' || n.kind === 'board' || n.kind === 'bankruptcy') gazette(n);
       else if (n.kind === 'over') { gameOver(n); if (STORE) deleteSave(STORE, 'auto'); } // (nothing left to continue)
     }
   }
@@ -288,6 +288,9 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     }
     const sig = `${game.trackVersion}/${game.stations.length}/${game.stations.reduce((n, s) => n + s.owner, 0)}/${game.stations.reduce((n, s) => n + s.type.length, 0)}`;
     if (sig !== st.drawn) { st.drawn = sig; scene.redrawTrack(); scene.redrawStations(); }
+    // a station in focus that has gone (its railroad dissolved): its square instead
+    const gone = st.selected?.kind === 'station' && game.stations[st.selected.id];
+    if (gone?.gone) select({ kind: 'tile', x: gone.x, y: gone.y });
     processNews();
     st.refresh -= dtReal;
     // the side panel needn't keep up with every frame: twice a second is plenty

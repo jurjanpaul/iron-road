@@ -23,7 +23,7 @@ export function shareChartHTML(game, currency = '$', width = 520) {
   const W = Math.max(280, Math.round(width)), R = W < 420 ? 76 : 92;
   const series = marketHistory(game).map(s => {
     const r = s.owner === YOU ? null : rivalOf(game, s.owner);
-    return { ...s, color: SHADES[r ? r.color : PLAYER] ?? '#555', active: !r || r.active };
+    return { ...s, color: SHADES[r ? r.color : PLAYER] ?? '#555', active: !r || r.active, dissolved: !!r?.dissolved };
   });
   if (!series.length || Math.max(...series.map(s => s.values.length)) < 2) return '<p class="muted chart-empty">The chart of share values starts after the first month.</p>';
   const start = Math.min(...series.map(s => s.from)), end = Math.max(...series.map(s => s.from + s.values.length - 1));
@@ -52,7 +52,7 @@ export function shareChartHTML(game, currency = '$', width = 520) {
     <g class="dots"></g>
     <rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>
   </svg>`;
-  const legend = series.map(s => `<span class="legend-item"><i style="background:${s.color}"></i>${esc(s.name)}${s.active ? '' : ' <small>(taken over)</small>'}</span>`).join('');
+  const legend = series.map(s => `<span class="legend-item"><i style="background:${s.color}"></i>${esc(s.name)}${s.active ? '' : s.dissolved ? ' <small>(dissolved)</small>' : ' <small>(taken over)</small>'}</span>`).join('');
   const data = JSON.stringify({ start, end, top, L, R, T, B, W, H, series: series.map(s => ({ name: s.name, color: s.color, from: s.from, values: s.values.map(Math.round) })) });
   return `<figure class="share-chart" data-chart='${esc(data)}'>
     <figcaption><b>Total share value</b> <small>price × shares, month by month</small></figcaption>

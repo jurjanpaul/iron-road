@@ -3,14 +3,15 @@
 // railroads: ratewars.js; a railroad you control: operate.js.)
 import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, controlledBy, companies, BLOCK, BROKER_FEE, companyName } from './stocks.js';
 import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, announce, stationsOf, canPlaceStation, trackSegments } from './game.js';
-import { isLive, warAt, warBan, endWar, scoreRateWars } from './ratewars.js';
-import { findBuildPath, trainPathLength } from './track.js';
-import { YOU } from './world.js';
+import { isLive, warAt, warBan, endWar, scoreRateWars, clearUp } from './ratewars.js';
+import { findBuildPath, trainPathLength, removeTrackAt } from './track.js';
+import { YOU, NO_OWNER } from './world.js';
 import { revenueFor } from './economy.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
 import { cash } from './format.js';
 import { distance, nearest } from './grid.js';
+import { DIRS } from './dirs.js';
 
 // Fictional companies and presidents for each map.
 const RIVALS = {
@@ -55,7 +56,7 @@ export function addRival(g, { cash = 1000000 } = {}) {
 // A station serves a town when its catchment covers any of the town's blocks.
 export const servesTown = (g, s, cityId) =>
   g.world.cities[cityId].tiles.some(([x, y]) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius);
-const servedBy = (g, cityId, pred) => g.stations.some(s => pred(s) && servesTown(g, s, cityId));
+const servedBy = (g, cityId, pred) => g.stations.some(s => !s.gone && pred(s) && servesTown(g, s, cityId));
 export const ownStations = (g, r) => stationsOf(g, r.id).filter(s => s.linked !== false);
 
 // A spot for a depot in a town: as near its centre as possible, as long as the depot serves it.
@@ -268,6 +269,7 @@ export function rivalsMonthly(g) {
   spawn(g);
   const month = Math.round(g.day / 30);
   for (const r of g.rivals.filter(x => x.active)) {
+    r.lowMonths = r.stock.price < LOW_PRICE ? (r.lowMonths ?? 0) + 1 : 0; // how long its share price has been below $5
     const ctl = controlledBy(g, r.id);
     // under your control it builds only on your orders, and it is at peace with you
     if (ctl) {
@@ -285,6 +287,8 @@ export function rivalsMonthly(g) {
 }
 
 export function rivalsYearly(g) {
+  // a rival whose share price has stayed below $5 for two years may fold (not one you control: it is yours to run)
+  for (const r of g.rivals.filter(x => x.active)) if ((r.lowMonths ?? 0) >= LOW_MONTHS && !controlledBy(g, r.id) && nextRandom(g) < DISSOLVE_ODDS) dissolveRival(g, r);
   for (const r of g.rivals.filter(x => x.active)) {
     r.revenueYear = 0; r.costYear = 0;
     // a prosperous rival enlarges a depot in its biggest town (not one you control: it acts on your orders)
@@ -293,4 +297,39 @@ export function rivalsYearly(g) {
       if (depot) upgradeStation(g, depot.id, r.id);
     }
   }
+}
+
+// ---------- failing ----------
+// As in the original: if a rival's share price falls below $5 and stays there too long, it may be dissolved and
+// disappear from the game: its track and stations vanish, and its stock is worthless (what it held of other railroads'
+// stock goes back to the public).
+export const LOW_PRICE = 5;
+export const LOW_MONTHS = 24;
+export const DISSOLVE_ODDS = 0.5; // at each year's end, once it has been below $5 that long
+
+export function dissolveRival(g, r) {
+  const { world } = g, { w } = world;
+  // its rate wars end, without a winner
+  for (const war of g.rateWars.filter(x => x.owners.includes(r.id))) {
+    war.done = true;
+    announce(g, `The rate war in ${world.cities[war.city].name} is over`, `${r.name} has been dissolved.`, 'ratewar');
+  }
+  g.rateWars = g.rateWars.filter(x => !x.done);
+  // its stations and track vanish (another railroad's line that ran into one of its stations now stops short of it)
+  for (const s of g.stations) if (s.owner === r.id && !s.gone) { s.gone = true; world.stationAt[s.y * w + s.x] = -1; }
+  const touched = new Map(); // other railroads' squares joined to its track: owner -> squares
+  for (let i = 0; i < world.track.length; i++) if (world.trackOwner[i] === r.id) {
+    for (let d = 0; d < 8; d++) if (world.track[i] & (1 << d)) {
+      const j = i + DIRS[d][1] * w + DIRS[d][0], o = world.trackOwner[j];
+      if (o !== r.id && o !== NO_OWNER) touched.set(o, [...(touched.get(o) ?? []), j]);
+    }
+    removeTrackAt(world, i % w, Math.floor(i / w));
+    world.trackOwner[i] = NO_OWNER;
+  }
+  // other rivals' lines into it that now lead nowhere go too (they never leave a line unfinished); yours stay as built
+  for (const [o, cuts] of touched) if (o !== YOU) clearUp(g, o, cuts);
+  for (const c of companies(g)) delete c.stock.holders[r.id];
+  r.active = false; r.dissolved = true; r.cash = 0; r.bonds = 0;
+  g.trackVersion++;
+  announce(g, `${r.name} dissolved`, `After years of a falling share price, ${r.president.name}’s railroad has folded. Its track and stations are gone, and its stock is worthless.`, 'rival');
 }
