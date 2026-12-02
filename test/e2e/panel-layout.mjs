@@ -28,6 +28,11 @@ for (const device of [{ viewport: { width: 1280, height: 800 } }, { viewport: { 
   assert.ok(scroll.top > folder.top && scroll.left > folder.left && scroll.right < folder.right, 'a window in the cover');
   assert.ok(await p.$eval('#side .scroll', e => e.closest('.folder') !== null && getComputedStyle(e).overflowY === 'auto'), 'the details scroll in the window');
 
+  // the folder with rounded corners, the tab on its left edge (its top left the tab's)
+  const fr = await p.$eval('.folder', e => { const c = getComputedStyle(e); return [c.borderTopRightRadius, c.borderBottomLeftRadius, c.borderBottomRightRadius].map(parseFloat); });
+  assert.ok(fr.every(v => v >= 10), `the folder's corners rounded (${fr})`);
+  assert.ok(Math.abs(tab.left - folder.left) < 1, 'the tab on the left edge of the folder');
+
   // the button rules
   const tool = await p.$eval('#tools .tool.on', e => { const c = getComputedStyle(e); return { bg: c.backgroundImage, border: c.borderTopColor }; });
   assert.equal(tool.bg, 'none', 'the chosen tool is not filled gold');
@@ -44,6 +49,25 @@ for (const device of [{ viewport: { width: 1280, height: 800 } }, { viewport: { 
     const handle = await box('#drawer-toggle span'), nav2 = await box('.ledger-links button');
     assert.ok(nav2.top - handle.bottom >= 3, 'room under the handle');
     await p.screenshot({ path: 'shots/panel-layout-phone-folded.png' });
+    // folded, the panel opens by dragging up from its top strip too: the three buttons, as before the tab moved down
+    const btn = await box('#trains-btn');
+    const x = (btn.left + btn.right) / 2, y0 = (btn.top + btn.bottom) / 2;
+    const cdp = await p.context().newCDPSession(p);
+    const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await touch('touchStart', y0);
+    for (let k = 1; k <= 10; k++) { await touch('touchMove', y0 - k * 25); await p.waitForTimeout(16); }
+    await touch('touchEnd'); await p.waitForTimeout(400);
+    const after = await box('#side');
+    assert.ok(after.top < side.top - 150, `dragged open from the buttons (${side.top} → ${after.top})`);
+    assert.ok(!(await p.isVisible('#modal .sheet')), 'a drag is not a tap: no Trains window');
+    // and closed and opened again by a tap on the top strip, beside the handle (not only on the handle itself)
+    const h = await box('#drawer-toggle span');
+    const tapAt = async () => { const sd = await box('#side'), bt = await box('#trains-btn'); await p.touchscreen.tap(h.right + 60, (sd.top + bt.top) / 2 + 2); await p.waitForTimeout(400); };
+    await tapAt();
+    const closed = await box('#side');
+    assert.ok(closed.top > after.top + 100, `a tap on the strip closes it (${after.top} → ${closed.top})`);
+    await tapAt();
+    assert.ok((await box('#side')).top < closed.top - 100, 'and opens it again');
   } else await p.screenshot({ path: 'shots/panel-layout-desk.png' });
 
   // the Trains list and Finances: brass for their actions

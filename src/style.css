@@ -59,7 +59,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #focus::after { content: ''; position: absolute; right: -10px; bottom: 0; width: 10px; height: 10px; background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--cover) 10px); } /* (the tab curving into the cover) */
 #focus:hover { background: #333e37; }
 .cash-box { align-self: center; padding: 0 0 2px 14px; text-align: right; }
-.folder { flex: 1; min-height: 0; display: flex; background: var(--cover); padding: 6px 8px 8px; }
+.folder { flex: 1; min-height: 0; display: flex; background: var(--cover); padding: 6px 8px 8px; margin: 0 var(--edge) var(--edge); border-radius: 0 14px 14px 14px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); } /* (rounded, lying on the deck; the tab its top left corner) */
 /* Finances, Trains and News: one row of buttons at the top of the deck */
 .ledger-links { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 12px var(--edge) 0; }
 .ledger-links button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 9px; color: var(--brass-hi); font: 600 15px var(--body); letter-spacing: 0.03em; background: rgba(255, 255, 255, 0.03); }

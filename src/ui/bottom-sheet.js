@@ -1,6 +1,6 @@
 // ---------- phone: the bottom panel ----------
 // Collapsed it shows exactly the buttons, the whole toolbar and the folder's tab with the cash beside it
-// (measured, as their height varies by phone); it can be dragged by its handle or that strip to any height up to just below
+// (measured, as their height varies by phone); it can be dragged by its top strip or its tab to any height up to just below
 // the date bar and stays where it is let go; a tap on the handle opens or closes it.
 export function bottomSheet(sig) {
   const side = document.getElementById('side'), tab = side.querySelector('.ledger');
@@ -23,9 +23,10 @@ export function bottomSheet(sig) {
     close() { h = null; apply(); },
     toggle() { h == null ? api.open() : api.close(); },
   };
-  // drag by the handle or the tab and cash; a drag is never also a tap
+  // drag by its top strip (the handle, the room around it, the three buttons) or by the tab and the cash; a drag is
+  // never also a tap
   let drag = null;
-  const startZone = e => e.target.closest('#drawer-toggle, .ledger');
+  const startZone = e => e.target === side || e.target.closest('#drawer-toggle, .ledger-links, .ledger');
   side.addEventListener('pointerdown', e => {
     if (!phone() || !e.isPrimary || !startZone(e)) return;
     drag = { id: e.pointerId, y: e.clientY, h0: side.getBoundingClientRect().height, moved: false };
