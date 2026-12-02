@@ -6,7 +6,7 @@
 // Haarlemmermeer still a lake (drained 1849–52), and the Delta open (Haringvliet, Hollandsch Diep, Volkerak, Krammer,
 // Grevelingen, the Veerse Gat, the Sloe, the Kreekrak). See real.js for how the map is built.
 import GEO from './nl-geo.json' with { type: 'json' };
-import { generateReal, mapFrame } from './real.js';
+import { generateReal } from './real.js';
 import { T } from '../world.js';
 import { NL_BBOX } from './nl-bbox.js';
 

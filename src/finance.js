@@ -1,10 +1,10 @@
 // The books: yearly costs, book value (with write-offs), and bonds.
 import { climate } from './climate.js';
 import { holdingsValue } from './stocks.js';
-import { segmentCost, trackBookValue } from './track.js';
+import { trackBookValue } from './track.js';
 import { rivalOf, stationsOf, announce } from './company.js';
 import { trackSegments } from './construction.js';
-import { STATION_TYPES, TRACK_UPKEEP, BOND_SIZE, IMPROVEMENTS } from './rules.js';
+import { TRACK_UPKEEP, BOND_SIZE } from './rules.js';
 import { stationUpkeep } from './stations.js';
 import { trainMaintenance, trainBookValue } from './trains.js';
 import { YOU } from './world.js';

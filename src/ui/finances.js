@@ -1,5 +1,5 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
-import { esc, hex, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor } from './common.js';
+import { esc, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor } from './common.js';
 import { MONTHS, bookValue, rivalOf, stationsOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, trackBanned, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
 import { MOODS, JUDGED_FROM, safeFromBoard } from '../board.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
