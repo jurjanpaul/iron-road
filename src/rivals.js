@@ -16,33 +16,33 @@ import { DIRS } from './dirs.js';
 // Fictional companies and presidents for each map.
 const RIVALS = {
   us: [
-    { name: 'Allegheny Central', president: 'Cornelius Hale', color: 0x2f5fa8 },
-    { name: 'Chesapeake & Western', president: 'Josiah Pembrook', color: 0x8a3a8a },
-    { name: 'Mohawk Valley Line', president: 'Ezra Whitcombe', color: 0x2f8a6a },
+    { name: 'Allegheny Central', president: 'Cornelius Hale' },
+    { name: 'Chesapeake & Western', president: 'Josiah Pembrook' },
+    { name: 'Mohawk Valley Line', president: 'Ezra Whitcombe' },
     { name: 'Susquehanna & Lakes', president: 'Silas Thorndike' },
     { name: 'Great Valley Rail Road', president: 'Obadiah Fenwick' },
     { name: 'Cumberland Northern', president: 'Horace Langdon' },
   ],
   gb: [
-    { name: 'Northern Counties Union', president: 'Sir Edmund Marlow', color: 0x2f5fa8 },
-    { name: 'Western Valleys Railway', president: 'Thaddeus Grey', color: 0x8a3a8a },
-    { name: 'Albion Midland Line', president: 'Lord Ashcombe', color: 0x2f8a6a },
+    { name: 'Northern Counties Union', president: 'Sir Edmund Marlow' },
+    { name: 'Western Valleys Railway', president: 'Thaddeus Grey' },
+    { name: 'Albion Midland Line', president: 'Lord Ashcombe' },
     { name: 'Pennine & Humber Railway', president: 'Sir Rupert Calloway' },
     { name: 'Severn Junction Railway', president: 'Bartholomew Pryce' },
     { name: 'East Anglian Counties', president: 'Ambrose Whitfield' },
   ],
   eu: [
-    { name: 'Rhenish Continental', president: 'Baron Konrad von Elmshorn', color: 0x2f5fa8 },
-    { name: 'Compagnie du Midi-Orient', president: 'Émile Duvernay', color: 0x8a3a8a },
-    { name: 'Danube & Adriatic Line', president: 'Count Ferenc Szalay', color: 0x2f8a6a },
+    { name: 'Rhenish Continental', president: 'Baron Konrad von Elmshorn' },
+    { name: 'Compagnie du Midi-Orient', president: 'Émile Duvernay' },
+    { name: 'Danube & Adriatic Line', president: 'Count Ferenc Szalay' },
     { name: 'Nordic Express Union', president: 'Axel Lindqvist' },
     { name: 'Iberia & Gascony Railway', president: 'Don Rafael Montero' },
     { name: 'Baltic & Vistula Line', president: 'Stanisław Wierzbicki' },
   ],
   nl: [
-    { name: 'Hollandsche IJzeren Weg', president: 'Willem van der Hoeven', color: 0x2f5fa8 },
-    { name: 'Rhijnsche Spoorweg', president: 'Jacob Schimmelpenninck', color: 0x8a3a8a },
-    { name: 'Brabantsche Staatslijn', president: 'Pieter Verhagen', color: 0x2f8a6a },
+    { name: 'Hollandsche IJzeren Weg', president: 'Willem van der Hoeven' },
+    { name: 'Rhijnsche Spoorweg', president: 'Jacob Schimmelpenninck' },
+    { name: 'Brabantsche Staatslijn', president: 'Pieter Verhagen' },
     { name: 'Geldersche Spoorweg', president: 'Hendrik van Zuylen' },
     { name: 'Friesch-Groningsche Lijn', president: 'Tjeerd Hoekstra' },
     { name: 'Zeeuwsche Spoorweg', president: 'Cornelis de Wolff' },
@@ -54,7 +54,8 @@ const SPAWN_DAYS = [180, 720, 1440]; // rivals appear after six months, two year
 // not within a year, and then with these odds each month.
 export const MAX_RIVALS = 3;
 const NEWCOMER_WAIT = 360, NEWCOMER_ODDS = 1 / 6;
-const COLORS = [0x2f5fa8, 0x8a3a8a, 0x2f8a6a]; // a rival's colour: one no other rival in business has
+// A rival's colour: the first of these no other rival in business has (so the first three are blue, purple, green).
+const COLORS = [0x2f5fa8, 0x8a3a8a, 0x2f8a6a];
 
 export function addRival(g, { cash = 1000000 } = {}) {
   const id = g.rivals.length + 1;
@@ -64,7 +65,7 @@ export function addRival(g, { cash = 1000000 } = {}) {
   const again = roster[(id - 1) % roster.length];
   const spec = roster.find(s => !used(s.name)) ?? { ...again, name: used(`New ${again.name}`) ? `${again.name} (${id})` : `New ${again.name}` };
   const taken = g.rivals.filter(r => r.active).map(r => r.color);
-  const color = spec.color && !taken.includes(spec.color) ? spec.color : COLORS.find(c => !taken.includes(c)) ?? COLORS[(id - 1) % COLORS.length];
+  const color = COLORS.find(c => !taken.includes(c)) ?? COLORS[(id - 1) % COLORS.length];
   const r = {
     id, name: spec.name, color, active: true, founded: g.day,
     president: { name: spec.president },
