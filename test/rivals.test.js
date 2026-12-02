@@ -421,6 +421,23 @@ test('Operate Railroad: order it to build from one of its towns to another town'
   assert.match(no.error, /yours/i);
 });
 
+test('Operate Railroad: it builds from a town it won in a rate war too, as its From list offers', () => {
+  const w = flatWorld(70, 30);
+  addCity(w, { name: 'Ash', x: 10, y: 10, size: 9 });
+  addCity(w, { name: 'Birch', x: 28, y: 12, size: 2 });
+  const game = createGame({ world: w });
+  const r = addRival(game);
+  r.cash = 3e6;
+  placeStation(game, 10, 10, r.id);
+  // (a station won in a rate war: the winner's, but marked as not part of its own planning)
+  game.stations.at(-1).linked = false;
+  r.stock.holders = { 0: 60000 };
+  const [ash, birch] = game.world.cities;
+  const res = operate(game, r.id, { build: { from: ash.id, to: birch.id } });
+  assert.ok(res.ok, res.error);
+  assert.ok(game.stations.some(x => x.owner === r.id && servesTown(game, x, birch.id)), 'it now serves Birch');
+});
+
 // ---------- rivals' earnings follow their track; they link their stations when it pays ----------
 import { DIRS, opposite } from '../src/dirs.js';
 

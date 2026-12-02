@@ -2,7 +2,7 @@
 // bonds, and lines built on your orders.
 import { trackCost, placeStation, layTrack, announce, rivalOf, stationsOf } from './game.js';
 import { controlledBy } from './stocks.js';
-import { servesTown, ownStations, siteIn, network } from './rivals.js';
+import { servesTown, siteIn, network } from './rivals.js';
 import { isLive, warAt, warBan } from './ratewars.js';
 import { findBuildPath } from './track.js';
 import { YOU } from './world.js';
@@ -67,7 +67,9 @@ const tooLittle = (g, r, what, cost) => ({ ok: false, error: `${r.name} has too 
 // Ordered to build from one of its towns to another: a new station there, or (where a competitor
 // other than you serves it) a line into that station, which starts a rate war.
 function buildTo(g, r, { from, to }) {
-  const own = ownStations(g, r);
+  // (every station it has, as the From list offers them: also one it won in a rate war, which its own planning
+  // leaves out but which its track reaches)
+  const own = stationsOf(g, r.id);
   const city = g.world.cities[to], origin = g.world.cities[from];
   const start = nearest(own.filter(s => servesTown(g, s, from)), city);
   if (!start) return { ok: false, error: `${r.name} does not serve ${origin.name}` };
