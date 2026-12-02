@@ -3,6 +3,7 @@
   --cover: #2c3630; /* the folder's cover: its tab and the frame around its window */
   --window: #1a201c; /* the page with the details, seen through the window */
   --edge: 14px; /* the panel's side margin, shared by its rows so they line up */
+  --cash-size: 24px;
   --ink: #1c1a16;
   --panel: rgba(22, 27, 24, 0.86);
   --panel-solid: #1a201c;
@@ -58,7 +59,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #focus { position: relative; align-self: stretch; text-align: left; min-width: 0; margin-top: 2px; padding: 10px 14px 8px; border: 0; border-radius: 10px 10px 0 0; background: var(--cover); box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; justify-content: center; }
 #focus::after { content: ''; position: absolute; right: -10px; bottom: 0; width: 10px; height: 10px; background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--cover) 10px); } /* (the tab curving into the cover) */
 #focus:hover { background: #333e37; }
-.cash-box { align-self: center; padding: 0 0 2px 14px; text-align: right; }
+.cash-box { align-self: center; box-sizing: border-box; width: calc(6.65 * var(--cash-size) + 14px); padding: 0 0 2px 14px; text-align: right; } /* (one width for any amount up to hundreds of millions, 14px clear of the tab: the tab keeps its width) */
 .folder { flex: 1; min-height: 0; display: flex; background: var(--cover); padding: 6px 8px 8px; margin: 0 var(--edge) var(--edge); border-radius: 0 14px 14px 14px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); } /* (rounded, lying on the deck; the tab its top left corner) */
 /* Finances, Trains and News: one row of buttons at the top of the deck */
 .ledger-links { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 12px var(--edge) 0; }
@@ -79,9 +80,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fin-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 4px 0 14px; }
 .fin-actions.end { justify-content: flex-end; } /* (a step apart from the rest: bankruptcy) */
 .fin-note { font-size: 15px; color: #5a4a30; margin: 0 0 14px; }
-.ledger small { display: block; font: italic 13px var(--body); color: var(--cream-dim); letter-spacing: 0.04em; }
+.ledger small { display: block; font: 11px var(--body); color: var(--brass); text-transform: uppercase; letter-spacing: 0.14em; } /* (the tab's label and Cash alike) */
 .ledger b { font: 700 18px var(--head); font-variant-numeric: lining-nums tabular-nums; }
-#cash { font-size: 24px; color: var(--brass-hi); }
+#cash { font-size: var(--cash-size); color: var(--brass-hi); }
 #cash.neg { color: var(--warn); }
 #minimap { flex: none; display: block; width: calc(100% - 2 * var(--edge)); margin: 12px var(--edge) 0; border-radius: 8px; border: 1px solid var(--line); cursor: crosshair; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 #tools { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 12px var(--edge) 10px; }
@@ -278,7 +279,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .ledger-links { padding-top: 26px; } /* (room for the handle) */
   #focus { padding: 7px 12px 6px; }
   #context { border-top: 0; padding-top: 4px; }
-  #cash { font-size: 21px; }
+  #side { --cash-size: 21px; }
   #minimap { display: none; }
   #tools { grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px var(--edge) 8px; }
   .tool { padding: 6px 0 4px; }

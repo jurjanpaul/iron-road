@@ -20,6 +20,17 @@ for (const device of [{ viewport: { width: 1280, height: 800 } }, { viewport: { 
   assert.ok(nav.bottom <= tools.top && tools.bottom <= tab.top, 'the deck over the tab');
   assert.ok(Math.abs(tab.bottom - folder.top) < 1, 'the tab sits on the folder');
   assert.ok(cash.left >= tab.right - 1 && cash.bottom <= folder.top + 1, 'the cash on the deck beside the tab');
+  // the tab keeps its width whatever the cash, up to hundreds of millions, and stays 14px clear of it
+  const tabWidth = async cash => { await p.evaluate(c => { window.__game.game.cash = c; }, cash); await p.waitForTimeout(700); return (await box('#focus')).right; };
+  const narrow = await tabWidth(1000), wide = await tabWidth(999999999);
+  assert.equal(wide, narrow, 'the tab the same width for 1,000 and 999,999,999');
+  const gap = (await p.$eval('#cash', e => e.getBoundingClientRect().left)) - (await box('#focus')).right;
+  assert.ok(gap >= 13, `the cash clear of the tab (${gap}px)`);
+  assert.ok(await p.$eval('#cash', e => e.scrollWidth <= e.clientWidth + 1), 'and fits');
+  await tabWidth(1000000);
+  // "Cash" labelled as the tab's own label: not in italics, in small capitals
+  const label = sel => p.$eval(sel, e => { const c = getComputedStyle(e); return { style: c.fontStyle, transform: c.textTransform, size: c.fontSize, color: c.color, spacing: c.letterSpacing }; });
+  assert.deepEqual(await label('.cash-box small'), await label('#focus small'), '"Cash" styled as the tab\'s label');
   // the tab names the train, in full on a phone; the details don't repeat it
   assert.equal(await p.textContent('#focus-name'), await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).name, line.train));
   assert.equal(await p.locator('#context h2').count(), 0, 'no repeated name in the details');

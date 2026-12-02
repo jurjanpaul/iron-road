@@ -21,7 +21,7 @@ export function collectErrors(page, { console: withConsole = false } = {}) {
 
 // Waits until a game is running: the map generated and the loading screen gone.
 export const ready = page =>
-  page.waitForFunction(() => window.__game && document.getElementById('loading').hidden, null, { timeout: 90000 });
+  page.waitForFunction(() => window.__game && document.getElementById('loading').hidden, null, { timeout: 180000 }); // (Europe beside another heavy test can take over 90 s)
 
 // A new game, started directly (past the title screen, which test/e2e/title*.mjs and gb.mjs go through);
 // its map's variation fixed (`vary`), so a test plays the same map every run. Unless a test is about a real
