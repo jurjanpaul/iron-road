@@ -321,6 +321,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     preview: () => preview, // (for tests)
     catchment: () => catchmentFor,
     setRailhead(t) { railheadTile = t; },
+    railhead: () => railheadTile, hover: () => hoverTile, // (for tests)
     viewport: camera.viewport,
   };
 }

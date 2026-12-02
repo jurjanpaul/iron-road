@@ -95,8 +95,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   function setTool(tool) {
     if (tool === 'train') { openTrainDialog(); return; }
+    // (choosing Lay Track again forgets the starting point, so you can start afresh anywhere; the outline stays)
+    const again = tool === 'track' && st.tool === 'track';
     st.tool = tool; st.pending = null; st.via = [];
-    if (tool !== 'track') { st.railhead = null; scene.setRailhead(null); }
+    if (tool !== 'track' || again) { st.railhead = null; scene.setRailhead(null); st.fixed = null; st.preview = null; }
     scene.setPreview(null); scene.setCatchment(null);
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
     document.body.dataset.tool = tool;

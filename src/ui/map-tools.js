@@ -69,10 +69,15 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
     st.following = null; // a tap on the map stops following (a tap on the train itself follows it again)
     const touch = pointerType !== 'mouse';
     const confirmFirst = touch && !sameTile(st.pending, t);
+    // by touch, the white outline follows every tap, whatever the tool (a mouse's follows the pointer)
+    const outlined = st.cursor;
+    if (touch) { st.cursor = t; scene.setHover(t); st.lastTile = t; }
     if (st.tool === 'inspect') return inspect(t);
     if (st.tool === 'track') {
       if (!st.railhead) {
         if (hasTrack(game.world, t.x, t.y)) { st.railhead = t; scene.setRailhead(t); st.dirty = true; return; }
+        // by touch, a first tap off your track starts from the square outlined before, if that is on your track
+        if (touch && outlined && hasTrack(game.world, outlined.x, outlined.y)) { st.railhead = outlined; scene.setRailhead(outlined); st.dirty = true; return click(t, pointerType); }
         return toast(haveStation() ? 'Start from one of your stations or your existing line' : 'Build your first station in a town, then lay track from it', 'warn');
       }
       if (sameTile(t, st.railhead)) { st.via = []; st.fixed = null; st.pending = null; previewTrack(null); return; }
