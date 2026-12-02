@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, issueBond, nextBondRate, placeStation, layTrack, advance, BOND_SIZE } from '../src/game.js';
-import { canIssueBond, declareBankruptcy, BOND_RATE_LIMIT, trackBanned } from '../src/finance.js';
+import { canIssueBond, declareBankruptcy, bankruptcyPlan, BOND_RATE_LIMIT, trackBanned } from '../src/finance.js';
 import { judgeStockholders, MOODS } from '../src/board.js';
 import { addRival, dissolveRival, LOW_PRICE, LOW_MONTHS } from '../src/rivals.js';
 import { companies } from '../src/stocks.js';
@@ -47,6 +47,19 @@ test('bankruptcy: cash repays what it can, half the rest is cancelled, the stock
   assert.equal(g.stock.shares, 100000, 'the public holds 100,000 shares');
   assert.equal(g.bankruptcies, 1);
   assert.ok(g.news.some(n => /bankrupt/i.test(n.headline)), 'in the news');
+});
+
+test('bankruptcy: what is shown beforehand is what happens', () => {
+  for (const cash of [0, 600000, 1200000, 9e6]) {
+    const g = fresh('boom');
+    fill(g);
+    g.cash = cash;
+    const plan = bankruptcyPlan(g);
+    assert.equal(plan.repaid.length + plan.cancelled.length + plan.left.length, 7, 'every bond accounted for');
+    declareBankruptcy(g);
+    assert.deepEqual(g.bondList, plan.left, `with ${cash} in cash: the bonds left`);
+    assert.equal(g.cash, cash - plan.repaid.reduce((n, b) => n + b.amount, 0), 'the cash spent on the repaid ones');
+  }
 });
 
 test('bankruptcy: each one makes bonds 1% dearer, and in the end none can be sold', () => {

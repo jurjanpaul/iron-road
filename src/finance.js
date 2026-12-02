@@ -53,11 +53,19 @@ export function repayBond(g) {
 // are cancelled (rounded down; the dearest), the railroad's own stock and that held by other railroads is cancelled,
 // leaving the public 100,000 shares. Until the cash is positive and every bond repaid, no new track.
 export const RESTARTED_SHARES = 100000;
-export function declareBankruptcy(g) {
-  while (g.bondList.length && g.cash >= g.bondList.reduce((a, b) => (b.rate > a.rate ? b : a)).amount) repayBond(g);
+// What a bankruptcy would do to the bonds, shown before it is declared: { repaid, cancelled, left }.
+export function bankruptcyPlan(g) {
   const dearestFirst = [...g.bondList].sort((a, b) => b.rate - a.rate);
-  const cancelled = dearestFirst.slice(0, Math.floor(g.bondList.length / 2));
-  g.bondList = g.bondList.filter(b => !cancelled.includes(b));
+  let cash = g.cash, k = 0;
+  while (k < dearestFirst.length && cash >= dearestFirst[k].amount) cash -= dearestFirst[k++].amount;
+  const rest = dearestFirst.slice(k), cut = Math.floor(rest.length / 2);
+  return { repaid: dearestFirst.slice(0, k), cancelled: rest.slice(0, cut), left: g.bondList.filter(b => rest.slice(cut).includes(b)) };
+}
+
+export function declareBankruptcy(g) {
+  const { repaid, cancelled, left } = bankruptcyPlan(g);
+  g.cash -= repaid.reduce((n, b) => n + b.amount, 0);
+  g.bondList = left;
   g.stock.holders = {};
   g.stock.shares = RESTARTED_SHARES;
   g.bankruptcies = (g.bankruptcies ?? 0) + 1;

@@ -119,4 +119,4 @@ export { fmtDate, announce, rivalOf, stationsOf, spend } from './company.js';
 export { loadDays, nextStationType, upgradeStation, refreshStation, buyImprovement, deliveryRevenue, canPlaceStation, competitorAreaAt, stationProblem, placeStation, callable, mainStation, stationUpkeep } from './stations.js';
 export { routeProblem, tidyRoute, availableLocos, trainSpeed, engineShopFor, buyTrain, refitTrain, trainById, retireTrain, renameTrain, TRAIN_NAME_MAX, replaceEngine, setRoute, trainMaintenance, trainBookValue, loadByType } from './trains.js';
 export { trackCost, trackSegments, layTrack, layStep, tearUp } from './construction.js';
-export { annualCosts, bookValue, nextBondRate, issueBond, repayBond, canIssueBond, declareBankruptcy, trackBanned, BOND_RATE_LIMIT } from './finance.js';
+export { annualCosts, bookValue, nextBondRate, issueBond, repayBond, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_RATE_LIMIT } from './finance.js';

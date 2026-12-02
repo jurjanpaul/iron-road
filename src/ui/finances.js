@@ -1,6 +1,6 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
 import { esc, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor } from './common.js';
-import { MONTHS, bookValue, rivalOf, stationsOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, trackBanned, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
+import { MONTHS, bookValue, rivalOf, stationsOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
 import { MOODS, JUDGED_FROM, safeFromBoard } from '../board.js';
 import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, operateTargets } from '../operate.js';
@@ -105,17 +105,16 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   };
   // bankruptcy is big and cannot be undone: first say what it means and ask again
   const bankruptHTML = () => {
-    const repaid = (() => { let cash = game.cash, n = 0; for (const b of [...game.bondList].sort((a, c) => c.rate - a.rate)) { if (cash < b.amount) break; cash -= b.amount; n++; } return n; })();
-    const left = game.bondList.length - repaid, cancelled = Math.floor(left / 2);
+    const plan = bankruptcyPlan(game);
     return `<div class="masthead"><span>Board of Directors</span><h1>Bankruptcy?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="takeover-confirm">
         <p class="dek">${esc(game.company)} would go to court to be rid of its debts. This cannot be undone.</p>
         <table class="report summary">
-          <tr><td>Bonds repaid from the cash</td><td>${repaid}</td></tr>
-          <tr><td>Bonds cancelled: half of the rest</td><td>${cancelled}</td></tr>
-          <tr><td>Bonds still owed</td><td>${left - cancelled}</td></tr>
+          <tr><td>Bonds repaid from the cash</td><td>${plan.repaid.length}</td></tr>
+          <tr><td>Bonds cancelled: half of the rest</td><td>${plan.cancelled.length}</td></tr>
+          <tr><td>Bonds still owed</td><td>${plan.left.length}</td></tr>
           <tr><td>Its own stock, and what other railroads hold of it</td><td>cancelled</td></tr>
-          <tr><td>Shares, all with the public</td><td>${(100000).toLocaleString('en-US')}</td></tr>
+          <tr><td>Shares, all with the public</td><td>${RESTARTED_SHARES.toLocaleString('en-US')}</td></tr>
         </table>
         <p class="fin-note"><i>Until every bond is repaid and there is cash in hand, no new track may be laid. Each bankruptcy makes new bonds 1% dearer.</i></p>
         <div class="fin-actions"><button class="btn danger" data-confirm-bankrupt>Declare bankruptcy</button>
