@@ -158,9 +158,13 @@ export async function decodeGame(text, current = CURRENT) {
 const INDEX = 'ironhorse:saves';
 const slot = id => `ironhorse:save:${id}`;
 
+// (only games that are really there: one whose data has gone, whatever the reason, is dropped from the list)
 export function listSaves(storage) {
   try {
-    return (JSON.parse(storage.getItem(INDEX) ?? '[]') ?? []).sort((a, b) => b.savedAt - a.savedAt);
+    const all = JSON.parse(storage.getItem(INDEX) ?? '[]') ?? [];
+    const there = all.filter(s => storage.getItem(slot(s.id)) != null);
+    if (there.length < all.length) try { storage.setItem(INDEX, JSON.stringify(there)); } catch {}
+    return there.sort((a, b) => b.savedAt - a.savedAt);
   } catch { return []; }
 }
 
@@ -171,14 +175,16 @@ export async function saveGame(storage, g, now = Date.now(), { auto = false } = 
     id, map: g.scenario.name, company: g.company, savedAt: now, date: `${MONTHS[g.date.month]} ${g.date.year}`,
     format: SAVE_FORMAT, version: GAME_VERSION, ...(auto ? { auto: true } : {}),
   };
+  let had = true; // (a failed save never takes away an earlier one under the same name: the autosave)
   try {
+    had = storage.getItem(slot(id)) != null;
     const text = await encodeGame(g);
     meta.size = text.length;
     storage.setItem(slot(id), text);
     storage.setItem(INDEX, JSON.stringify([...listSaves(storage).filter(s => s.id !== id), meta]));
     return { ok: true, ...meta };
   } catch (e) {
-    try { storage.removeItem(slot(id)); } catch {}
+    if (!had) try { storage.removeItem(slot(id)); } catch {}
     return { ok: false, error: `Could not save: the browser's storage is full or unavailable (${e.message})` };
   }
 }

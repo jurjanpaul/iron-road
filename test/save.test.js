@@ -188,3 +188,25 @@ test('even a brand-new game\'s save holds its towns and industries', async () =>
   for (const k of ['cities', 'industries', 'cityAt', 'industryAt', 'vary']) assert.ok(k in state.world, k);
   assert.ok(!('terrain' in state.world), 'not the land');
 });
+
+test('a failed autosave keeps the previous one, still listed and loadable', async () => {
+  const store = memoryStorage();
+  const g = busyGame();
+  assert.ok((await saveGame(store, g, Date.UTC(2026, 10, 20), { auto: true })).ok);
+  // the storage now refuses writes (full, or the browser says no)
+  const set = store.setItem; store.setItem = () => { throw new Error('QuotaExceededError'); };
+  assert.equal((await saveGame(store, g, Date.UTC(2026, 10, 21), { auto: true })).ok, false);
+  store.setItem = set;
+  assert.deepEqual(listSaves(store).map(s => s.id), ['auto']);
+  assert.ok(await loadSave(store, 'auto'), 'the earlier autosave still there');
+});
+
+test('the save list shows only games that are really there, and tidies itself', async () => {
+  const store = memoryStorage();
+  const g = busyGame();
+  const a = await saveGame(store, g, Date.UTC(2026, 10, 20));
+  const b = await saveGame(store, g, Date.UTC(2026, 10, 21));
+  store.removeItem(`ironhorse:save:${a.id}`); // (gone, whatever the reason)
+  assert.deepEqual(listSaves(store).map(s => s.id), [b.id]);
+  assert.ok(!store.getItem('ironhorse:saves').includes(a.id), 'and no longer in the index');
+});

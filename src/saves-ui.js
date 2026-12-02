@@ -16,7 +16,7 @@ export function savesHTML() {
   const auto = list.filter(s => s.auto), rest = list.filter(s => !s.auto);
   return `<div class="saves">${[...auto, ...rest].map(s => { const c = saveCompatibility(s); return `<div class="save-row${s.auto ? ' auto' : ''}${c.ok ? '' : ' blocked'}">
       <div class="save-id">${s.auto ? '<i class="save-auto">Continue where you left off</i>' : ''}<b>${esc(s.company)}</b><span>${esc(s.map)} · ${esc(s.date)}</span><small>${s.auto ? 'Saved automatically' : 'Saved'} ${esc(when(s.savedAt))} · v${esc(s.version ?? '?')}</small>${c.ok ? '' : `<em>${esc(c.reason)}</em>`}</div>
-      <button class="btn small" data-load="${s.id}" ${c.ok ? '' : 'disabled'}>Continue</button>
+      <button class="btn small brass" data-load="${s.id}" ${c.ok ? '' : 'disabled'}>Continue</button>
       <button class="btn ghost small" data-del="${s.id}">Delete</button></div>`; }).join('')}</div>`;
 }
 

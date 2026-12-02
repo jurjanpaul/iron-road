@@ -77,6 +77,7 @@ await p.evaluate(() => {
   const list = JSON.parse(localStorage.getItem('ironhorse:saves'));
   list.push({ ...list[0], id: 'future', company: 'Future Lines', format: 99, version: '7.0.0', savedAt: Date.now() + 1000 });
   localStorage.setItem('ironhorse:saves', JSON.stringify(list));
+  localStorage.setItem('ironhorse:save:future', localStorage.getItem(`ironhorse:save:${list[0].id}`)); // (its data too: the list shows only games that are there)
 });
 await p.reload();
 await p.waitForSelector('.intro', { timeout: 60000 });
