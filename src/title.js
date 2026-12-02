@@ -7,6 +7,10 @@ import { suggestCompany } from './names.js';
 import { introArt } from './intro-art.js';
 import { openHelp } from './ui/help.js';
 import { gameTitleHTML } from './game-title.js';
+import { OUTLINES } from './maps/outlines.js';
+
+// the map's own outline, softly behind the right of its option (part of it: it is larger than the option)
+const outline = id => { const o = OUTLINES[id]; return o ? `<span class="map-art" aria-hidden="true"><svg class="map-outline" viewBox="0 0 ${o.w} ${o.h}" aria-hidden="true"><filter id="soft-${id}"><feGaussianBlur stdDeviation="0.55"/></filter><path d="${o.d}" filter="url(#soft-${id})"/></svg></span>` : ''; };
 
 const MAP_ORDER = ['gb', 'us', 'eu', 'nl']; // Great Britain, the default, on the left
 
@@ -30,7 +34,7 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
       ${gameTitleHTML()}
       <p>The age of steam is dawning. You have <b>${sc.currency}1,000,000</b> in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities. <button class="help-x title-help" data-help-here aria-label="Help" title="Help">?</button></p>
       <fieldset class="maps"><legend>Map</legend>${MAP_ORDER.map(id => SCENARIOS[id]).map(s => `<label class="map-option" data-map="${s.id}">
-        <input type="radio" name="map" value="${s.id}" ${s.id === choice.map ? 'checked' : ''}><span><b>${s.name}, ${s.startYear}</b><small>${s.blurb}</small></span></label>`).join('')}</fieldset>
+        <input type="radio" name="map" value="${s.id}" ${s.id === choice.map ? 'checked' : ''}><span><b>${s.name}, ${s.startYear}</b><small>${s.blurb}</small></span>${outline(s.id)}</label>`).join('')}</fieldset>
       <label class="company-field">Company <input id="company" value="${esc(choice.company ?? suggested[choice.map])}" maxlength="60" spellcheck="false"></label>
       <ol>
         <li>Choose the <b>Station</b> tool and build in a busy town.</li>

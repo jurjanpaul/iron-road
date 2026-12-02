@@ -49,8 +49,10 @@ const closeAll = p => closeModals(p, { max: 200, wait: 20 });
 let p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 await p.goto(PAGE);
 await p.waitForSelector('.intro');
+await p.setViewportSize({ width: 1280, height: 1800 }); // (tall enough for the whole sheet: it scrolls in a shorter window)
 await p.waitForTimeout(600);
 await shot(p, 'title', { el: '.intro-sheet', max: 700 });
+await p.setViewportSize({ width: 1280, height: 800 });
 
 // ---------- 2. a railroad in Lancashire and Yorkshire (Great Britain) ----------
 await startGame(p, { map: 'gb', vary: 'help' });

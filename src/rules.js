@@ -57,7 +57,7 @@ export const SCENARIOS = {
   eu: { id: 'eu', name: 'Europe', blurb: 'Lisbon to Moscow, Sicily to Trondheim. Very large: best on a computer', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900,
     clock: 1 / 3, mphFrom: 56, trainPace: 0.5 }, // a calendar at a third of the pace, and speeds compressed (see trainSpeed)
   // (the first Dutch engines, De Arend and Snelheid of 1839, were British-built Patentees: the British roster, from the Planet on)
-  nl: { id: 'nl', name: 'The Netherlands', blurb: 'In detail, from Cadzand to Emden, from Rottumeroog to Vaals; the Zuiderzee still open sea. Coastline © OpenStreetMap contributors', currency: 'ƒ', gazette: 'De Spoorweg-Courant', locos: LOCOS_GB.filter(l => l.id !== 'locomotion'), startYear: 1839 },
+  nl: { id: 'nl', name: 'The Netherlands', blurb: 'In detail, from Cadzand to Delfzijl, from Rottumeroog to Vaals; the Zuiderzee still open sea.', currency: 'ƒ', gazette: 'De Spoorweg-Courant', locos: LOCOS_GB.filter(l => l.id !== 'locomotion'), startYear: 1839 },
 };
 
 export const CAR_PRICE = 5000; // each car, as in the original

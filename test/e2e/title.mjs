@@ -29,7 +29,26 @@ await p.screenshot({ path: 'shots/title-01.png' });
 assert.equal(await p.locator('fieldset.maps input[type=radio][name=map]').count(), 4, 'a radio button for each map');
 assert.match(await p.textContent('[data-map="eu"]'), /1900[\s\S]*computer/, 'Europe, from 1900: very large, for a computer');
 assert.ok(await p.isChecked('[data-map="gb"] input'), 'Great Britain is chosen to begin with');
-assert.equal(await p.getAttribute('.maps [data-map]:first-of-type', 'data-map'), 'gb', 'and comes first, on the left');
+assert.equal(await p.getAttribute('.maps [data-map]:first-of-type', 'data-map'), 'gb', 'and comes first');
+// the maps stacked, one under another, each as wide as the list
+const boxes = await p.$$eval('.map-option', os => os.map(o => o.getBoundingClientRect().toJSON()));
+const list = await p.$eval('.maps', e => e.getBoundingClientRect().width);
+boxes.forEach((r, i) => {
+  assert.ok(Math.abs(r.width - list) < 2, `map ${i} as wide as the list`);
+  if (i) assert.ok(r.top >= boxes[i - 1].bottom - 1, `map ${i} under the one before`);
+});
+// each with its own outline, a decoration only, on the right
+for (const id of ['gb', 'us', 'eu', 'nl']) {
+  const o = p.locator(`[data-map="${id}"] svg.map-outline`);
+  assert.equal(await o.count(), 1, `${id}: an outline`);
+  assert.equal(await p.getAttribute(`[data-map="${id}"] .map-art`, 'aria-hidden'), 'true', `${id}: hidden from screen readers`);
+  const [ob, mb] = [await o.boundingBox(), await p.locator(`[data-map="${id}"]`).boundingBox()];
+  assert.ok(Math.abs(ob.x + ob.width - (mb.x + mb.width - 6)) < 2, `${id}: right-aligned`);
+  assert.ok((await o.locator('path').getAttribute('d')).length > 500, `${id}: a real coastline`);
+}
+// the Netherlands' description without the credit (that is in the Help's credits)
+assert.doesNotMatch(await p.textContent('[data-map="nl"]'), /OpenStreetMap/, 'no credit in the description');
+assert.match(await p.textContent('[data-map="nl"]'), /Cadzand to Delfzijl/, 'from Cadzand to Delfzijl');
 // with a picture to set the scene
 assert.ok(await p.locator('.intro .intro-art svg').isVisible(), 'an intro picture');
 assert.ok((await p.locator('.intro .intro-art').boundingBox()).height > 120, 'of some size');
