@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { generateNL, NL } from '../src/maps/nl.js';
 import { mapFrame } from '../src/maps/real.js';
 import { T, isWater } from '../src/world.js';
-import { SCENARIOS, createGame, worldFor } from '../src/game.js';
+import { SCENARIOS, createGame } from '../src/game.js';
 import { rivalRoster } from '../src/rivals.js';
 
 const w = generateNL();

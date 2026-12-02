@@ -2,7 +2,7 @@
 // as the cash is there after all (or no longer), that shows at once, in dialogs too. Dialogs don't stop the clock,
 // but for the Game menu.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, pickTrain, closeModals, clickPast, tileOnScreen } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, pickTrain, clickPast, tileOnScreen } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });

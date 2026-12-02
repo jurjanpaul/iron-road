@@ -1,4 +1,4 @@
-import { PAGE, launch, startGame, ready, tileOnScreen } from '../browser.mjs';
+import { PAGE, launch, startGame, tileOnScreen } from '../browser.mjs';
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 await p.goto(PAGE);

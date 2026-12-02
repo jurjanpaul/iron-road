@@ -9,13 +9,13 @@
 // - a rival whose share price has stayed below $5 too long may be dissolved: its track and stations vanish.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flatWorld, addCity, NO_OWNER } from '../src/world.js';
+import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, issueBond, nextBondRate, placeStation, layTrack, advance, BOND_SIZE } from '../src/game.js';
 import { canIssueBond, declareBankruptcy, BOND_RATE_LIMIT, trackBanned } from '../src/finance.js';
 import { judgeStockholders, MOODS } from '../src/board.js';
 import { addRival, dissolveRival, LOW_PRICE, LOW_MONTHS } from '../src/rivals.js';
-import { newStock, companies } from '../src/stocks.js';
+import { companies } from '../src/stocks.js';
 import { shareChartHTML } from '../src/sharechart.js';
 
 const fresh = (state = 'normal') => { const g = createGame({ world: flatWorld(40, 30) }); g.economy.state = state; return g; };

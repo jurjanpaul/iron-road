@@ -1,5 +1,5 @@
 // Great Britain after three years of rival building: a visual check.
-import { PAGE, launch, startGame, ready, closeModals } from '../browser.mjs';
+import { PAGE, launch, startGame, closeModals } from '../browser.mjs';
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 await p.goto(PAGE);

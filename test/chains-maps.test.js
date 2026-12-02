@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, worldFor, advance } from '../src/game.js';
-import { ECONOMIES, INDUSTRY, yieldsOf, usesOf } from '../src/economy.js';
+import { ECONOMIES, INDUSTRY, yieldsOf } from '../src/economy.js';
 import { mapFrame } from '../src/maps/real.js';
 import { GB } from '../src/maps/gb.js';
 import { NL } from '../src/maps/nl.js';
