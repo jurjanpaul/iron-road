@@ -206,3 +206,29 @@ test("the share price heads for book value plus four years' profit, in the marke
   const s = g.stock;
   assert.ok(Math.abs(fundamentalValue(g, 0) * s.shares - bookValue(g) * climate(g).shares) < 1, 'no profit yet: book value');
 });
+
+test('a rival buying into your railroad is news: at a quarter of your shares, and again at 40%', () => {
+  const g = game();
+  const r = addRival(g);
+  r.cash = 0; // (not trading meanwhile)
+  const warnings = () => g.news.filter(n => n.kind === 'threat').map(n => n.headline);
+  g.stock.holders = { [r.id]: 20000 };
+  advance(g, 30);
+  assert.deepEqual(warnings(), [], 'a fifth: nothing yet');
+  g.stock.holders = { [r.id]: 26000 };
+  advance(g, 30);
+  assert.deepEqual(warnings(), [`${r.name} buys into ${g.company}`]);
+  assert.match(g.news.at(-1).body ?? g.news.find(n => n.kind === 'threat').body, /more than half.*president/);
+  advance(g, 60);
+  assert.equal(warnings().length, 1, 'once');
+  g.stock.holders = { [r.id]: 41000 };
+  advance(g, 30);
+  assert.deepEqual(warnings(), [`${r.name} buys into ${g.company}`, 'Takeover threat!']);
+  // sold down below a quarter and back: warned again
+  g.stock.holders = { [r.id]: 10000 };
+  advance(g, 30);
+  g.stock.holders = { [r.id]: 27000 };
+  advance(g, 30);
+  assert.equal(warnings().length, 3, 'warned again after selling down');
+  assert.equal(g.over, null);
+});

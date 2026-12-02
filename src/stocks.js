@@ -116,12 +116,33 @@ export function monthlyMarket(g) {
     h.steps.push(q - h.at);
     h.at = q;
   }
+  warnOfRaiders(g);
   const boss = controller(g.stock);
   if (boss && boss !== '0' && !g.over) {
-    g.over = { reason: `${companyName(g, boss)} has bought a majority of ${g.company}'s stock and taken it over.` };
+    g.over = { reason: `${companyName(g, boss)} has bought a majority of ${g.company}'s stock and taken it over.`, short: `Taken over by ${companyName(g, boss)}` };
     announce(g, `${g.company} taken over!`, g.over.reason, 'over');
   }
 }
+
+// A rival buying into your railroad is news: at a quarter of your shares, and more urgently at 40%. Sold down below a
+// quarter, it will be news again next time. (g.stock.warned: holder -> 1 or 2, the warnings given.)
+export const WARN_AT = [0.25, 0.4];
+function warnOfRaiders(g) {
+  const s = g.stock, warned = (s.warned ??= {});
+  for (const [who, n] of Object.entries(s.holders)) {
+    if (who === String(YOU)) continue;
+    const level = WARN_AT.filter(f => n >= s.shares * f).length;
+    if (level > (warned[who] ?? 0)) {
+      const name = companyName(g, who), pct = Math.round((n / s.shares) * 100);
+      if (level === 1) announce(g, `${name} buys into ${g.company}`, `It now holds ${pct}% of your shares. With more than half it would take your railroad over, and you would no longer be its president: the game would be over. Buying back your own stock keeps it out of their hands.`, 'threat');
+      else announce(g, 'Takeover threat!', `${name} holds ${pct}% of ${g.company}'s shares. A little more and it takes your railroad over, and with it your presidency. Buy back your own stock now.`, 'threat');
+    }
+    warned[who] = level ? Math.max(level, warned[who] ?? 0) : 0;
+  }
+  for (const who of Object.keys(warned)) if (!s.holders[who]) warned[who] = 0;
+}
+// a rival holding a quarter or more of your shares (the Finances button is marked)
+export const threatened = g => Object.entries(g.stock.holders).some(([who, n]) => who !== String(YOU) && n >= g.stock.shares * WARN_AT[0]);
 
 // What taking over a railroad brings: shown before the player confirms.
 export function takeoverSummary(g, owner) {

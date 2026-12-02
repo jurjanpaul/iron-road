@@ -68,6 +68,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ledger-links svg :is(path, circle):not(mask *) { vector-effect: non-scaling-stroke; } /* (the same line weight in the scaled-down engines) */
 .ledger-links #trains-btn svg { width: 23.75px; } /* (two engines: wider) */
 .ledger-links button:hover { background: rgba(201, 162, 74, 0.12); }
+.ledger-links button { position: relative; }
+#finance-btn.threat::after { content: ''; position: absolute; top: 4px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #d0483a; box-shadow: 0 0 0 2px var(--deck), 0 0 6px rgba(208, 72, 58, 0.8); } /* (a rival holds a quarter of your shares) */
+
+/* the game over: a line above the extra edition's headline, and a banner on the map after it */
+.over-line { margin: 10px 0 0; text-align: center; font: 700 13px var(--body); letter-spacing: 0.3em; text-transform: uppercase; color: #a3281c; }
+#over-banner { position: fixed; z-index: 20; left: calc((100vw - var(--side)) / 2); top: 78px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; max-width: calc(100vw - var(--side) - 28px); border: 1px solid #a3281c; border-radius: 10px; background: var(--paper); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+#over-banner[hidden] { display: none; }
+@media (max-width: 1360px) and (min-width: 1230px) { #over-banner { top: 106px; } } /* (below the logo, beside which the top bar sits) */
+@media (max-width: 1229px) and (min-width: 821px) { #over-banner { top: 162px; left: 14px; transform: none; } } /* (below the top bar, under the logo) */
+#over-banner .over-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+#over-banner .over-text b { font: 700 13px var(--body); letter-spacing: 0.24em; text-transform: uppercase; color: #a3281c; }
+#over-banner .over-text span { font: 600 16px var(--head); }
+#over-banner .over-text:hover span { text-decoration: underline; }
 #focus b { font: 700 17px/1.15 var(--head); color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* something on the map in focus: the tab holds a button (its view in a dialog), a thin outline round the type and the
    name, a small margin inside the tab; the whole tab answers to a click */
@@ -208,7 +221,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .intro p, .intro ol { font-size: 17.5px; text-align: left; }
 .intro ol { padding-left: 22px; }
 .intro li { margin: 4px 0; }
-.paper .btn.ghost { color: #6a4a1a; border-color: #b89a5a; }
+.paper .btn.ghost, #over-banner .btn.ghost { color: #6a4a1a; border-color: #b89a5a; }
 .btn.big { font-size: 20px; padding: 10px 44px; font-family: var(--head); font-weight: 700; letter-spacing: 0.04em; }
 
 .buy { width: min(1040px, 100%); background: linear-gradient(180deg, #1f2622, #161b18); border: 1px solid var(--line); padding: 0; }
@@ -295,6 +308,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .tool kbd { display: none; }
   #ticker { bottom: calc(var(--sheet-h, 190px) + 10px); left: 8px; max-width: calc(100vw - 16px); }
   .tick:not(:first-child) { display: none; }
+  #over-banner { left: 8px; right: 8px; top: 64px; transform: none; max-width: none; flex-wrap: wrap; }
   #toast { left: 50%; top: 64px; white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 24px); }
   .buy .cols { grid-template-columns: minmax(0, 1fr); }
   .loco-card { grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 8px; padding: 6px 10px; }

@@ -1,5 +1,6 @@
 // The game screen around the map: toolbar and speed, the panel with what is in focus, following a train, keys and
 // clicks, pop-ups, news as it happens, and the tick that runs it all. The parts live in ./ui/.
+import { threatened } from './stocks.js';
 import { MONTHS, advance, upgradeStation, buyImprovement, IMPROVEMENTS, STATION_TYPES, trainById, daysPerSecond, GAME_SPEEDS, mainStation } from './game.js';
 import { focusOf } from './focus.js';
 import { S } from './render/scene.js';
@@ -50,7 +51,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const tools = createMapTools({ game, scene, st, toast, select, setTool, openStation, openFocus });
   const { renderContext, trainStatus, focusHTML } = createPanel({ game, st, places, toolHTML: tools.toolHTML });
   const { openTrainList, confirmRetire } = createTrains({ game, st, openModal, closeModal, toast, places, trainStatus });
-  const { openGameMenu, gameOver } = createGameMenu({ game, scene, st, openModal, closeModal, onNewMap, onLoad });
+  const { openGameMenu, gameOver, overBanner } = createGameMenu({ game, scene, st, openModal, closeModal, onNewMap, onLoad });
+  // the game-over banner: only for a game that is over (one loaded so, too)
+  $('#over-banner').hidden = true;
+  if (game.over) { const n = game.news.findLast(x => x.kind === 'over'); if (n) overBanner(n); }
   const cancel = tools.cancel;
   // what the dialogs in ./ui/ need from the panel (all function declarations, so usable from here on)
   const ui = { game, openModal, closeModal, toast, renderLedger, select, setTool, linkPlaces };
@@ -97,6 +101,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   setSpeed(Math.min(game.view?.speed ?? st.speedIdx, GAME_SPEEDS - 1)); // a loaded game resumes at the speed it was saved at
 
   function setTool(tool) {
+    // the game over: nothing more to build or buy (Survey still looks around)
+    if (game.over && tool !== 'inspect') { toast('The game is over: start a new one or load a saved game', 'warn'); return; }
     if (tool === 'train') { openTrainDialog(); return; }
     // (choosing Lay Track again forgets the starting point, so you can start afresh anywhere; the outline stays)
     const again = tool === 'track' && st.tool === 'track';
@@ -171,6 +177,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const kind = STATION_TYPES[st.tool] ? `${f.kind} · ${money(STATION_TYPES[st.tool].cost)}` : f.kind; // (the new station's price)
     if ($('#focus-kind').textContent !== kind) $('#focus-kind').textContent = kind;
     $('#focus').classList.toggle('thing', focusIsThing());
+    $('#finance-btn').classList.toggle('threat', threatened(game)); // (a rival holds a quarter of your shares)
   }
 
   document.body.addEventListener('click', e => {
@@ -268,8 +275,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       else if (n.kind === 'warning') toast(n.headline, 'warn');
       else if (n.kind === 'growth') { if (/into a city/.test(n.headline)) gazette(n); else toast(n.headline); }
       else if (n.kind === 'rival' || n.kind === 'ratewar' || n.kind === 'takeover') { gazette(n); scene.redrawTrack(); scene.redrawStations(); st.dirty = true; }
-      else if (n.kind === 'economy' || n.kind === 'board' || n.kind === 'bankruptcy') gazette(n);
-      else if (n.kind === 'over') { gameOver(n); if (STORE) deleteSave(STORE, 'auto'); } // (nothing left to continue)
+      else if (n.kind === 'economy' || n.kind === 'board' || n.kind === 'bankruptcy' || n.kind === 'threat') gazette(n);
+      else if (n.kind === 'over') { gameOver(n); overBanner(n); if (STORE) deleteSave(STORE, 'auto'); } // (nothing left to continue)
     }
   }
   $('#game-btn').onclick = () => openGameMenu();

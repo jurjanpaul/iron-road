@@ -94,6 +94,11 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   change; down: a step angrier (Pleased, Uneasy, Unhappy, Angry). Angry: a warning in the news; another year down and
   you are thrown out (`g.over`), unless your treasury holds half your stock. The original judged every two years and
   doesn't document the rule; this is a reading of its manual. A passive player is out after 6–9 years.
+- **Being taken over** (stocks.js `warnOfRaiders`, `threatened`): a rival holding a quarter of your shares is news,
+  again at 40% ('threat' gazettes; `g.stock.warned` remembers, reset when it sells below a quarter); meanwhile a red dot
+  on the Finances button. Game over (taken over or thrown out, `g.over = { reason, short }`): the extra edition says
+  "Game over" plainly; after it a banner (`#over-banner`) on the map with New game / Load, its text reopening the
+  edition; every tool but Survey refused.
 - **Stock market:** no personal money (railroads trade stock with their own cash); 10% broker fee; tender offers at
   twice the price once the public holds none; no compulsory bid at 50%; treasury stock is no asset. Book value: cash −
   bonds + stations, trains and track at cost (`world.trackValue`) + other railroads' stock at what it would fetch;

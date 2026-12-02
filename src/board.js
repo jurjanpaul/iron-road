@@ -33,6 +33,6 @@ export function judgeStockholders(g) {
     return;
   }
   if (safeFromBoard(g)) return; // angry, but outvoted
-  g.over = { reason: `The stockholders of ${g.company}, tired of a falling share price, have thrown you out of office.` };
+  g.over = { reason: `The stockholders of ${g.company}, tired of a falling share price, have thrown you out of office.`, short: 'Thrown out by the stockholders' };
   announce(g, 'President thrown out!', g.over.reason, 'over');
 }
