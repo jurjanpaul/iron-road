@@ -78,7 +78,12 @@ function onClick(e) {
 }
 
 function toggleToc(open = !view.el.classList.contains('toc-open')) {
+  const was = view.el.classList.contains('toc-open');
+  if (open === was) return;
+  // (on a phone the contents take the chapter's place: open them at the top, and close them back where you were)
+  if (open) view.tocFrom = view.el.scrollTop;
   view.el.classList.toggle('toc-open', open);
+  view.el.scrollTop = open ? 0 : view.tocFrom ?? 0;
   view.el.querySelector('[data-help-toc]').setAttribute('aria-expanded', String(open));
 }
 

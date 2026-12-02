@@ -94,6 +94,31 @@ assert.ok(await p.isVisible('#help .help-toc'), 'shown by the button');
 await p.click('#help .help-toc a[href="#track"]');
 await p.waitForFunction(() => document.querySelector('#help').dataset.chapter === 'track');
 assert.equal(await p.isVisible('#help .help-toc'), false, 'and hidden again on going to a chapter');
+// opened from far down a chapter, the contents are the page itself, under the bar from their first line: nothing
+// pinned at a measured distance from the top (in the app on an iPhone that put Welcome behind the bar)
+await p.evaluate(() => { document.querySelector('#help').scrollTop = 1500; });
+const down = await p.evaluate(() => document.querySelector('#help').scrollTop);
+assert.ok(down > 500, 'far down the chapter');
+await p.click('#help [data-help-toc]');
+const opened = await p.evaluate(() => {
+  const t = document.querySelector('#help .help-toc'), w = t.querySelector('li:first-child > a');
+  return { position: getComputedStyle(t).position, chapter: getComputedStyle(document.querySelector('#help .help-page')).display,
+    scroll: document.querySelector('#help').scrollTop, welcome: w.getBoundingClientRect().top, bar: document.querySelector('#help .help-head').getBoundingClientRect().bottom };
+});
+assert.equal(opened.position, 'static', 'the contents in the page');
+assert.equal(opened.chapter, 'none', 'in place of the chapter');
+assert.equal(opened.scroll, 0, 'from the top');
+assert.ok(opened.welcome > opened.bar, `Welcome below the bar (${opened.welcome} > ${opened.bar})`);
+await p.click('#help .help-toc > ol > li:first-child > a');
+await p.waitForFunction(() => document.querySelector('#help').dataset.chapter === 'introduction');
+// and closing them with the button goes back to where you were
+await p.click('#help .help-page a[href="#trains"]');
+await p.waitForFunction(() => document.querySelector('#help').dataset.chapter === 'trains');
+await p.evaluate(() => { document.querySelector('#help').scrollTop = 900; });
+const at = await p.evaluate(() => document.querySelector('#help').scrollTop);
+await p.click('#help [data-help-toc]');
+await p.click('#help [data-help-toc]');
+assert.equal(await p.evaluate(() => document.querySelector('#help').scrollTop), at, 'back where you were');
 await p.screenshot({ path: 'shots/help-3-phone.png' });
 
 assert.deepEqual(errors, []);

@@ -574,8 +574,10 @@ a.place:hover { text-decoration-color: currentColor; }
   .help-contents { display: inline-block; }
   .help-book { display: none; }
   .help-body { grid-template-columns: 1fr; position: relative; }
-  .help-toc { position: fixed; inset: 53px 0 0; max-height: none; z-index: 2; display: none; background: var(--paper); border-right: 0; font-size: 17px; }
+  /* the contents, when opened, are the page itself (in place of the chapter), so they start under the bar */
+  .help-toc { position: static; max-height: none; overflow: visible; display: none; border-right: 0; font-size: 17px; }
   #help.toc-open .help-toc { display: block; }
+  #help.toc-open .help-page { display: none; }
   .help-page { padding: 14px 16px 24px; font-size: 17px; }
   .help-page h1 { font-size: 27px; }
 }
