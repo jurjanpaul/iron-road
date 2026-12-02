@@ -118,7 +118,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
     if (STATION_TYPES[st.tool]) {
       // one of your stations: its view, to upgrade it or add improvements
       const here = game.world.stationAt[t.y * game.world.w + t.x];
-      if (here >= 0 && game.stations[here].owner === YOU) { st.pending = null; return openStation(here); }
+      if (here >= 0 && game.stations[here].owner === YOU) { st.pending = null; scene.setCatchment(null); return openStation(here); }
       scene.setCatchment({ ...t, r: STATION_TYPES[st.tool].radius, ok: !stationCheck(t) });
       const why = stationCheck(t);
       if (why) { st.lastTile = t; st.pending = null; st.dirty = true; return toast(why, 'warn'); }

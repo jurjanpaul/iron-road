@@ -55,9 +55,14 @@ const b = await launch();
   await closeModals(p);
   await p.evaluate(a => window.__game.scene.centerOn((a.x + 0.5) * 32, (a.y + 6) * 32, 1.2), line.a); // (above the panel)
   await p.tap('.tool[data-tool="depot"]');
+  // a tap beside it first: too close, shown in red
+  await tapTile(p, { x: line.a.x + 1, y: line.a.y });
+  const red = await p.evaluate(() => window.__game.scene.catchment());
+  assert.ok(red && !red.ok, 'too close: the area shown in red');
   await tapTile(p, line.a);
   await p.waitForSelector('#modal .station-view');
   await p.screenshot({ path: 'shots/station-dialog-phone.png' });
+  assert.equal(await p.evaluate(() => window.__game.scene.catchment()), null, 'then the station itself: the red area gone');
   assert.deepEqual(errors, []);
   await ctx.close();
 }
