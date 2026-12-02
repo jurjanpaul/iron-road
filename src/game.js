@@ -1,7 +1,7 @@
 // A game: its world and state (createGame), and time passing (advance): each day the trains run, each month and
 // year the economy, rivals, towns and books move on. The other game modules' public names are exported from here too,
 // so the rest of the code uses this one module for the game's rules.
-import { newEconomy, climate, climateMonthly } from './climate.js';
+import { newEconomy, climate, climateMonthly, CLIMATES } from './climate.js';
 import { generateEU } from './maps/eu.js';
 import { generateGB } from './maps/gb.js';
 import { generateUS } from './maps/us.js';
@@ -39,7 +39,7 @@ export function createGame({ seed, w = 144, h = 96, world, map, company, vary } 
     startYear: year, // the map's era: 1830, or 1900 for Europe; freight rates fall from it
     day: 0,
     date: { year, month: 0, day: 1 },
-    cash: 1000000, bondList: [{ amount: BOND_SIZE, rate: 0.05, issued: year }],
+    cash: 1000000, bondList: [{ amount: BOND_SIZE, rate: CLIMATES[newEconomy().state].bond, issued: year }], // (half the capital: a bond at the rate for a first one)
     get bonds() { return this.bondList.reduce((t, b) => t + b.amount, 0); },
     stations: [], trains: [], trainSeq: 0,
     news: [], newsSeq: 0,

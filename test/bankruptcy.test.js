@@ -244,3 +244,11 @@ test('with fewer than three rivals, a new one is chartered: a new name, a free c
   for (let y = 0; y < 4; y++) { for (const r of g.rivals) r.lowMonths = 0; advance(g, 360); }
   assert.equal(g.rivals.filter(r => r.active).length, 3, 'never more than three');
 });
+
+test('a game starts with one bond at the rate the rules give a first bond: 4% in normal times', () => {
+  const g = createGame({ world: flatWorld(20, 20) });
+  assert.equal(g.economy.state, 'normal');
+  assert.equal(g.bondList.length, 1);
+  assert.equal(g.bondList[0].rate, 0.04);
+  assert.equal(g.bondList[0].amount, BOND_SIZE);
+});
