@@ -25,6 +25,8 @@ map; two at a time, slowest first (`test/.e2e-times.json`). Europe can take over
 
 **Before publishing:** unit tests, the full browser suite, the Help pictures, `npm run build`, commit (with the
 attribution lines), then `publish_files` of the changed dist files in patch mode.
+**Ignore** the publishing tool's warning that the page offers a file download: it is PixiJS's own
+`extract.download` (screenshots), bundled but never called. The game has no file download.
 
 ## How JP wants to work
 
