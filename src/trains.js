@@ -2,7 +2,7 @@
 // stop; their upkeep and book value.
 import { cash } from './format.js';
 import { findTrainPath } from './track.js';
-import { announce, spend } from './company.js';
+import { announce, spend, openStations } from './company.js';
 import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, MAX_CARS, MAX_STOPS, IMPROVEMENTS, GRADE_FACTOR } from './rules.js';
 import { hasImp, capFor, loadDays, deliveryRevenue, credit, callable, convertDelivery } from './stations.js';
 import { YOU } from './world.js';
@@ -23,7 +23,7 @@ export function trainSpeed(train, terrain, scenario) {
 
 export function engineShopFor(g, first) {
   let best = null, bestLen = Infinity;
-  for (const s of g.stations) {
+  for (const s of openStations(g)) {
     if (s.owner !== YOU || !hasImp(s, 'engineshop')) continue;
     if (s === first) return s;
     const path = trainRoute(g, s, first);
@@ -93,7 +93,7 @@ export function refitTrain(g, train, { cars, stops }) {
 function servedByOthers(g, station) {
   const near = (s, [x, y]) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius;
   const towns = g.world.cities.filter(c => c.tiles.some(t => near(station, t)));
-  return g.stations.some(o => o.owner !== station.owner && !o.gone && towns.some(c => c.tiles.some(t => near(o, t))));
+  return openStations(g).some(o => o.owner !== station.owner && towns.some(c => c.tiles.some(t => near(o, t))));
 }
 
 // A train's number is its id; trains are found by it, as retiring one leaves a gap.

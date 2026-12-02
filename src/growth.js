@@ -3,7 +3,7 @@ import { DIRS } from './dirs.js';
 import { LEVEL_OUTPUT, isMill, yieldsOf } from './economy.js';
 import { isWater, T } from './world.js';
 import { aroundFirst } from './grid.js';
-import { announce } from './company.js';
+import { announce, openStations } from './company.js';
 import { refreshStation } from './stations.js';
 
 const CITY_SIZE_NAME = ['', 'village', 'town', 'city'];
@@ -48,7 +48,7 @@ export function openIndustries(g) {
     opened.push(ind);
   }
   if (!opened.length) return opened;
-  for (const s of g.stations) if (!s.gone && opened.some(i => Math.max(Math.abs(i.x - s.x), Math.abs(i.y - s.y)) <= s.radius)) refreshStation(g, s);
+  for (const s of openStations(g)) if (opened.some(i => Math.max(Math.abs(i.x - s.x), Math.abs(i.y - s.y)) <= s.radius)) refreshStation(g, s);
   for (const [type, [headline, body]] of Object.entries(OPENING_NEWS)) {
     const n = opened.filter(i => i.type === type).length;
     if (n) announce(g, headline, body(n), 'growth');

@@ -2,7 +2,7 @@
 import { climate } from './climate.js';
 import { holdingsValue } from './stocks.js';
 import { trackBookValue } from './track.js';
-import { rivalOf, stationsOf, announce } from './company.js';
+import { rivalOf, stationsOf, announce, openStations } from './company.js';
 import { trackSegments } from './construction.js';
 import { TRACK_UPKEEP, BOND_SIZE } from './rules.js';
 import { stationUpkeep } from './stations.js';
@@ -21,7 +21,7 @@ export function annualCosts(g) {
 export function bookValue(g, owner = YOU) {
   const r = owner === YOU ? null : rivalOf(g, owner);
   const money = r ? r.cash - r.bonds : g.cash - g.bonds;
-  const stations = g.stations.reduce((n, s) => n + (s.owner === owner ? s.cost ?? 0 : 0), 0);
+  const stations = openStations(g).reduce((n, s) => n + (s.owner === owner ? s.cost ?? 0 : 0), 0);
   const trains = owner === YOU ? g.trains.reduce((n, t) => n + trainBookValue(t), 0) : 0; // rivals' trains are not modelled
   return money + stations + trains + trackBookValue(g.world, owner) + holdingsValue(g, owner);
 }

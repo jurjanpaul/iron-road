@@ -10,7 +10,7 @@ import { rivalsMonthly, rivalsYearly } from './rivals.js';
 import { seedState } from './rng.js';
 import { monthlyMarket, newStock } from './stocks.js';
 import { generateWorld } from './world.js';
-import { newLedger, announce } from './company.js';
+import { newLedger, announce, openStations } from './company.js';
 import { annualCosts } from './finance.js';
 import { judgeStockholders, newBoard, JUDGED_FROM } from './board.js';
 import { growIndustries, growCities, openIndustries } from './growth.js';
@@ -68,7 +68,7 @@ function monthly(g) {
 function yearly(g) {
   growIndustries(g);
   growCities(g);
-  g.stations.forEach(s => s.gone || refreshStation(g, s));
+  openStations(g).forEach(s => refreshStation(g, s));
   const costs = annualCosts(g);
   g.cash -= costs.upkeep + costs.interest;
   for (const k of ['trainMaint', 'trackMaint', 'stationMaint', 'interest']) g.ledger[k] += costs[k];
@@ -115,7 +115,7 @@ export function advance(g, days) {
 
 // the game's rules, from its modules
 export { MONTHS, STATION_TYPES, LOCOS, LOCOS_GB, LOCOS_EU, SCENARIOS, CAR_PRICE, CAR_UPKEEP, WEAR, SERVICED_SHARE, TRACK_UPKEEP, OVERDRAFT_RATE, MAX_CARS, MAX_STOPS, BOND_SIZE, IMPROVEMENTS, DEFAULT_COMPANY, GAME_SPEEDS, daysPerSecond } from './rules.js';
-export { fmtDate, announce, rivalOf, stationsOf, spend } from './company.js';
+export { fmtDate, announce, rivalOf, stationsOf, openStations, spend } from './company.js';
 export { loadDays, nextStationType, upgradeStation, refreshStation, buyImprovement, deliveryRevenue, canPlaceStation, competitorAreaAt, stationProblem, placeStation, callable, mainStation, stationUpkeep } from './stations.js';
 export { routeProblem, tidyRoute, availableLocos, trainSpeed, engineShopFor, buyTrain, refitTrain, trainById, retireTrain, renameTrain, TRAIN_NAME_MAX, replaceEngine, setRoute, trainMaintenance, trainBookValue, loadByType } from './trains.js';
 export { trackCost, trackSegments, layTrack, layStep, tearUp } from './construction.js';

@@ -1,6 +1,6 @@
 // Buy a Train, or refit one: locomotive, route and consist.
 import { esc, money, byName, fillSheet, dialogNote } from './common.js';
-import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_CARS, MAX_STOPS, trainSpeed, callable, engineShopFor, routeProblem } from '../game.js';
+import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_CARS, MAX_STOPS, trainSpeed, callable, engineShopFor, routeProblem, openStations } from '../game.js';
 import { routeCargo } from '../trains.js';
 import { carArt, locoBackArt, cropArt } from '../render/carart.js';
 // The train's picture: the band of the wagons' height where they are drawn (an engine's chimney rises above it), at
@@ -15,7 +15,7 @@ import { locoArt } from '../render/locoart.js';
 
 export function openTrainDialog({ game, openModal, closeModal, toast, select, setTool }, existing = null) {
   const LOCOS = game.scenario.locos;
-  if (game.stations.filter(s => callable(game, s)).length < 2) return toast('You need at least two connected stations first', 'warn');
+  if (openStations(game).filter(s => callable(game, s)).length < 2) return toast('You need at least two connected stations first', 'warn');
   const locos = availableLocos(game);
   // a refit keeps the engine unless a new one is fitted (which also sheds the old one's wear)
   const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...existing.cars] : ['mail', 'passengers', 'passengers'], stops: existing ? [...existing.stops] : [], name: existing?.name ?? '' };
@@ -49,7 +49,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
             <i class="art">${locoArt(l)}</i><b>${l.name}</b><small>${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed</small><span>${money(l.price)}</span></button>`).join('')}</div></section>
         <section><h4>Route <small>2–${MAX_STOPS} stops, in calling order</small></h4>
           ${routeList()}
-          <div class="stops">${game.stations.filter(s => callable(game, s)).sort(byName).map(stopButton).join('')}</div>
+          <div class="stops">${openStations(game).filter(s => callable(game, s)).sort(byName).map(stopButton).join('')}</div>
           ${builtAt()}
           <h4>Consist <small>${d.cars.length}/${MAX_CARS} cars · ${speed} mph on the level</small></h4>
           ${consistPicture(loco)}

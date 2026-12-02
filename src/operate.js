@@ -1,6 +1,6 @@
 // Operate Railroad: a railroad you control by majority, run at arm's length: money in and out of its treasury, its
 // bonds, and lines built on your orders.
-import { trackCost, placeStation, layTrack, announce, rivalOf, stationsOf } from './game.js';
+import { trackCost, placeStation, layTrack, announce, rivalOf, stationsOf, openStations } from './game.js';
 import { controlledBy } from './stocks.js';
 import { servesTown, siteIn, network } from './rivals.js';
 import { isLive, warAt, warBan } from './ratewars.js';
@@ -24,7 +24,7 @@ const NEAR = 14, FAR_MILES = 373;
 export function operateTargets(g, owner, fromId) {
   const from = g.world.cities[fromId];
   const own = stationsOf(g, owner);
-  const yours = c => g.stations.some(s => s.owner === YOU && servesTown(g, s, c.id)); // never built into
+  const yours = c => openStations(g).some(s => s.owner === YOU && servesTown(g, s, c.id)); // never built into
   const all = g.world.cities.filter(c => c !== from && !yours(c))
     .map(city => ({ city, d: distance(city, from), miles: milesBetween(g.world, city, from), own: own.some(s => servesTown(g, s, city.id)) }))
     .sort((a, b) => a.d - b.d);
@@ -82,8 +82,8 @@ function buildTo(g, r, { from, to }) {
     if (trackCost(g, path) > r.cash) return tooLittle(g, r, 'that link', trackCost(g, path));
     return layTrack(g, path, r.id);
   }
-  if (g.stations.some(s => s.owner === YOU && servesTown(g, s, to))) return { ok: false, error: `${city.name} is yours already` };
-  const theirs = g.stations.filter(s => s.owner !== r.id && s.owner !== YOU && isLive(g, s) && servesTown(g, s, to) && !warAt(g, s) && !warBan(g, s, r.id))[0];
+  if (openStations(g).some(s => s.owner === YOU && servesTown(g, s, to))) return { ok: false, error: `${city.name} is yours already` };
+  const theirs = openStations(g).filter(s => s.owner !== r.id && s.owner !== YOU && isLive(g, s) && servesTown(g, s, to) && !warAt(g, s) && !warBan(g, s, r.id))[0];
   const target = theirs ?? siteIn(g, city, r.id);
   if (!target) return { ok: false, error: `No room for a station in ${city.name}` };
   const path = findBuildPath(g.world, start, target, r.id, { reuse: true });

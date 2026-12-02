@@ -2,7 +2,7 @@
 // (with the area they would serve), removing track; and Survey, which brings what is tapped into focus.
 import { routeVia, routeStart, hasTrack, TERRAIN_COST, BRIDGE_COST } from '../track.js';
 import { catchment } from '../economy.js';
-import { placeStation, layTrack, layStep, tearUp, STATION_TYPES, stationProblem, trackCost } from '../game.js';
+import { placeStation, layTrack, layStep, tearUp, STATION_TYPES, stationProblem, trackCost, openStations } from '../game.js';
 import { T, YOU } from '../world.js';
 import { pickAt } from '../pick.js';
 import { S } from '../render/scene.js';
@@ -46,7 +46,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
   }
 
   // whether you have a station yet (rivals' do not count: your first can go anywhere)
-  const haveStation = () => game.stations.some(s => s.owner === YOU);
+  const haveStation = () => openStations(game).some(s => s.owner === YOU);
 
   function stationCheck(t) {
     const why = stationProblem(game, t.x, t.y);

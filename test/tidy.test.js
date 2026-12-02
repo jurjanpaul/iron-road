@@ -29,3 +29,22 @@ test('no exports that nothing uses', () => {
   }
   assert.deepEqual(dead, []);
 });
+
+// A dissolved railroad's stations stay in the list (stations are numbered by their place in it) but are gone: code that
+// goes through all stations uses openStations, which leaves them out. Only these few look at the gone ones too.
+test('going through all stations: only the ones still standing (openStations)', () => {
+  const allowed = [
+    'src/company.js', // (openStations itself)
+    'src/render/scene.js', // (takes a gone station off the map)
+    'src/rivals.js: dissolveRival', // (makes them gone)
+    'src/ui.js: sig', // (a change check)
+  ];
+  const loops = /\b(?:g|game)\.stations\.(?:filter|some|find|forEach|reduce|map|every|findIndex)\(|\bof (?:g|game)\.stations\b/;
+  const found = [];
+  for (const f of source) text[f].split('\n').forEach((line, i) => {
+    if (!loops.test(line)) return;
+    const ok = allowed.some(a => { const [file, mark] = a.split(': '); return f === file && (!mark || line.includes(mark) || (mark === 'dissolveRival' && line.includes('s.gone = true'))); });
+    if (!ok) found.push(`${f}:${i + 1}`);
+  });
+  assert.deepEqual(found, []);
+});

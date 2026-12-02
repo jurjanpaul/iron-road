@@ -2,7 +2,7 @@
 // Their earnings are simulated from the network they own, and their presidents trade shares. (Rate wars between
 // railroads: ratewars.js; a railroad you control: operate.js.)
 import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, controlledBy, companies, BLOCK, BROKER_FEE, companyName } from './stocks.js';
-import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, announce, stationsOf, canPlaceStation, trackSegments } from './game.js';
+import { trackCost, stationUpkeep, TRACK_UPKEEP, placeStation, layTrack, upgradeStation, announce, stationsOf, canPlaceStation, trackSegments, openStations } from './game.js';
 import { isLive, warAt, warBan, endWar, scoreRateWars, clearUp } from './ratewars.js';
 import { findBuildPath, trainPathLength, removeTrackAt } from './track.js';
 import { YOU, NO_OWNER } from './world.js';
@@ -80,7 +80,7 @@ export function addRival(g, { cash = 1000000 } = {}) {
 // A station serves a town when its catchment covers any of the town's blocks.
 export const servesTown = (g, s, cityId) =>
   g.world.cities[cityId].tiles.some(([x, y]) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius);
-const servedBy = (g, cityId, pred) => g.stations.some(s => !s.gone && pred(s) && servesTown(g, s, cityId));
+const servedBy = (g, cityId, pred) => openStations(g).some(s => pred(s) && servesTown(g, s, cityId));
 export const ownStations = (g, r) => stationsOf(g, r.id).filter(s => s.linked !== false);
 
 // A spot for a depot in a town: as near its centre as possible, as long as the depot serves it.
@@ -126,7 +126,7 @@ function expand(g, r) {
   }
   for (const { c, from } of cands.sort((a, b) => b.score - a.score).slice(0, 3)) {
     // a town a competitor already serves: build into its station and fight a rate war for it
-    const theirs = nearest(g.stations.filter(s => s.owner !== r.id && isLive(g, s) && servesTown(g, s, c.id) && !warAt(g, s) && !warBan(g, s, r.id)), from);
+    const theirs = nearest(openStations(g).filter(s => s.owner !== r.id && isLive(g, s) && servesTown(g, s, c.id) && !warAt(g, s) && !warBan(g, s, r.id)), from);
     if (theirs) {
       const path = findBuildPath(g.world, from, theirs, r.id, { reuse: true });
       if (!path || trackCost(g, path) > r.cash * 0.8) continue;
@@ -310,7 +310,7 @@ export function rivalsMonthly(g) {
     trade(g, r);
   }
   scoreRateWars(g);
-  for (const s of g.stations) s.traffic = 0;
+  for (const s of openStations(g)) s.traffic = 0;
 }
 
 export function rivalsYearly(g) {

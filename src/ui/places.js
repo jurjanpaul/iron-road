@@ -1,6 +1,6 @@
 // Places named on screen become links: stations and towns (to bring them into focus), and rival railroads (to their
 // main station). A train's route reads Ash → Birch → Cedar.
-import { mainStation } from '../game.js';
+import { mainStation, openStations } from '../game.js';
 import { esc } from '../format.js';
 
 export function createPlaces(game) {
@@ -12,7 +12,7 @@ export function createPlaces(game) {
     const byName = new Map();
     const add = (name, code) => { if (name && (!byName.has(name) || (preferCity ? code[0] === 'c' : code[0] === 's'))) byName.set(name, code); };
     for (const c of game.world.cities) add(c.name, `c:${c.id}`);
-    for (const st of game.stations) if (!st.gone) add(st.name, `s:${st.id}`);
+    for (const st of openStations(game)) add(st.name, `s:${st.id}`);
     // railroads' names too (longer than the towns in them, so matched first): rivals' are links while they have
     // stations; yours is matched only so no town inside it becomes a link
     for (const [owner, name] of [[0, game.company], ...game.rivals.map(r => [r.id, r.name])]) byName.set(name, `k:${owner}`);

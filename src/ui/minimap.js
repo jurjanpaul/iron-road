@@ -1,6 +1,6 @@
 // The minimap: the whole map with track, stations, trains and the view; click or drag it to move there.
 import { $, hex } from './common.js';
-import { rivalOf } from '../game.js';
+import { rivalOf, openStations } from '../game.js';
 import { S } from '../render/scene.js';
 import { YOU } from '../world.js';
 
@@ -42,7 +42,7 @@ export function createMinimap({ game, scene, terrain, signal }) {
       trackLayer.version = game.trackVersion; trackLayer.k = k;
     }
     mctx.drawImage(trackLayer.canvas, 0, 0, world.w * k, world.h * k);
-    for (const s of game.stations) { if (s.gone) continue; mctx.fillStyle = s.owner ? hex(rivalOf(game, s.owner).color) : '#f0c75e'; mctx.fillRect(s.x * k - 1.5, s.y * k - 1.5, k + 3, k + 3); }
+    for (const s of openStations(game)) { mctx.fillStyle = s.owner ? hex(rivalOf(game, s.owner).color) : '#f0c75e'; mctx.fillRect(s.x * k - 1.5, s.y * k - 1.5, k + 3, k + 3); }
     mctx.fillStyle = '#ffffff';
     for (const t of game.trains) { const hd = scene.trainHead(t.id); if (hd) { mctx.beginPath(); mctx.arc(hd.x * scale, hd.y * scale, 2.2, 0, 7); mctx.fill(); } }
     const v = scene.viewport();
