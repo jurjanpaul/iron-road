@@ -14,7 +14,11 @@ async function shot(p, name, { el, clip, max = 1100, q = 0.8 } = {}) {
   if (!want(name)) return;
   await p.waitForTimeout(250);
   if (el && !(await p.locator(el).first().isVisible())) return console.log(`${name}: ${el} not in view, skipped`);
+  // a dialog taller than the window: make the window tall enough for all of it (it would scroll, and show cut off)
+  const vp = p.viewportSize(), need = el ? await p.locator(el).first().evaluate(e => Math.ceil(e.getBoundingClientRect().height) + 80) : 0;
+  if (need > vp.height) { await p.setViewportSize({ width: vp.width, height: need }); await p.waitForTimeout(300); }
   const png = el ? await p.locator(el).first().screenshot() : await p.screenshot(clip ? { clip } : {});
+  if (need > vp.height) { await p.setViewportSize(vp); await p.waitForTimeout(200); }
   const webp = await p.evaluate(async ([b64, max, q]) => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
     const k = Math.min(1, max / img.width), c = document.createElement('canvas');
@@ -49,10 +53,8 @@ const closeAll = p => closeModals(p, { max: 200, wait: 20 });
 let p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 await p.goto(PAGE);
 await p.waitForSelector('.intro');
-await p.setViewportSize({ width: 1280, height: 1800 }); // (tall enough for the whole sheet: it scrolls in a shorter window)
 await p.waitForTimeout(600);
 await shot(p, 'title', { el: '.intro-sheet', max: 700 });
-await p.setViewportSize({ width: 1280, height: 800 });
 
 // ---------- 2. a railroad in Lancashire and Yorkshire (Great Britain) ----------
 await startGame(p, { map: 'gb', vary: 'help' });
