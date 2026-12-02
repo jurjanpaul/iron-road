@@ -161,17 +161,19 @@ export function createPanel({ game, st, places, toolHTML }) {
         <p class="muted">Towns grow when your trains carry their passengers and mail. This year so far: ${Math.floor(city.served ?? 0)} loads.</p>` : ''}`;
   }
 
+  // the view of a thing on the map (a station, a train, a square: town, industry or land); null for none
+  function focusHTML(sel) {
+    if (sel?.kind === 'station' && game.stations[sel.id] && !game.stations[sel.id].gone) return stationHTML(game.stations[sel.id]);
+    if (sel?.kind === 'train' && trainById(game, sel.id)) return trainHTML(trainById(game, sel.id));
+    if (sel?.kind === 'tile') return tileHTML(sel);
+    return null;
+  }
+
   function renderContext() {
-    const sel = st.selected;
-    let html;
-    if (st.tool !== 'inspect') html = toolHTML();
-    else if (sel?.kind === 'station') html = stationHTML(game.stations[sel.id]);
-    else if (sel?.kind === 'train' && trainById(game, sel.id)) html = trainHTML(trainById(game, sel.id));
-    else if (sel?.kind === 'tile') html = tileHTML(sel);
-    else html = toolHTML();
+    const html = (st.tool === 'inspect' && focusHTML(st.selected)) || toolHTML();
     const el = $('#context');
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
   }
 
-  return { renderContext, trainStatus, stationHTML };
+  return { renderContext, trainStatus, focusHTML };
 }

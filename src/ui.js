@@ -47,8 +47,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   // ---------- the parts ----------
   const places = createPlaces(game);
   const { linkPlaces } = places;
-  const tools = createMapTools({ game, scene, st, toast, select, setTool, openStation });
-  const { renderContext, trainStatus, stationHTML } = createPanel({ game, st, places, toolHTML: tools.toolHTML });
+  const tools = createMapTools({ game, scene, st, toast, select, setTool, openStation, openFocus });
+  const { renderContext, trainStatus, focusHTML } = createPanel({ game, st, places, toolHTML: tools.toolHTML });
   const { openTrainList, confirmRetire } = createTrains({ game, st, openModal, closeModal, toast, places, trainStatus });
   const { openGameMenu, gameOver } = createGameMenu({ game, scene, st, openModal, closeModal, onNewMap, onLoad });
   const cancel = tools.cancel;
@@ -80,10 +80,13 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#date').onclick = openNewsLog;
   $('#news-btn').onclick = openNewsLog;
   $('#trains-btn').onclick = () => openTrainList();
-  $('#focus').onclick = () => {
-    sheet.open(); $('#side .scroll').scrollTop = 0;
+  // something on the map in focus (not the tool in hand): the tab is a button (focusIsThing), opening its view in a dialog
+  function focusIsThing() { return st.tool === 'inspect' && !!focusHTML(st.selected); }
+  $('#focus').onclick = e => {
     const t = st.selected?.kind === 'train' && trainById(game, st.selected.id);
     if (t) follow(t); // a train in focus: follow it (again)
+    if (focusIsThing()) return openFocus(st.selected);
+    sheet.open(); $('#side .scroll').scrollTop = 0;
   };
   $('#drawer-toggle').onclick = () => sheet.toggle();
 
@@ -167,6 +170,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if ($('#focus-name').textContent !== f.name) $('#focus-name').textContent = f.name;
     const kind = STATION_TYPES[st.tool] ? `${f.kind} · ${money(STATION_TYPES[st.tool].cost)}` : f.kind; // (the new station's price)
     if ($('#focus-kind').textContent !== kind) $('#focus-kind').textContent = kind;
+    $('#focus').classList.toggle('thing', focusIsThing());
   }
 
   document.body.addEventListener('click', e => {
@@ -198,20 +202,32 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (e.target.closest('[data-cancel]')) cancel();
   }, sig);
 
-  // A station of yours, clicked with the Station tool: its view from the panel, in a dialog (to upgrade it or add
-  // improvements there; the buttons work as in the panel), kept up to date.
-  function openStation(id) {
-    const s = game.stations[id];
-    const body = openModal('', 'buy station-sheet', { help: 'stations' });
-    const html = () => `<header><h1>${esc(s.name)}</h1></header><div class="station-view">${stationHTML(s)}</div>`;
+  // The panel's view of something on the map, in a dialog (its buttons work as in the panel), kept up to date: from the
+  // focus tab's name, or a station of yours clicked with the Station tool. Closed if the thing goes (a train retired).
+  const HELP_OF = { station: 'stations', train: 'trains' };
+  function openFocus(sel) {
+    const body = openModal('', 'buy focus-sheet', { help: HELP_OF[sel.kind] ?? 'introduction' });
+    const html = () => {
+      const view = focusHTML(sel);
+      return view && `<header><h1>${esc(focusOf(game, sel, 'inspect').name)}</h1></header><div class="focus-view">${view}</div>`;
+    };
     fillSheet(body, html());
-    body.live = () => patchSheet(body, html());
+    body.live = () => { const h = html(); if (h) patchSheet(body, h); else closeModal(); };
   }
+  function openStation(id) { openFocus({ kind: 'station', id }); }
 
+  // Following a train: its engine kept in the middle of the part of the map in sight (below the top bar and, on a
+  // phone, above the panel across the bottom).
+  function centreInSight(x, y, z) {
+    const r = scene.app.canvas.getBoundingClientRect(), side = $('#side').getBoundingClientRect(), bar = $('.clock').getBoundingClientRect();
+    const top = Math.max(r.top, bar.bottom), bottom = side.left <= r.left + 1 && side.top > top + 40 ? Math.min(r.bottom, side.top) : r.bottom;
+    const dy = (r.top + r.bottom) / 2 - (top + bottom) / 2; // screen pixels the middle of what is in sight lies above the canvas's
+    scene.centerOn(x, y + dy / (z ?? scene.view.z), z);
+  }
   function follow(t) {
     st.following = t.id;
     const h = scene.trainHead(t.id);
-    if (h) scene.centerOn(h.x, h.y, Math.max(scene.view.z, 1.6));
+    if (h) centreInSight(h.x, h.y, Math.max(scene.view.z, 1.6));
   }
   scene.on('panStart', () => (st.following = null)); // dragging the map stops following; zooming does not
 
@@ -293,7 +309,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
         if (h) scene.floatText(h.x, h.y, `+${money(t.lastEarned.amount)}`);
       }
     });
-    if (st.following != null) { const h = scene.trainHead(st.following); if (h) scene.centerOn(h.x, h.y); }
+    if (st.following != null) { const h = scene.trainHead(st.following); if (h) centreInSight(h.x, h.y); }
     for (const e of game.events.splice(0)) {
       if (e.kind === 'town') scene.growCity(e.cityId, e.tiles);
       else if (e.kind === 'industry') scene.openIndustry(game.world.industries[e.id]);
@@ -315,5 +331,5 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   setTool('inspect');
   renderLedger(); // the date and cash at once, in the game's currency (not the page's placeholder)
-  return { tick, destroy: () => { ac.abort(); closeModal(); closeHelp(); } };
+  return { tick, destroy: () => { ac.abort(); closeModal(); closeHelp(); }, following: () => st.following, stopFollowing: () => (st.following = null) }; // (the last two for tests)
 }

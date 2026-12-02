@@ -14,15 +14,15 @@ const b = await launch();
 
   await p.click('.tool[data-tool="depot"]');
   await clickTile(p, line.a);
-  await p.waitForSelector('#modal .station-view');
+  await p.waitForSelector('#modal .focus-view');
   assert.equal(await p.textContent('#modal h1'), station.name, 'its name at the top');
-  assert.match(await p.textContent('#modal .station-view'), /Depot · opened/, 'the panel’s view of it');
+  assert.match(await p.textContent('#modal .focus-view'), /Depot · opened/, 'the panel’s view of it');
   assert.doesNotMatch(await p.textContent('#toast'), /already a station/, 'no warning');
   await p.screenshot({ path: 'shots/station-dialog-1.png' });
 
   // upgrade it there: done, and the dialog shows it at once
   await p.click('#modal [data-upgrade]');
-  await p.waitForFunction(() => /Station · opened/.test(document.querySelector('#modal .station-view')?.textContent ?? ''));
+  await p.waitForFunction(() => /Station · opened/.test(document.querySelector('#modal .focus-view')?.textContent ?? ''));
   assert.equal(await p.evaluate(id => window.__game.game.stations[id].type, station.id), 'station');
   // and an improvement
   const imp = await p.getAttribute('#modal button[data-imp]', 'data-imp');
@@ -44,7 +44,7 @@ const b = await launch();
   await p.waitForTimeout(300);
   await clickTile(p, rival);
   await p.waitForTimeout(300);
-  assert.equal(await p.locator('#modal .station-view').count(), 0, 'no dialog for a rival’s station');
+  assert.equal(await p.locator('#modal .focus-view').count(), 0, 'no dialog for a rival’s station');
   assert.deepEqual(errors, []);
 }
 {
@@ -60,7 +60,7 @@ const b = await launch();
   const red = await p.evaluate(() => window.__game.scene.catchment());
   assert.ok(red && !red.ok, 'too close: the area shown in red');
   await tapTile(p, line.a);
-  await p.waitForSelector('#modal .station-view');
+  await p.waitForSelector('#modal .focus-view');
   await p.screenshot({ path: 'shots/station-dialog-phone.png' });
   assert.equal(await p.evaluate(() => window.__game.scene.catchment()), null, 'then the station itself: the red area gone');
   assert.deepEqual(errors, []);

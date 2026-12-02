@@ -20,7 +20,14 @@ assert.ok(await p.locator('#modal').isHidden(), 'the pop-up closed');
 assert.equal(await p.textContent('#focus-kind'), 'Train', 'the train in focus');
 
 await p.tap('#speed [data-speed="1"]');
-const off = () => p.evaluate(() => { const { scene, game } = window.__game; const h = scene.trainHead(game.trains[0].id), v = scene.viewport(); return Math.hypot(h.x - (v.x + v.w / 2), h.y - (v.y + v.h / 2)) / 32; });
+// (how far the engine is from the middle of the part of the map in sight: below the top bar, above the panel)
+const off = () => p.evaluate(() => {
+  const { scene, game } = window.__game, h = scene.trainHead(game.trains[0].id), v = scene.viewport(), r = scene.app.canvas.getBoundingClientRect();
+  const side = document.getElementById('side').getBoundingClientRect(), bar = document.querySelector('.clock').getBoundingClientRect();
+  const top = Math.max(r.top, bar.bottom), bottom = side.left <= r.left + 1 && side.top > top + 40 ? Math.min(r.bottom, side.top) : r.bottom;
+  const mx = v.x + v.w / 2, my = v.y + ((top + bottom) / 2 - r.top) / scene.view.z;
+  return Math.hypot(h.x - mx, h.y - my) / 32;
+});
 const followed = async what => { await p.waitForTimeout(700); assert.ok(await off() < 1.5, `${what}: still following (${(await off()).toFixed(1)} squares off)`); };
 await followed('focused');
 const z = () => p.evaluate(() => window.__game.scene.view.z);

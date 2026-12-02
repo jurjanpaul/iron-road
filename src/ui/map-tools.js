@@ -11,7 +11,8 @@ import { money, currency, chips, fmtRate } from './common.js';
 const NUMPAD = { Numpad8: 0, Numpad9: 1, Numpad6: 2, Numpad3: 3, Numpad2: 4, Numpad1: 5, Numpad4: 6, Numpad7: 7 };
 const thousands = n => `${currency()}${n / 1000}k`;
 
-export function createMapTools({ game, scene, st, toast, select, setTool, openStation }) {
+export function createMapTools({ game, scene, st, toast, select, setTool, openStation, openFocus }) {
+  let lastInspect = null; // (Survey: the last click, for a double click)
   const sameTile = (a, b) => a && b && a.x === b.x && a.y === b.y;
 
   function previewTrack(t) {
@@ -72,7 +73,14 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
     // by touch, the white outline follows every tap, whatever the tool (a mouse's follows the pointer)
     const outlined = st.cursor;
     if (touch) { st.cursor = t; scene.setHover(t); st.lastTile = t; }
-    if (st.tool === 'inspect') return inspect(t);
+    if (st.tool === 'inspect') {
+      // a double click (or tap) on the same square: also its view in a dialog, as from the focus tab
+      const now = performance.now(), twice = lastInspect && sameTile(lastInspect.t, t) && now - lastInspect.at < 500; // (500 ms: the usual double-click time)
+      lastInspect = twice ? null : { t, at: now };
+      inspect(t);
+      if (twice && st.selected) openFocus(st.selected);
+      return;
+    }
     if (st.tool === 'track') {
       if (!st.railhead) {
         if (hasTrack(game.world, t.x, t.y)) { st.railhead = t; scene.setRailhead(t); st.dirty = true; return; }

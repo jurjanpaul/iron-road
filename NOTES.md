@@ -129,6 +129,11 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   (JP: bigger would cramp it again). The top bar sits centred over the map, beside the logo from 1360px down to
   1230px, under it below that, tighter below 900px (`test/e2e/hud-fit.mjs`). On a phone the panel is a bottom sheet
   folding down to the tab.
+- **Views in dialogs** (`openFocus` in ui.js, `focusHTML` in panel.js): what is in focus (not a tool) can also be
+  worked in a dialog, the panel's view kept up to date: from the focus tab (then holding an outlined button; the whole
+  tab answers), a double click or tap with Survey (500 ms), or a station of yours clicked with the Station tool. A
+  followed train's engine is kept in the middle of the part of the map in sight (below the top bar; on a phone, above
+  the panel: `centreInSight`).
 - **Buttons:** gold fill finishes a task; brass (`.btn.brass`) for ordinary actions; an outline for leaving; red for
   what can't be undone (Retire this train, Declare bankruptcy). What is chosen: a gold outline with a light wash.
   Nothing that can't be pressed is outlined.
