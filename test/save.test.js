@@ -219,3 +219,13 @@ test('a game whose data comes back empty is not listed either (seen inside the C
   store.setItem(`ironhorse:save:${a.id}`, ''); // there, but empty: it could not be loaded
   assert.deepEqual(listSaves(store).map(s => s.id), [b.id]);
 });
+
+test('a failed autosave over an empty one (as good as none) leaves nothing behind', async () => {
+  const store = memoryStorage();
+  const g = busyGame();
+  store.setItem('ironhorse:save:auto', ''); // there, but empty
+  const set = store.setItem; store.setItem = () => { throw new Error('QuotaExceededError'); };
+  assert.equal((await saveGame(store, g, Date.UTC(2026, 11, 2), { auto: true })).ok, false);
+  store.setItem = set;
+  assert.equal(store.getItem('ironhorse:save:auto'), null, 'the empty leftover tidied away');
+});

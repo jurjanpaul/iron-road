@@ -177,7 +177,7 @@ export async function saveGame(storage, g, now = Date.now(), { auto = false } = 
   };
   let had = true; // (a failed save never takes away an earlier one under the same name: the autosave)
   try {
-    had = storage.getItem(slot(id)) != null;
+    had = !!storage.getItem(slot(id)); // (an empty one is as good as none: see listSaves)
     const text = await encodeGame(g);
     meta.size = text.length;
     storage.setItem(slot(id), text);
