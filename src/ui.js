@@ -3,7 +3,7 @@
 import { MONTHS, advance, upgradeStation, buyImprovement, IMPROVEMENTS, STATION_TYPES, trainById, daysPerSecond, GAME_SPEEDS, mainStation } from './game.js';
 import { focusOf } from './focus.js';
 import { S } from './render/scene.js';
-import { $, money, setCurrency, fillSheet } from './ui/common.js';
+import { $, esc, money, setCurrency, fillSheet, patchSheet } from './ui/common.js';
 import { openHelp, closeHelp } from './ui/help.js';
 import { bottomSheet } from './ui/bottom-sheet.js';
 import { createMinimap } from './ui/minimap.js';
@@ -47,8 +47,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   // ---------- the parts ----------
   const places = createPlaces(game);
   const { linkPlaces } = places;
-  const tools = createMapTools({ game, scene, st, toast, select, setTool });
-  const { renderContext, trainStatus } = createPanel({ game, st, places, toolHTML: tools.toolHTML });
+  const tools = createMapTools({ game, scene, st, toast, select, setTool, openStation });
+  const { renderContext, trainStatus, stationHTML } = createPanel({ game, st, places, toolHTML: tools.toolHTML });
   const { openTrainList, confirmRetire } = createTrains({ game, st, openModal, closeModal, toast, places, trainStatus });
   const { openGameMenu, gameOver } = createGameMenu({ game, scene, st, openModal, closeModal, onNewMap, onLoad });
   const cancel = tools.cancel;
@@ -197,6 +197,16 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     }
     if (e.target.closest('[data-cancel]')) cancel();
   }, sig);
+
+  // A station of yours, clicked with the Station tool: its view from the panel, in a dialog (to upgrade it or add
+  // improvements there; the buttons work as in the panel), kept up to date.
+  function openStation(id) {
+    const s = game.stations[id];
+    const body = openModal('', 'buy station-sheet', { help: 'stations' });
+    const html = () => `<header><h1>${esc(s.name)}</h1></header><div class="station-view">${stationHTML(s)}</div>`;
+    fillSheet(body, html());
+    body.live = () => patchSheet(body, html());
+  }
 
   function follow(t) {
     st.following = t.id;

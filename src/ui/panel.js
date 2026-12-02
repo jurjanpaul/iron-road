@@ -173,5 +173,5 @@ export function createPanel({ game, st, places, toolHTML }) {
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
   }
 
-  return { renderContext, trainStatus };
+  return { renderContext, trainStatus, stationHTML };
 }
