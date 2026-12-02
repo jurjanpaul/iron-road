@@ -162,7 +162,7 @@ const slot = id => `ironhorse:save:${id}`;
 export function listSaves(storage) {
   try {
     const all = JSON.parse(storage.getItem(INDEX) ?? '[]') ?? [];
-    const there = all.filter(s => storage.getItem(slot(s.id)) != null);
+    const there = all.filter(s => !!storage.getItem(slot(s.id))); // (empty: as good as gone)
     if (there.length < all.length) try { storage.setItem(INDEX, JSON.stringify(there)); } catch {}
     return there.sort((a, b) => b.savedAt - a.savedAt);
   } catch { return []; }

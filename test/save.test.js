@@ -210,3 +210,12 @@ test('the save list shows only games that are really there, and tidies itself', 
   assert.deepEqual(listSaves(store).map(s => s.id), [b.id]);
   assert.ok(!store.getItem('ironhorse:saves').includes(a.id), 'and no longer in the index');
 });
+
+test('a game whose data comes back empty is not listed either (seen inside the Claude app on an iPhone)', async () => {
+  const store = memoryStorage();
+  const g = busyGame();
+  const a = await saveGame(store, g, Date.UTC(2026, 11, 2));
+  const b = await saveGame(store, g, Date.UTC(2026, 11, 3));
+  store.setItem(`ironhorse:save:${a.id}`, ''); // there, but empty: it could not be loaded
+  assert.deepEqual(listSaves(store).map(s => s.id), [b.id]);
+});
