@@ -8,8 +8,8 @@ import { createGame, advance, placeStation, buyTrain, availableLocos, layTrack, 
 import { findBuildPath } from '../src/track.js';
 
 const EXPECTED = {
-  'snap-a': '210335041fa5cadd', // the generated test map
-  'snap-b': '65ab52d0f2f4d6f4', // Great Britain (from 1828, with Locomotion No. 1)
+  'snap-a': '9db5e01c89b10c9b', // the generated test map
+  'snap-b': '57e401f758c09d31', // Great Britain (from 1828, with Locomotion No. 1)
 };
 
 function tenYears(seed, map) {

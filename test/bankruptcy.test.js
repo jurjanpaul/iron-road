@@ -187,10 +187,47 @@ test('a rival below $5 for two years may be dissolved at a year end; a healthy o
   assert.equal(healthy.active, true, 'the healthy one stays');
 });
 
+test('when every name has been used, an old one comes back as a new company', () => {
+  const g = createGame({ world: flatWorld(20, 20) });
+  const names = [];
+  for (let k = 0; k < 7; k++) { const r = addRival(g); names.push(r.name); r.active = false; }
+  assert.equal(new Set(names).size, 7, names.join(', '));
+  assert.equal(names[6], `New ${names[0]}`);
+});
+
+test('a new rival has two years to get going before a low share price counts against it', () => {
+  const { g, r } = rivalGame(); // founded at the start
+  for (let m = 0; m < 24; m++) { r.stock.price = 0.5; advance(g, 30); }
+  assert.equal(r.lowMonths, 0, 'its first two years do not count');
+  for (let m = 0; m < 3; m++) { r.stock.price = 0.5; advance(g, 30); }
+  assert.ok(r.lowMonths >= 2, 'from then on they do');
+});
+
 test('a rival you control is not dissolved', () => {
   const { g, r } = rivalGame();
   r.stock.holders = { 0: 60000 };
   r.lowMonths = 100;
   for (let y = 0; y < 8; y++) { r.stock.price = 0.5; advance(g, 360); r.stock.price = 0.5; }
   assert.equal(r.active, true);
+});
+
+test('with fewer than three rivals, a new one is chartered: a new name, a free colour', () => {
+  const g = createGame({ seed: 'newcomer', w: 110, h: 72 });
+  for (let y = 0; y < 5; y++) { advance(g, 360); for (const r of g.rivals) r.lowMonths = 0; } // (none failing meanwhile)
+  assert.equal(g.rivals.filter(r => r.active).length, 3, 'three to begin with');
+  for (const r of g.rivals) r.lowMonths = 0;
+  const gone = g.rivals.find(r => r.active);
+  dissolveRival(g, gone);
+  advance(g, 300);
+  assert.equal(g.rivals.filter(r => r.active).length, 2, 'not straight away');
+  for (let y = 0; y < 6 && g.rivals.filter(r => r.active).length < 3; y++) { for (const r of g.rivals) r.lowMonths = 0; advance(g, 360); }
+  const active = g.rivals.filter(r => r.active);
+  assert.equal(active.length, 3, 'three again within a few years');
+  const newcomer = g.rivals.at(-1);
+  assert.equal(g.rivals.length, 4);
+  assert.ok(!g.rivals.slice(0, 3).some(r => r.name === newcomer.name), `a name of its own: ${newcomer.name}`);
+  assert.equal(new Set(active.map(r => r.color)).size, 3, 'a colour no other rival in business has');
+  assert.ok(g.news.some(n => n.headline.includes(newcomer.name) && /chartered/.test(n.headline)), 'in the news');
+  for (let y = 0; y < 4; y++) { for (const r of g.rivals) r.lowMonths = 0; advance(g, 360); }
+  assert.equal(g.rivals.filter(r => r.active).length, 3, 'never more than three');
 });

@@ -19,31 +19,54 @@ const RIVALS = {
     { name: 'Allegheny Central', president: 'Cornelius Hale', color: 0x2f5fa8 },
     { name: 'Chesapeake & Western', president: 'Josiah Pembrook', color: 0x8a3a8a },
     { name: 'Mohawk Valley Line', president: 'Ezra Whitcombe', color: 0x2f8a6a },
+    { name: 'Susquehanna & Lakes', president: 'Silas Thorndike' },
+    { name: 'Great Valley Rail Road', president: 'Obadiah Fenwick' },
+    { name: 'Cumberland Northern', president: 'Horace Langdon' },
   ],
   gb: [
     { name: 'Northern Counties Union', president: 'Sir Edmund Marlow', color: 0x2f5fa8 },
     { name: 'Western Valleys Railway', president: 'Thaddeus Grey', color: 0x8a3a8a },
     { name: 'Albion Midland Line', president: 'Lord Ashcombe', color: 0x2f8a6a },
+    { name: 'Pennine & Humber Railway', president: 'Sir Rupert Calloway' },
+    { name: 'Severn Junction Railway', president: 'Bartholomew Pryce' },
+    { name: 'East Anglian Counties', president: 'Ambrose Whitfield' },
   ],
   eu: [
     { name: 'Rhenish Continental', president: 'Baron Konrad von Elmshorn', color: 0x2f5fa8 },
     { name: 'Compagnie du Midi-Orient', president: 'Émile Duvernay', color: 0x8a3a8a },
     { name: 'Danube & Adriatic Line', president: 'Count Ferenc Szalay', color: 0x2f8a6a },
+    { name: 'Nordic Express Union', president: 'Axel Lindqvist' },
+    { name: 'Iberia & Gascony Railway', president: 'Don Rafael Montero' },
+    { name: 'Baltic & Vistula Line', president: 'Stanisław Wierzbicki' },
   ],
   nl: [
     { name: 'Hollandsche IJzeren Weg', president: 'Willem van der Hoeven', color: 0x2f5fa8 },
     { name: 'Rhijnsche Spoorweg', president: 'Jacob Schimmelpenninck', color: 0x8a3a8a },
     { name: 'Brabantsche Staatslijn', president: 'Pieter Verhagen', color: 0x2f8a6a },
+    { name: 'Geldersche Spoorweg', president: 'Hendrik van Zuylen' },
+    { name: 'Friesch-Groningsche Lijn', president: 'Tjeerd Hoekstra' },
+    { name: 'Zeeuwsche Spoorweg', president: 'Cornelis de Wolff' },
   ],
 };
 export const rivalRoster = g => RIVALS[g.scenario?.id] ?? RIVALS.us;
 const SPAWN_DAYS = [180, 720, 1440]; // rivals appear after six months, two years and four years
+// At most three rivals in business. When one has gone (dissolved, or taken over by you), a new one may be chartered:
+// not within a year, and then with these odds each month.
+export const MAX_RIVALS = 3;
+const NEWCOMER_WAIT = 360, NEWCOMER_ODDS = 1 / 6;
+const COLORS = [0x2f5fa8, 0x8a3a8a, 0x2f8a6a]; // a rival's colour: one no other rival in business has
 
 export function addRival(g, { cash = 1000000 } = {}) {
   const id = g.rivals.length + 1;
-  const spec = rivalRoster(g)[(id - 1) % rivalRoster(g).length];
+  const roster = rivalRoster(g);
+  // the next name not yet used; in a long game, the names come round again as new companies: the New Allegheny Central
+  const used = name => g.rivals.some(r => r.name === name);
+  const again = roster[(id - 1) % roster.length];
+  const spec = roster.find(s => !used(s.name)) ?? { ...again, name: used(`New ${again.name}`) ? `${again.name} (${id})` : `New ${again.name}` };
+  const taken = g.rivals.filter(r => r.active).map(r => r.color);
+  const color = spec.color && !taken.includes(spec.color) ? spec.color : COLORS.find(c => !taken.includes(c)) ?? COLORS[(id - 1) % COLORS.length];
   const r = {
-    id, name: spec.name, color: spec.color, active: true,
+    id, name: spec.name, color, active: true, founded: g.day,
     president: { name: spec.president },
     cash, bonds: 500000, revenueYear: 0, costYear: 0,
     stock: newStock(),
@@ -69,7 +92,9 @@ export function siteIn(g, city, owner) {
 
 function spawn(g) {
   const next = g.rivals.length;
-  if (next >= SPAWN_DAYS.length || g.day < SPAWN_DAYS[next]) return;
+  if (g.rivals.filter(r => r.active).length >= MAX_RIVALS) return;
+  if (next < SPAWN_DAYS.length) { if (g.day < SPAWN_DAYS[next]) return; } // the first three, on their schedule
+  else if (g.day < (g.rivalGone ?? 0) + NEWCOMER_WAIT || nextRandom(g) >= NEWCOMER_ODDS) return; // later ones, in time
   const mine = stationsOf(g, YOU);
   const towns = g.world.cities
     .filter(c => !servedBy(g, c.id, () => true))
@@ -269,7 +294,8 @@ export function rivalsMonthly(g) {
   spawn(g);
   const month = Math.round(g.day / 30);
   for (const r of g.rivals.filter(x => x.active)) {
-    r.lowMonths = r.stock.price < LOW_PRICE ? (r.lowMonths ?? 0) + 1 : 0; // how long its share price has been below $5
+    // how long its share price has been below 5 (not in its first two years: a new railroad is still building)
+    r.lowMonths = r.stock.price < LOW_PRICE && g.day - (r.founded ?? 0) > GRACE_DAYS ? (r.lowMonths ?? 0) + 1 : 0;
     const ctl = controlledBy(g, r.id);
     // under your control it builds only on your orders, and it is at peace with you
     if (ctl) {
@@ -306,6 +332,7 @@ export function rivalsYearly(g) {
 export const LOW_PRICE = 5;
 export const LOW_MONTHS = 24;
 export const DISSOLVE_ODDS = 0.5; // at each year's end, once it has been below $5 that long
+export const GRACE_DAYS = 720;
 
 export function dissolveRival(g, r) {
   const { world } = g, { w } = world;
@@ -330,6 +357,7 @@ export function dissolveRival(g, r) {
   for (const [o, cuts] of touched) if (o !== YOU) clearUp(g, o, cuts);
   for (const c of companies(g)) delete c.stock.holders[r.id];
   r.active = false; r.dissolved = true; r.cash = 0; r.bonds = 0;
+  g.rivalGone = g.day;
   g.trackVersion++;
   announce(g, `${r.name} dissolved`, `After years of a falling share price, ${r.president.name}’s railroad has folded. Its track and stations are gone, and its stock is worthless.`, 'rival');
 }

@@ -158,6 +158,7 @@ export function takeOver(g, owner) {
     c.stock.holders[0] = (c.stock.holders[0] ?? 0) + n;
   }
   r.cash = 0; r.bonds = 0; r.active = false;
+  g.rivalGone = g.day; // (a new rival may be chartered in time)
   // its rate wars with you end (each with the news); those with other railroads are now yours to win or lose
   const ended = g.rateWars.filter(w => w.owners.includes(0) && w.owners.includes(owner));
   g.rateWars = g.rateWars.filter(w => !ended.includes(w));

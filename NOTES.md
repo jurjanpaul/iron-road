@@ -366,3 +366,7 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   (stationAt cleared; skipped by stationsOf, mainStation, the renderer, minimap, places, siting and supply), removes its
   track, clears other rivals' stubs (`clearUp`; your track stays), and its holdings go back to the public. Station ids
   are positions, so gone stations stay in g.stations. No new rivals replace them (only three are ever chartered).
+- New rivals (2 December 2026): at most `MAX_RIVALS` 3 in business. After the first three (SPAWN_DAYS), when one has
+  gone (`g.rivalGone`: dissolved or taken over), a new one may be chartered after `NEWCOMER_WAIT` 360 days, with odds
+  1/6 a month. Six names a map; then "New <name>". Colour: a free one of the three rival colours. A rival is not
+  counted below 5 in its first `GRACE_DAYS` 720 (new ones dip while building, and healthy ones recovered).
