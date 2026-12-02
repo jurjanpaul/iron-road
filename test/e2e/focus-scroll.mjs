@@ -29,7 +29,7 @@ await toBottom();
 await pickTrain(p, await p.evaluate(() => window.__game.game.trains.at(-1).id));
 await p.waitForTimeout(150);
 assert.equal(await scrolled(), 0, 'a train from the list: back at the top');
-assert.match(await p.textContent('#context'), /No\. \d/);
+assert.match(await p.textContent('#focus-name'), /No\. \d/);
 
 // 2. a place named in the panel (the train's route)
 await p.locator('#context [data-place]').first().click();

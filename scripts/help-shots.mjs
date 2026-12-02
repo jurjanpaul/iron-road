@@ -35,7 +35,9 @@ async function panel(p, name) {
   if (!want(name)) return;
   await p.setViewportSize({ width: 1280, height: 1700 });
   await p.waitForTimeout(400);
-  await shot(p, name, { el: '#context', max: 400 });
+  // the folder: its tab (what is in focus, the cash beside it) and the details below it
+  const side = await p.locator('#side').boundingBox(), tab = await p.locator('#side .ledger').boundingBox(), ctx = await p.locator('#context').boundingBox();
+  await shot(p, name, { clip: { x: side.x, y: tab.y, width: side.width, height: ctx.y + ctx.height - tab.y + 22 }, max: 400 });
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.waitForTimeout(300);
 }

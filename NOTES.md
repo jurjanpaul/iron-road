@@ -185,6 +185,13 @@ The browser tests need Chrome at `/usr/bin/google-chrome` (headless, with SwiftS
   (`src/gpu-memory.js`: the graphics card's buffers and textures, counted by wrapping WebGL's calls before PixiJS
   starts, and the live drawing canvases), which the redraw test watches for leaks. The old log's two localStorage
   entries are cleared at start.
+- **The panel** (2 December 2026): a dark deck (Trains/Finances/News, minimap, tools) over a folder lying on it;
+  the folder's tab (`#focus`) names what is in focus, the cash on the deck beside it; the details scroll behind a
+  window in the folder's cover (`.folder > .scroll`), a shadow under its top edge once scrolled. The details no
+  longer repeat the name (the tab has it; the station tool's price is in the tab's small line). Folded on a phone,
+  the panel reaches down to the tab. Button rules: gold fill finishes a task (Begin, Buy train, Apply, Save
+  game); brass (`.btn.brass`, an engraved plate) for ordinary actions (Change route & cars, Issue/Repay a bond);
+  an outline for leaving (Close, Keep it); red for what can't be undone; the chosen tool outlined in gold.
 - **Dialogs scroll as a whole page** (`#modal`, `#help`): the sheet at its full height, the screen behind it
   scrolling, all of the sheet moving together (its ? and ×, heading and footer: the user wants nothing detached
   from it). Only in the help do its bar (Back, ×) and the contents beside the page stay put; and an action's note

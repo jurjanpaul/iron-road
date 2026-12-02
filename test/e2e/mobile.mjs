@@ -30,7 +30,7 @@ await p.evaluate(([x, y]) => {
 }, [pt.x + 40, pt.y + 40]);
 await p.touchscreen.tap(pt.x, pt.y);
 await p.waitForTimeout(200);
-assert.match(await p.textContent('#context h2'), /\S/, 'tap still selects after a lost touch');
+assert.match(await p.textContent('#focus-name'), /\S/, 'tap still selects after a lost touch');
 assert.equal(await p.textContent('#focus-kind'), 'Depot', 'focus label shows what was tapped');
 await p.screenshot({ path: 'shots/m4-focus.png' });
 const z0 = await p.evaluate(() => window.__game.scene.view.z);

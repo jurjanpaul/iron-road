@@ -21,15 +21,19 @@
 
 <aside id="side">
   <button id="drawer-toggle" aria-label="Toggle panel"><span></span></button>
+  <!-- the deck: the buttons, the minimap, the tools -->
+  <nav class="ledger-links"><button id="trains-btn" title="Your trains"><span>Trains</span></button><button id="finance-btn" title="Finances (F)"><span>Finances</span></button><button id="news-btn" title="The news"><span>News</span></button></nav>
+  <canvas id="minimap"></canvas>
+  <nav id="tools"></nav>
+  <!-- the folder: its tab names what is in focus (the cash on the deck beside it); the details behind its window -->
   <section class="ledger">
     <button id="focus" title="Show details"><small id="focus-kind"></small><b id="focus-name"></b></button>
     <div class="cash-box"><small>Cash</small><b id="cash">$0</b></div>
-    <nav class="ledger-links"><button id="trains-btn" title="Your trains"><span>Trains</span></button><button id="finance-btn" title="Finances (F)"><span>Finances</span></button><button id="news-btn" title="The news"><span>News</span></button></nav>
   </section>
-  <canvas id="minimap"></canvas>
-  <nav id="tools"></nav>
-  <div class="scroll">
-    <section id="context"></section>
+  <div class="folder">
+    <div class="scroll">
+      <section id="context"></section>
+    </div>
   </div>
 </aside>
 

@@ -13,10 +13,10 @@ export const AREAS = {
   // dialogs and panels
   'src/ui/help.js': ['help'], 'scripts/help-bundle.mjs': ['help'],
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],
-  'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback'],
+  'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback', 'panel-layout'],
   'src/ui/news.js': ['news', 'places', 'dialogs', 'europe'],
   'src/ui/train-dialog.js': ['costs', 'cash', 'dialogs', 'trail', 'main', 'feedback', 'route', 'chains'],
-  'src/ui/bottom-sheet.js': ['phone-panel', 'mobile', 'focus-scroll', 'title-phone'],
+  'src/ui/bottom-sheet.js': ['phone-panel', 'mobile', 'focus-scroll', 'title-phone', 'panel-layout'],
   'src/ui/minimap.js': ['main', 'phone-panel', 'scroll-edges'],
   'src/focus.js': ['focus-scroll', 'places'], 'src/pick.js': ['main', 'mobile'],
   // the business

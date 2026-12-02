@@ -1,11 +1,11 @@
 // ---------- phone: the bottom panel ----------
-// Collapsed it shows exactly the cash, the focus and the whole toolbar (measured, as their height
-// varies by phone); it can be dragged by its handle or that strip to any height up to just below
+// Collapsed it shows exactly the buttons, the whole toolbar and the folder's tab with the cash beside it
+// (measured, as their height varies by phone); it can be dragged by its handle or that strip to any height up to just below
 // the date bar and stays where it is let go; a tap on the handle opens or closes it.
 export function bottomSheet(sig) {
-  const side = document.getElementById('side'), tools = document.getElementById('tools');
+  const side = document.getElementById('side'), tab = side.querySelector('.ledger');
   const phone = () => matchMedia('(max-width: 820px)').matches;
-  const min = () => tools.offsetTop + tools.offsetHeight + 8 + (parseFloat(getComputedStyle(side).paddingBottom) || 0);
+  const min = () => tab.offsetTop + tab.offsetHeight + 8 + (parseFloat(getComputedStyle(side).paddingBottom) || 0); // (and a strip of the folder)
   const max = () => Math.max(min(), window.innerHeight - document.querySelector('.clock').getBoundingClientRect().bottom - 8);
   let h = null; // null: collapsed
   let lastOpen = null;
@@ -23,7 +23,7 @@ export function bottomSheet(sig) {
     close() { h = null; apply(); },
     toggle() { h == null ? api.open() : api.close(); },
   };
-  // drag by the handle or the cash/focus strip; a drag is never also a tap
+  // drag by the handle or the tab and cash; a drag is never also a tap
   let drag = null;
   const startZone = e => e.target.closest('#drawer-toggle, .ledger');
   side.addEventListener('pointerdown', e => {
@@ -50,7 +50,7 @@ export function bottomSheet(sig) {
   // (moving the capture to the panel makes the touched child lose it: that is not the end of the drag)
   side.addEventListener('lostpointercapture', e => { if (e.target === side) end(e); }, { signal: sig });
   window.addEventListener('resize', apply, { signal: sig });
-  // the strip's height changes with what is in focus: keep the toolbar in view
+  // the tab's height changes with what is in focus: keep it in view
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => apply()).observe(side.querySelector('.ledger'));
   apply();
   return api;

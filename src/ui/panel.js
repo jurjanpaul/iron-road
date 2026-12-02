@@ -33,7 +33,7 @@ export function createPanel({ game, st, places, toolHTML }) {
     const war = game.rateWars.find(w => w.stations.includes(s.id));
     if (s.owner) {
       const r = rivalOf(game, s.owner);
-      return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} of <span class="co" style="--c:${hex(r.color)}"><i class="co-dot"></i>${companyLink(game, s.owner, r.name)}</span> · opened ${s.built}</p>
+      return `<p class="sub">${STATION_TYPES[s.type].name} of <span class="co" style="--c:${hex(r.color)}"><i class="co-dot"></i>${companyLink(game, s.owner, r.name)}</span> · opened ${s.built}</p>
         ${war ? rateWarHTML(war) : ''}
         <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
         <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
@@ -42,7 +42,7 @@ export function createPanel({ game, st, places, toolHTML }) {
           ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, YOU))}.`
           : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
     }
-    return `<h2>${esc(s.name)}</h2><p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}
+    return `<p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}
       <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
       <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
       <h4>Waiting on the platform</h4>${waiting || '<p class="muted">Nothing waiting yet</p>'}
@@ -92,8 +92,8 @@ export function createPanel({ game, st, places, toolHTML }) {
   function trainHTML(t) {
     const consist = t.cars.map((c, k) => `<span class="car ${t.cargo[k] ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${t.cargo[k] ? ' (loaded)' : ''}"></span>`).join('');
     const route = t.stops.map((id, k) => `<li class="${k === t.stopIdx ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('');
-    return `<h2>${esc(t.name)}</h2>${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
-      <button class="btn small" data-edit="${t.id}">Change route &amp; cars</button>
+    return `${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
+      <button class="btn small brass" data-edit="${t.id}">Change route &amp; cars</button>
       <h4>Route</h4><ol class="route">${route}</ol>
       <p>${trainStatus(t)}</p>
       <div class="consist"><span class="loco"></span>${consist}</div>
@@ -155,8 +155,7 @@ export function createPanel({ game, st, places, toolHTML }) {
     const bits = [TERRAIN_NAME[world.terrain[i]]];
     if (world.river[i]) bits.push('river');
     if (world.track[i]) bits.push('your track');
-    return `<h2>${city ? esc(city.name) : ind ? esc(ind.name) : TERRAIN_NAME[world.terrain[i]]}</h2>
-      <p class="sub">${ind ? industryKind(ind) : `${bits.join(' · ')}${city ? ` · ${['', 'village', 'town', 'city'][city.size]}` : ''}`}</p>
+    return `<p class="sub">${ind ? industryKind(ind) : `${bits.join(' · ')}${city ? ` · ${['', 'village', 'town', 'city'][city.size]}` : ''}`}</p>
       ${ind ? industryHTML(ind) : ''}
       ${city ? `<p>Supplies and accepts passengers and mail${townBuys(economyOf(world), city.size).length ? `; buys ${andOr(townBuys(economyOf(world), city.size).map(k => CARGO[k].name.toLowerCase()), 'and')}` : ''}.</p>
         <p class="muted">Towns grow when your trains carry their passengers and mail. This year so far: ${Math.floor(city.served ?? 0)} loads.</p>` : ''}`;

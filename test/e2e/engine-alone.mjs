@@ -28,7 +28,7 @@ await p.evaluate(() => { window.__game.game.speed = 3; });
 await p.waitForTimeout(3000);
 await pickTrain(p, t.id);
 await p.waitForTimeout(300);
-assert.match(await p.textContent('#context'), new RegExp(t.name));
+assert.match(await p.textContent('#focus-name'), new RegExp(t.name));
 await p.click('#trains-btn');
 await p.waitForTimeout(300);
 assert.equal(await p.locator(`#modal .train-list [data-edit="${t.id}"]`).count(), 1, 'in the Trains pop-up');

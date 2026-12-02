@@ -85,8 +85,8 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         ${last ? `<tr><td>Operating profit ${last.year}</td><td>${money(last.net)}</td></tr>` : ''}
       </table>
       <div class="fin-actions">
-        <button class="btn" data-issue ${game.bondList.length >= MAX_BONDS ? 'disabled' : ''}>Issue ${money(BOND_SIZE)} bond at ${pct(nextBondRate(game))}</button>
-        <button class="btn ghost" data-repay ${dearest && game.cash >= BOND_SIZE ? '' : 'disabled'}>${dearest ? `Repay a ${pct(dearest.rate)} bond` : 'Repay a bond'}</button>
+        <button class="btn brass" data-issue ${game.bondList.length >= MAX_BONDS ? 'disabled' : ''}>Issue ${money(BOND_SIZE)} bond at ${pct(nextBondRate(game))}</button>
+        <button class="btn brass" data-repay ${dearest && game.cash >= BOND_SIZE ? '' : 'disabled'}>${dearest ? `Repay a ${pct(dearest.rate)} bond` : 'Repay a bond'}</button>
       </div>
       <p class="fin-note"><i>Bonds come in ${money(BOND_SIZE)} blocks, at most ${MAX_BONDS}. Each one outstanding raises the rate on the next; repaying retires the dearest first. Interest is paid at year end.</i></p>
       <button class="btn ghost" data-close>Close the books</button>`;

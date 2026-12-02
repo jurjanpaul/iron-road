@@ -47,7 +47,7 @@ const boxes = await p.evaluate(() => ['#finance-btn', '#trains-btn', '#news-btn'
 const [fin, trn, nws, foc, cashBox] = boxes;
 assert.ok(fin && trn && nws, 'the three buttons');
 assert.ok(fin.top === trn.top && trn.top === nws.top && trn.left < fin.left && fin.left < nws.left, `in one row, in order ${JSON.stringify(boxes)}`);
-assert.ok(fin.top >= foc.bottom && fin.top >= cashBox.bottom, 'under Cash and the focused item');
+assert.ok(fin.bottom <= foc.top && fin.bottom <= cashBox.top, 'above the focus tab and Cash (the deck over the folder)');
 assert.ok(foc.left < cashBox.left, 'the focused item first, on the left; Cash on its right');
 // each with a small line icon before its word (no ›, no counts), in one line: no taller than before
 for (const [q, word] of [['#trains-btn', 'Trains'], ['#finance-btn', 'Finances'], ['#news-btn', 'News']]) {
@@ -65,9 +65,9 @@ assert.ok(tw > 1.15, `the Trains icon is wide (${tw.toFixed(2)})`);
 assert.equal(await p.locator('#trains-btn svg mask').count(), 1, 'the engine behind hidden where the front one stands');
 assert.equal(await p.locator('#tools [data-tool="train"] svg circle').count(), 3, 'Buy Train: an engine with three wheels');
 // the panel's top rows share their edges: the focused item and Cash, the three buttons, the tools (and the minimap)
-const edges = await p.evaluate(() => ['#focus', '.ledger-links', '#tools .tool:first-child', '#minimap'].map(q => document.querySelector(q)).filter(e => e && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().left)));
+const edges = await p.evaluate(() => ['#focus', '.ledger-links button:first-child', '#tools .tool:first-child', '#minimap'].map(q => document.querySelector(q)).filter(e => e && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().left)));
 assert.equal(new Set(edges).size, 1, `left edges line up: ${edges}`);
-const rights = await p.evaluate(() => ['.cash-box', '.ledger-links', '#tools .tool:last-child', '#minimap'].map(q => document.querySelector(q)).filter(e => e && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().right)));
+const rights = await p.evaluate(() => ['.cash-box', '.ledger-links button:last-child', '#tools .tool:last-child', '#minimap'].map(q => document.querySelector(q)).filter(e => e && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().right)));
 assert.equal(new Set(rights).size, 1, `right edges line up: ${rights}`);
 // the icons in the dim cream of the tool icons; only the words of buttons that open a dialog are gold
 const cream = await p.$eval('#tools [data-tool="track"] svg', e => getComputedStyle(e).stroke);

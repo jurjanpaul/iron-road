@@ -52,7 +52,7 @@ for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { 
   await p.click('#modal [data-buy]');
   await p.waitForTimeout(300);
   assert.equal(await name(), 'The Night Mail');
-  await p.waitForFunction(() => /The Night Mail/.test(document.querySelector('#side h2')?.textContent), null, { timeout: 3000 }); // the panel shows the new name
+  await p.waitForFunction(() => /The Night Mail/.test(document.querySelector('#focus-name')?.textContent), null, { timeout: 3000 }); // the panel shows the new name
   await p.click('#trains-btn');
   assert.match(await p.textContent('#modal .train-list'), /The Night Mail/, 'and so does the Trains list');
   await closeModals(p);

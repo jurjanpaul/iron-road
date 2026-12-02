@@ -168,11 +168,11 @@ const spot = await page.evaluate(() => {
 assert.ok(!spot.none, `found a site beside an industry (${JSON.stringify(spot)})`);
 await page.waitForTimeout(300);
 await clickTile(spot.ind);
-assert.equal(await page.textContent('#context h2'), spot.ind.name, 'industry square shows the industry');
+assert.equal(await page.textContent('#focus-name'), spot.ind.name, 'industry square shows the industry');
 assert.equal(await page.textContent('#focus-name'), spot.ind.name, 'focus label names the industry');
 assert.equal(await page.textContent('#focus-kind'), 'Industry');
 await clickTile(spot.st);
-assert.equal(await page.textContent('#context h2'), spot.st.name, 'the depot square shows the depot');
+assert.equal(await page.textContent('#focus-name'), spot.st.name, 'the depot square shows the depot');
 assert.equal(await page.textContent('#focus-name'), spot.st.name, 'focus label names the depot');
 assert.equal(await page.textContent('#focus-kind'), 'Depot');
 await page.screenshot({ path: 'shots/16-industry.png' });

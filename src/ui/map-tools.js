@@ -181,7 +181,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
         : '<p>Click one of your stations or any of your track to set the <b>railhead</b>.</p>';
       const prices = `Farmland ${thousands(TERRAIN_COST[T.CLEAR])} · woods ${thousands(TERRAIN_COST[T.WOODS])} · hills ${thousands(TERRAIN_COST[T.HILLS])}`
         + ` · mountains ${thousands(TERRAIN_COST[T.MOUNTAINS])} per mile; bridges ${thousands(BRIDGE_COST)}.`;
-      return `<h2>Lay Track</h2>${lines}<p class="muted">${prices} Trains turn at most 45° per mile, so a right angle takes two
+      return `${lines}<p class="muted">${prices} Trains turn at most 45° per mile, so a right angle takes two
         curves; branches must face the way trains will run.</p>`;
     }
     if (STATION_TYPES[t]) {
@@ -197,12 +197,12 @@ export function createMapTools({ game, scene, st, toast, select, setTool }) {
           <h4>Would accept</h4><div class="chips">${chips(Object.fromEntries([...c.demand].map(k => [k, null])))}</div>`;
       }
       const side = spec.radius * 2 + 1;
-      return `<h2>New Station · ${money(spec.cost)}</h2><p>Every station opens as a <b>Depot</b> collecting from a ${side}×${side}
+      return `<p>Every station opens as a <b>Depot</b> collecting from a ${side}×${side}
         area; upgrade it to a Station or Terminal later to reach further.
         ${haveStation() ? 'Must be built on your track.' : 'Your first one can go anywhere — pick a busy town.'}</p>${info}`;
     }
-    if (t === 'remove') return '<h2>Remove Track</h2><p>Click a piece of track to tear it up. There is no salvage value.</p>';
-    return `<h2>Survey</h2><p>Click a town, industry, station or train for details. Drag to pan, scroll or pinch to zoom.</p>
+    if (t === 'remove') return '<p>Click a piece of track to tear it up. There is no salvage value.</p>';
+    return `<p>Click a town, industry, station or train for details. Drag to pan, scroll or pinch to zoom.</p>
       <p class="muted">Start with a station in a town, lay track to the next town, build a second station there and buy a train.</p>`;
   }
 

@@ -14,7 +14,7 @@ export function createTrains({ game, st, openModal, closeModal, toast, places, t
       return `<tr data-row><td><button class="link train-name" data-train="${t.id}">${esc(t.name)}</button>
           <div class="train-pic" data-train="${t.id}">${trainArt(t.loco, t.cars, t.cargo)}</div>
           ${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<small>${trainStatus(t)}</small>
-          <p class="list-edit"><button class="btn small" data-edit="${t.id}">Change route &amp; cars</button></p></td>
+          <p class="list-edit"><button class="btn small brass" data-edit="${t.id}">Change route &amp; cars</button></p></td>
         <td class="num" data-label="This year">${money(t.revenueYear)}</td>
         <td class="num ${last && last.revenue < last.maint ? 'loss' : ''}" data-label="Upkeep a year">${money(-cost)}</td>
         <td class="num" data-label="Age">${age} yr${age === 1 ? '' : 's'}</td></tr>`;
@@ -30,7 +30,7 @@ export function createTrains({ game, st, openModal, closeModal, toast, places, t
   function confirmRetire(t) {
     const sheet = openModal(`<div class="masthead"><span>Rolling stock</span><h1>Retire?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <p class="dek">${esc(t.name)} leaves service for good, with whatever it carries. Nothing is paid back for it, and it costs nothing more.</p>
-      <div class="fin-actions"><button class="btn" data-confirm-retire>Retire ${esc(t.name)}</button><button class="btn ghost" data-close>Keep it</button></div>`, 'paper', { help: 'trains/retiring' });
+      <div class="fin-actions"><button class="btn danger" data-confirm-retire>Retire ${esc(t.name)}</button><button class="btn ghost" data-close>Keep it</button></div>`, 'paper', { help: 'trains/retiring' });
     sheet.querySelector('[data-confirm-retire]').onclick = () => {
       retireTrain(game, t);
       if (st.following === t.id) st.following = null;

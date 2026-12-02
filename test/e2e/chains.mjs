@@ -18,7 +18,7 @@ const pt = await tileOnScreen(p, mill);
 await p.mouse.click(pt.x, pt.y);
 await p.waitForTimeout(400);
 const panel = await p.textContent('#context');
-assert.match(panel, new RegExp(mill.name), 'the mill in focus');
+assert.match(await p.textContent('#focus-name'), new RegExp(mill.name), 'the mill in focus');
 assert.match(panel, /Turns cotton and wool into textiles, which towns and cities buy/);
 assert.match(panel, /Deliver 12 loads of cotton or wool/);
 

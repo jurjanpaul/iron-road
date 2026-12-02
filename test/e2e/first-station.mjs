@@ -29,7 +29,7 @@ const pt = await tileOnScreen(p, town);
 await p.waitForTimeout(300);
 await p.mouse.move(pt.x, pt.y);
 await p.mouse.move(pt.x + 1, pt.y);
-await p.waitForFunction(() => document.querySelector('#context')?.textContent.includes('New Station'), null, { timeout: 5000 });
+await p.waitForFunction(() => document.querySelector('#focus-name')?.textContent.includes('New Station'), null, { timeout: 5000 });
 const panel = await p.textContent('#context');
 assert.match(panel, /Your first one can go anywhere/);
 assert.doesNotMatch(panel, /must be built on your track/i);

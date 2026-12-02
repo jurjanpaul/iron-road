@@ -163,7 +163,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     $('#cash').classList.toggle('neg', game.cash < 0);
     const f = focusOf(game, st.selected, st.tool);
     if ($('#focus-name').textContent !== f.name) $('#focus-name').textContent = f.name;
-    if ($('#focus-kind').textContent !== f.kind) $('#focus-kind').textContent = f.kind;
+    const kind = STATION_TYPES[st.tool] ? `${f.kind} · ${money(STATION_TYPES[st.tool].cost)}` : f.kind; // (the new station's price)
+    if ($('#focus-kind').textContent !== kind) $('#focus-kind').textContent = kind;
   }
 
   document.body.addEventListener('click', e => {
