@@ -65,8 +65,13 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - A new game reuses the page: `createUI` clears what a game leaves on it (ticker, message, panel scroll and classes;
   the button icons go in once) and everything that listens is tied to the UI's abort signal (observers included).
 - Phone panel: folded, it measures where the screen's visible bottom is (`visualViewport`, `100svh`,
-  `-webkit-fill-available`; the highest wins) and grows by what is hidden below it. An app frame that hides part of
-  the page without telling the page cannot be measured.
+  `-webkit-fill-available`; the highest wins) and grows by what is hidden below it.
+- iPhone Home Screen (claude.ai saved to it): the page draws below the status bar but tells the game's frame it starts
+  at the screen's top, so the frame's bottom is the status bar's height below the screen, and nothing in the frame can
+  measure it (safe-area insets are 0 there, touch screenY agrees with the wrong position). Detected by being framed
+  with `navigator.standalone`; the height comes from a table per screen size in `src/ui/home-screen.js` (the top
+  safe area, the larger where models share a size; unknown tall phones get the largest). Add new iPhone sizes there.
+  Found with a temporary on-screen box of measurements and a ruler (commits marked TEMPORARY, since removed).
 - `src/gpu-memory.js`: counts the graphics card's buffers and textures and live canvases (the redraw test watches it).
 
 ## Rules and design decisions

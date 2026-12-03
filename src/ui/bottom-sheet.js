@@ -2,6 +2,8 @@
 // Collapsed it shows exactly the buttons, the whole toolbar and the folder's tab with the cash beside it
 // (measured, as their height varies by phone); it can be dragged by its top strip or its tab to any height up to just below
 // the date bar and stays where it is let go; a tap on the handle opens or closes it.
+import { homeScreenCutHere } from './home-screen.js';
+
 export function bottomSheet(sig) {
   const side = document.getElementById('side'), tab = side.querySelector('.ledger');
   const phone = () => matchMedia('(max-width: 820px)').matches;
@@ -18,7 +20,8 @@ export function bottomSheet(sig) {
     const seen = [window.innerHeight];
     if (vv && Math.abs(vv.scale - 1) < 0.01) seen.push(vv.offsetTop + vv.height); // (not while zoomed in)
     for (const el of probes) if (el.offsetHeight > 0) seen.push(el.offsetHeight);
-    return Math.max(0, Math.round(window.innerHeight - Math.min(...seen)));
+    // (and what an iPhone's Home Screen page hides without saying: see home-screen.js)
+    return Math.max(0, Math.round(window.innerHeight - Math.min(...seen)), homeScreenCutHere());
   };
   const min = () => tab.offsetTop + tab.offsetHeight + 8 + (parseFloat(getComputedStyle(side).paddingBottom) || 0) + hidden(); // (and a strip of the folder)
   const max = () => Math.max(min(), window.innerHeight - document.querySelector('.clock').getBoundingClientRect().bottom - 8);

@@ -1,0 +1,36 @@
+// On an iPhone, in a page saved to the Home Screen, the game's frame reaches the status bar's height below the screen:
+// there the folded panel leaves that much room below the tab and the cash. Not in a frame, or in a normal tab: no room.
+import assert from 'node:assert/strict';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PAGE, launch, collectErrors } from '../browser.mjs';
+
+const b = await launch();
+const dir = mkdtempSync(join(tmpdir(), 'frame-'));
+const host = join(dir, 'host.html');
+writeFileSync(host, `<!doctype html><meta name="viewport" content="width=device-width"><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe src="${PAGE}"></iframe>`);
+
+async function folded({ framed, standalone }) {
+  const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  if (standalone) await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true }));
+  const p = await ctx.newPage(), errors = collectErrors(p);
+  await p.goto(framed ? 'file://' + host : PAGE);
+  const f = framed ? await (await p.waitForSelector('iframe')).contentFrame() : p.mainFrame();
+  await f.waitForSelector('.intro', { timeout: 60000 });
+  await f.tap('text=Begin');
+  await f.waitForFunction(() => window.__game?.game && document.getElementById('loading').hidden, null, { timeout: 180000 });
+  await f.waitForTimeout(800);
+  const below = await f.evaluate(() => window.innerHeight - document.querySelector('#side .ledger').getBoundingClientRect().bottom);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  return below;
+}
+const plain = await folded({ framed: false, standalone: false });
+assert.ok(plain >= 0 && plain <= 12, `a normal tab: the tab and cash at the bottom (${plain}px below them)`);
+const tab = await folded({ framed: true, standalone: false });
+assert.ok(Math.abs(tab - plain) < 1, `framed in a normal tab: the same (${tab} vs ${plain})`);
+const home = await folded({ framed: true, standalone: true });
+assert.ok(Math.abs(home - plain - 20) < 1.5, `framed on the Home Screen: 20pt more room on a 375×667 iPhone (${home} vs ${plain})`);
+await b.close();
+console.log('ok');

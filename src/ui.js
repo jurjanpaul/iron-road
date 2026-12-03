@@ -37,7 +37,6 @@ const TOOLS = [
 ];
 import { gameTitleHTML } from './game-title.js';
 import { ICONS } from './ui/icons.js';
-import { diagnose } from './ui/diagnose.js';
 
 export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('.brand').innerHTML = gameTitleHTML('div', { engine: false }); // (the title, small: as on the title screen)
@@ -83,7 +82,6 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#zoom-out').onclick = () => scene.zoomBy(1 / 1.4);
   $('#finance-btn').onclick = () => openFinances();
   const sheet = bottomSheet(ac.signal);
-  diagnose(ac.signal); // TEMPORARY
   $('#modal').addEventListener('click', e => {
     const link = e.target.closest('.news-log [data-report]');
     if (!link) return;
