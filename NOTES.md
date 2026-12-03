@@ -87,6 +87,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   report and Finances). Undocumented, chosen: 1,000 a km (100k–500k), −5% a month, cancelled at 20,000, offered with
   odds 1/12 a month when none waits (between two of your stations, the destination among the farther half). Its own
   luck (`g.priorityLuck`, a snapshot of the business luck, and the month), so rivals and markets play out as before.
+  (JP: accepted for now, but a leaking abstraction: the game needs no such determinism; it only spares rebuilding
+  the test fixtures. When those are rebuilt anyway, go back to one sequence.)
   Map: P/D badges on the station plaques (`markPriority` in scene.js).
 - **Economic climate:** five states along the original's paths (a boom ends in a panic), at least six months each;
   it moves cargo supply, track costs, bond rates and share prices; each change is news.
