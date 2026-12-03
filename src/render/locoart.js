@@ -177,12 +177,13 @@ function locomotion(look) {
   return tender(bx0 - 11, look) + s;
 }
 
-// { moving: true } sets a steam engine's wheels, rods and steam going (for the title screen)
-export function locoArt(loco, { moving = false } = {}) {
+// { moving: true } sets a steam engine's wheels, rods and steam going (for the title screen); { rail: false } leaves
+// out the rail it stands on (the title's rule is its rail)
+export function locoArt(loco, { moving = false, rail = true } = {}) {
   const look = LOCO_LOOKS[loco.id];
   const body = look.special === 'grasshopper' ? grasshopper(look) : look.special === 'locomotion' ? locomotion(look) : look.special === 'modern' ? modern(look) : engine(loco, look, moving);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" role="img" aria-label="${loco.name}, ${loco.wheels}"${moving ? ' class="moving" overflow="visible"' : ''}>`
-    + `<rect x="0" y="${RAIL}" width="200" height="2.4" fill="#8b8f93"/><rect x="0" y="${RAIL + 2.4}" width="200" height="2" fill="#3a3430" opacity="0.6"/>`
+    + (rail ? `<rect x="0" y="${RAIL}" width="200" height="2.4" fill="#8b8f93"/><rect x="0" y="${RAIL + 2.4}" width="200" height="2" fill="#3a3430" opacity="0.6"/>` : '')
     + body + '</svg>';
 }
 

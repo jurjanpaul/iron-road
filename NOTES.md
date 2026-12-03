@@ -66,6 +66,11 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   the button icons go in once) and everything that listens is tied to the UI's abort signal (observers included).
 - Phone panel: folded, it measures where the screen's visible bottom is (`visualViewport`, `100svh`,
   `-webkit-fill-available`; the highest wins) and grows by what is hidden below it.
+- The title (`src/game-title.js`, style.css `.game-title`): Magnate / bold italic "of" between rules / "the Iron
+  Road", the engine on the right-hand rule. Its alignments (the cowcatcher at the d of Road, the wheels on the lower
+  line, the gaps) are checked on screenshot pixels in `test/e2e/game-name.mjs`: text boxes and canvas text measures
+  were off by a letter's side margin. The engine sits on an unseen copy of "the Iron Road" (`.t-track`), so it lines up
+  at every size.
 - iPhone Home Screen (claude.ai saved to it): the page draws below the status bar but tells the game's frame it starts
   at the screen's top, so the frame's bottom is the status bar's height below the screen, and nothing in the frame can
   measure it (safe-area insets are 0 there, touch screenY agrees with the wrong position). Detected by being framed
