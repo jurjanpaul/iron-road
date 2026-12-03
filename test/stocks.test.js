@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flatWorld } from '../src/world.js';
+import { flatWorld, YOU } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, advance, buyTrain, availableLocos } from '../src/game.js';
 import { climate } from '../src/climate.js';
-import { BLOCK, stockOf, floatOf, buyShares, buyCost, sellProceeds, sellShares, controller, takeOver, nextPrice, holdingsValue, fundamentalValue } from '../src/stocks.js';
+import { BLOCK, stockOf, floatOf, buyShares, buyCost, sellProceeds, sellShares, controller, takeOver, nextPrice, holdingsValue, fundamentalValue, threatened } from '../src/stocks.js';
 import { addRival } from '../src/rivals.js';
 
 // As in the original: railroads buy and sell stock with their own cash; there is no personal fortune.
@@ -231,4 +231,17 @@ test('a rival buying into your railroad is news: at a quarter of your shares, an
   advance(g, 30);
   assert.equal(warnings().length, 3, 'warned again after selling down');
   assert.equal(g.over, null);
+});
+
+test('the Finances button is marked while a rival holds a quarter of your shares, until you hold half yourself', () => {
+  const g = game();
+  const r = addRival(g), s = g.stock, me = String(YOU);
+  s.holders = { [r.id]: s.shares * 0.2 };
+  assert.equal(threatened(g), false, 'a fifth: not marked');
+  s.holders = { [r.id]: s.shares * 0.3 };
+  assert.equal(threatened(g), true, 'a quarter or more: marked');
+  s.holders = { [r.id]: s.shares * 0.3, [me]: s.shares * 0.49 };
+  assert.equal(threatened(g), true, 'you with less than half: still marked');
+  s.holders = { [r.id]: s.shares * 0.3, [me]: s.shares * 0.5 };
+  assert.equal(threatened(g), false, 'you with half: no one else can get more, so not marked');
 });

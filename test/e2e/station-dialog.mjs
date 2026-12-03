@@ -31,7 +31,13 @@ const b = await launch();
   assert.ok(await p.evaluate(([id, i]) => window.__game.game.stations[id].improvements.includes(i), [station.id, imp]), 'built');
   assert.ok(await p.locator('#modal .imp.owned').count() >= 1, 'shown as owned');
   await p.screenshot({ path: 'shots/station-dialog-2.png' });
-  await p.click('#modal [data-close]');
+  // closed with the Close button at its bottom: the last thing in it
+  const close = await p.$eval('#modal .sheet-body', e => { const b = [...e.querySelectorAll('button')].at(-1); return { text: b.textContent.trim(), close: b.hasAttribute('data-close'), last: !b.closest('.focus-view') }; });
+  assert.deepEqual(close, { text: 'Close', close: true, last: true }, 'a Close button at the bottom');
+  await p.$eval('#modal .sheet-body > .fin-actions', e => e.scrollIntoView({ block: 'end' }));
+  await p.screenshot({ path: 'shots/station-dialog-3-close.png' });
+  await p.click('#modal .sheet-body > .fin-actions [data-close]');
+  await p.waitForSelector('#modal .focus-view', { state: 'detached', timeout: 3000 });
   assert.equal(await p.evaluate(() => document.body.dataset.tool), 'depot', 'the Station tool still in hand');
 
   // a rival's station: a warning, no dialog

@@ -25,6 +25,10 @@ await hold(41000);
 await p.waitForSelector('#modal .headline');
 assert.equal(await p.textContent('#modal .headline'), 'Takeover threat!');
 await closeModals(p);
+// with half your shares in your own hands, no one else can get a majority: the mark goes
+await p.evaluate(id => { window.__game.game.stock.holders = { [id]: 41000, 0: 50000 }; }, rival.id);
+await p.waitForFunction(() => !document.getElementById('finance-btn').classList.contains('threat'), null, { timeout: 5000 }).catch(() => {});
+assert.equal(await marked(), false, 'not marked while you hold half');
 
 await hold(52000);
 await p.waitForSelector('#modal .over-line');

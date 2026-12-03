@@ -223,7 +223,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const body = openModal('', 'buy focus-sheet', { help: HELP_OF[sel.kind] ?? 'introduction' });
     const html = () => {
       const view = focusHTML(sel);
-      return view && `<header><h1>${esc(focusOf(game, sel, 'inspect').name)}</h1></header><div class="focus-view">${view}</div>`;
+      return view && `<header><h1>${esc(focusOf(game, sel, 'inspect').name)}</h1></header><div class="focus-view">${view}</div><div class="fin-actions"><button class="btn ghost" data-close>Close</button></div>`;
     };
     fillSheet(body, html());
     body.live = () => { const h = html(); if (h) patchSheet(body, h); else closeModal(); };

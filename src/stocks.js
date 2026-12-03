@@ -141,8 +141,10 @@ function warnOfRaiders(g) {
   }
   for (const who of Object.keys(warned)) if (!s.holders[who]) warned[who] = 0;
 }
-// a rival holding a quarter or more of your shares (the Finances button is marked)
-export const threatened = g => Object.entries(g.stock.holders).some(([who, n]) => who !== String(YOU) && n >= g.stock.shares * WARN_AT[0]);
+// a rival holding a quarter or more of your shares (the Finances button is marked), unless you hold half yourself: then
+// no one else can get more than half
+export const threatened = g => (g.stock.holders[YOU] ?? 0) < g.stock.shares / 2
+  && Object.entries(g.stock.holders).some(([who, n]) => who !== String(YOU) && n >= g.stock.shares * WARN_AT[0]);
 
 // What taking over a railroad brings: shown before the player confirms.
 export function takeoverSummary(g, owner) {
