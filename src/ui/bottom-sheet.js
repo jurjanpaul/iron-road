@@ -5,7 +5,22 @@
 export function bottomSheet(sig) {
   const side = document.getElementById('side'), tab = side.querySelector('.ledger');
   const phone = () => matchMedia('(max-width: 820px)').matches;
-  const min = () => tab.offsetTop + tab.offsetHeight + 8 + (parseFloat(getComputedStyle(side).paddingBottom) || 0); // (and a strip of the folder)
+  // the page may reach further down than the screen shows (an app that frames it, a bar over it): measure the visible
+  // bottom every way the browser offers and take the highest, so the tab and the cash are never under it
+  const probes = ['100svh', '-webkit-fill-available'].map(h => {
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:${h}`;
+    if (el.style.height) { document.body.append(el); sig.addEventListener('abort', () => el.remove()); return el; }
+    return null;
+  }).filter(Boolean);
+  const hidden = () => {
+    const vv = window.visualViewport;
+    const seen = [window.innerHeight];
+    if (vv && Math.abs(vv.scale - 1) < 0.01) seen.push(vv.offsetTop + vv.height); // (not while zoomed in)
+    for (const el of probes) if (el.offsetHeight > 0) seen.push(el.offsetHeight);
+    return Math.max(0, Math.round(window.innerHeight - Math.min(...seen)));
+  };
+  const min = () => tab.offsetTop + tab.offsetHeight + 8 + (parseFloat(getComputedStyle(side).paddingBottom) || 0) + hidden(); // (and a strip of the folder)
   const max = () => Math.max(min(), window.innerHeight - document.querySelector('.clock').getBoundingClientRect().bottom - 8);
   let h = null; // null: collapsed
   let lastOpen = null;
@@ -51,8 +66,13 @@ export function bottomSheet(sig) {
   // (moving the capture to the panel makes the touched child lose it: that is not the end of the drag)
   side.addEventListener('lostpointercapture', e => { if (e.target === side) end(e); }, { signal: sig });
   window.addEventListener('resize', apply, { signal: sig });
+  window.visualViewport?.addEventListener('resize', apply, { signal: sig });
   // the tab's height changes with what is in focus: keep it in view
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => apply()).observe(side.querySelector('.ledger'));
+  if (typeof ResizeObserver === 'function') {
+    const watch = new ResizeObserver(() => apply());
+    watch.observe(side.querySelector('.ledger'));
+    sig.addEventListener('abort', () => watch.disconnect()); // (or the game before keeps setting the panel's height)
+  }
   apply();
   return api;
 }

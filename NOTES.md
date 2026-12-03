@@ -62,6 +62,11 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   `map-tools.js`, `places.js` (links to stations, towns, railroads), `trains.js`, `game-menu.js`, `finances.js`,
   `train-dialog.js`, `news.js`, `minimap.js`, `bottom-sheet.js`, `help.js`, `common.js`. `src/title.js` and
   `src/saves-ui.js`: the title screen (the map is generated only after Begin).
+- A new game reuses the page: `createUI` clears what a game leaves on it (ticker, message, panel scroll and classes;
+  the button icons go in once) and everything that listens is tied to the UI's abort signal (observers included).
+- Phone panel: folded, it measures where the screen's visible bottom is (`visualViewport`, `100svh`,
+  `-webkit-fill-available`; the highest wins) and grows by what is hidden below it. An app frame that hides part of
+  the page without telling the page cannot be measured.
 - `src/gpu-memory.js`: counts the graphics card's buffers and textures and live canvases (the redraw test watches it).
 
 ## Rules and design decisions

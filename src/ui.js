@@ -40,7 +40,14 @@ import { ICONS } from './ui/icons.js';
 
 export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('.brand').innerHTML = gameTitleHTML('div', { engine: false }); // (the title, small: as on the title screen)
-  for (const [id, icon] of [['trains-btn', 'trains'], ['finance-btn', 'ledger'], ['news-btn', 'news']]) $(`#${id}`).insertAdjacentHTML('afterbegin', ICONS[icon]);
+  // (the page's furniture stays from game to game: anything a game left on it goes, and the icons go in once)
+  for (const [id, icon] of [['trains-btn', 'trains'], ['finance-btn', 'ledger'], ['news-btn', 'news']]) if (!$(`#${id} svg`)) $(`#${id}`).insertAdjacentHTML('afterbegin', ICONS[icon]);
+  $('#ticker').replaceChildren();
+  $('#toast').className = '';
+  $('#side .scroll').scrollTop = 0;
+  $('#side').classList.remove('dragging');
+  $('#focus').classList.remove('thing');
+  $('#finance-btn').classList.remove('threat');
   setCurrency(game.scenario.currency);
   const ac = new AbortController();
   const sig = { signal: ac.signal };
@@ -339,5 +346,5 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   setTool('inspect');
   renderLedger(); // the date and cash at once, in the game's currency (not the page's placeholder)
-  return { tick, destroy: () => { ac.abort(); closeModal(); closeHelp(); }, following: () => st.following, stopFollowing: () => (st.following = null) }; // (the last two for tests)
+  return { tick, destroy: () => { ac.abort(); clearTimeout(toastTimer); closeModal(); closeHelp(); }, following: () => st.following, stopFollowing: () => (st.following = null) }; // (the last two for tests)
 }
