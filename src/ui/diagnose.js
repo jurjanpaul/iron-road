@@ -19,6 +19,12 @@ export function diagnose(sig) {
   document.body.append(box, ruler);
   const r = n => Math.round(n * 10) / 10;
   let framed; try { framed = window.top !== window; } catch { framed = 'yes (cross-origin)'; }
+  // where a touch lands on the page and on the screen: the difference would be where the page starts on the screen
+  let touch = 'touch the map once';
+  const seen = (kind, e) => { touch = `${kind} client ${r(e.clientY)} screen ${r(e.screenY)} → top ${r(e.screenY - e.clientY)}`; show(); };
+  window.addEventListener('touchstart', e => seen('touch', e.touches[0]), { capture: true, passive: true, signal: sig });
+  let pointer = '';
+  window.addEventListener('pointerdown', e => { pointer = `pointer client ${r(e.clientY)} screen ${r(e.screenY)} → top ${r(e.screenY - e.clientY)}`; show(); }, { capture: true, signal: sig });
   const show = () => {
     const vv = window.visualViewport, cs = getComputedStyle(safe);
     box.textContent = [
@@ -30,6 +36,7 @@ export function diagnose(sig) {
       `safe top ${cs.paddingTop} bottom ${cs.paddingBottom}`,
       `dpr ${devicePixelRatio}  framed ${framed}  screenY ${window.screenY}`,
       `sheet ${getComputedStyle(document.documentElement).getPropertyValue('--sheet-h')}`,
+      touch, pointer,
     ].join('\n');
   };
   show();
