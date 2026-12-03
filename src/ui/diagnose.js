@@ -36,6 +36,8 @@ export function diagnose(sig) {
       `safe top ${cs.paddingTop} bottom ${cs.paddingBottom}`,
       `dpr ${devicePixelRatio}  framed ${framed}  screenY ${window.screenY}`,
       `sheet ${getComputedStyle(document.documentElement).getPropertyValue('--sheet-h')}`,
+      `standalone ${navigator.standalone}  display-mode ${['standalone', 'fullscreen', 'minimal-ui', 'browser'].find(m => matchMedia(`(display-mode: ${m})`).matches) ?? '?'}`,
+      `ancestors ${location.ancestorOrigins ? [...location.ancestorOrigins].join(' ') || '-' : '?'}`,
       touch, pointer,
     ].join('\n');
   };
