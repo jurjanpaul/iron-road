@@ -13,6 +13,7 @@ import { generateWorld } from './world.js';
 import { newLedger, announce, openStations } from './company.js';
 import { annualCosts } from './finance.js';
 import { judgeStockholders, newBoard, JUDGED_FROM } from './board.js';
+import { priorityMonthly } from './priority.js';
 import { growIndustries, growCities, openIndustries } from './growth.js';
 import { DAYS_PER_MONTH, SCENARIOS, WEAR, OVERDRAFT_RATE, BOND_SIZE, DEFAULT_COMPANY } from './rules.js';
 import { stationsMonthly, refreshStation } from './stations.js';
@@ -63,6 +64,7 @@ function monthly(g) {
   stationsMonthly(g, more);
   rivalsMonthly(g);
   monthlyMarket(g);
+  priorityMonthly(g);
 }
 
 function yearly(g) {
@@ -79,7 +81,7 @@ function yearly(g) {
     t.wear += t.serviced ? WEAR.maintained : WEAR.neglected; t.serviced = false;
   }
   const L = g.ledger;
-  const report = { year: g.date.year, ...L, net: L.revenue - L.trainMaint - L.trackMaint - L.stationMaint - L.interest, cash: g.cash, bonds: g.bonds };
+  const report = { year: g.date.year, ...L, net: L.revenue + (L.other ?? 0) - L.trainMaint - L.trackMaint - L.stationMaint - L.interest, cash: g.cash, bonds: g.bonds };
   g.reports.push(report);
   announce(g, `Annual Report for ${g.date.year}`, '', 'report');
   // the stockholders' verdict on the year, in the report (once they judge), and their news after it
@@ -119,4 +121,5 @@ export { fmtDate, announce, rivalOf, stationsOf, openStations, spend } from './c
 export { loadDays, nextStationType, upgradeStation, refreshStation, buyImprovement, deliveryRevenue, canPlaceStation, competitorAreaAt, stationProblem, placeStation, callable, mainStation, stationUpkeep } from './stations.js';
 export { routeProblem, tidyRoute, availableLocos, trainSpeed, engineShopFor, buyTrain, refitTrain, trainById, retireTrain, renameTrain, TRAIN_NAME_MAX, replaceEngine, setRoute, trainMaintenance, trainBookValue, loadByType } from './trains.js';
 export { trackCost, trackSegments, layTrack, layStep, tearUp } from './construction.js';
+export { offerPriority, priorityFee } from './priority.js';
 export { annualCosts, bookValue, nextBondRate, issueBond, repayBond, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_RATE_LIMIT } from './finance.js';

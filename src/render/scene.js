@@ -18,6 +18,7 @@ import { createSharpLayer } from './sharp-layer.js';
 import { createEffects } from './effects.js';
 import { createTrainSprites } from './train-sprites.js';
 import { YOU } from '../world.js';
+import { CARGO } from '../economy.js';
 
 export { S }; // the map's scale (also used from here)
 
@@ -141,7 +142,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
       let label = old?.label;
       if (!label || old.color !== color) { if (label) label.destroy({ children: true, context: true }); label = plaque(s.name, 13, color); layers.labels.addChild(label); }
       label.position.set((s.x + 0.5) * S, (s.y + 1.45) * S);
-      stationViews.set(s.id, { body, label, color, sig });
+      stationViews.set(s.id, { body, label, color, sig, mark: old?.label === label ? old.mark : null }); // (a priority mark goes with its plaque)
       stationRedraws++;
     }
     raiseFocus();
@@ -179,6 +180,31 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     markerLayer.addChild(c);
     return { c, badge, name, ind, level: ind.level };
   });
+
+  // ---------- a priority shipment: P beside the name of each station where it waits, D beside its destination's ----------
+  function priorityLetters() {
+    const p = game.priority, out = {};
+    if (!p) return out;
+    for (const id of p.stocked) out[id] = 'P';
+    out[p.to] = 'D';
+    return out;
+  }
+  function markPriority() {
+    const want = priorityLetters(), color = game.priority ? CARGO[game.priority.cargo].color : 0;
+    for (const [id, v] of stationViews) {
+      const letter = want[id] ?? null;
+      if (v.mark?.letter === letter && v.mark?.parent === v.label && v.mark?.color === color) continue;
+      if (v.mark) { v.mark.obj.destroy({ children: true, context: true }); v.mark = null; }
+      if (!letter) continue;
+      const obj = new Container(), g = new Graphics(), t = new Text({ text: letter, style: { fontFamily: FONT_BODY, fontWeight: '700', fontSize: 12, fill: 0xffffff }, resolution: 3 });
+      g.circle(0, 0, 9).fill(color).stroke({ width: 1.5, color: 0x1c1710 });
+      t.anchor.set(0.5);
+      obj.addChild(g, t);
+      obj.position.set(-v.label.width / 2 - 11, 0);
+      v.label.addChild(obj);
+      v.mark = { letter, obj, parent: v.label, color };
+    }
+  }
 
   // ---------- in focus: its badge and name over every other label ----------
   // (moved into a layer of its own, always the last of the labels, and back to its place when the focus moves on)
@@ -287,6 +313,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
       m.name.visible = focused?.obj === m.c; // (only the one in focus is named: in a big town they would stack)
     }
     for (const { label } of stationViews.values()) { label.scale.set(Math.max(0.8, Math.min(2, 0.85 / view.z))); label.visible = view.z > 0.45; }
+    markPriority();
     pulse += dtReal;
     railhead.clear();
     if (railheadTile) {
@@ -322,6 +349,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     catchment: () => catchmentFor,
     setRailhead(t) { railheadTile = t; },
     railhead: () => railheadTile, hover: () => hoverTile, // (for tests)
+    priorityMarks: () => Object.fromEntries([...stationViews].filter(([, v]) => v.mark).map(([id, v]) => [id, v.mark.letter])), // (for tests)
     viewport: camera.viewport,
   };
 }

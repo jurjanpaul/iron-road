@@ -3,6 +3,7 @@
 import { MONTHS, trainMaintenance, retireTrain } from '../game.js';
 import { trainArt } from '../render/carart.js';
 import { money, esc } from './common.js';
+import { CARGO } from '../economy.js';
 
 export function createTrains({ game, st, openModal, closeModal, toast, places, trainStatus }) {
   const { routeLine } = places;
@@ -23,6 +24,7 @@ export function createTrains({ game, st, openModal, closeModal, toast, places, t
       ${rows ? `<table class="report train-list"><thead><tr><th>Train &amp; route</th><th>This year</th><th>Upkeep a year</th><th>Age</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="fin-note"><i>Upkeep in red: last year this train cost more to keep than it earned.</i></p>`
         : '<p class="dek">No trains yet. Connect two stations, then Buy Train.</p>'}
+      ${game.priority ? `<p class="priority-note"><b>Priority shipment</b><span>${CARGO[game.priority.cargo].name} from ${esc(game.stations[game.priority.from].name)} to ${esc(game.stations[game.priority.to].name)}: ${money(Math.round(game.priority.fee))} if delivered now${game.trains.some(t => t.priority) ? ` · on board ${game.trains.filter(t => t.priority).map(t => esc(t.name)).join(', ')}` : ''}</span></p>` : ''}
       <button class="btn ghost" data-close>Close</button>`, 'paper trains-sheet', { help: 'trains/list' });
   }
 

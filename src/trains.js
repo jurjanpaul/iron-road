@@ -7,6 +7,7 @@ import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, MAX_CARS, MAX_STOPS, IMPROVEMENT
 import { hasImp, capFor, loadDays, deliveryRevenue, credit, callable, convertDelivery } from './stations.js';
 import { YOU } from './world.js';
 import { INDUSTRY } from './economy.js';
+import { priorityAt, priorityRefit } from './priority.js';
 
 export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date.year);
 
@@ -85,6 +86,7 @@ export function refitTrain(g, train, { cars, stops }) {
   const added = Math.max(0, cars.length - train.cars.length);
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
   train.cars = [...cars]; train.cargo = cars.map(() => null);
+  priorityRefit(train, g);
   setRoute(g, train, stops);
   return { ok: true };
 }
@@ -225,6 +227,7 @@ function arrive(g, train) {
   const station = g.stations[train.stops[train.stopIdx]];
   if (station.improvements.some(id => IMPROVEMENTS[id].maintains)) train.serviced = true;
   const earned = unloadCars(g, train, station);
+  priorityAt(g, train, station);
   train.revenueYear += earned; train.revenueTotal += earned; train.lastTrip = earned;
   g.cash += earned; g.revenueTotal += earned; g.ledger.revenue += earned;
   if (!station.visited) {

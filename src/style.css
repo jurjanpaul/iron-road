@@ -639,3 +639,8 @@ a.place:hover { text-decoration-color: currentColor; }
 .wagon-types .step:hover:not(:disabled) { border-color: var(--brass); color: var(--brass-hi); }
 .wagon-types .step:disabled { opacity: 0.35; cursor: default; }
 .wagon-types .stepper b { min-width: 14px; text-align: center; }
+
+/* a priority shipment: a note in a station's or a train's view, and in the trains list */
+.priority-note { display: flex; flex-direction: column; gap: 2px; margin: 10px 0; padding: 7px 10px; border-left: 3px solid var(--brass); border-radius: 4px; background: rgba(201, 162, 74, 0.1); }
+.priority-note b { font: 700 11px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass-hi); }
+.paper .priority-note b { color: #7a5412; }

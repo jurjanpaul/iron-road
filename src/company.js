@@ -4,7 +4,7 @@ import { MONTHS } from './rules.js';
 import { YOU } from './world.js';
 
 export function newLedger() {
-  return { revenue: 0, track: 0, stations: 0, trains: 0, trainMaint: 0, trackMaint: 0, stationMaint: 0, interest: 0 };
+  return { revenue: 0, other: 0, track: 0, stations: 0, trains: 0, trainMaint: 0, trackMaint: 0, stationMaint: 0, interest: 0 }; // (other: priority shipments)
 }
 
 export const fmtDate = g => `${MONTHS[g.date.month]} ${g.date.year}`;

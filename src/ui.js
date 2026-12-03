@@ -275,7 +275,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       else if (n.kind === 'warning') toast(n.headline, 'warn');
       else if (n.kind === 'growth') { if (/into a city/.test(n.headline)) gazette(n); else toast(n.headline); }
       else if (n.kind === 'rival' || n.kind === 'ratewar' || n.kind === 'takeover') { gazette(n); scene.redrawTrack(); scene.redrawStations(); st.dirty = true; }
-      else if (n.kind === 'economy' || n.kind === 'board' || n.kind === 'bankruptcy' || n.kind === 'threat') gazette(n);
+      else if (n.kind === 'economy' || n.kind === 'board' || n.kind === 'bankruptcy' || n.kind === 'threat' || n.kind === 'priority') gazette(n);
+      else if (n.kind === 'priority-end') { if (/delivered/.test(n.headline)) gazette(n); else toast(n.headline, 'warn'); }
       else if (n.kind === 'over') { gameOver(n); overBanner(n); if (STORE) deleteSave(STORE, 'auto'); } // (nothing left to continue)
     }
   }

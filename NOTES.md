@@ -81,6 +81,13 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   (a quarter after a shop visit); station upkeep by size plus hotels and restaurants; 12% on negative cash at the
   year end; freight rates fall over the decades (the original's divisor); `RATE_SCALE` so a good train pays for
   itself in one to three years (`test/balance.test.js`).
+- **Priority shipments** (`priority.js`, `g.priority = { cargo, from, to, fee, stocked, since }`, `train.priority`):
+  as the original's manual: any train of yours with the car picks it up where it waits (every one), stocks each
+  station it calls at, the first to the destination is paid the fee as other income (`ledger.other`, in the annual
+  report and Finances). Undocumented, chosen: 1,000 a km (100k–500k), −5% a month, cancelled at 20,000, offered with
+  odds 1/12 a month when none waits (between two of your stations, the destination among the farther half). Its own
+  luck (`g.priorityLuck`, a snapshot of the business luck, and the month), so rivals and markets play out as before.
+  Map: P/D badges on the station plaques (`markPriority` in scene.js).
 - **Economic climate:** five states along the original's paths (a boom ends in a panic), at least six months each;
   it moves cargo supply, track costs, bond rates and share prices; each change is news.
 - **Bonds:** the game starts with one at 4% (the rules' rate for a first bond in normal times). A new bond costs the

@@ -42,7 +42,7 @@ export function createPanel({ game, st, places, toolHTML }) {
           ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, s, YOU))}.`
           : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
     }
-    return `<p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}
+    return `<p class="sub">${STATION_TYPES[s.type].name} · opened ${s.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}${priorityStationHTML(s)}
       <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
       <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
       <h4>Waiting on the platform</h4>${waiting || '<p class="muted">Nothing waiting yet</p>'}
@@ -89,11 +89,22 @@ export function createPanel({ game, st, places, toolHTML }) {
       ${l.types.map(x => row(CARGO[x.type].name, x.full, x.cars, x.percent, `${hex(CARGO[x.type].color)}`)).join('')}`;
   }
 
+  // a priority shipment at this station: waiting here (left here by a train, or where it starts), or wanted here
+  function priorityStationHTML(s) {
+    const pr = game.priority;
+    if (!pr) return '';
+    const cargo = CARGO[pr.cargo].name, fee = money(Math.round(pr.fee));
+    if (s.id === pr.to) return `<div class="priority-note"><b>Priority shipment wanted here</b><span>${cargo} from ${placeLink(game.stations[pr.from])} · ${fee} if delivered now</span></div>`;
+    if (pr.stocked.includes(s.id)) return `<div class="priority-note"><b>Priority shipment waiting</b><span>${cargo} for ${placeLink(game.stations[pr.to])} · ${fee} if delivered now. Any train with a ${cargo.toLowerCase()} car calling here picks it up.</span></div>`;
+    return '';
+  }
+
   function trainHTML(t) {
     const consist = t.cars.map((c, k) => `<span class="car ${t.cargo[k] ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${t.cargo[k] ? ' (loaded)' : ''}"></span>`).join('');
     const route = t.stops.map((id, k) => `<li class="${k === t.stopIdx ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('');
     return `${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
       <button class="btn small brass" data-edit="${t.id}">Change route &amp; cars</button>
+      ${t.priority && game.priority ? `<div class="priority-note"><b>Carrying the priority shipment</b><span>${CARGO[game.priority.cargo].name} for ${placeLink(game.stations[game.priority.to])} · ${money(Math.round(game.priority.fee))} if delivered now</span></div>` : ''}
       <h4>Route</h4><ol class="route">${route}</ol>
       <p>${trainStatus(t)}</p>
       <div class="consist"><span class="loco"></span>${consist}</div>

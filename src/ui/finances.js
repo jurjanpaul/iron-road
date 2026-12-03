@@ -83,6 +83,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         <tr><td>Cash</td><td>${money(game.cash)}</td></tr>
         <tr><td>Book value <small>what it owns (track, stations and trains at cost) less what it owes</small></td><td>${money(bookValue(game))}</td></tr>
         <tr><td>Revenue so far in ${game.date.year}</td><td>${money(game.ledger.revenue)}</td></tr>
+        ${game.ledger.other ? `<tr><td>Priority shipments so far in ${game.date.year}</td><td>${money(game.ledger.other)}</td></tr>` : ''}
         ${last ? `<tr><td>Operating profit ${last.year}</td><td>${money(last.net)}</td></tr>` : ''}
         ${stockholdersRow()}
       </table>

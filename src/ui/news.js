@@ -41,7 +41,7 @@ export function createNews({ game, openModal, linkPlaces }) {
     const row = (k, v, cls = '') => `<tr class="${cls}"><td>${k}</td><td>${money(v)}</td></tr>`;
     openModal(`<div class="masthead"><span>Board of Directors</span><h1>Annual Report ${r.year}</h1><span>${esc(openStations(game).find(s => s.owner === YOU)?.name ?? '')} &amp; Western</span></div><div class="rule"></div>
       <table class="report">${[
-        row('Freight &amp; passenger revenue', r.revenue), row('Train maintenance', -r.trainMaint), row('Track maintenance', -r.trackMaint),
+        row('Freight &amp; passenger revenue', r.revenue), ...(r.other ? [row('Priority shipments', r.other)] : []), row('Train maintenance', -r.trainMaint), row('Track maintenance', -r.trackMaint),
         row('Station maintenance', -r.stationMaint), row('Bond interest', -r.interest), row('Operating profit', r.net, 'total'),
       ].join('')}
       <tr class="gap"><td colspan="2">Capital invested</td></tr>${row('Track', r.track)}${row('Stations', r.stations)}${row('Rolling stock', r.trains)}</table>
