@@ -22,7 +22,7 @@ await p.click('#modal [data-buy]');
 await p.waitForTimeout(300);
 const t = await p.evaluate(() => { const { game } = window.__game; return game.trains.at(-1); });
 assert.equal(await p.evaluate(() => window.__game.game.trains.length), before + 1, 'bought');
-assert.deepEqual(t.cars, []);
+assert.deepEqual(t.wagons, []);
 
 await p.evaluate(() => { window.__game.game.speed = 3; });
 await p.waitForTimeout(3000);

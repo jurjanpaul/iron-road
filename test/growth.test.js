@@ -187,7 +187,7 @@ test("a train never loads cargo that no other stop on its route accepts", () => 
   s2.waiting.coal = 10;
   advance(g, 3);
   assert.equal(t.state, 'moving');
-  assert.equal(t.cargo[0], null, 'A takes no coal, so none is loaded at B');
+  assert.equal(t.wagons[0].load, null, 'A takes no coal, so none is loaded at B');
 });
 
 test('cargo that can no longer be delivered on the route is left on the platform', () => {
@@ -196,10 +196,10 @@ test('cargo that can no longer be delivered on the route is left on the platform
   addIndustry(w, 'steelmill', 36, 9);
   const { g, s1, s2 } = line(w, 5, 35);
   const t = buyTrain(g, availableLocos(g)[0].id, ['coal'], [s1.id, s2.id]).train;
-  t.cargo[0] = { type: 'coal', from: s2.id, loadedDay: 0 }; // e.g. left over from an old route
+  t.wagons[0].load = { type: 'coal', from: s2.id, loadedDay: 0 }; // e.g. left over from an old route
   const before = s1.waiting.coal ?? 0;
   advance(g, 3);
-  assert.notDeepEqual(t.cargo[0]?.from, s2.id, 'the stray load is gone');
+  assert.notDeepEqual(t.wagons[0].load?.from, s2.id, 'the stray load is gone');
   assert.ok((s1.waiting.coal ?? 0) >= before, 'and back on the platform');
 });
 
@@ -230,10 +230,9 @@ test('steel appears at such a station without any train', () => {
 import { loadByType } from '../src/game.js';
 
 test('train load is reported per wagon type and in total', () => {
-  const train = {
-    cars: ['passengers', 'mail', 'passengers', 'coal', 'passengers'],
-    cargo: [{ type: 'passengers' }, null, { type: 'passengers' }, { type: 'coal' }, null],
-  };
+  const cars = ['passengers', 'mail', 'passengers', 'coal', 'passengers'];
+  const cargo = [{ type: 'passengers' }, null, { type: 'passengers' }, { type: 'coal' }, null];
+  const train = { wagons: cars.map((type, k) => ({ type, load: cargo[k] })) };
   assert.deepEqual(loadByType(train), {
     types: [
       { type: 'passengers', cars: 3, full: 2, percent: 67 },

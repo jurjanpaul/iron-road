@@ -16,7 +16,7 @@ await p.click(`#modal .train-list [data-edit="${line.train}"]`);
 await p.waitForSelector('#modal [data-buy]');
 // a new route: the other way round (free)
 const stops = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).stops, line.train);
-const carsBefore = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).cars, line.train);
+const carsBefore = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).wagons.map(w => w.type), line.train);
 assert.equal(carsBefore.at(-1), 'passengers');
 await p.click('#modal [data-unstop="0"]');
 await p.click(`#modal .stops [data-stop="${stops[0]}"]`);
@@ -27,7 +27,7 @@ await p.click('#modal [data-less="mail"]');
 await p.click('#modal [data-less="passengers"]'); // (free too: a wagon taken off)
 await p.click('#modal [data-buy]');
 await p.waitForTimeout(300);
-const cars = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).cars, line.train);
+const cars = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).wagons.map(w => w.type), line.train);
 assert.deepEqual(cars, carsBefore.slice(0, -1), 'refitted: a passenger coach fewer');
 assert.equal(await p.locator('#modal [data-buy]').count(), 0, 'the dialog closed');
 assert.equal(await p.evaluate(() => window.__game.game.cash), -50000, 'for nothing');

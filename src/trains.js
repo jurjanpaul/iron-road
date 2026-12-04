@@ -16,7 +16,7 @@ export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date
 // from the first engine's (the TGV about 1.7 times as fast as the S 3 instead of 3), and all trains run at
 // scenario.trainPace (half) of that: patience. Fewer trips a year, so less income than elsewhere.
 export function trainSpeed(train, terrain, scenario) {
-  const loaded = train.cars.length;
+  const loaded = train.wagons.length; // (any list of wagons: what matters is how many)
   const pull = Math.min(1, (train.loco.power + 1) / (loaded + 1));
   const base = scenario?.mphFrom, mph = base ? base * Math.sqrt(train.loco.mph / base) : train.loco.mph;
   return (mph * pull * (GRADE_FACTOR[terrain] ?? 1) * (scenario?.trainPace ?? 1)) / 25;
@@ -66,7 +66,7 @@ export function buyTrain(g, locoId, cars, stops) {
   g.trainSeq = id + 1;
   const train = {
     id, name: `No. ${id + 1} ${loco.name}`, loco,
-    cars: [...cars], cargo: cars.map(() => null), stops: [...stops], stopIdx: 0,
+    wagons: wagonsOf(cars), stops: [...stops], stopIdx: 0,
     builtAt: shop.id,
     // built at the shop: there it leaves (after a day) for its first stop, unless that is the shop itself
     ...(shop.id === stops[0] ? { state: 'loading', timer: loadDays(g, shop) } : { state: 'shop', timer: 1 }),
@@ -81,7 +81,10 @@ export function buyTrain(g, locoId, cars, stops) {
 // A refit: new cars and route. As in the original, only cars added are paid for (when ordered). The train is never
 // moved: new cars go on at its next stop, after it has delivered there (at once if it stands at a station), and a new
 // route takes over from where it is (see reroute).
-export const carsToCome = train => train.newCars ?? train.cars;
+// A train's wagons: one list, each wagon its type and its load (null, or { type, from, loadedDay }).
+export const wagonsOf = types => types.map(type => ({ type, load: null }));
+export const carTypes = train => train.wagons.map(w => w.type);
+export const carsToCome = train => train.newCars ?? carTypes(train);
 // Where a train is in its route, asked only through these (its fields: state, stopIdx, nextIdx, at):
 // the station it stands at, when not on its way: its shop, a stop, or a station its new route left out;
 export const standsAt = (g, train) => g.stations[train.state === 'shop' ? train.builtAt : train.at ?? train.stops[train.stopIdx]];
@@ -101,7 +104,7 @@ export function refitTrain(g, train, { cars, stops }) {
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
   const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
   if (!same(stops, train.stops)) changeRoute(g, train, stops);
-  if (same(cars, train.cars)) delete train.newCars;
+  if (same(cars, carTypes(train))) delete train.newCars;
   else if (train.state === 'moving') train.newCars = [...cars];
   else changeCars(g, train, cars, standsAt(g, train));
   return { ok: true };
@@ -109,10 +112,9 @@ export function refitTrain(g, train, { cars, stops }) {
 
 // New cars on a train at a station: loads in cars of a kind it keeps stay aboard, the rest go back on the platform.
 function changeCars(g, train, cars, station) {
-  const aboard = train.cargo.filter(Boolean);
-  train.cargo = cars.map(type => { const k = aboard.findIndex(l => l.type === type); return k < 0 ? null : aboard.splice(k, 1)[0]; });
+  const aboard = train.wagons.map(w => w.load).filter(Boolean);
+  train.wagons = cars.map(type => { const k = aboard.findIndex(l => l.type === type); return { type, load: k < 0 ? null : aboard.splice(k, 1)[0] }; });
   for (const load of aboard) if (station) station.waiting[load.type] = Math.min(capFor(station, load.type), (station.waiting[load.type] ?? 0) + 1);
-  train.cars = [...cars];
   delete train.newCars;
   priorityRefit(train, g);
 }
@@ -212,7 +214,7 @@ export function changeRoute(g, train, stops) {
   if (stops.length >= 2) return reroute(g, train, stops);
   train.stops = [...stops]; train.stopIdx = 0; train.state = 'stuck'; train.timer = 5; train.path = null;
   delete train.at;
-  train.cargo = train.cargo.map(() => null);
+  for (const w of train.wagons) w.load = null;
 }
 
 // Track under a train on its way has gone (a rate war): it finds a way on from where it is, to the stop it was heading
@@ -245,16 +247,18 @@ export function routeCargo(g, stops) {
 
 function loadCars(g, train, station) {
   // cargo that can't be delivered anywhere on the route goes back on the platform
-  train.cargo.forEach((load, k) => {
-    if (!load || deliverable(g, train, load.type, load.from)) return;
+  for (const w of train.wagons) {
+    const load = w.load;
+    if (!load || deliverable(g, train, load.type, load.from)) continue;
     station.waiting[load.type] = Math.min(capFor(station, load.type), (station.waiting[load.type] ?? 0) + 1);
-    train.cargo[k] = null;
-  });
-  train.cars.forEach((type, k) => {
-    if (train.cargo[k]) return;
+    w.load = null;
+  }
+  train.wagons.forEach(w => {
+    const { type } = w;
+    if (w.load) return;
     if ((station.waiting[type] ?? 0) >= 1 && deliverable(g, train, type, station.id)) {
       station.waiting[type] -= 1;
-      train.cargo[k] = { type, from: station.id, loadedDay: g.day };
+      w.load = { type, from: station.id, loadedDay: g.day };
       credit(g, station, type);
       station.traffic++;
     }
@@ -263,13 +267,14 @@ function loadCars(g, train, station) {
 
 function unloadCars(g, train, station) {
   let earned = 0;
-  train.cargo.forEach((load, k) => {
+  train.wagons.forEach(w => {
+    const load = w.load;
     if (!load || load.from === station.id || !station.demand.has(load.type)) return;
     const fare = deliveryRevenue(g, station, load);
     earned += fare;
     // what each of your stations has earned you: half a fare where a load is picked up, half where delivered
     for (const s of [station, g.stations[load.from]]) if (s?.owner === YOU) s.earned = (s.earned ?? 0) + fare / 2;
-    train.cargo[k] = null;
+    w.load = null;
     train.delivered++;
     station.traffic++;
     if (load.type === 'passengers' || load.type === 'mail') credit(g, station, load.type);
@@ -358,7 +363,7 @@ export function stepTrain(g, train, dt) {
 
 // A train's maintenance this year (a quarter if it has called at a shop).
 export function trainMaintenance(g, t) {
-  const full = t.loco.upkeep + t.cars.length * CAR_UPKEEP + t.wear;
+  const full = t.loco.upkeep + t.wagons.length * CAR_UPKEEP + t.wear;
   return Math.round(t.serviced ? full * SERVICED_SHARE : full);
 }
 // cash less bonds, plus the stock the railroad holds in other railroads at what it would fetch.
@@ -367,18 +372,18 @@ export function trainMaintenance(g, t) {
 // what they cost, as in the original's balance sheet, for as long as the railroad still has them: what is
 // retired, replaced, torn up or lost is written off. Stock in other railroads counts at what selling it
 // would fetch; its own (treasury) stock not at all.
-export const trainBookValue = t => t.loco.price + t.cars.length * CAR_PRICE; // only cars added are paid for
+export const trainBookValue = t => t.loco.price + t.wagons.length * CAR_PRICE; // only cars added are paid for
 // How full a train's wagons are, per wagon type (in consist order) and in total.
 export function loadByType(train) {
   const pct = (full, cars) => (cars ? Math.round((100 * full) / cars) : 0);
   const byType = new Map();
-  train.cars.forEach((type, k) => {
+  train.wagons.forEach(({ type, load }) => {
     const t = byType.get(type) ?? { type, cars: 0, full: 0 };
     t.cars++;
-    if (train.cargo[k]) t.full++;
+    if (load) t.full++;
     byType.set(type, t);
   });
   const types = [...byType.values()].map(t => ({ ...t, percent: pct(t.full, t.cars) }));
   const full = types.reduce((n, t) => n + t.full, 0);
-  return { types, cars: train.cars.length, full, percent: pct(full, train.cars.length) };
+  return { types, cars: train.wagons.length, full, percent: pct(full, train.wagons.length) };
 }

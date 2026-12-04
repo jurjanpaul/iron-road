@@ -10,7 +10,7 @@ await p.goto(PAGE);
 await startGame(p);
 const line = await buildLine(p);
 await closeModals(p);
-const train = () => p.evaluate(id => { const t = window.__game.game.trains.find(t => t.id === id); return { state: t.state, seg: t.seg, segPos: t.segPos, cars: [...t.cars], newCars: t.newCars ?? null, stopIdx: t.stopIdx }; }, line.train);
+const train = () => p.evaluate(id => { const t = window.__game.game.trains.find(t => t.id === id); return { state: t.state, seg: t.seg, segPos: t.segPos, cars: t.wagons.map(w => w.type), newCars: t.newCars ?? null, stopIdx: t.stopIdx }; }, line.train);
 // on its way
 await p.evaluate(id => {
   const { game, advance } = window.__game, t = game.trains.find(t => t.id === id);

@@ -98,11 +98,11 @@ test('European rivals are European companies', async () => {
 import { trainSpeed, daysPerSecond, LOCOS_EU } from '../src/game.js';
 
 const loco = id => Object.values(SCENARIOS).flatMap(s => s.locos).find(l => l.id === id);
-const flat = (scenario, id) => trainSpeed({ loco: loco(id), cars: ['mail'] }, undefined, SCENARIOS[scenario]); // squares a day
+const flat = (scenario, id) => trainSpeed({ loco: loco(id), wagons: ['mail'] }, undefined, SCENARIOS[scenario]); // squares a day
 
 test("in Europe a train's speed rises with the square root of its engine's mph, from the S 3", () => {
   const s3 = flat('eu', 's3');
-  assert.equal(s3, trainSpeed({ loco: loco('s3'), cars: ['mail'] }, undefined, SCENARIOS.us) / 2, 'the S 3 at half its mph: patience');
+  assert.equal(s3, trainSpeed({ loco: loco('s3'), wagons: ['mail'] }, undefined, SCENARIOS.us) / 2, 'the S 3 at half its mph: patience');
   assert.ok(Math.abs(flat('eu', 'tgv') / s3 - Math.sqrt(170 / 56)) < 0.01, 'the TGV about 1.7× an S 3, not 3×');
   assert.ok(flat('eu', 'g81') < s3, 'a slow goods engine still slower');
   const order = LOCOS_EU.map(l => [l.mph, flat('eu', l.id)]).sort((a, b) => a[0] - b[0]).map(x => x[1]);

@@ -4,7 +4,7 @@ import { generateWorld, flatWorld, T } from '../src/world.js';
 import { DIRS, opposite, turnOk } from '../src/dirs.js';
 import { canLeave, segmentCost, findBuildPath, buildPath, findTrainPath, hasTrack } from '../src/track.js';
 import { catchment, revenueFor } from '../src/economy.js';
-import { createGame, placeStation, buyTrain, advance, availableLocos } from '../src/game.js';
+import { createGame, placeStation, buyTrain, advance, availableLocos, carTypes } from '../src/game.js';
 
 // ---------- world ----------
 test('world generation is deterministic per seed', () => {
@@ -344,6 +344,6 @@ test('a locomotive may run on its own, without any wagons: bought so, or refitte
   const other = bought.train;
   assert.ok(refitTrain(g, other, { cars: [], stops: other.stops }).ok, 'refitted to no wagons');
   advance(g, 60);
-  assert.deepEqual(other.cars, []);
+  assert.deepEqual(carTypes(other), []);
   assert.equal(buyTrain(g, loco.id, Array(9).fill('mail'), t.train.stops).ok, false, 'still at most eight');
 });

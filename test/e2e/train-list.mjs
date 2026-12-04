@@ -8,7 +8,7 @@ const errors = collectErrors(p);
 await p.goto(PAGE);
 await startGame(p);
 const line = await buildLine(p, { cars: ['mail', 'passengers', 'coal'] });
-await p.evaluate(id => { const t = window.__game.game.trains.find(t => t.id === id); t.cargo[1] = { type: 'passengers', from: 0, loadedDay: 0 }; }, line.train);
+await p.evaluate(id => { const t = window.__game.game.trains.find(t => t.id === id); t.wagons[1].load = { type: 'passengers', from: 0, loadedDay: 0 }; }, line.train);
 await pickTrain(p);
 const row = p.locator('#modal .train-list tr[data-row]').first();
 // the name, then the whole train under it: the wagons, with their loads, coupled on behind the engine

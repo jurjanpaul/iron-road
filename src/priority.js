@@ -19,6 +19,7 @@ const PER_KM = 1000, ODDS = 1 / 12; // (each month without one)
 
 export const priorityFee = g => (g.priority ? Math.round(g.priority.fee) : 0);
 const cargoName = c => CARGO[c].name.toLowerCase();
+const carTypes = train => train.wagons.map(w => w.type);
 // the shipments' own luck, so that they leave the rest of the game's (rivals, markets) as it was: from a number taken
 // once from the game's business luck, and the month
 const luck = (g, salt) => tileRng((g.priorityLuck ??= g.rngState), Math.floor(g.day / 30), 0, salt);
@@ -75,7 +76,7 @@ function endPriority(g) {
 export function priorityAt(g, train, station) {
   const p = g.priority;
   if (!p || station.owner !== YOU) return;
-  const carries = train.cars.includes(p.cargo);
+  const carries = carTypes(train).includes(p.cargo);
   if (train.priority && station.id === p.to) {
     const fee = Math.round(p.fee);
     g.cash += fee; g.ledger.other = (g.ledger.other ?? 0) + fee; // (other income: not freight revenue)
@@ -89,5 +90,5 @@ export function priorityAt(g, train, station) {
 
 // A train without the car any more (refitted) can't carry it on (it still waits where it was left).
 export function priorityRefit(train, g) {
-  if (train.priority && !train.cars.includes(g.priority?.cargo)) train.priority = false;
+  if (train.priority && !carTypes(train).includes(g.priority?.cargo)) train.priority = false;
 }

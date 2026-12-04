@@ -38,7 +38,7 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
 
   function trainView(train) {
     let v = trainViews.get(train.id);
-    const consist = `${train.loco?.id}:${train.cars.join()}`; // a new engine may change the look
+    const consist = `${train.loco?.id}:${train.wagons.map(w => w.type).join()}`; // a new engine may change the look
     if (v && v.consist === consist) return v;
     if (v) v.root.destroy({ children: true, context: true, texture: false });
     const root = new Container();
@@ -47,7 +47,7 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
     // the engine (and its tender), each drawn from its own look
     parts.push({ g: vehicleSprite(`engine-${id}`, g => drawEngine(g, train.loco)), len: engineLength(train.loco) });
     if (tenderLength(train.loco)) parts.push({ g: vehicleSprite(`tender-${id}`, g => drawEngineTender(g, train.loco)), len: tenderLength(train.loco) });
-    train.cars.forEach((type, k) => parts.push({ g: vehicleSprite(`${type}-0`, g => drawCar(g, type, false)), len: VEHICLE.car, type, k, loaded: false }));
+    train.wagons.forEach(({ type }, k) => parts.push({ g: vehicleSprite(`${type}-0`, g => drawCar(g, type, false)), len: VEHICLE.car, type, k, loaded: false }));
     parts.slice().reverse().forEach(p => root.addChild(p.g));
     layers.trains.addChild(root);
     v = { root, parts, consist, steam: traction === 'steam', trail: v?.trail ?? null, legPath: v?.legPath ?? null, puff: 0 };
@@ -107,7 +107,7 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
       p.g.rotation = Math.atan2(front.y - back.y, front.x - back.x);
       if (!head) head = { x: front.x, y: front.y, a: p.g.rotation };
       if (p.type) {
-        const loaded = !!train.cargo[p.k];
+        const loaded = !!train.wagons[p.k]?.load;
         if (loaded !== p.loaded) { p.loaded = loaded; setVehicle(p.g, `${p.type}-${loaded ? 1 : 0}`, g => drawCar(g, p.type, loaded)); }
       }
       cursor -= p.len + VEHICLE.gap;

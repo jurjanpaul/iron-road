@@ -204,11 +204,12 @@ export function locoBackArt(loco, h = 80) {
   return locoArt(loco).replace(/viewBox="[^"]+"/, `width="${f(lw * h / 80)}" height="${h}" viewBox="${f(left)} 0 ${f(lw)} 80"`);
 }
 
-export function trainArt(loco, cars, cargo) {
+export function trainArt(loco, wagons) {
   let x = 0, s = '';
+  const cars = wagons.map(w => w.type);
   for (let k = cars.length - 1; k >= 0; k--) {
     const w = DRAW[cars[k]].w;
-    s += place(carArt(cars[k], !!cargo[k]), x, w, `0 0 ${w} 80`);
+    s += place(carArt(cars[k], !!wagons[k].load), x, w, `0 0 ${w} 80`);
     x += w + GAP;
     s += `<rect x="${f(x - GAP - 1)}" y="${RAIL - 12.4}" width="${GAP + 2}" height="1.6" fill="#1a1816"/>`; // the coupling
   }

@@ -23,7 +23,7 @@ import { trainArt } from '../src/render/carart.js';
 import { LOCOS_EU } from '../src/game.js';
 
 test('a whole train in one picture: the wagons coupled on behind the engine, the first one next to it', () => {
-  const svg = trainArt(LOCOS_EU[0], ['mail', 'coal'], [null, { type: 'coal' }]);
+  const svg = trainArt(LOCOS_EU[0], [{ type: 'mail', load: null }, { type: 'coal', load: { type: 'coal' } }]);
   assert.match(svg, /^<svg[^>]*viewBox="0 0 [\d.]+ 80"/);
   const labels = [...svg.matchAll(/<svg [^>]*aria-label="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(labels.slice(1), ['Coal, loaded', 'Mail, empty', `${LOCOS_EU[0].name}, ${LOCOS_EU[0].wheels}`], 'last wagon on the left, the engine on the right, facing on');

@@ -101,7 +101,7 @@ export function createPanel({ game, st, places, toolHTML }) {
   }
 
   function trainHTML(t) {
-    const consist = t.cars.map((c, k) => `<span class="car ${t.cargo[k] ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${t.cargo[k] ? ' (loaded)' : ''}"></span>`).join('');
+    const consist = t.wagons.map(({ type: c, load }) => `<span class="car ${load ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${load ? ' (loaded)' : ''}"></span>`).join('');
     const coming = t.newCars && `<p class="sub">New cars, to go on at its next stop:</p><div class="consist">${t.newCars.map(c => `<span class="car" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}"></span>`).join('')}</div>`;
     const route = t.stops.map((id, k) => `<li class="${k === stopNow(t) ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('');
     return `${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>

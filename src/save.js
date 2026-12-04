@@ -16,12 +16,15 @@ const FORMAT = 'IH1:'; // container: deflated bytes, base64
 // SAVE_FORMAT whenever saved state changes shape, and add a migration from the
 // previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
 export const GAME_VERSION = '0.20.0';
-export const SAVE_FORMAT = 9;
+export const SAVE_FORMAT = 10;
 export const MIN_SAVE_FORMAT = 9; // earlier saves are no longer supported (before 9, saves did not keep their towns and industries)
 // MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
 // it also gets the map size { w, h }.
 // Missing top-level fields are filled in from a fresh game, so migrations only fix what that can't.
-export const MIGRATIONS = {};
+export const MIGRATIONS = {
+  // 9 → 10: a train's wagons and their loads, kept as two lists side by side (cars, cargo), become one list of wagons
+  9: state => ({ ...state, trains: (state.trains ?? []).map(({ cars = [], cargo = [], ...t }) => ({ ...t, wagons: cars.map((type, k) => ({ type, load: cargo[k] ?? null })) })) }),
+};
 // Steps that need the rebuilt game: AFTER[n] runs after loading a format-n save (or older).
 const AFTER = {};
 const CURRENT = { format: SAVE_FORMAT, min: MIN_SAVE_FORMAT, migrations: MIGRATIONS, after: AFTER };
