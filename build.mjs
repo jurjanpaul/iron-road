@@ -16,6 +16,10 @@ const html = readFileSync('src/template.html', 'utf8')
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB`);
+// the icons and web app manifest, beside the page (icons/engine.svg is only their drawing)
+const icons = readdirSync('icons').filter(f => f !== 'engine.svg');
+for (const f of icons) cpSync(`icons/${f}`, `dist/${f}`);
+console.log(`dist: ${icons.length} icon files`);
 
 rmSync('dist/help', { recursive: true, force: true });
 mkdirSync('dist/help', { recursive: true });

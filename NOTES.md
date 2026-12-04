@@ -66,6 +66,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   the button icons go in once) and everything that listens is tied to the UI's abort signal (observers included).
 - Phone panel: folded, it measures where the screen's visible bottom is (`visualViewport`, `100svh`,
   `-webkit-fill-available`; the highest wins) and grows by what is hidden below it.
+- Icons: drawn in `icons/engine.svg` (64 grid); `node scripts/icons.mjs` makes the favicon (SVG, ICO 16/32/48), the
+  Apple touch icon (180) and the web app icons (192, 512, maskable 512) into `icons/`, next to `site.webmanifest`; the
+  build copies them beside index.html. The claude.ai artifact shows its own icon, not these.
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
   engine at once; new cars (`train.newCars`) at the next stop after delivering (at once at a station; loads in cars of a
   kind kept stay, the rest go back on the platform); a new route takes over from where the train is (`train.at`: a
