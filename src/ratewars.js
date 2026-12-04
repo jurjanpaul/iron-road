@@ -1,6 +1,6 @@
 // Rate wars: a railroad that lays track into a competitor's station fights it for the town for a year; the better-served
 // side takes the station, and the loser's line into it is torn up. Also what changing hands means for your trains.
-import { changeRoute, repath, tidyRoute, announce, rivalOf, stationsOf, MONTHS } from './game.js';
+import { changeRoute, repath, routeOf, tidyRoute, announce, rivalOf, stationsOf, MONTHS } from './game.js';
 import { companyName } from './stocks.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
 import { NO_OWNER, YOU } from './world.js';
@@ -124,8 +124,8 @@ function transfer(g, station, owner) {
 // Your trains stop calling at a station you no longer may use.
 function dropFromRoutes(g, station) {
   for (const t of g.trains) {
-    if (!t.stops.includes(station.id)) continue;
-    const stops = tidyRoute(t.stops.filter(id => id !== station.id));
+    if (!routeOf(t).includes(station.id)) continue;
+    const stops = tidyRoute(routeOf(t).filter(id => id !== station.id));
     changeRoute(g, t, stops);
     if (stops.length < 2) {
       announce(g, `${t.name} has lost its route`, 'Give it a new route with “Change route & cars”.', 'warning');

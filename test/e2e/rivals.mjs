@@ -152,7 +152,7 @@ await contested.click();
 await p.click('#modal [data-add="mail"]');
 await p.screenshot({ path: 'shots/rival-04b-route.png' });
 await p.click('[data-buy]');
-const bought = await p.evaluate(id => window.__game.game.trains.at(-1).stops.includes(id), target.to.id);
+const bought = await p.evaluate(id => window.__game.game.trains.at(-1).route.some(s => s.station === id), target.to.id);
 assert.ok(bought, 'a train to the contested station');
 await dismiss();
 // the war is fought for a year; then the loser's line into the station disappears

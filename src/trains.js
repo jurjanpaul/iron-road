@@ -66,7 +66,7 @@ export function buyTrain(g, locoId, cars, stops) {
   g.trainSeq = id + 1;
   const train = {
     id, name: `No. ${id + 1} ${loco.name}`, loco,
-    wagons: wagonsOf(cars), stops: [...stops], stopIdx: 0,
+    wagons: wagonsOf(cars), route: routeFrom(stops), stopIdx: 0,
     builtAt: shop.id,
     // built at the shop: there it leaves (after a day) for its first stop, unless that is the shop itself
     ...(shop.id === stops[0] ? { state: 'loading', timer: loadDays(g, shop) } : { state: 'shop', timer: 1 }),
@@ -81,20 +81,25 @@ export function buyTrain(g, locoId, cars, stops) {
 // A refit: new cars and route. As in the original, only cars added are paid for (when ordered). The train is never
 // moved: new cars go on at its next stop, after it has delivered there (at once if it stands at a station), and a new
 // route takes over from where it is (see reroute).
+// A train's route: its stops in order, each { station } (a station's id; later, what more a stop may hold). Read
+// only through these: the stations of the route, in order; the station of stop k.
+export const routeFrom = ids => ids.map(station => ({ station }));
+export const routeOf = train => train.route.map(s => s.station);
+export const stopStation = (train, k) => train.route[k]?.station;
 // A train's wagons: one list, each wagon its type and its load (null, or { type, from, loadedDay }).
 export const wagonsOf = types => types.map(type => ({ type, load: null }));
 export const carTypes = train => train.wagons.map(w => w.type);
 export const carsToCome = train => train.newCars ?? carTypes(train);
 // Where a train is in its route, asked only through these (its fields: state, stopIdx, nextIdx, at):
 // the station it stands at, when not on its way: its shop, a stop, or a station its new route left out;
-export const standsAt = (g, train) => g.stations[train.state === 'shop' ? train.builtAt : train.at ?? train.stops[train.stopIdx]];
+export const standsAt = (g, train) => g.stations[train.state === 'shop' ? train.builtAt : train.at ?? stopStation(train, train.stopIdx)];
 // the number of the stop it is at or last left (the route shows it), or -1 at a station its route left out;
 export const stopNow = train => (train.at != null && train.state !== 'moving' ? -1 : train.stopIdx);
 // the number of the stop it heads for, or will leave for next (null: off its route, for whichever stop is nearest).
 export function stopNext(train) {
   if (train.state === 'moving') return train.nextIdx;
   if (train.state === 'shop') return 0;
-  return train.at != null ? null : (train.stopIdx + 1) % train.stops.length;
+  return train.at != null ? null : (train.stopIdx + 1) % train.route.length;
 }
 export function refitTrain(g, train, { cars, stops }) {
   if (cars.length > MAX_CARS) return { ok: false, error: `A train pulls at most ${MAX_CARS} cars` }; // (or none: an engine alone)
@@ -103,7 +108,7 @@ export function refitTrain(g, train, { cars, stops }) {
   const added = Math.max(0, cars.length - carsToCome(train).length);
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
   const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
-  if (!same(stops, train.stops)) changeRoute(g, train, stops);
+  if (!same(stops, routeOf(train))) changeRoute(g, train, stops);
   if (same(cars, carTypes(train))) delete train.newCars;
   else if (train.state === 'moving') train.newCars = [...cars];
   else changeCars(g, train, cars, standsAt(g, train));
@@ -124,8 +129,8 @@ function changeCars(g, train, cars, station) {
 // new route nearest by rail from where it is; at a station, it leaves from there for that stop. A new train in its
 // shop leaves for the new first stop.
 function reroute(g, train, stops) {
-  const old = train.stops;
-  train.stops = [...stops];
+  const old = routeOf(train);
+  train.route = routeFrom(stops);
   if (train.state === 'shop') { train.stopIdx = 0; return; }
   const moving = train.state === 'moving';
   const cur = moving ? old[train.nextIdx] : train.at ?? old[train.stopIdx];
@@ -212,7 +217,7 @@ export function renameTrain(g, train, name) {
 // new route.
 export function changeRoute(g, train, stops) {
   if (stops.length >= 2) return reroute(g, train, stops);
-  train.stops = [...stops]; train.stopIdx = 0; train.state = 'stuck'; train.timer = 5; train.path = null;
+  train.route = routeFrom(stops); train.stopIdx = 0; train.state = 'stuck'; train.timer = 5; train.path = null;
   delete train.at;
   for (const w of train.wagons) w.load = null;
 }
@@ -221,14 +226,15 @@ export function changeRoute(g, train, stops) {
 // for, or else the nearest stop of its route. Standing on track that is gone, it can only be put at the stop of its
 // route nearest as the crow flies, to set off from there.
 export function repath(g, train) {
-  if (train.state !== 'moving' || train.stops.length < 2) return;
+  const stops = routeOf(train);
+  if (train.state !== 'moving' || stops.length < 2) return;
   const [x, y] = train.path[train.seg], d = id => Math.hypot(g.stations[id].x - x, g.stations[id].y - y);
-  const nearest = train.stops.reduce((a, b) => (d(b) < d(a) ? b : a));
-  turnFor(g, train, train.stops, nearest, [train.nextIdx]);
+  const nearest = stops.reduce((a, b) => (d(b) < d(a) ? b : a));
+  turnFor(g, train, stops, nearest, [train.nextIdx]);
 }
 
 // Can a load of `type` picked up at station `from` be delivered somewhere on this train's route?
-const deliverable = (g, train, type, from) => train.stops.some(id => id !== from && g.stations[id].demand.has(type));
+const deliverable = (g, train, type, from) => routeOf(train).some(id => id !== from && g.stations[id].demand.has(type));
 
 // What a route offers each cargo: { cargo: [{ from, to }] }, the pairs of stops where a load of it can be picked up
 // (supplied there, or made there by a mill in the station's area) and delivered (another stop that wants it). Only
@@ -298,13 +304,13 @@ function departFrom(g, train) {
   // a new train leaves its engine shop for its first stop
   const fromShop = train.state === 'shop';
   if (train.at != null && !fromShop) { // (at a station its new route left out: for the nearest stop of it)
-    const best = nearestStop(g, g.stations[train.at], train.stops);
+    const best = nearestStop(g, g.stations[train.at], routeOf(train));
     if (best) { delete train.at; setPath(train, best.path, best.k); train.warned = false; return; }
     train.state = 'stuck'; train.timer = 5;
     return;
   }
   const here = standsAt(g, train), nextIdx = stopNext(train);
-  const next = g.stations[train.stops[nextIdx]];
+  const next = g.stations[stopStation(train, nextIdx)];
   const path = trainRoute(g, here, next);
   if (!path) {
     train.state = fromShop ? 'shop' : 'stuck'; train.timer = 5; // (a new train keeps trying from its shop)
@@ -318,7 +324,7 @@ function departFrom(g, train) {
 
 function arrive(g, train) {
   train.stopIdx = train.nextIdx;
-  const station = g.stations[train.stops[train.stopIdx]];
+  const station = g.stations[stopStation(train, train.stopIdx)];
   if (station.improvements.some(id => IMPROVEMENTS[id].maintains)) train.serviced = true;
   const earned = unloadCars(g, train, station);
   if (train.newCars) changeCars(g, train, train.newCars, station); // (ordered on the way: on now, after delivering)
@@ -337,7 +343,7 @@ function arrive(g, train) {
 }
 
 export function stepTrain(g, train, dt) {
-  if (train.stops.length < 2) { train.state = 'stuck'; return; } // no route: waits for a new one
+  if (train.route.length < 2) { train.state = 'stuck'; return; } // no route: waits for a new one
   if (train.state === 'loading' || train.state === 'stuck' || train.state === 'shop') {
     train.timer -= dt;
     if (train.timer > 0) return;

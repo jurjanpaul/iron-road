@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, refitTrain, replaceEngine, availableLocos, advance, CAR_PRICE, carTypes } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, refitTrain, replaceEngine, availableLocos, advance, CAR_PRICE, carTypes, routeOf, stopStation } from '../src/game.js';
 
 // Ash, Birch and Cedar in a row, joined by one line; Ash has the free engine shop
 function line() {
@@ -23,7 +23,7 @@ const loco = g => availableLocos(g)[0].id;
 // a train from Ash to Cedar, on its way, a few squares past Ash (towards Birch)
 function onItsWay(g, cars = ['mail', 'passengers']) {
   const { train } = buyTrain(g, loco(g), cars, [0, 2]);
-  for (let d = 0; d < 200 && !(train.state === 'moving' && train.stops[train.nextIdx] === 2 && train.seg >= 4); d += 0.05) advance(g, 0.05);
+  for (let d = 0; d < 200 && !(train.state === 'moving' && stopStation(train, train.nextIdx) === 2 && train.seg >= 4); d += 0.05) advance(g, 0.05);
   assert.equal(train.state, 'moving');
   return train;
 }
@@ -34,7 +34,7 @@ test('a rename alone leaves the train where it is, on its way, with its cargo', 
   const g = line(), t = onItsWay(g);
   t.wagons[0].load = { type: 'mail', from: 0, loadedDay: g.day };
   const at = where(t), path = t.path, cash = g.cash;
-  assert.ok(refitTrain(g, t, { cars: carTypes(t), stops: [...t.stops] }).ok);
+  assert.ok(refitTrain(g, t, { cars: carTypes(t), stops: routeOf(t) }).ok);
   assert.equal(t.state, 'moving'); assert.equal(t.path, path); assert.deepEqual(where(t), at);
   assert.equal(t.wagons[0].load.type, 'mail'); assert.equal(g.cash, cash);
 });
@@ -44,7 +44,7 @@ test('a new engine goes on at once; the train stays on its way with its cargo', 
   t.wagons[0].load = { type: 'mail', from: 0, loadedDay: g.day };
   const at = where(t);
   assert.ok(replaceEngine(g, t, loco(g)).ok);
-  assert.ok(refitTrain(g, t, { cars: carTypes(t), stops: [...t.stops] }).ok);
+  assert.ok(refitTrain(g, t, { cars: carTypes(t), stops: routeOf(t) }).ok);
   assert.equal(t.state, 'moving'); assert.deepEqual(where(t), at); assert.equal(t.wagons[0].load.type, 'mail');
 });
 
@@ -52,13 +52,13 @@ test('new wagons on the way: paid for now, put on at the next stop after it has 
   const g = line(), t = onItsWay(g);
   t.wagons[0].load = { type: 'mail', from: 0, loadedDay: g.day }; t.wagons[1].load = { type: 'passengers', from: 0, loadedDay: g.day };
   const cash = g.cash, at = where(t);
-  assert.ok(refitTrain(g, t, { cars: ['passengers', 'coal', 'coal'], stops: [...t.stops] }).ok);
+  assert.ok(refitTrain(g, t, { cars: ['passengers', 'coal', 'coal'], stops: routeOf(t) }).ok);
   assert.equal(cash - g.cash, CAR_PRICE, 'one car more: paid for now');
   assert.deepEqual(carTypes(t), ['mail', 'passengers'], 'still its old wagons on the way');
   assert.deepEqual(where(t), at);
   const delivered = t.delivered;
   for (let d = 0; d < 200 && t.state === 'moving'; d += 0.05) advance(g, 0.05);
-  assert.equal(t.stops[t.stopIdx], 2, 'at Cedar');
+  assert.equal(stopStation(t, t.stopIdx), 2, 'at Cedar');
   assert.equal(t.delivered - delivered, 2, 'the mail too was delivered, from the wagon that goes');
   assert.deepEqual(carTypes(t), ['passengers', 'coal', 'coal'], 'the new wagons on');
   assert.ok(!('newCars' in t) || t.newCars == null, 'nothing more waiting');
@@ -70,7 +70,7 @@ test('new wagons for a train at a station: on at once; loads in wagons it keeps 
   assert.equal(t.state, 'loading');
   t.wagons[0].load = { type: 'mail', from: 0, loadedDay: g.day }; t.wagons[1].load = { type: 'passengers', from: 0, loadedDay: g.day };
   const ash = g.stations[0], mail = ash.waiting.mail ?? 0;
-  assert.ok(refitTrain(g, t, { cars: ['passengers', 'passengers'], stops: [...t.stops] }).ok);
+  assert.ok(refitTrain(g, t, { cars: ['passengers', 'passengers'], stops: routeOf(t) }).ok);
   assert.deepEqual(carTypes(t), ['passengers', 'passengers']);
   assert.deepEqual(t.wagons.map(w => w.load?.type ?? null), ['passengers', null], 'the passengers stay aboard');
   assert.equal(ash.waiting.mail, Math.min(mail + 1, Infinity), 'the mail goes back on the platform');
@@ -82,7 +82,7 @@ test('a new route that still has the stop it is heading for: it carries on there
   const at = where(t), path = t.path;
   assert.ok(refitTrain(g, t, { cars: carTypes(t), stops: [1, 2] }).ok);
   assert.equal(t.state, 'moving'); assert.equal(t.path, path); assert.deepEqual(where(t), at);
-  assert.equal(t.stops[t.nextIdx], 2, 'still heading for Cedar');
+  assert.equal(stopStation(t, t.nextIdx), 2, 'still heading for Cedar');
 });
 
 test('a new route without the stop it is heading for: it turns for the nearest stop of the new one from where it is', () => {
@@ -91,9 +91,9 @@ test('a new route without the stop it is heading for: it turns for the nearest s
   assert.ok(refitTrain(g, t, { cars: carTypes(t), stops: [1, 0] }).ok);
   assert.equal(t.state, 'moving');
   assert.ok(near(where(t), at), `no jump: from ${at} to ${where(t)}`);
-  assert.equal(t.stops[t.nextIdx], 0, 'for Ash, nearer than Birch');
+  assert.equal(stopStation(t, t.nextIdx), 0, 'for Ash, nearer than Birch');
   for (let d = 0; d < 200 && t.state === 'moving'; d += 0.05) advance(g, 0.05);
-  assert.equal(t.stops[t.stopIdx], 0, 'at Ash');
+  assert.equal(stopStation(t, t.stopIdx), 0, 'at Ash');
 });
 
 test('a new route without the station it is at: it leaves from there for the nearest stop of the new one', () => {
@@ -105,7 +105,7 @@ test('a new route without the station it is at: it leaves from there for the nea
   for (let d = 0; d < 30 && t.state !== 'moving'; d += 0.05) advance(g, 0.05);
   assert.equal(t.state, 'moving');
   assert.ok(near(where(t), [10, 10], 2), 'leaving from Ash');
-  assert.equal(t.stops[t.nextIdx], 1, 'for Birch, the nearer');
+  assert.equal(stopStation(t, t.nextIdx), 1, 'for Birch, the nearer');
 });
 
 test('a new route while just leaving a stop of it: it turns there and calls at once (no way of a single square)', () => {

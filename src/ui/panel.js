@@ -4,7 +4,7 @@ import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity, economyOf, townBuys, isMil
 import { YOU } from '../world.js';
 import { andOr } from '../format.js';
 
-import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById, standsAt, stopNow, stopNext } from '../game.js';
+import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById, standsAt, stopNow, stopNext, routeOf, stopStation } from '../game.js';
 import { T } from '../world.js';
 import { warBan, banEnds } from '../ratewars.js';
 import { controller, companyName } from '../stocks.js';
@@ -22,7 +22,7 @@ export function createPanel({ game, st, places, toolHTML }) {
     const supply = Object.fromEntries(Object.entries(s.supply).map(([k, v]) => [k, fmtRate(v)]));
     const waiting = Object.entries(s.waiting).filter(([, v]) => v > 0).map(([k, v]) =>
       `<div class="bar"><span>${CARGO[k].name}</span><i style="--w:${Math.min(100, (v / 16) * 100)}%;--c:${hex(CARGO[k].color)}"></i><b>${Math.floor(v)}</b></div>`).join('');
-    const calling = game.trains.filter(t => t.stops.includes(s.id));
+    const calling = game.trains.filter(t => routeOf(t).includes(s.id));
     const next = nextStationType(s);
     const upCost = next && STATION_TYPES[next].cost - STATION_TYPES[s.type].cost;
     const upgrade = next
@@ -73,11 +73,11 @@ export function createPanel({ game, st, places, toolHTML }) {
   }
 
   function trainStatus(t) {
-    if (t.stops.length < 2) return '<span class="warn">No route: use “Change route &amp; cars”</span>';
+    if (t.route.length < 2) return '<span class="warn">No route: use “Change route &amp; cars”</span>';
     const at = standsAt(game, t);
     if (t.state === 'shop') return `Leaving the engine shop at ${placeLink(game.stations[t.builtAt])}`;
     if (t.state === 'loading') return `Loading at ${placeLink(at)}`;
-    const next = stopNext(t), to = next == null ? 'its route' : placeLink(game.stations[t.stops[next]]);
+    const next = stopNext(t), to = next == null ? 'its route' : placeLink(game.stations[stopStation(t, next)]);
     if (t.state === 'stuck') return `<span class="warn">Cannot reach ${to}</span>`;
     return `En route to ${to}`;
   }
@@ -103,8 +103,8 @@ export function createPanel({ game, st, places, toolHTML }) {
   function trainHTML(t) {
     const consist = t.wagons.map(({ type: c, load }) => `<span class="car ${load ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${load ? ' (loaded)' : ''}"></span>`).join('');
     const coming = t.newCars && `<p class="sub">New cars, to go on at its next stop:</p><div class="consist">${t.newCars.map(c => `<span class="car" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}"></span>`).join('')}</div>`;
-    const route = t.stops.map((id, k) => `<li class="${k === stopNow(t) ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('');
-    return `${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
+    const route = routeOf(t).map((id, k) => `<li class="${k === stopNow(t) ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('');
+    return `${t.route.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
       <button class="btn small brass" data-edit="${t.id}">Change route &amp; cars</button>
       ${t.priority && game.priority ? `<div class="priority-note"><b>Carrying the priority shipment</b><span>${CARGO[game.priority.cargo].name} for ${placeLink(game.stations[game.priority.to])} · ${money(Math.round(game.priority.fee))} if delivered now</span></div>` : ''}
       <h4>Route</h4><ol class="route">${route}</ol>
@@ -119,7 +119,7 @@ export function createPanel({ game, st, places, toolHTML }) {
   // the original's train income report: what it earns against what it costs to keep
   function maintenanceHTML(t) {
     const cost = trainMaintenance(game, t), age = game.date.year - t.built;
-    const shop = t.stops.some(id => game.stations[id].improvements.some(i => IMPROVEMENTS[i].maintains));
+    const shop = routeOf(t).some(id => game.stations[id].improvements.some(i => IMPROVEMENTS[i].maintains));
     const last = t.lastYear, net = last && last.revenue - last.maint;
     return `<div class="stats">
         <div><small>Maintenance a year</small><b>${money(-cost)}</b></div>

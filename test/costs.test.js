@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, CAR_PRICE, carTypes } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, CAR_PRICE, carTypes, routeOf } from '../src/game.js';
 
 // Ash and Birch, joined by a line; Ash has the free engine shop
 function line() {
@@ -40,7 +40,7 @@ test('a refit charges only for cars added; dropping cars or changing their type 
   let cash = g.cash;
   assert.ok(refitTrain(g, train, { cars: ['passengers', 'passengers'], stops: [1, 0] }).ok);
   assert.equal(g.cash, cash, 'same number of cars');
-  assert.deepEqual(train.stops, [1, 0]);
+  assert.deepEqual(routeOf(train), [1, 0]);
   assert.ok(refitTrain(g, train, { cars: ['passengers', 'passengers', 'mail', 'mail'], stops: [0, 1] }).ok);
   assert.equal(cash - g.cash, 2 * 5000, 'two cars added');
   cash = g.cash;

@@ -88,7 +88,7 @@ test('a long, half-empty train earns far less per car than a short, full one', (
 test('an old train, never maintained and running half empty, loses money', () => {
   const { g } = service('econ', { cars: ['mail', 'passengers', 'passengers', 'mail', 'passengers', 'passengers'] });
   const [t] = g.trains;
-  t.stops = [1, 0]; // still on its line…
+  t.route = [{ station: 1 }, { station: 0 }]; // still on its line…
   t.wear = 15 * 1000; t.serviced = false; // …but fifteen years without maintenance
   g.date.year = 1845;
   const yearly = t.revenueTotal / 3 * (50 / 65); // what it earned, at 1845 rates

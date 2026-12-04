@@ -4,7 +4,7 @@ import { generateWorld, flatWorld, T } from '../src/world.js';
 import { DIRS, opposite, turnOk } from '../src/dirs.js';
 import { canLeave, segmentCost, findBuildPath, buildPath, findTrainPath, hasTrack } from '../src/track.js';
 import { catchment, revenueFor } from '../src/economy.js';
-import { createGame, placeStation, buyTrain, advance, availableLocos, carTypes } from '../src/game.js';
+import { createGame, placeStation, buyTrain, advance, availableLocos, carTypes, routeOf } from '../src/game.js';
 
 // ---------- world ----------
 test('world generation is deterministic per seed', () => {
@@ -339,11 +339,11 @@ test('a locomotive may run on its own, without any wagons: bought so, or refitte
   for (let d = 0; d < 400; d++) { advance(g, 1); calls.add(t.train.stopIdx); }
   assert.deepEqual([...calls].sort(), [0, 1], 'it runs its route, calling at both stops');
   g.cash = 1e7;
-  const bought = buyTrain(g, loco.id, ['mail'], t.train.stops);
+  const bought = buyTrain(g, loco.id, ['mail'], routeOf(t.train));
   assert.ok(bought.ok, bought.error);
   const other = bought.train;
-  assert.ok(refitTrain(g, other, { cars: [], stops: other.stops }).ok, 'refitted to no wagons');
+  assert.ok(refitTrain(g, other, { cars: [], stops: routeOf(other) }).ok, 'refitted to no wagons');
   advance(g, 60);
   assert.deepEqual(carTypes(other), []);
-  assert.equal(buyTrain(g, loco.id, Array(9).fill('mail'), t.train.stops).ok, false, 'still at most eight');
+  assert.equal(buyTrain(g, loco.id, Array(9).fill('mail'), routeOf(t.train)).ok, false, 'still at most eight');
 });

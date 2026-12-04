@@ -38,7 +38,7 @@ assert.deepEqual(numbers.map(Number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7
 await p.screenshot({ path: 'shots/route-nine.png' });
 await p.click('[data-buy]');
 await p.waitForTimeout(300);
-assert.equal(await p.evaluate(() => window.__game.game.trains.at(-1)?.stops.length), 9, 'a train with nine stops');
+assert.equal(await p.evaluate(() => window.__game.game.trains.at(-1)?.route.length), 9, 'a train with nine stops');
 
 // a station more than once: A, B, C, B (and back to A)
 await p.keyboard.press('b');
@@ -66,7 +66,7 @@ await station(C).click();
 assert.ok(await p.locator('#modal [data-buy]').isEnabled());
 await p.click('#modal [data-buy]');
 await p.waitForTimeout(300);
-assert.deepEqual(await p.evaluate(() => window.__game.game.trains.at(-1).stops), [A, B, A, C], 'a train calling at A twice');
+assert.deepEqual(await p.evaluate(() => window.__game.game.trains.at(-1).route.map(s => s.station)), [A, B, A, C], 'a train calling at A twice');
 // the train's panel: Change route & cars near the top, where a station's Upgrade button is
 await closeModals(p);
 await p.evaluate(() => { const t = window.__game.game.trains.at(-1); document.querySelector('#trains-btn').click(); return t.id; });

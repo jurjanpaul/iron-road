@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, buyImprovement, advance, availableLocos, IMPROVEMENTS } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, buyImprovement, advance, availableLocos, IMPROVEMENTS, stopStation } from '../src/game.js';
 import { addRival } from '../src/rivals.js';
 import { DIRS, opposite } from '../src/dirs.js';
 
@@ -47,7 +47,7 @@ test('a new train is built at the engine shop closest along the track to its fir
   assert.equal(t.state, 'shop');
   // it leaves the shop for Cedar, the first stop, passing Birch on the way
   const visits = [];
-  for (let d = 0; d < 400 && visits.length < 3; d++) { const before = t.stopIdx + ':' + t.state; advance(g, 1); if (t.state === 'loading' && !before.endsWith('loading')) visits.push(g.stations[t.stops[t.stopIdx]].name); }
+  for (let d = 0; d < 400 && visits.length < 3; d++) { const before = t.stopIdx + ':' + t.state; advance(g, 1); if (t.state === 'loading' && !before.endsWith('loading')) visits.push(g.stations[stopStation(t, t.stopIdx)].name); }
   assert.deepEqual(visits.slice(0, 2), ['Cedar', 'Birch'], 'then its route');
   // with a shop in Birch too, Birch is closer to Cedar
   buyImprovement(g, B.id, 'engineshop');

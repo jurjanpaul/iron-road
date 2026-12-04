@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, MAX_STOPS } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, MAX_STOPS, routeOf, stopStation } from '../src/game.js';
 
 // ten towns in a row, each with a station, all on one line
 function tenStations() {
@@ -25,7 +25,7 @@ test('a route of up to nine stops', () => {
   const ids = g.stations.map(s => s.id);
   const nine = buyTrain(g, engine(g), ['mail'], ids.slice(0, 9));
   assert.ok(nine.ok, nine.error);
-  assert.deepEqual(g.trains.at(-1).stops, ids.slice(0, 9));
+  assert.deepEqual(routeOf(g.trains.at(-1)), ids.slice(0, 9));
   const ten = buyTrain(g, engine(g), ['mail'], ids);
   assert.equal(ten.ok, false);
   assert.match(ten.error, /2–9 stops/);
@@ -37,11 +37,11 @@ test('a new route on a refit: up to nine stops as well', () => {
   buyTrain(g, engine(g), ['mail'], ids.slice(0, 2));
   const t = g.trains[0];
   assert.ok(refitTrain(g, t, { cars: ['mail'], stops: ids.slice(1, 10) }).ok);
-  assert.deepEqual(t.stops, ids.slice(1, 10));
+  assert.deepEqual(routeOf(t), ids.slice(1, 10));
   const r = refitTrain(g, t, { cars: ['mail'], stops: ids });
   assert.equal(r.ok, false);
   assert.match(r.error, /2–9/);
-  assert.deepEqual(t.stops, ids.slice(1, 10), 'unchanged');
+  assert.deepEqual(routeOf(t), ids.slice(1, 10), 'unchanged');
 });
 
 // ---- a station more than once on a route
@@ -59,7 +59,7 @@ test('a route may call at a station more than once: A, B, C, B (and back to A)',
   let was = null;
   for (let day = 0; day < 400; day++) {
     advance(g, 1);
-    const here = t.state === 'loading' ? t.stops[t.stopIdx] : null;
+    const here = t.state === 'loading' ? stopStation(t, t.stopIdx) : null;
     if (here !== null && here !== was) calls.push(here);
     was = here;
   }

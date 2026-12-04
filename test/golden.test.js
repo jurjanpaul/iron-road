@@ -25,7 +25,8 @@ function tenYears(seed, map) {
 
 // a train as it was kept before its wagons and their loads became one list (cars, cargo), so that change, which
 // changed nothing in the game, left the fingerprints as they were
-const asBefore = t => Object.fromEntries(Object.entries(t).flatMap(([k, v]) => (k === 'wagons' ? [['cars', v.map(w => w.type)], ['cargo', v.map(w => w.load)]] : [[k, v]])));
+// (and before its route became a list of stops, each { station }: stops, the stations' ids)
+const asBefore = t => Object.fromEntries(Object.entries(t).flatMap(([k, v]) => (k === 'wagons' ? [['cars', v.map(w => w.type)], ['cargo', v.map(w => w.load)]] : k === 'route' ? [['stops', v.map(s => s.station)]] : [[k, v]])));
 // a fingerprint of everything that matters: money, date, stations, trains, rivals, news, shares, track
 function fingerprint(g) {
   const state = JSON.stringify(

@@ -2,7 +2,7 @@
 // taking over another railroad: your side of it is your railroad, from whichever of its stations is nearest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, advance, placeStation, layTrack, callable, buyTrain, availableLocos } from '../src/game.js';
+import { createGame, advance, placeStation, layTrack, callable, buyTrain, availableLocos, routeOf } from '../src/game.js';
 import { findBuildPath } from '../src/track.js';
 import { takeOver } from '../src/stocks.js';
 
@@ -54,7 +54,7 @@ test('coming to control the railroad you are fighting makes peace, with the news
   const news = month(g);
   assert.equal(war(g, maas), undefined, 'peace');
   assert.ok(news.some(n => /rate war in Maastricht is over/i.test(n) && /control/i.test(n)), news.join(' | '));
-  assert.ok(!t.train.stops.includes(maas.id), 'no longer calls at their station');
+  assert.ok(!routeOf(t.train).includes(maas.id), 'no longer calls at their station');
 });
 
 test('a war over a station that has become yours ends, with the news', () => {

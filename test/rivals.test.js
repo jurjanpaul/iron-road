@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity, NO_OWNER } from '../src/world.js';
 import { findBuildPath, findTrainPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, callable, bookValue, STATION_TYPES, CAR_PRICE } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, callable, bookValue, STATION_TYPES, CAR_PRICE, routeOf } from '../src/game.js';
 import { takeOver, holdingsValue } from '../src/stocks.js';
 import { addRival, servesTown } from '../src/rivals.js';
 
@@ -133,7 +133,7 @@ test("the challenger wins: the station is theirs and the defender's line into it
   assert.equal(game.world.track[at(game, 10, 10)] & (1 << 2), 0, 'A no longer leads east');
   assert.equal(game.world.track[at(game, 28, 10)], 1 << 2, "B is joined to the winner's line only");
   assert.equal(game.world.trackOwner[at(game, 35, 10)], r.id, "the winner's line stays");
-  assert.ok(!t.stops.includes(B.id), 'your train no longer calls there');
+  assert.ok(!routeOf(t).includes(B.id), 'your train no longer calls there');
   assert.ok(game.news.some(n => /wins the rate war/i.test(n.headline)));
 });
 
@@ -256,7 +256,7 @@ test('losing your challenge drops the contested station from your trains', () =>
   R.type = 'terminal'; R.improvements.push('hotel', 'restaurant', 'postoffice');
   advance(game, 30 * 13);
   assert.notEqual(R.owner, 0);
-  assert.ok(!t.stops.includes(R.id));
+  assert.ok(!routeOf(t).includes(R.id));
   assert.equal(callable(game, R, 0), false);
 });
 

@@ -15,7 +15,7 @@ await p.click('#trains-btn');
 await p.click(`#modal .train-list [data-edit="${line.train}"]`);
 await p.waitForSelector('#modal [data-buy]');
 // a new route: the other way round (free)
-const stops = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).stops, line.train);
+const stops = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).route.map(s => s.station), line.train);
 const carsBefore = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).wagons.map(w => w.type), line.train);
 assert.equal(carsBefore.at(-1), 'passengers');
 await p.click('#modal [data-unstop="0"]');

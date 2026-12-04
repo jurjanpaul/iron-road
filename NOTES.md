@@ -73,6 +73,10 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - No page zoom on phones: `touch-action: pan-x pan-y` on html/body (pinch and double-tap zoom off where honoured; the
   viewport tag says so too) and, for Safari on iPhone/iPad, its `gesture*` events cancelled (main.js). The map's own
   pinch uses touch events and is untouched.
+- A train's shape (`src/trains.js`): `route`, a list of stops each `{ station }`, read through `routeOf`/`stopStation`;
+  `wagons`, each `{ type, load }` (`carTypes`); where it is in its route only through `standsAt`, `stopNow`,
+  `stopNext`. The golden test's fingerprint maps trains back to the older shape (`asBefore`), so it shows these
+  changes left the game itself as it was.
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
   engine at once; new cars (`train.newCars`) at the next stop after delivering (at once at a station; loads in cars of a
   kind kept stay, the rest go back on the platform); a new route takes over from where the train is (`train.at`: a

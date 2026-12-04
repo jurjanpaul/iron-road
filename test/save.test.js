@@ -165,7 +165,7 @@ test('what the screen still has to draw (towns grown, industries opened) is not 
 test('saves from before towns and industries were kept in them (format 8 and older) are refused as too old', async () => {
   const g = createGame({ seed: 'v' });
   await assert.rejects(decodeGame(await encodeGame(g, { format: 8 })), /too old/);
-  assert.equal(SAVE_FORMAT, 10);
+  assert.equal(SAVE_FORMAT, 11);
 });
 
 test('a save from before wagons and their loads became one list (format 9) loads with them in one list', async () => {
@@ -174,9 +174,19 @@ test('a save from before wagons and their loads became one list (format 9) loads
   wagons[0].load = { type: wagons[0].type, from: g.stations[0].id, loadedDay: 3 };
   // as format 9 kept it: two lists side by side
   g.trains = g.trains.map(({ wagons: ws, ...rest }, k) => ({ ...rest, cars: (k ? ws : wagons).map(w => w.type), cargo: (k ? ws : wagons).map(w => w.load) }));
+  g.trains = g.trains.map(({ route, ...rest }) => ({ ...rest, stops: route.map(s => s.station) })); // (and its route as format 10 kept it)
   const back = await decodeGame(await encodeGame(g, { format: 9 }));
   assert.deepEqual(back.trains[0].wagons, wagons);
   assert.ok(back.trains.every(x => !('cars' in x) && !('cargo' in x)));
+});
+
+test('a save from before routes became lists of stops (format 10) loads with each stop its station', async () => {
+  const g = busyGame();
+  const route = g.trains[0].route.map(s => ({ ...s }));
+  g.trains = g.trains.map(({ route: r, ...rest }) => ({ ...rest, stops: r.map(s => s.station) }));
+  const back = await decodeGame(await encodeGame(g, { format: 10 }));
+  assert.deepEqual(back.trains[0].route, route);
+  assert.ok(back.trains.every(x => !('stops' in x)));
 });
 
 // A save keeps its own towns and industries; only the land is built again from the map. So a change to how a game's

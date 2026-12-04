@@ -1,12 +1,12 @@
 // Places named on screen become links: stations and towns (to bring them into focus), and rival railroads (to their
 // main station). A train's route reads Ash → Birch → Cedar.
-import { mainStation, openStations } from '../game.js';
+import { mainStation, openStations, routeOf } from '../game.js';
 import { esc } from '../format.js';
 
 export function createPlaces(game) {
   const placeLink = s => `<a class="place" data-place="s:${s.id}">${esc(s.name)}</a>`;
   // a train's route, stop by stop: Ash → Birch → Cedar; the station in focus (here) is marked, not a link
-  const routeLine = (t, here = null) => t.stops.map(id => (id === here ? `<b class="here">${esc(game.stations[id].name)}</b>` : placeLink(game.stations[id]))).join(' <span class="arrow">→</span> ');
+  const routeLine = (t, here = null) => routeOf(t).map(id => (id === here ? `<b class="here">${esc(game.stations[id].name)}</b>` : placeLink(game.stations[id]))).join(' <span class="arrow">→</span> ');
   // names in a news text become links: stations (yours and rivals'), else towns; preferCity for news about a town itself
   function linkPlaces(text, { preferCity = false } = {}) {
     const byName = new Map();
