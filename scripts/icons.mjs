@@ -35,9 +35,16 @@ export async function makeIcons(out = 'icons') {
     'icon-maskable-512.png': await png(MASKABLE, 512),
   };
   const small = await Promise.all([16, 32, 48].map(s => png(FAVICON, s)));
+  // and the icon as Help shows it (the chapter on installing)
+  const helpIcon = Buffer.from(await p.evaluate(async svg => {
+    const img = new Image(); img.src = `data:image/svg+xml;base64,${btoa(svg)}`; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 240; c.getContext('2d').drawImage(img, 0, 0, 240, 240);
+    return c.toDataURL('image/webp', 0.9).split(',')[1];
+  }, FAVICON), 'base64');
   await b.close();
   for (const [name, data] of Object.entries(files)) writeFileSync(`${out}/${name}`, data);
   writeFileSync(`${out}/favicon.ico`, ico(small, [16, 32, 48]));
+  writeFileSync('help/img/app-icon.webp', helpIcon);
 }
 
 // An ICO holding PNG images (as all browsers since IE Vista-era read them).
