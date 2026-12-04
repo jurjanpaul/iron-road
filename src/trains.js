@@ -107,13 +107,22 @@ export function refitTrain(g, train, { cars, stops }) {
   if (bad) return { ok: false, error: bad };
   const added = Math.max(0, cars.length - carsToCome(train).length);
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
-  const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
   if (!same(stops, routeOf(train))) changeRoute(g, train, stops);
+  orderWagons(g, train, cars);
+  return { ok: true };
+}
+
+// Changing wagons happens at stops: a train takes on the wagons it is to have when it calls (wagonsAt), after it has
+// delivered there. Ordered for it as a whole (a refit), they go on at its next stop: at once if it stands at a
+// station, else when it gets there (newCars meanwhile). (A stop of its route may later name its own wagons.)
+function orderWagons(g, train, cars) {
   if (same(cars, carTypes(train))) delete train.newCars;
   else if (train.state === 'moving') train.newCars = [...cars];
   else changeCars(g, train, cars, standsAt(g, train));
-  return { ok: true };
 }
+// The wagons a train is to have when it calls at stop k: what was ordered for its next stop, or null: no change.
+const wagonsAt = (train, k) => train.newCars ?? null; // (k: the stop, for when stops name wagons of their own)
+const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 
 // New cars on a train at a station: loads in cars of a kind it keeps stay aboard, the rest go back on the platform.
 function changeCars(g, train, cars, station) {
@@ -327,7 +336,8 @@ function arrive(g, train) {
   const station = g.stations[stopStation(train, train.stopIdx)];
   if (station.improvements.some(id => IMPROVEMENTS[id].maintains)) train.serviced = true;
   const earned = unloadCars(g, train, station);
-  if (train.newCars) changeCars(g, train, train.newCars, station); // (ordered on the way: on now, after delivering)
+  const wanted = wagonsAt(train, train.stopIdx);
+  if (wanted) changeCars(g, train, wanted, station); // (after delivering)
   priorityAt(g, train, station);
   train.revenueYear += earned; train.revenueTotal += earned; train.lastTrip = earned;
   g.cash += earned; g.revenueTotal += earned; g.ledger.revenue += earned;
