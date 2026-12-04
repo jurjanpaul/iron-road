@@ -1,6 +1,6 @@
 // Buy a Train, or refit one: locomotive, route and consist.
 import { esc, money, byName, fillSheet, dialogNote } from './common.js';
-import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_CARS, MAX_STOPS, trainSpeed, callable, engineShopFor, routeProblem, openStations } from '../game.js';
+import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_CARS, MAX_STOPS, trainSpeed, callable, engineShopFor, routeProblem, openStations, carsToCome } from '../game.js';
 import { routeCargo } from '../trains.js';
 import { carArt, locoBackArt, cropArt } from '../render/carart.js';
 // The train's picture: the band of the wagons' height where they are drawn (an engine's chimney rises above it), at
@@ -18,7 +18,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   if (openStations(game).filter(s => callable(game, s)).length < 2) return toast('You need at least two connected stations first', 'warn');
   const locos = availableLocos(game);
   // a refit keeps the engine unless a new one is fitted (which also sheds the old one's wear)
-  const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...existing.cars] : ['mail', 'passengers', 'passengers'], stops: existing ? [...existing.stops] : [], name: existing?.name ?? '' };
+  const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...carsToCome(existing)] : ['mail', 'passengers', 'passengers'], stops: existing ? [...existing.stops] : [], name: existing?.name ?? '' };
   const sheet = openModal('', 'buy', { help: existing ? 'trains/refitting' : 'trains/buying' });
   // a station the train may call at: a tap adds it to the route (again, if it is there already); marked with its
   // places on the route; not straight after itself, nor once the route is full
@@ -119,9 +119,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     }).join('')}</ul>`;
   }
 
-  const refitCost = () => Math.max(0, d.cars.length - existing.cars.length) * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);
+  const refitCost = () => Math.max(0, d.cars.length - carsToCome(existing).length) * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);
   function refitNote() {
-    const added = Math.max(0, d.cars.length - existing.cars.length);
+    const added = Math.max(0, d.cars.length - carsToCome(existing).length);
     const parts = [d.newEngine && `a new ${esc(LOCOS.find(l => l.id === d.loco).name)}`, added && `${added} new car${added === 1 ? '' : 's'}`].filter(Boolean);
     return parts.length ? `${parts.join(' and ')}: <b>${money(refitCost())}</b>` : 'No new engine or cars: the refit is free';
   }

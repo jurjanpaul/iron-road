@@ -4,7 +4,7 @@ import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity, economyOf, townBuys, isMil
 import { YOU } from '../world.js';
 import { andOr } from '../format.js';
 
-import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById } from '../game.js';
+import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById, standsAt } from '../game.js';
 import { T } from '../world.js';
 import { warBan, banEnds } from '../ratewars.js';
 import { controller, companyName } from '../stocks.js';
@@ -74,7 +74,7 @@ export function createPanel({ game, st, places, toolHTML }) {
 
   function trainStatus(t) {
     if (t.stops.length < 2) return '<span class="warn">No route: use “Change route &amp; cars”</span>';
-    const at = game.stations[t.stops[t.stopIdx]];
+    const at = standsAt(game, t);
     if (t.state === 'shop') return `Leaving the engine shop at ${placeLink(game.stations[t.builtAt])}`;
     if (t.state === 'loading') return `Loading at ${placeLink(at)}`;
     if (t.state === 'stuck') return `<span class="warn">Cannot reach ${placeLink(game.stations[t.stops[(t.stopIdx + 1) % t.stops.length]])}</span>`;
@@ -101,6 +101,7 @@ export function createPanel({ game, st, places, toolHTML }) {
 
   function trainHTML(t) {
     const consist = t.cars.map((c, k) => `<span class="car ${t.cargo[k] ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${t.cargo[k] ? ' (loaded)' : ''}"></span>`).join('');
+    const coming = t.newCars && `<p class="sub">New cars, to go on at its next stop:</p><div class="consist">${t.newCars.map(c => `<span class="car" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}"></span>`).join('')}</div>`;
     const route = t.stops.map((id, k) => `<li class="${k === t.stopIdx ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('');
     return `${t.stops.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
       <button class="btn small brass" data-edit="${t.id}">Change route &amp; cars</button>
@@ -108,6 +109,7 @@ export function createPanel({ game, st, places, toolHTML }) {
       <h4>Route</h4><ol class="route">${route}</ol>
       <p>${trainStatus(t)}</p>
       <div class="consist"><span class="loco"></span>${consist}</div>
+      ${coming || ''}
       ${loadHTML(t)}
       <div class="stats"><div><small>This year</small><b>${money(t.revenueYear)}</b></div><div><small>Lifetime</small><b>${money(t.revenueTotal)}</b></div><div><small>Last trip</small><b>${money(t.lastTrip)}</b></div></div>
       ${maintenanceHTML(t)}`;

@@ -1,0 +1,109 @@
+// A refit of a train in service, as in the original: a new engine goes on at once; new wagons at the train's next
+// stop (after it has delivered there); a new route takes over from where the train is, never by moving it. A rename
+// alone changes nothing else.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { flatWorld, addCity } from '../src/world.js';
+import { findBuildPath } from '../src/track.js';
+import { createGame, placeStation, layTrack, buyTrain, refitTrain, replaceEngine, availableLocos, advance, CAR_PRICE } from '../src/game.js';
+
+// Ash, Birch and Cedar in a row, joined by one line; Ash has the free engine shop
+function line() {
+  const w = flatWorld(70, 30);
+  for (const [name, x] of [['Ash', 10], ['Birch', 30], ['Cedar', 50]]) addCity(w, { name, x, y: 10, size: 3 });
+  const g = createGame({ world: w });
+  g.cash = 5e6;
+  placeStation(g, 10, 10);
+  layTrack(g, findBuildPath(g.world, { x: 10, y: 10 }, { x: 50, y: 10 }));
+  placeStation(g, 30, 10);
+  placeStation(g, 50, 10);
+  return g;
+}
+const loco = g => availableLocos(g)[0].id;
+// a train from Ash to Cedar, on its way, a few squares past Ash (towards Birch)
+function onItsWay(g, cars = ['mail', 'passengers']) {
+  const { train } = buyTrain(g, loco(g), cars, [0, 2]);
+  for (let d = 0; d < 200 && !(train.state === 'moving' && train.stops[train.nextIdx] === 2 && train.seg >= 4); d += 0.05) advance(g, 0.05);
+  assert.equal(train.state, 'moving');
+  return train;
+}
+const where = t => { const [x0, y0] = t.path[t.seg], [x1, y1] = t.path[t.seg + 1], f = t.segPos / t.lengths[t.seg]; return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]; };
+const near = (a, b, d = 1) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= d;
+
+test('a rename alone leaves the train where it is, on its way, with its cargo', () => {
+  const g = line(), t = onItsWay(g);
+  t.cargo = [{ type: 'mail', from: 0, loadedDay: g.day }, null];
+  const at = where(t), path = t.path, cash = g.cash;
+  assert.ok(refitTrain(g, t, { cars: [...t.cars], stops: [...t.stops] }).ok);
+  assert.equal(t.state, 'moving'); assert.equal(t.path, path); assert.deepEqual(where(t), at);
+  assert.equal(t.cargo[0].type, 'mail'); assert.equal(g.cash, cash);
+});
+
+test('a new engine goes on at once; the train stays on its way with its cargo', () => {
+  const g = line(), t = onItsWay(g);
+  t.cargo = [{ type: 'mail', from: 0, loadedDay: g.day }, null];
+  const at = where(t);
+  assert.ok(replaceEngine(g, t, loco(g)).ok);
+  assert.ok(refitTrain(g, t, { cars: [...t.cars], stops: [...t.stops] }).ok);
+  assert.equal(t.state, 'moving'); assert.deepEqual(where(t), at); assert.equal(t.cargo[0].type, 'mail');
+});
+
+test('new wagons on the way: paid for now, put on at the next stop after it has delivered there', () => {
+  const g = line(), t = onItsWay(g);
+  t.cargo = [{ type: 'mail', from: 0, loadedDay: g.day }, { type: 'passengers', from: 0, loadedDay: g.day }];
+  const cash = g.cash, at = where(t);
+  assert.ok(refitTrain(g, t, { cars: ['passengers', 'coal', 'coal'], stops: [...t.stops] }).ok);
+  assert.equal(cash - g.cash, CAR_PRICE, 'one car more: paid for now');
+  assert.deepEqual(t.cars, ['mail', 'passengers'], 'still its old wagons on the way');
+  assert.deepEqual(where(t), at);
+  const delivered = t.delivered;
+  for (let d = 0; d < 200 && t.state === 'moving'; d += 0.05) advance(g, 0.05);
+  assert.equal(t.stops[t.stopIdx], 2, 'at Cedar');
+  assert.equal(t.delivered - delivered, 2, 'the mail too was delivered, from the wagon that goes');
+  assert.deepEqual(t.cars, ['passengers', 'coal', 'coal'], 'the new wagons on');
+  assert.ok(!('newCars' in t) || t.newCars == null, 'nothing more waiting');
+});
+
+test('new wagons for a train at a station: on at once; loads in wagons it keeps stay, the others go back on the platform', () => {
+  const g = line();
+  const { train: t } = buyTrain(g, loco(g), ['mail', 'passengers'], [0, 2]);
+  assert.equal(t.state, 'loading');
+  t.cargo = [{ type: 'mail', from: 0, loadedDay: g.day }, { type: 'passengers', from: 0, loadedDay: g.day }];
+  const ash = g.stations[0], mail = ash.waiting.mail ?? 0;
+  assert.ok(refitTrain(g, t, { cars: ['passengers', 'passengers'], stops: [...t.stops] }).ok);
+  assert.deepEqual(t.cars, ['passengers', 'passengers']);
+  assert.deepEqual(t.cargo.map(c => c?.type ?? null), ['passengers', null], 'the passengers stay aboard');
+  assert.equal(ash.waiting.mail, Math.min(mail + 1, Infinity), 'the mail goes back on the platform');
+  assert.equal(t.state, 'loading');
+});
+
+test('a new route that still has the stop it is heading for: it carries on there, and on along the new route', () => {
+  const g = line(), t = onItsWay(g);
+  const at = where(t), path = t.path;
+  assert.ok(refitTrain(g, t, { cars: [...t.cars], stops: [1, 2] }).ok);
+  assert.equal(t.state, 'moving'); assert.equal(t.path, path); assert.deepEqual(where(t), at);
+  assert.equal(t.stops[t.nextIdx], 2, 'still heading for Cedar');
+});
+
+test('a new route without the stop it is heading for: it turns for the nearest stop of the new one from where it is', () => {
+  const g = line(), t = onItsWay(g);
+  const at = where(t);
+  assert.ok(refitTrain(g, t, { cars: [...t.cars], stops: [1, 0] }).ok);
+  assert.equal(t.state, 'moving');
+  assert.ok(near(where(t), at), `no jump: from ${at} to ${where(t)}`);
+  assert.equal(t.stops[t.nextIdx], 0, 'for Ash, nearer than Birch');
+  for (let d = 0; d < 200 && t.state === 'moving'; d += 0.05) advance(g, 0.05);
+  assert.equal(t.stops[t.stopIdx], 0, 'at Ash');
+});
+
+test('a new route without the station it is at: it leaves from there for the nearest stop of the new one', () => {
+  const g = line();
+  const { train: t } = buyTrain(g, loco(g), ['mail'], [0, 2]);
+  assert.equal(t.state, 'loading');
+  assert.ok(refitTrain(g, t, { cars: [...t.cars], stops: [2, 1] }).ok);
+  assert.equal(t.state, 'loading', 'still at Ash');
+  for (let d = 0; d < 30 && t.state !== 'moving'; d += 0.05) advance(g, 0.05);
+  assert.equal(t.state, 'moving');
+  assert.ok(near(where(t), [10, 10], 2), 'leaving from Ash');
+  assert.equal(t.stops[t.nextIdx], 1, 'for Birch, the nearer');
+});

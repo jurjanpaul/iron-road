@@ -4,6 +4,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { routePolyline, pointAt, extendTrail } from './geometry.js';
 import { S } from './units.js';
 import { VS, VEHICLE, drawEngine, drawEngineTender, engineLength, tenderLength, drawCar } from './vehicles.js';
+import { standsAt } from '../trains.js';
 
 export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
   const trainViews = new Map();
@@ -88,7 +89,7 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
       s = v.trail.length; // standing at the platform, wagons strung out behind
     } else {
       // bought but not yet departed: still inside the station (a new train: inside its engine shop)
-      const st = game.stations[train.state === 'shop' ? train.builtAt : train.stops[train.stopIdx]];
+      const st = standsAt(game, train);
       v.root.visible = false;
       v.head = { x: (st.x + 0.5) * S, y: (st.y + 0.5) * S, a: 0 };
       return;
