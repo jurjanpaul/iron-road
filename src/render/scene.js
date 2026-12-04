@@ -30,6 +30,14 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     resolution: Math.min(2, window.devicePixelRatio || 1), preference: 'webgl',
   });
   host.appendChild(app.canvas);
+  // the map takes the size of its place whenever that changes, not only on the window's resize: on an iPhone turned
+  // round, that event can come before the page has its new layout (the map stayed as wide as in landscape)
+  if (typeof ResizeObserver === 'function') {
+    const watch = new ResizeObserver(() => app.queueResize?.() ?? app.resize?.());
+    watch.observe(host);
+    const destroy = app.destroy.bind(app);
+    app.destroy = (...a) => { watch.disconnect(); destroy(...a); };
+  }
   const W = game.world.w * S, H = game.world.h * S;
 
   const cam = new Container();
