@@ -76,7 +76,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
   engine at once; new cars (`train.newCars`) at the next stop after delivering (at once at a station; loads in cars of a
   kind kept stay, the rest go back on the platform); a new route takes over from where the train is (`train.at`: a
-  station the new route left out, which it leaves from). Rate wars still reset a train's route with `setRoute`.
+  station the new route left out, which it leaves from). `changeRoute` is the only way a route changes (refits, rate
+  wars); `repath` finds a train a way on when track under it is torn up (on torn-up track: from the nearest stop).
 - Later (asked for): the original's consist per leg (new cars at chosen stops of the route). A larger change.
 - The title (`src/game-title.js`, style.css `.game-title`): Magnate / bold italic "of" between rules / "the Iron
   Road", the engine on the right-hand rule. Its alignments (the cowcatcher at the d of Road, the wheels on the lower

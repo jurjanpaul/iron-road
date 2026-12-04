@@ -91,7 +91,7 @@ export function refitTrain(g, train, { cars, stops }) {
   const added = Math.max(0, cars.length - carsToCome(train).length);
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
   const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
-  if (!same(stops, train.stops)) reroute(g, train, stops);
+  if (!same(stops, train.stops)) changeRoute(g, train, stops);
   if (same(cars, train.cars)) delete train.newCars;
   else if (train.state === 'moving') train.newCars = [...cars];
   else changeCars(g, train, cars, g.stations[train.at ?? train.stops[train.stopIdx]]);
@@ -119,15 +119,23 @@ function reroute(g, train, stops) {
   const moving = train.state === 'moving';
   const cur = moving ? old[train.nextIdx] : train.at ?? old[train.stopIdx];
   const k = stops.indexOf(cur);
-  const before = k => (k - 1 + stops.length) % stops.length; // (the stop it last left, as the route shows it)
-  if (k >= 0) { if (moving) { train.nextIdx = k; train.stopIdx = before(k); } else { train.stopIdx = k; delete train.at; } return; }
+  if (k >= 0) { if (moving) { train.nextIdx = k; train.stopIdx = (k - 1 + stops.length) % stops.length; } else { train.stopIdx = k; delete train.at; } return; }
   if (!moving) { train.at = cur; train.stopIdx = 0; return; } // (departFrom leaves from there)
-  // on its way: from the nearer end of the stretch it is on, by rail to the nearest stop
+  turnFor(g, train, stops, cur);
+}
+
+// A train on its way sets off anew from the nearer end of the stretch it is on, by rail: for the first of `first`
+// (stop numbers) it can reach, else the nearest stop. No way from there: it waits, and tries later from the station it
+// was heading for (`was`).
+function turnFor(g, train, stops, was, first = []) {
   const here = train.segPos / train.lengths[train.seg] < 0.5 ? train.path[train.seg] : train.path[train.seg + 1];
-  const best = nearestStop(g, { x: here[0], y: here[1] }, stops);
-  if (!best) { train.state = 'stuck'; train.at = old[train.nextIdx]; train.timer = 5; return; } // (no way from here: tries later from its old destination)
+  const from = { x: here[0], y: here[1] };
+  let best = null;
+  for (const k of first) { const path = findTrainPath(g.world, from, g.stations[stops[k]], YOU, contestedFor(g)); if (path) { best = { k, path }; break; } }
+  best ??= nearestStop(g, from, stops);
+  if (!best) { train.state = 'stuck'; train.at = was; train.timer = 5; train.path = null; return; }
   setPath(train, best.path, best.k);
-  train.stopIdx = before(best.k);
+  train.stopIdx = (best.k - 1 + stops.length) % stops.length; // (the stop it last left, as the route shows it)
 }
 
 // Of a route's stops, the one nearest by rail from a place: { k, path } or null.
@@ -143,6 +151,7 @@ function nearestStop(g, from, stops) {
 const lengthOf = path => path.slice(1).reduce((n, [x, y], k) => n + Math.hypot(x - path[k][0], y - path[k][1]), 0);
 const contestedFor = g => new Set(g.rateWars.filter(w => w.owners[0] === YOU).map(w => g.stations[w.stations[1]]).map(s => s.y * g.world.w + s.x));
 function setPath(train, path, nextIdx) {
+  if (path.length < 2) path = [path[0], path[0]]; // (already there, as after turning at its station: it arrives at once)
   train.path = path;
   train.lengths = path.slice(1).map(([x, y], k) => Math.hypot(x - path[k][0], y - path[k][1]));
   train.pos = 0; train.seg = 0; train.segPos = 0;
@@ -187,12 +196,24 @@ export function renameTrain(g, train, name) {
   return { ok: true };
 }
 
-export function setRoute(g, train, stops) {
-  if (routeProblem(g, stops)) return false;
-  train.stops = [...stops];
-  train.stopIdx = 0;
-  train.state = 'loading'; train.timer = loadDays(g, g.stations[stops[0]]); train.path = null;
-  return true;
+// The one way a train's route changes (a refit, a station lost in a rate war): the new route takes over from where
+// the train is (see reroute). A route of fewer than two stops leaves the train without one: it waits, empty, for a
+// new route.
+export function changeRoute(g, train, stops) {
+  if (stops.length >= 2) return reroute(g, train, stops);
+  train.stops = [...stops]; train.stopIdx = 0; train.state = 'stuck'; train.timer = 5; train.path = null;
+  delete train.at;
+  train.cargo = train.cargo.map(() => null);
+}
+
+// Track under a train on its way has gone (a rate war): it finds a way on from where it is, to the stop it was heading
+// for, or else the nearest stop of its route. Standing on track that is gone, it can only be put at the stop of its
+// route nearest as the crow flies, to set off from there.
+export function repath(g, train) {
+  if (train.state !== 'moving' || train.stops.length < 2) return;
+  const [x, y] = train.path[train.seg], d = id => Math.hypot(g.stations[id].x - x, g.stations[id].y - y);
+  const nearest = train.stops.reduce((a, b) => (d(b) < d(a) ? b : a));
+  turnFor(g, train, train.stops, nearest, [train.nextIdx]);
 }
 
 // Can a load of `type` picked up at station `from` be delivered somewhere on this train's route?

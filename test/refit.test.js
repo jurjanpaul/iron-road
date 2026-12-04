@@ -27,7 +27,7 @@ function onItsWay(g, cars = ['mail', 'passengers']) {
   assert.equal(train.state, 'moving');
   return train;
 }
-const where = t => { const [x0, y0] = t.path[t.seg], [x1, y1] = t.path[t.seg + 1], f = t.segPos / t.lengths[t.seg]; return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]; };
+const where = t => { const [x0, y0] = t.path[t.seg], [x1, y1] = t.path[t.seg + 1], f = t.lengths[t.seg] ? t.segPos / t.lengths[t.seg] : 0; return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]; };
 const near = (a, b, d = 1) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= d;
 
 test('a rename alone leaves the train where it is, on its way, with its cargo', () => {
@@ -106,4 +106,14 @@ test('a new route without the station it is at: it leaves from there for the nea
   assert.equal(t.state, 'moving');
   assert.ok(near(where(t), [10, 10], 2), 'leaving from Ash');
   assert.equal(t.stops[t.nextIdx], 1, 'for Birch, the nearer');
+});
+
+test('a new route while just leaving a stop of it: it turns there and calls at once (no way of a single square)', () => {
+  const g = line();
+  const { train: t } = buyTrain(g, loco(g), ['mail'], [0, 2]);
+  for (let d = 0; d < 30 && !(t.state === 'moving' && t.seg === 0); d += 0.01) advance(g, 0.01);
+  assert.equal(t.state, 'moving'); assert.equal(t.seg, 0, 'just out of Ash');
+  assert.ok(refitTrain(g, t, { cars: [...t.cars], stops: [1, 0] }).ok);
+  for (let d = 0; d < 5; d += 0.05) advance(g, 0.05); // (it used to stop the game here)
+  assert.ok(['loading', 'moving'].includes(t.state));
 });

@@ -1,6 +1,6 @@
 // Rate wars: a railroad that lays track into a competitor's station fights it for the town for a year; the better-served
 // side takes the station, and the loser's line into it is torn up. Also what changing hands means for your trains.
-import { setRoute, tidyRoute, announce, rivalOf, stationsOf, MONTHS } from './game.js';
+import { changeRoute, repath, tidyRoute, announce, rivalOf, stationsOf, MONTHS } from './game.js';
 import { companyName } from './stocks.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
 import { NO_OWNER, YOU } from './world.js';
@@ -78,8 +78,8 @@ export function tearUpLines(g, station, loser) {
     }
   }
   for (const i of clearUp(g, loser, cuts)) removed.add(i);
-  // the loser's own trains that were running over it start their routes afresh
-  if (loser === YOU && removed.size) for (const t of g.trains) if (t.path?.some(([x, y]) => removed.has(idx(x, y))) && t.stops.length >= 2) setRoute(g, t, t.stops);
+  // the loser's own trains on their way over it find another way, from where they are
+  if (loser === YOU && removed.size) for (const t of g.trains) if (t.state === 'moving' && t.path?.some(([x, y]) => removed.has(idx(x, y)))) repath(g, t);
   g.trackVersion++;
   return removed.size;
 }
@@ -126,10 +126,8 @@ function dropFromRoutes(g, station) {
   for (const t of g.trains) {
     if (!t.stops.includes(station.id)) continue;
     const stops = tidyRoute(t.stops.filter(id => id !== station.id));
-    if (stops.length >= 2) setRoute(g, t, stops);
-    else {
-      t.stops = stops; t.stopIdx = 0; t.state = 'stuck'; t.timer = 5; t.path = null;
-      t.cargo = t.cargo.map(() => null);
+    changeRoute(g, t, stops);
+    if (stops.length < 2) {
       announce(g, `${t.name} has lost its route`, 'Give it a new route with “Change route & cars”.', 'warning');
     }
   }
