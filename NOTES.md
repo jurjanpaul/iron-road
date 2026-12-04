@@ -70,6 +70,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   Apple touch icon (180) and the web app icons (192, 512, maskable 512) into `icons/`, next to `site.webmanifest`; the
   build copies them beside index.html. The claude.ai artifact shows its own icon, not these. `scripts/icons.mjs` also makes
   `help/img/app-icon.webp` (the Help chapter on installing).
+- No page zoom on phones: `touch-action: pan-x pan-y` on html/body (pinch and double-tap zoom off where honoured; the
+  viewport tag says so too) and, for Safari on iPhone/iPad, its `gesture*` events cancelled (main.js). The map's own
+  pinch uses touch events and is untouched.
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
   engine at once; new cars (`train.newCars`) at the next stop after delivering (at once at a station; loads in cars of a
   kind kept stay, the rest go back on the platform); a new route takes over from where the train is (`train.at`: a

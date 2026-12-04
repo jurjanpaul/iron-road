@@ -27,6 +27,8 @@ body.on-title #stage, body.on-title #vignette { right: 0; }
 /* nothing on screen is selectable (on iOS a selection pops up a menu over the game); inputs still are */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* (no page zoom by pinch or double tap, where the browser lets a page say so; the map zooms by itself) */
+html, body { touch-action: pan-x pan-y; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #173f57; color: var(--cream); font: 17px/1.35 var(--body); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; cursor: pointer; }
 #stage { position: fixed; inset: 0; right: var(--side); }
