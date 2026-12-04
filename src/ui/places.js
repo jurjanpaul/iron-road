@@ -1,12 +1,19 @@
 // Places named on screen become links: stations and towns (to bring them into focus), and rival railroads (to their
 // main station). A train's route reads Ash → Birch → Cedar.
-import { mainStation, openStations, routeOf } from '../game.js';
+import { mainStation, openStations, routeOf, stopNow } from '../game.js';
 import { esc } from '../format.js';
 
 export function createPlaces(game) {
   const placeLink = s => `<a class="place" data-place="s:${s.id}">${esc(s.name)}</a>`;
-  // a train's route, stop by stop: Ash → Birch → Cedar; the station in focus (here) is marked, not a link
-  const routeLine = (t, here = null) => routeOf(t).map(id => (id === here ? `<b class="here">${esc(game.stations[id].name)}</b>` : placeLink(game.stations[id]))).join(' <span class="arrow">→</span> ');
+  // A train's route, the one way it is shown: on a line, stop by stop (Ash → Birch → Cedar), the station in focus
+  // (here) marked, not a link; nothing without a route. Or (list) as a numbered list, the stop the train is at or
+  // last left marked.
+  function routeHTML(t, { here = null, list = false } = {}) {
+    const ids = routeOf(t);
+    if (list) return `<ol class="route">${ids.map((id, k) => `<li class="${k === stopNow(t) ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('')}</ol>`;
+    if (!ids.length) return '';
+    return `<p class="route-line">${ids.map(id => (id === here ? `<b class="here">${esc(game.stations[id].name)}</b>` : placeLink(game.stations[id]))).join(' <span class="arrow">→</span> ')}</p>`;
+  }
   // names in a news text become links: stations (yours and rivals'), else towns; preferCity for news about a town itself
   function linkPlaces(text, { preferCity = false } = {}) {
     const byName = new Map();
@@ -27,5 +34,5 @@ export function createPlaces(game) {
       return pre + (+code.slice(2) !== 0 && mainStation(game, +code.slice(2)) ? `<a class="place co-link" data-company="${code.slice(2)}">${name}</a>` : name);
     });
   }
-  return { placeLink, routeLine, linkPlaces };
+  return { placeLink, routeHTML, linkPlaces };
 }

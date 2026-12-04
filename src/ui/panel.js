@@ -4,7 +4,7 @@ import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity, economyOf, townBuys, isMil
 import { YOU } from '../world.js';
 import { andOr } from '../format.js';
 
-import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById, standsAt, stopNow, stopNext, routeOf, stopStation } from '../game.js';
+import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById, standsAt, stopNext, routeOf, stopStation } from '../game.js';
 import { T } from '../world.js';
 import { warBan, banEnds } from '../ratewars.js';
 import { controller, companyName } from '../stocks.js';
@@ -16,7 +16,7 @@ const TERRAIN_NAME = { [T.OCEAN]: 'Ocean', [T.LAKE]: 'Lake', [T.CLEAR]: 'Farmlan
 const LEVEL_NAME = ['', 'small', 'growing', 'large', 'booming'];
 
 export function createPanel({ game, st, places, toolHTML }) {
-  const { placeLink, routeLine } = places;
+  const { placeLink, routeHTML } = places;
 
   function stationHTML(s) {
     const supply = Object.fromEntries(Object.entries(s.supply).map(([k, v]) => [k, fmtRate(v)]));
@@ -47,7 +47,7 @@ export function createPanel({ game, st, places, toolHTML }) {
       <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...s.demand].map(k => [k, null])))}</div>
       <h4>Waiting on the platform</h4>${waiting || '<p class="muted">Nothing waiting yet</p>'}
       <h4>Trains calling</h4>${calling.map(t => `<div class="calling">
-          <button class="link" data-train="${t.id}">${esc(t.name)}</button><p class="route-line">${routeLine(t, s.id)}</p></div>`).join('')
+          <button class="link" data-train="${t.id}">${esc(t.name)}</button>${routeHTML(t, { here: s.id })}</div>`).join('')
         || '<p class="muted">None — buy a train to serve this station.</p>'}
       ${earnedHTML(s)}
       <h4>Improvements</h4><div class="imps">${Object.entries(IMPROVEMENTS).filter(([, imp]) => usefulHere(imp)).map(([id, imp]) => s.improvements.includes(id)
@@ -103,11 +103,10 @@ export function createPanel({ game, st, places, toolHTML }) {
   function trainHTML(t) {
     const consist = t.wagons.map(({ type: c, load }) => `<span class="car ${load ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${load ? ' (loaded)' : ''}"></span>`).join('');
     const coming = t.newCars && `<p class="sub">New cars, to go on at its next stop:</p><div class="consist">${t.newCars.map(c => `<span class="car" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}"></span>`).join('')}</div>`;
-    const route = routeOf(t).map((id, k) => `<li class="${k === stopNow(t) ? 'here' : ''}">${placeLink(game.stations[id])}</li>`).join('');
-    return `${t.route.length ? `<p class="route-line">${routeLine(t)}</p>` : ''}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
+    return `${routeHTML(t)}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
       <button class="btn small brass" data-edit="${t.id}">Change route &amp; cars</button>
       ${t.priority && game.priority ? `<div class="priority-note"><b>Carrying the priority shipment</b><span>${CARGO[game.priority.cargo].name} for ${placeLink(game.stations[game.priority.to])} · ${money(Math.round(game.priority.fee))} if delivered now</span></div>` : ''}
-      <h4>Route</h4><ol class="route">${route}</ol>
+      <h4>Route</h4>${routeHTML(t, { list: true })}
       <p>${trainStatus(t)}</p>
       <div class="consist"><span class="loco"></span>${consist}</div>
       ${coming || ''}
