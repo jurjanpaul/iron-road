@@ -117,3 +117,15 @@ test('a new route while just leaving a stop of it: it turns there and calls at o
   for (let d = 0; d < 5; d += 0.05) advance(g, 0.05); // (it used to stop the game here)
   assert.ok(['loading', 'moving'].includes(t.state));
 });
+
+test('where a train is in its route: the stop it is at or last left, and the one it heads for next', async () => {
+  const { stopNow, stopNext } = await import('../src/game.js');
+  const g = line();
+  const { train: t } = buyTrain(g, loco(g), ['mail'], [0, 1, 2]);
+  assert.deepEqual([t.state, stopNow(t), stopNext(t)], ['loading', 0, 1], 'at Ash, for Birch next');
+  for (let d = 0; d < 30 && t.state !== 'moving'; d += 0.05) advance(g, 0.05);
+  assert.deepEqual([stopNow(t), stopNext(t)], [0, 1], 'left Ash, for Birch');
+  const h = buyTrain(g, loco(g), ['mail'], [0, 2]).train; // (standing at Ash, given a route without it)
+  refitTrain(g, h, { cars: [...h.cars], stops: [1, 2] });
+  assert.deepEqual([stopNow(h), stopNext(h)], [-1, null], 'off its route: no stop now, the nearest next');
+});
