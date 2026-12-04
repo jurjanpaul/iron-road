@@ -58,6 +58,14 @@ export function priorityMonthly(g) {
   if (luck(g, 1)() < ODDS) offerPriority(g);
 }
 
+// A station of the shipment's is no longer yours: it cannot be delivered, and is cancelled.
+export function priorityLost(g, station) {
+  const p = g.priority;
+  if (!p || (p.from !== station.id && p.to !== station.id)) return;
+  announce(g, 'Priority shipment cancelled', `${station.name} is no longer yours: the ${cargoName(p.cargo)} for ${g.stations[p.to].name} cannot be delivered.`, 'priority-end');
+  endPriority(g);
+}
+
 function endPriority(g) {
   g.priority = null;
   for (const t of g.trains) t.priority = false;

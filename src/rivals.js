@@ -335,7 +335,7 @@ export const LOW_MONTHS = 24;
 export const DISSOLVE_ODDS = 0.5; // at each year's end, once it has been below $5 that long
 export const GRACE_DAYS = 720;
 
-export function dissolveRival(g, r) {
+export function dissolveRival(g, r, why = 'After years of a falling share price, ' + r.president.name + '’s railroad has folded.') {
   const { world } = g, { w } = world;
   // its rate wars end, without a winner
   for (const war of g.rateWars.filter(x => x.owners.includes(r.id))) {
@@ -360,5 +360,5 @@ export function dissolveRival(g, r) {
   r.active = false; r.dissolved = true; r.cash = 0; r.bonds = 0;
   g.rivalGone = g.day;
   g.trackVersion++;
-  announce(g, `${r.name} dissolved`, `After years of a falling share price, ${r.president.name}’s railroad has folded. Its track and stations are gone, and its stock is worthless.`, 'rival');
+  announce(g, `${r.name} dissolved`, `${why} Its track and stations are gone, and its stock is worthless.`, 'rival');
 }

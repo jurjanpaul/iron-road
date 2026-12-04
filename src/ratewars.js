@@ -5,6 +5,8 @@ import { companyName } from './stocks.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
 import { NO_OWNER, YOU } from './world.js';
 import { nearest } from './grid.js';
+import { dissolveRival } from './rivals.js';
+import { priorityLost } from './priority.js';
 
 const LEVEL = { depot: 1, station: 2, terminal: 3 };
 const warPoints = s => LEVEL[s.type] + s.improvements.length * 0.5 + (s.owner === YOU ? s.traffic : s.service ?? 0) * 0.5;
@@ -116,7 +118,7 @@ function transfer(g, station, owner) {
   station.linked = owner === YOU ? undefined : false;
   g.world.trackOwner[station.y * g.world.w + station.x] = owner;
   g.trackVersion++;
-  if (was === YOU) dropFromRoutes(g, station);
+  if (was === YOU) { dropFromRoutes(g, station); priorityLost(g, station); }
 }
 
 // Your trains stop calling at a station you no longer may use.
@@ -143,6 +145,7 @@ export function endWar(g, w, why) {
 }
 
 export function scoreRateWars(g) {
+  const lost = []; // (railroads that lost a station this month)
   for (const w of g.rateWars) {
     const b = g.stations[w.stations[1]], [challenger, defender] = w.owners;
     if (b.owner !== defender || !isLive(g, b)) {
@@ -161,7 +164,7 @@ export function scoreRateWars(g) {
     if (w.months < 12) continue;
     const win = w.score[0] >= w.score[1] ? 0 : 1;
     const winner = w.owners[win], loser = w.owners[1 - win];
-    if (win === 0) transfer(g, b, winner);
+    if (win === 0) { transfer(g, b, winner); lost.push(loser); }
     w.done = true;
     g.warBans = [...g.warBans.filter(x => x.until > monthIndex(g)), { station: b.id, owner: loser, until: monthIndex(g) + WAR_BAN_MONTHS }];
     if (loser === YOU && win === 1) dropFromRoutes(g, b); // your challenge failed: your trains no longer call there
@@ -171,4 +174,16 @@ export function scoreRateWars(g) {
         : `${companyName(g, winner)} keeps ${b.name}; ${companyName(g, loser)}’s line into it is torn up.`, 'ratewar');
   }
   g.rateWars = g.rateWars.filter(w => !w.done);
+  // a railroad left without a station is finished: yours, the game is over; a rival's, it is dissolved
+  for (const loser of new Set(lost)) {
+    if (stationsOf(g, loser).length) continue;
+    if (loser === YOU) {
+      if (g.over) continue;
+      g.over = { reason: `${g.company} has lost its last station in a rate war: there is nothing left to run.`, short: 'Lost its last station' };
+      announce(g, `${g.company} has lost its last station!`, g.over.reason, 'over');
+    } else {
+      const r = rivalOf(g, loser);
+      if (r?.active) dissolveRival(g, r, `${r.name} has lost its last station in a rate war.`);
+    }
+  }
 }
