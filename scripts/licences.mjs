@@ -30,6 +30,13 @@ export function licenceOf(name) {
   return { name, version: pkg.version, licence: pkg.license, url, text: file ? readFileSync(`${dir}/${file}`, 'utf8').trim() : '' };
 }
 
+// the game's own licence (LICENSE), in the same form, first
+export function ownLicenceHTML() {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  return `<h3 data-package="magnate-of-the-iron-road">Magnate of the Iron Road <small>${esc(pkg.license)}</small></h3>
+<pre class="licence">${esc(readFileSync('LICENSE', 'utf8').trim())}</pre>`;
+}
+
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // for the credits: per package a heading (linked to its home) and its licence, word for word
 export function licencesHTML(names) {

@@ -80,6 +80,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - Licences: the build reads which packages went into the bundle (esbuild metafile, `scripts/licences.mjs`) and puts
   each one's licence file, word for word, in the Help credits where `<!-- licences -->` stands. A new package gets its
   notice there by itself; `test/licences.test.js` checks. Bundle options are shared in `scripts/bundle-options.mjs`.
+  The game's own licence: MIT, © 2026 Jurjan-Paul Medema (`LICENSE`, copied beside the page; first under Licences).
 - PixiJS's text-measurement cache (the tiny-lru package) is replaced by our own `src/lru.js` through an esbuild alias
   in build.mjs (only lru(max), has, get, set are used); the bundle carries no third-party licence comment.
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new

@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync } from 'node:fs';
 import { helpChapters, helpScript } from './scripts/help-bundle.mjs';
 import { BUNDLE } from './scripts/bundle-options.mjs';
-import { packagesOf, licencesHTML } from './scripts/licences.mjs';
+import { packagesOf, licencesHTML, ownLicenceHTML } from './scripts/licences.mjs';
 
 const res = await build({ ...BUNDLE, minify: process.env.NOMIN ? false : true, metafile: true });
 const js = res.outputFiles.find(f => f.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
@@ -18,11 +18,12 @@ console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB`);
 // the icons and web app manifest, beside the page (icons/engine.svg is only their drawing)
 const icons = readdirSync('icons').filter(f => f !== 'engine.svg');
 for (const f of icons) cpSync(`icons/${f}`, `dist/${f}`);
+cpSync('LICENSE', 'dist/LICENSE'); // (the game's own licence, beside it)
 console.log(`dist: ${icons.length} icon files`);
 
 rmSync('dist/help', { recursive: true, force: true });
 mkdirSync('dist/help', { recursive: true });
-const chapters = helpChapters('help/chapters', { licences: licencesHTML(packagesOf(res.metafile)) }); // (the credits list what went in)
+const chapters = helpChapters('help/chapters', { own: ownLicenceHTML(), licences: licencesHTML(packagesOf(res.metafile)) }); // (the credits list what went in)
 writeFileSync('dist/help/content.js', helpScript(chapters));
 cpSync('help/img', 'dist/help/img', { recursive: true });
 console.log(`dist/help: ${chapters.length} chapters, ${readdirSync('help/img').length} pictures`);

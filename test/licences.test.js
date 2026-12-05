@@ -37,3 +37,14 @@ test('the licences as HTML: a heading per package, its text kept as written', ()
   assert.match(html, /<h3[^>]*data-package="alea"/);
   assert.ok(!/<script/i.test(html));
 });
+
+test('the game\'s own licence: MIT, in the name of its maker, first under Licences and beside the page', () => {
+  const own = readFileSync('LICENSE', 'utf8');
+  assert.match(own, /^MIT License\s+Copyright \(c\) 2026 Jurjan-Paul Medema/);
+  assert.equal(readFileSync('dist/LICENSE', 'utf8'), own, 'in the zip and on the site');
+  assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).license, 'MIT');
+  const help = readFileSync('dist/help/content.js', 'utf8'), at = p => help.indexOf(JSON.stringify(p).slice(1, -1));
+  assert.ok(at('data-package="magnate-of-the-iron-road"') > 0, 'the game\'s own entry');
+  assert.ok(at('data-package="magnate-of-the-iron-road"') < at('data-package="@fontsource/eb-garamond"'), 'before the packages');
+  assert.ok(help.includes('Copyright (c) 2026 Jurjan-Paul Medema'));
+});
