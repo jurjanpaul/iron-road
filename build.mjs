@@ -7,6 +7,7 @@ import { helpChapters, helpScript } from './scripts/help-bundle.mjs';
 const res = await build({
   entryPoints: ['src/main.js'], bundle: true, format: 'esm', minify: process.env.NOMIN ? false : true, write: false,
   outdir: 'dist', target: 'es2022', loader: { '.woff2': 'dataurl', '.woff': 'empty' }, logLevel: 'warning',
+  alias: { 'tiny-lru': './src/lru.js' }, // (PixiJS's text-measurement cache: our own, see src/lru.js)
 });
 const js = res.outputFiles.find(f => f.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
 const css = res.outputFiles.find(f => f.path.endsWith('.css')).text;

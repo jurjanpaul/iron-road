@@ -77,6 +77,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   `wagons`, each `{ type, load }` (`carTypes`); where it is in its route only through `standsAt`, `stopNow`,
   `stopNext`. The golden test's fingerprint maps trains back to the older shape (`asBefore`), so it shows these
   changes left the game itself as it was.
+- PixiJS's text-measurement cache (the tiny-lru package) is replaced by our own `src/lru.js` through an esbuild alias
+  in build.mjs (only lru(max), has, get, set are used); the bundle carries no third-party licence comment.
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
   engine at once; new cars (`train.newCars`) at the next stop after delivering (at once at a station; loads in cars of a
   kind kept stay, the rest go back on the platform); a new route takes over from where the train is (`train.at`: a
