@@ -77,6 +77,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   `wagons`, each `{ type, load }` (`carTypes`); where it is in its route only through `standsAt`, `stopNow`,
   `stopNext`. The golden test's fingerprint maps trains back to the older shape (`asBefore`), so it shows these
   changes left the game itself as it was.
+- Licences: the build reads which packages went into the bundle (esbuild metafile, `scripts/licences.mjs`) and puts
+  each one's licence file, word for word, in the Help credits where `<!-- licences -->` stands. A new package gets its
+  notice there by itself; `test/licences.test.js` checks. Bundle options are shared in `scripts/bundle-options.mjs`.
 - PixiJS's text-measurement cache (the tiny-lru package) is replaced by our own `src/lru.js` through an esbuild alias
   in build.mjs (only lru(max), has, get, set are used); the bundle carries no third-party licence comment.
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new

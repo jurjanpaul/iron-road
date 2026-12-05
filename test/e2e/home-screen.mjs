@@ -20,8 +20,10 @@ async function folded({ framed, standalone }) {
   await f.waitForSelector('.intro', { timeout: 60000 });
   await f.tap('text=Begin');
   await f.waitForFunction(() => window.__game?.game && document.getElementById('loading').hidden, null, { timeout: 180000 });
-  await f.waitForTimeout(800);
-  const below = await f.evaluate(() => window.innerHeight - document.querySelector('#side .ledger').getBoundingClientRect().bottom);
+  // (the panel eases into place: read it once it has stopped moving, also on a busy machine)
+  const read = () => f.evaluate(() => window.innerHeight - document.querySelector('#side .ledger').getBoundingClientRect().bottom);
+  let below = await read();
+  for (let k = 0; k < 40; k++) { await f.waitForTimeout(150); const now = await read(); if (Math.abs(now - below) < 0.1 && k > 3) break; below = now; }
   assert.deepEqual(errors, []);
   await ctx.close();
   return below;

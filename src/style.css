@@ -199,7 +199,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .report td:last-child { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-weight: 600; }
 .report .total td { border-top: 2px solid #3a2e1c; border-bottom: 3px double #3a2e1c; font-weight: 700; }
 .report .gap td { padding-top: 14px; font: 600 12px var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: #7a5a2a; text-align: left; }
-.intro-sheet { width: min(600px, 100%); }
+.intro-sheet { width: min(800px, 100%); } /* (narrower screens: as wide as there is room) */
 
 .intro .kicker { font: italic 15px var(--body); letter-spacing: 0.08em; color: #6a5634; margin: 0; }
 .intro h1 { font: 900 64px/1 var(--head); margin: 8px 0 0; letter-spacing: 0.02em; }
@@ -614,7 +614,7 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-page .pair figure { margin: 6px 0 12px; flex: 0 1 auto; }
 .help-page figure.phone img { max-width: min(100%, 300px); }
 .help-page figure.app-icon img { width: 96px; border: 0; border-radius: 0; box-shadow: none; } /* (the icon has its own rounded edge) */
-.help-page blockquote.licence { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #c9b48a; font-size: 13px; line-height: 1.45; } .help-page blockquote.licence p { margin: 0 0 6px; }
+.help-page pre.licence { margin: 6px 0 14px; padding: 8px 12px; border-left: 3px solid #c9b48a; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16em; overflow: auto; } .help-page h3[data-package] small { color: #7a6a4a; font-weight: 400; }
 /* the automatic save: where the last game left off, first in the list */
 .save-row.auto { border-color: var(--brass); background: rgba(201, 162, 74, 0.16); }
 .save-auto { display: block; font: italic 600 14px var(--body); color: #7a5a1a; }

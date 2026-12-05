@@ -13,9 +13,10 @@ function webpSize(file) {
   return [d.readUIntLE(24, 3) + 1, d.readUIntLE(27, 3) + 1];
 }
 
-export function helpChapters(dir = 'help/chapters') {
+// (licences: what the credits' <!-- licences --> stands for: see scripts/licences.mjs)
+export function helpChapters(dir = 'help/chapters', { licences = '' } = {}) {
   return readdirSync(dir).filter(f => /^\d\d-[a-z-]+\.html$/.test(f)).sort().map(f => {
-    const id = f.slice(3, -5), html = readFileSync(`${dir}/${f}`, 'utf8');
+    const id = f.slice(3, -5), html = readFileSync(`${dir}/${f}`, 'utf8').replace('<!-- licences -->', () => licences);
     const title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]+>/g, '').trim();
     const sections = [...html.matchAll(/<h2 id="([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/h2>/g)].map(m => ({ id: m[1], title: m[2].replace(/<[^>]+>/g, '').trim() }));
     const page = html.replace(/<h2 id="([a-z0-9-]+)"/g, (m, s) => `<h2 id="help-${id}-${s}"`)

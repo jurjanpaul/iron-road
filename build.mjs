@@ -3,12 +3,10 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync } from 'node:fs';
 import { helpChapters, helpScript } from './scripts/help-bundle.mjs';
+import { BUNDLE } from './scripts/bundle-options.mjs';
+import { packagesOf, licencesHTML } from './scripts/licences.mjs';
 
-const res = await build({
-  entryPoints: ['src/main.js'], bundle: true, format: 'esm', minify: process.env.NOMIN ? false : true, write: false,
-  outdir: 'dist', target: 'es2022', loader: { '.woff2': 'dataurl', '.woff': 'empty' }, logLevel: 'warning',
-  alias: { 'tiny-lru': './src/lru.js' }, // (PixiJS's text-measurement cache: our own, see src/lru.js)
-});
+const res = await build({ ...BUNDLE, minify: process.env.NOMIN ? false : true, metafile: true });
 const js = res.outputFiles.find(f => f.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
 const css = res.outputFiles.find(f => f.path.endsWith('.css')).text;
 const html = readFileSync('src/template.html', 'utf8')
@@ -24,7 +22,7 @@ console.log(`dist: ${icons.length} icon files`);
 
 rmSync('dist/help', { recursive: true, force: true });
 mkdirSync('dist/help', { recursive: true });
-const chapters = helpChapters();
+const chapters = helpChapters('help/chapters', { licences: licencesHTML(packagesOf(res.metafile)) }); // (the credits list what went in)
 writeFileSync('dist/help/content.js', helpScript(chapters));
 cpSync('help/img', 'dist/help/img', { recursive: true });
 console.log(`dist/help: ${chapters.length} chapters, ${readdirSync('help/img').length} pictures`);
