@@ -180,8 +180,18 @@ await p.keyboard.press('i');
 await p.keyboard.press('b');
 await p.waitForSelector('.buy [data-buy]');
 await shot(p, 'buy-train', { el: '#modal .sheet', max: 760 });
-for (const name of ['Liverpool', 'Manchester', 'Leeds', 'Manchester']) await p.click(`#modal [data-stop]:has-text("${name}")`);
+while (await p.locator('#modal .plan-stop').count()) { await p.click('#modal .plan-stop [data-pick-station]'); await p.click('#modal .remove-stop'); }
+for (const name of ['Liverpool', 'Manchester', 'Leeds', 'Manchester']) {
+  await p.click('#modal [data-add-stop]');
+  await p.click(`#modal [data-station-choice]:has-text("${name}")`);
+}
+await p.click('#modal [data-change="2"]'); // (wagons of its own at Leeds)
+await p.click('#modal [data-pick-wagon="2"]');
+await shot(p, 'buy-wagons', { el: '#modal .sheet', max: 760 });
+await p.click('#modal [data-wagon-choice="coal"]');
 await shot(p, 'buy-route', { el: '#modal .sheet', max: 760 });
+await p.click('#modal [data-pick-station="1"]');
+await shot(p, 'buy-stations', { el: '#modal .sheet', max: 760 });
 await p.click('#modal [data-close]');
 
 // the money: Finances, a year's report, the stock market (some years on, with rivals)

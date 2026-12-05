@@ -23,7 +23,7 @@ for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { 
   assert.equal(await field.inputValue(), before, 'the name, ready to change');
   assert.equal(await field.getAttribute('maxlength'), '32');
   const top = await p.$eval('#modal input[name="train-name"]', e => e.getBoundingClientRect().top);
-  const route = await p.$eval('#modal .stops', e => e.getBoundingClientRect().top);
+  const route = await p.$eval('#modal .plan-list', e => e.getBoundingClientRect().top);
   assert.ok(top < route, 'the name comes first, before the route');
   // Retire directly beneath the name, before the locomotive
   const retire = await p.$eval('#modal [data-retire]', e => e.getBoundingClientRect());

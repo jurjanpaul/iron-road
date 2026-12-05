@@ -83,12 +83,18 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   The game's own licence: MIT, © 2026 Jurjan-Paul Medema (`LICENSE`, copied beside the page; first under Licences).
 - PixiJS's text-measurement cache (the tiny-lru package) is replaced by our own `src/lru.js` through an esbuild alias
   in build.mjs (only lru(max), has, get, set are used); the bundle carries no third-party licence comment.
+- Wagons per stop, as in the original: a route stop is `{ station, wagons }` (wagons: the types the train leaves it
+  with, or null: as it came; the first always names them). On arrival, after delivering, a stop's wagons go on
+  (`changeCars`: loads in cars of a kind kept stay, the rest go back on the platform). A train owns
+  `ownedCars` = its longest set (or more while it still runs with more); a buy or refit pays only for an increase
+  (book value and upkeep count owned cars). A station lost in a rate war: `routeWithout` gives its wagons to the next
+  stop. Save format 12 (migration 11): the first stop gets the train's wagons (or its pending `newCars`, also put on
+  its next stop). The control: `src/ui/route-plan.js` (rows, station and wagon boxes opening in place, drag by grip,
+  Undo for a removed stop).
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
-  engine at once; new cars (`train.newCars`) at the next stop after delivering (at once at a station; loads in cars of a
-  kind kept stay, the rest go back on the platform); a new route takes over from where the train is (`train.at`: a
+  engine at once; new cars at the stop that names them (at once if the train stands there); a new route takes over from where the train is (`train.at`: a
   station the new route left out, which it leaves from). `changeRoute` is the only way a route changes (refits, rate
   wars); `repath` finds a train a way on when track under it is torn up (on torn-up track: from the nearest stop).
-- Later (asked for): the original's consist per leg (new cars at chosen stops of the route). A larger change.
 - The title (`src/game-title.js`, style.css `.game-title`): Magnate / bold italic "of" between rules / "the Iron
   Road", the engine on the right-hand rule. Its alignments (the cowcatcher at the d of Road, the wheels on the lower
   line, the gaps) are checked on screenshot pixels in `test/e2e/game-name.mjs`: text boxes and canvas text measures

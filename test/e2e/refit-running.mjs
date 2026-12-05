@@ -1,7 +1,7 @@
-// A refit of a train on its way (the dialog): a rename leaves it where it is; new cars wait for its next stop, shown in
-// its panel meanwhile, and go on there.
+// A refit of a train on its way (the dialog): a rename leaves it where it is; new wagons for the stop it heads for go
+// on there.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain, addWagon } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
@@ -10,7 +10,7 @@ await p.goto(PAGE);
 await startGame(p);
 const line = await buildLine(p);
 await closeModals(p);
-const train = () => p.evaluate(id => { const t = window.__game.game.trains.find(t => t.id === id); return { state: t.state, seg: t.seg, segPos: t.segPos, cars: t.wagons.map(w => w.type), newCars: t.newCars ?? null, stopIdx: t.stopIdx }; }, line.train);
+const train = () => p.evaluate(id => { const t = window.__game.game.trains.find(t => t.id === id); return { state: t.state, seg: t.seg, segPos: t.segPos, cars: t.wagons.map(w => w.type), stopIdx: t.stopIdx, nextIdx: t.nextIdx }; }, line.train);
 // on its way
 await p.evaluate(id => {
   const { game, advance } = window.__game, t = game.trains.find(t => t.id === id);
@@ -31,14 +31,15 @@ assert.deepEqual({ ...renamed }, { ...before }, 'renamed only: still on its way,
 
 await p.click(`#side [data-edit="${line.train}"]`);
 await p.waitForSelector('#modal [data-buy]');
-await p.click('#modal [data-add="mail"]');
+// the stop it heads for: its own wagons, one more
+const next = before.nextIdx;
+await p.click(`#modal [data-change="${next}"]`);
+await addWagon(p, next, 'mail');
 await p.click('#modal [data-buy]');
 await p.waitForTimeout(300);
 const refitted = await train();
 assert.equal(refitted.state, 'moving'); assert.equal(refitted.seg, before.seg);
 assert.deepEqual(refitted.cars, before.cars, 'the old cars still on');
-assert.deepEqual(refitted.newCars, [...before.cars, 'mail'], 'the new ones waiting');
-await p.waitForFunction(() => /New cars, to go on at its next stop/.test(document.querySelector('#side')?.textContent), null, { timeout: 3000 });
 await p.screenshot({ path: 'shots/refit-running.png' });
 
 await p.evaluate(id => {
@@ -46,9 +47,7 @@ await p.evaluate(id => {
   for (let d = 0; d < 300 && t.state === 'moving'; d += 0.05) advance(game, 0.05);
 }, line.train);
 const arrived = await train();
-assert.deepEqual(arrived.cars, [...before.cars, 'mail'], 'on at the next stop');
-assert.equal(arrived.newCars, null);
-await p.waitForFunction(() => !/New cars, to go on/.test(document.querySelector('#side')?.textContent), null, { timeout: 3000 });
+assert.deepEqual(arrived.cars, [...before.cars, 'mail'], 'on at the stop it was heading for');
 assert.deepEqual(errors, []);
 await b.close();
 console.log('ok');

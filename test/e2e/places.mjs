@@ -1,6 +1,6 @@
 // Trains show their routes; every station or town they or the news mention is a link to it.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, closeModals, collectErrors, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, closeModals, collectErrors, pickTrain, setRoute } from '../browser.mjs';
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1400, height: 900 } });
 const errors = collectErrors(p);
@@ -77,14 +77,15 @@ await p.screenshot({ path: 'shots/places-01.png' });
 
 // 4. lists of stations are alphabetical: the stations to choose from for a route
 await p.keyboard.press('b');
-await p.waitForSelector('.stops .stop');
-const names = await p.locator('.stops .stop').evaluateAll(els => els.map(e => e.childNodes[1]?.textContent.trim() ?? e.textContent.trim()));
+await p.waitForSelector('#modal [data-add-stop]');
+await p.click('#modal [data-add-stop]');
+const names = await p.locator('#modal .pick-pop [data-station-choice]').evaluateAll(els => els.map(e => e.childNodes[0].textContent.trim()));
+await p.click('#modal [data-add-stop]'); // (closed again)
 assert.ok(names.length >= 3);
 assert.deepEqual(names, [...names].sort((x, y) => x.localeCompare(y)), `alphabetical: ${names.join(', ')}`);
 
 // 5. the dialog says where a new train will be built: the engine shop nearest its first stop (the first station's)
-await p.click(`.stop[data-stop="${setup.B.id}"]`);
-await p.click(`.stop[data-stop="${setup.A.id}"]`);
+await setRoute(p, [setup.B.id, setup.A.id]);
 const built = await p.textContent('.built-at');
 assert.match(built, new RegExp(`engine shop in ${setup.A.name}.*then runs to ${setup.B.name}`), built);
 await p.click('[data-buy]');

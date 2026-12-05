@@ -2,7 +2,7 @@
 // as the cash is there after all (or no longer), that shows at once, in dialogs too. Dialogs don't stop the clock,
 // but for the Game menu.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, pickTrain, clickPast, tileOnScreen } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, pickTrain, clickPast, tileOnScreen, setRoute, addWagon } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -17,8 +17,7 @@ const NOT_ENOUGH = /Not enough cash/;
 await setCash(20000);
 await p.keyboard.press('b');
 await p.waitForSelector('.buy');
-await p.click('.stop[data-stop="0"]');
-await p.click('.stop[data-stop="1"]');
+await setRoute(p, [0, 1]);
 assert.ok(await p.locator('.buy [data-buy]').isDisabled(), 'buy disabled');
 assert.match(await p.textContent('.buy footer'), /Not enough cash: you have \$20,000/);
 await p.screenshot({ path: 'shots/cash-1-buy.png' });
@@ -33,7 +32,7 @@ await setCash(1000);
 await pickTrain(p, line.train);
 await p.click(`[data-edit="${line.train}"]`);
 await p.waitForSelector('.buy');
-await p.click('#modal [data-add="mail"]');
+await addWagon(p, 0, 'mail');
 assert.ok(await p.locator('.buy [data-buy]').isDisabled(), 'apply disabled');
 assert.match(await p.textContent('.buy footer'), NOT_ENOUGH);
 await p.click('#modal [data-close]');

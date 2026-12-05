@@ -16,7 +16,7 @@ const FORMAT = 'IH1:'; // container: deflated bytes, base64
 // SAVE_FORMAT whenever saved state changes shape, and add a migration from the
 // previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
 export const GAME_VERSION = '0.20.0';
-export const SAVE_FORMAT = 11;
+export const SAVE_FORMAT = 12;
 export const MIN_SAVE_FORMAT = 9; // earlier saves are no longer supported (before 9, saves did not keep their towns and industries)
 // MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
 // it also gets the map size { w, h }.
@@ -26,6 +26,14 @@ export const MIGRATIONS = {
   9: state => ({ ...state, trains: (state.trains ?? []).map(({ cars = [], cargo = [], ...t }) => ({ ...t, wagons: cars.map((type, k) => ({ type, load: cargo[k] ?? null })) })) }),
   // 10 → 11: a train's route, a list of station ids (stops), becomes a list of stops, each { station }
   10: state => ({ ...state, trains: (state.trains ?? []).map(t => Object.fromEntries(Object.entries(t).map(([k, v]) => (k === 'stops' ? ['route', v.map(station => ({ station }))] : [k, v])))) }),
+  // 11 → 12: each stop names the wagons the train leaves it with (null: as it came). The first: the wagons the train
+  // has, or was to have at its next stop (newCars, gone now); that next stop too, so it still changes there.
+  11: state => ({ ...state, trains: (state.trains ?? []).map(({ newCars, ...t }) => {
+    const first = newCars ?? t.wagons.map(w => w.type);
+    const route = t.route.map((s, k) => ({ ...s, wagons: k === 0 ? [...first] : null }));
+    if (newCars && t.state === 'moving' && route[t.nextIdx]) route[t.nextIdx].wagons = [...newCars];
+    return { ...t, route };
+  }) }),
 };
 // Steps that need the rebuilt game: AFTER[n] runs after loading a format-n save (or older).
 const AFTER = {};

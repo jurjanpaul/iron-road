@@ -1,18 +1,22 @@
-// Buy a Train, or refit one: locomotive, route (route-editor.js) and wagons (wagon-editor.js).
+// Buy a Train, or refit one: locomotive, and route with the wagons for each stop (route-plan.js).
 import { esc, money, fillSheet, dialogNote } from './common.js';
-import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, routeProblem, openStations, carsToCome, routeOf } from '../game.js';
-import { routeEditor } from './route-editor.js';
-import { wagonEditor } from './wagon-editor.js';
+import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, planProblem, openStations, ownedCars } from '../game.js';
+import { routePlan, longestSet } from './route-plan.js';
 import { locoArt } from '../render/locoart.js';
+import { YOU } from '../world.js';
 
-export function openTrainDialog({ game, openModal, closeModal, toast, select, setTool }, existing = null) {
+// A new train starts at `first` (a station of yours in focus), if it may call there.
+export function openTrainDialog({ game, openModal, closeModal, toast, select, setTool }, existing = null, { first = null } = {}) {
   const LOCOS = game.scenario.locos;
   if (openStations(game).filter(s => callable(game, s)).length < 2) return toast('You need at least two connected stations first', 'warn');
   const locos = availableLocos(game);
   // a refit keeps the engine unless a new one is fitted (which also sheds the old one's wear)
-  const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, cars: existing ? [...carsToCome(existing)] : ['mail', 'passengers', 'passengers'], stops: existing ? routeOf(existing) : [], name: existing?.name ?? '' };
+  const firstWagons = ['mail', 'passengers', 'passengers'], start = first != null && game.stations[first]?.owner === YOU && callable(game, game.stations[first]) ? first : null;
+  const plan = existing ? existing.route.map(s => ({ station: s.station, wagons: s.wagons && [...s.wagons] }))
+    : start != null ? [{ station: start, wagons: [...firstWagons] }] : [];
+  const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, plan, firstWagons, pick: null, undo: null, name: existing?.name ?? '' };
   const sheet = openModal('', 'buy', { help: existing ? 'trains/refitting' : 'trains/buying' });
-  const route = routeEditor(game, d), wagons = wagonEditor(game, d);
+  const route = routePlan(game, d);
   const draw = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
     fillSheet(sheet, `<header><h1>${existing ? 'Refit' : 'Buy a Train'}</h1></header>
@@ -23,10 +27,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           ${existing ? `<button class="chip new-engine ${d.newEngine ? 'on' : ''}" data-new-engine>${d.newEngine ? 'Keep the old engine' : 'Fit a new engine'}</button>` : ''}
           <div class="locos">${(existing && !d.newEngine ? [existing.loco] : locos).map(l => `<button class="loco-card ${l.id === d.loco ? 'on' : ''}" data-loco="${l.id}">
             <i class="art">${locoArt(l)}</i><b>${l.name}</b><small>${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed</small><span>${money(l.price)}</span></button>`).join('')}</div></section>
-        <section><h4>Route <small>2–${MAX_STOPS} stops, in calling order</small></h4>
-          ${route.html()}
+        <section><h4>Route and wagons <small>2–${MAX_STOPS} stops · the wagons it leaves each stop with</small></h4>
+          ${route.html(loco, { owned: existing ? ownedCars(existing) : null })}
           ${builtAt()}
-          ${wagons.html(loco)}
         </section>
       </div>
       ${(shown = footer())}`);
@@ -35,11 +38,11 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   const footer = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
     // too little cash: say so, and don't offer the button (a refit that costs nothing is fine, even in the red)
-    const cost = existing ? refitCost() : loco.price + d.cars.length * CAR_PRICE;
+    const cars = longestSet(d.plan), cost = existing ? refitCost() : loco.price + cars * CAR_PRICE;
     const short = cost > 0 && cost > game.cash;
-    const ready = !routeProblem(game, d.stops) && (existing || shopFor()) && !short // (no wagons is fine: an engine alone)
+    const ready = d.plan.length >= 2 && !planProblem(game, d.plan) && (existing || shopFor()) && !short // (no wagons is fine: an engine alone)
       && (!existing || d.name.trim()); // (and a refitted train keeps a name)
-    return `<footer><span>${existing ? refitNote() : `Price <b>${money(loco.price + d.cars.length * CAR_PRICE)}</b> <small>engine ${money(loco.price)} + ${d.cars.length} car${d.cars.length === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}
+    return `<footer><span>${existing ? refitNote() : `Price <b>${money(cost)}</b> <small>engine ${money(loco.price)} + ${cars} car${cars === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}
           ${short ? `<small class="warn-note">Not enough cash: you have ${money(game.cash)}</small>` : ''}</span>
         <span class="footer-btns"><button class="btn ghost" data-close>Close</button><button class="btn" data-buy ${ready ? '' : 'disabled'}>${existing ? 'Apply' : 'Buy train'}</button></span></footer>`;
   };
@@ -50,48 +53,63 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     const html = footer(), now = sheet.querySelector('footer');
     if (now && html !== shown) { now.outerHTML = html; shown = html; }
   };
-  // only cars added are paid for
-
-  const refitCost = () => Math.max(0, d.cars.length - carsToCome(existing).length) * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);
+  // only cars beyond the most the train owns are paid for
+  const added = () => Math.max(0, longestSet(d.plan) - ownedCars(existing));
+  const refitCost = () => added() * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);
   function refitNote() {
-    const added = Math.max(0, d.cars.length - carsToCome(existing).length);
-    const parts = [d.newEngine && `a new ${esc(LOCOS.find(l => l.id === d.loco).name)}`, added && `${added} new car${added === 1 ? '' : 's'}`].filter(Boolean);
+    const n = added();
+    const parts = [d.newEngine && `a new ${esc(LOCOS.find(l => l.id === d.loco).name)}`, n && `${n} new car${n === 1 ? '' : 's'}`].filter(Boolean);
     return parts.length ? `${parts.join(' and ')}: <b>${money(refitCost())}</b>` : 'No new engine or cars: the refit is free';
   }
   // a new train is built at the engine shop nearest its first stop
-  function shopFor() { return d.stops.length ? engineShopFor(game, game.stations[d.stops[0]]) : null; }
+  function shopFor() { return d.plan.length ? engineShopFor(game, game.stations[d.plan[0].station]) : null; }
   function builtAt() {
-    if (existing || !d.stops.length) return '';
-    const first = game.stations[d.stops[0]], shop = shopFor();
+    if (existing || !d.plan.length) return '';
+    const first = game.stations[d.plan[0].station], shop = shopFor();
     if (!shop) return `<p class="built-at warn">No engine shop is connected to ${esc(first.name)}: build one on its line.</p>`;
     return `<p class="built-at">Built at the engine shop in <b>${esc(shop.name)}</b>${shop === first ? '' : `, then runs to ${esc(first.name)}`}.</p>`;
   }
   sheet.onclick = e => {
     const b = e.target.closest('button');
-    if (!b) return;
-    if ('newEngine' in b.dataset) { d.newEngine = !d.newEngine; if (!d.newEngine) d.loco = existing.loco.id; }
-    else if (b.dataset.loco) d.loco = b.dataset.loco;
-    else if (wagons.click(b) || route.click(b)) { /* (drawn again below) */ }
+    if (!b || b.disabled) {
+      // a tap beside an open box closes it
+      if (d.pick && !e.target.closest('.pick-pop')) { d.pick = null; draw(); }
+      return;
+    }
+    if ('newEngine' in b.dataset) { d.newEngine = !d.newEngine; if (!d.newEngine) d.loco = existing.loco.id; d.pick = null; }
+    else if (b.dataset.loco) { d.loco = b.dataset.loco; d.pick = null; }
+    else if (route.click(b)) { /* (drawn again below) */ }
     else if ('buy' in b.dataset) {
       if (existing) {
         if (refitCost() > 0 && game.cash < refitCost()) return dialogNote(`Not enough cash: this costs ${money(refitCost())}, you have ${money(game.cash)}`, 'warn');
         if (d.newEngine) { const e = replaceEngine(game, existing, d.loco); if (!e.ok) return dialogNote(e.error, 'warn'); }
         const was = existing.name;
-        const r = refitTrain(game, existing, { cars: d.cars, stops: d.stops });
+        const r = refitTrain(game, existing, { route: d.plan });
         if (!r.ok) return dialogNote(r.error, 'warn');
         renameTrain(game, existing, d.name);
         closeModal(); toast(existing.name === was ? `${was} refitted` : `${was} refitted, now ${existing.name}`);
         return;
       }
-      const r = buyTrain(game, d.loco, d.cars, d.stops);
+      const r = buyTrain(game, d.loco, null, d.plan);
       if (!r.ok) return dialogNote(r.error, 'warn');
       closeModal();
       select({ kind: 'train', id: r.train.id });
       setTool('inspect');
       toast(`${r.train.name} enters service`);
       return;
-    } else return;
+    } else if (d.pick && !b.closest('.pick-pop')) { d.pick = null; } // (another button: the box closes)
+    else return;
     draw();
+    focusSearch();
   };
+  // typing in a box's search field; Escape closes the box (not the dialog); a stop dragged by its grip
+  sheet.addEventListener('input', e => route.input(e));
+  sheet.addEventListener('keydown', e => { if (route.key(e)) draw(); });
+  sheet.addEventListener('pointerdown', e => route.drag(e, draw));
+  d.redraw = () => { if (sheet.isConnected) draw(); };
+  // the station box's search field, ready to type in (with a keyboard: on a touch screen it would bring up the keys)
+  function focusSearch() {
+    if (matchMedia('(pointer: fine)').matches) sheet.querySelector('.pick-pop input[name="find-station"]')?.focus();
+  }
   draw();
 }

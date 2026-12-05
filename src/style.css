@@ -248,17 +248,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .add { display: flex; flex-wrap: wrap; gap: 6px; }
 .add-car { cursor: pointer; }
 .add-car:hover { background: rgba(255, 255, 255, 0.12); }
-.stops { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
-.stop { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 10px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.035); font-size: 15px; }
-.stop i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--head); font-style: normal; border: 1px solid var(--line); flex: none; }
-.stop.on { border-color: var(--brass); background: rgba(201, 162, 74, 0.12); }
-.stop.on i { background: var(--brass); color: var(--ink); }
-.stop i { width: auto; min-width: 22px; padding: 0 5px; border-radius: 11px; }
-.stop:disabled { opacity: 0.45; }
-.route-list { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.route-list li { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 6px; border-radius: 999px; border: 1px solid var(--brass); background: rgba(201, 162, 74, 0.12); font-size: 15px; }
-.route-list li i { min-width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--head); font-style: normal; background: var(--brass); color: var(--ink); }
-.route-list .unstop { width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.08); color: inherit; font-size: 15px; line-height: 1; }
 .route-back, .route-note { margin: 0 0 8px; font-size: 14px; }
 .buy .train-name-field { display: flex; align-items: center; gap: 12px; padding: 14px 22px 4px; }
 .buy .train-name-field span { font: 600 12px var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass); }
@@ -627,27 +616,72 @@ a.place:hover { text-decoration-color: currentColor; }
 #help .fare-classes td:nth-child(2) { white-space: nowrap; }
 
 /* the wagons of a train in the Buy and Refit dialogs: the train drawn, and every kind of wagon with − and + */
-.consist-pic { display: flex; align-items: flex-end; gap: 0; margin: 8px 0 14px; padding-bottom: 30px; }
-.consist-pic > span { min-width: 0; position: relative; }
-.consist-pic svg { display: block; width: 100%; height: auto; }
 /* under its wagon: a plain ×, with a tap area round it */
-.consist-pic .wagon-x { width: 32px; height: 28px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 20px; line-height: 1; cursor: pointer; position: absolute; top: calc(100% - 7px); left: 50%; transform: translateX(-50%); }
-.consist-pic .wagon-x:hover, .consist-pic .wagon-x:focus-visible { color: var(--warn); }
-.wagon-types { list-style: none; margin: 6px 0 0; padding: 0; }
-.wagon-types li { display: flex; align-items: center; gap: 10px; padding: 5px 0 5px 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); border-left: 3px solid transparent; }
-.wagon-types li.fits { border-left-color: var(--brass); }
-.wagon-types .pic { width: 62px; display: flex; justify-content: center; }
-.wagon-types .pic svg { display: block; }
-.wagon-types .what { flex: 1; min-width: 0; line-height: 1.2; }
-.wagon-types .what small { display: block; color: var(--cream-dim); font-size: 13px; }
-.wagon-types li:not(.fits) .what small { opacity: 0.75; }
-.wagon-types .stepper { display: flex; align-items: center; gap: 6px; }
-.wagon-types .step { width: 34px; height: 32px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); color: var(--cream); font-size: 18px; line-height: 1; cursor: pointer; }
-.wagon-types .step:hover:not(:disabled) { border-color: var(--brass); color: var(--brass-hi); }
-.wagon-types .step:disabled { opacity: 0.35; cursor: default; }
-.wagon-types .stepper b { min-width: 14px; text-align: center; }
 
 /* a priority shipment: a note in a station's or a train's view, and in the trains list */
 .priority-note { display: flex; flex-direction: column; gap: 2px; margin: 10px 0; padding: 7px 10px; border-left: 3px solid var(--brass); border-radius: 4px; background: rgba(201, 162, 74, 0.1); }
 .priority-note b { font: 700 11px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass-hi); }
 .paper .priority-note b { color: #7a5412; }
+
+/* The route-and-wagons control (train dialog): a row per stop, the wagons it leaves each with. Laid out by its own
+   width: wide, the wagons beside the station; narrow, under it. */
+.plan { margin: 4px 0 0; container-type: inline-size; position: relative; }
+.plan-list { list-style: none; margin: 6px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.plan-stop { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; background: rgba(255, 255, 255, 0.03); padding: 4px 10px 4px 2px; position: relative;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "head wagons" "spop spop" "wpop wpop"; align-items: center; column-gap: 10px; }
+.plan-stop > .stations-pop { grid-area: spop; } .plan-stop > .wagons-pop { grid-area: wpop; }
+.plan-stop .plan-head { grid-area: head; } .plan-stop .plan-wagons { grid-area: wagons; }
+@container (max-width: 640px) {
+  .plan-stop { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "spop" "wagons" "wpop"; }
+  .plan-stop .plan-wagons { margin-left: 34px; }
+  .add-wagon .word, .plan-wagons .same-label { display: none; }
+}
+.plan-list > .plan-stop.dragging { position: relative; z-index: 6; transition: none; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); border-color: var(--brass); background: #232b26; }
+.plan-list > .plan-stop { transition: transform 0.15s; }
+.plan-ghost { position: absolute; left: 0; right: 0; list-style: none; border: 1px dashed var(--brass); border-radius: 10px; background: rgba(201, 162, 74, 0.08); pointer-events: none; box-sizing: border-box; }
+.plan-head { display: flex; align-items: center; gap: 6px; position: relative; }
+.plan-head .grip { width: 26px; height: 34px; display: grid; place-items: center; color: var(--cream-dim); opacity: 0.7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; font-size: 18px; letter-spacing: -2px; }
+.plan-stop.dragging .grip { cursor: grabbing; }
+.plan-head .num { min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font: 700 13px var(--head); font-style: normal; background: var(--brass); color: var(--ink); padding: 0 5px; flex: none; }
+.station-pick { width: 210px; max-width: calc(100cqw - 70px); min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.18); color: var(--cream); font: 600 16px var(--body); text-align: left; }
+.station-pick .caret { color: var(--brass); font-size: 12px; }
+.plan-wagons { display: flex; align-items: center; gap: 8px; padding: 4px 0 18px; min-width: 0; position: relative; }
+.plan-wagons .train { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 1px; }
+.plan-wagons .w, .plan-wagons .engine { position: relative; display: block; min-width: 0; }
+.plan-wagons .w svg, .plan-wagons .engine svg { display: block; width: 100%; height: auto; }
+.plan-wagons .wagon-x { position: absolute; top: calc(100% - 4px); left: 50%; transform: translateX(-50%); width: 28px; height: 24px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 17px; line-height: 1; cursor: pointer; }
+.plan-wagons .wagon-x:hover, .plan-wagons .wagon-x:focus-visible { color: var(--warn); }
+.plan-wagons .speed { flex: none; color: var(--cream-dim); font: italic 14px var(--body); white-space: nowrap; }
+.plan-wagons .alone { flex: 1; color: var(--cream-dim); font: italic 14px var(--body); }
+.add-wagon { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; border: 1px dashed var(--brass); background: none; color: var(--brass-hi); font: 600 14px var(--body); }
+.add-wagon .caret { font-size: 11px; }
+.plan-wagons.same > :not(.change-here) { opacity: 0.55; }
+.plan-wagons .same-label { flex: none; font: italic 14px var(--body); color: var(--cream-dim); }
+.plan-wagons .change-here { flex: none; border: 0; background: none; color: var(--brass); text-decoration: underline; font: 14px var(--body); padding: 4px; }
+.plan .add-stop-row .pick-pop { margin-left: 0; }
+.plan .add-stop { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9px; border: 1px dashed rgba(255, 255, 255, 0.25); background: none; color: var(--cream); font: 600 15px var(--body); }
+.plan .route-back, .plan .route-note, .plan > .muted { margin: 6px 0 0 4px; }
+.plan .summary { color: var(--cream-dim); font: italic 14px var(--body); margin: 8px 0 0 4px; }
+.plan .summary b { color: var(--cream); font-style: normal; }
+/* the boxes that open: stations (removing the stop at the top, then a search field), wagons (with pictures) */
+.pick-pop { margin: 4px 0 8px 32px; width: min(360px, calc(100% - 32px)); box-sizing: border-box; max-height: 330px; overflow: auto; background: #202824; border: 1px solid var(--brass); border-radius: 10px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6); padding: 6px; text-align: left; }
+.pick-pop input { width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.25); color: var(--cream); font: 16px var(--body); }
+.pick-pop input:focus { outline: none; border-color: var(--brass); }
+.pick-pop ul { list-style: none; margin: 0; padding: 0; }
+.pick-pop li[hidden] { display: none; }
+.pick-pop li button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: 7px; background: none; color: var(--cream); font: 15px var(--body); text-align: left; }
+.pick-pop li button:hover:not(:disabled), .pick-pop li button:focus-visible { background: rgba(255, 255, 255, 0.07); }
+.pick-pop li button.hl { background: rgba(201, 162, 74, 0.18); }
+.pick-pop li button:disabled { opacity: 0.4; }
+.pick-pop li small { color: var(--cream-dim); font-style: italic; font-size: 13px; display: block; }
+.pick-pop li .tag { margin-left: auto; font: 600 12px var(--body); color: var(--brass); white-space: nowrap; }
+.pick-pop li.off { opacity: 0.55; }
+.pick-pop .pic { width: 64px; flex: none; display: flex; justify-content: center; }
+.pick-pop .pic svg { display: block; }
+.pick-pop .group { font: 600 11px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); padding: 8px 8px 2px; }
+.pick-pop .full { margin: 4px 8px; color: #e0a060; font: italic 14px var(--body); }
+.pick-pop .remove-stop, .pick-pop .same-choice { display: block; width: 100%; margin: 0 0 6px; padding: 8px 10px; border: 0; border-radius: 7px; text-align: left; font: 600 15px var(--body); }
+.pick-pop .remove-stop { background: rgba(170, 60, 50, 0.22); color: #f1b2a6; }
+.pick-pop .same-choice { background: rgba(255, 255, 255, 0.06); color: var(--cream); }
+.undo-toast { position: sticky; bottom: 8px; margin: 10px auto 0; width: max-content; max-width: 100%; display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 16px; border-radius: 10px; background: #2c3530; border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6); color: var(--cream); font: 15px var(--body); z-index: 7; }
+.undo-toast button { border: 0; background: none; color: var(--brass); font: 700 15px var(--body); text-transform: uppercase; letter-spacing: 0.06em; }

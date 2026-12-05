@@ -1,5 +1,5 @@
-// A refit of a train in service, as in the original: a new engine goes on at once; new wagons at the train's next
-// stop (after it has delivered there); a new route takes over from where the train is, never by moving it. A rename
+// A refit of a train in service, as in the original: a new engine goes on at once; new wagons at the stop that names
+// them (after it has delivered there); a new route takes over from where the train is, never by moving it. A rename
 // alone changes nothing else.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,11 +48,11 @@ test('a new engine goes on at once; the train stays on its way with its cargo', 
   assert.equal(t.state, 'moving'); assert.deepEqual(where(t), at); assert.equal(t.wagons[0].load.type, 'mail');
 });
 
-test('new wagons on the way: paid for now, put on at the next stop after it has delivered there', () => {
+test('new wagons for the stop it heads for: paid for now, put on there after it has delivered', () => {
   const g = line(), t = onItsWay(g);
   t.wagons[0].load = { type: 'mail', from: 0, loadedDay: g.day }; t.wagons[1].load = { type: 'passengers', from: 0, loadedDay: g.day };
   const cash = g.cash, at = where(t);
-  assert.ok(refitTrain(g, t, { cars: ['passengers', 'coal', 'coal'], stops: routeOf(t) }).ok);
+  assert.ok(refitTrain(g, t, { route: [{ station: 0, wagons: ['mail', 'passengers'] }, { station: 2, wagons: ['passengers', 'coal', 'coal'] }] }).ok);
   assert.equal(cash - g.cash, CAR_PRICE, 'one car more: paid for now');
   assert.deepEqual(carTypes(t), ['mail', 'passengers'], 'still its old wagons on the way');
   assert.deepEqual(where(t), at);
@@ -61,7 +61,6 @@ test('new wagons on the way: paid for now, put on at the next stop after it has 
   assert.equal(stopStation(t, t.stopIdx), 2, 'at Cedar');
   assert.equal(t.delivered - delivered, 2, 'the mail too was delivered, from the wagon that goes');
   assert.deepEqual(carTypes(t), ['passengers', 'coal', 'coal'], 'the new wagons on');
-  assert.ok(!('newCars' in t) || t.newCars == null, 'nothing more waiting');
 });
 
 test('new wagons for a train at a station: on at once; loads in wagons it keeps stay, the others go back on the platform', () => {

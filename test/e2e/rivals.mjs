@@ -1,6 +1,6 @@
 // Rivals, rate wars, the stock market and takeovers, through the UI.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, closeModals, collectErrors, buildLine, tileOnScreen } from '../browser.mjs';
+import { PAGE, launch, startGame, closeModals, collectErrors, buildLine, tileOnScreen, setRoute, addWagon } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
@@ -145,11 +145,12 @@ await p.screenshot({ path: 'shots/rival-04-ratewar.png' });
 // during the war our trains may call at the contested station
 await p.keyboard.press('b');
 await p.waitForSelector('.buy');
-const contested = p.locator(`.stop[data-stop="${target.to.id}"]`);
+await setRoute(p, [target.from.id]);
+await p.click('#modal [data-add-stop]');
+const contested = p.locator(`#modal [data-station-choice="${target.to.id}"]`);
 assert.match(await contested.textContent(), /rate war/);
-await p.click(`.stop[data-stop="${target.from.id}"]`);
 await contested.click();
-await p.click('#modal [data-add="mail"]');
+await addWagon(p, 0, 'mail');
 await p.screenshot({ path: 'shots/rival-04b-route.png' });
 await p.click('[data-buy]');
 const bought = await p.evaluate(id => window.__game.game.trains.at(-1).route.some(s => s.station === id), target.to.id);

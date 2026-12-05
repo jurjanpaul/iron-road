@@ -7,30 +7,50 @@ most of the game.</p>
 <h2 id="buying">Buying a train</h2>
 <figure>
   <img src="img/buy-train.webp" alt="The Buy a Train dialog: the locomotive on the left, the route and the cars on the right, the price and the Buy train button at the bottom">
-  <figcaption>Buy a Train: the engine, its route and its cars.</figcaption>
+  <figcaption>Buy a Train: the engine, and its route with the cars it leaves each stop with.</figcaption>
 </figure>
-<p>Press <b>Buy Train</b> (<kbd>B</kbd>). On the left choose the <b>locomotive</b>: each shows its wheel arrangement,
-top speed, how many cars it pulls at full speed and its price. On the right set the <a href="#trains/routes">route</a>,
-then choose the <b>cars</b> (up to eight, or none for an engine on its own; 5,000 each). Every kind of wagon is listed, A to Z, with <b>−</b> and <b>+</b> to
-change how many the train has. In the picture of the train, each kind of wagon has a <b>×</b> under it too, which
-takes one of that kind off. Wagons that
-suit the route are marked with a gold line, and say where they load and unload: their cargo is supplied at one stop
-and wanted at another. The others say why not.
-The footer shows the price; <b>Buy train</b> lights up once the route is complete and you have the cash (it follows
-your cash as the game goes on).</p>
+<p>Press <b>Buy Train</b> (<kbd>B</kbd>). With one of your stations in focus, the route starts there. On the left
+choose the <b>locomotive</b>: each shows its wheel arrangement, top speed, how many cars it pulls at full speed and its
+price. On the right set the <a href="#trains/routes">route</a> and the <a href="#trains/cars">cars</a>.
+The footer shows the price: the engine, and 5,000 for each car of the train's longest set. <b>Buy train</b> lights up
+once the route is complete and you have the cash (it follows your cash as the game goes on).</p>
 <p>A new train is built at the <a href="#stations/improvements">engine shop</a> nearest along the track to its first
 stop, and runs there empty to begin. No engine shop on the network, no new trains: your first station has one.</p>
 
 <h2 id="routes">Routes</h2>
 <figure>
   <img src="img/buy-route.webp" alt="A route of four stops: Liverpool, Manchester, Leeds and Manchester again, then back to Liverpool">
-  <figcaption>A route may visit a station more than once: Liverpool, Manchester, Leeds, Manchester, and back.</figcaption>
+  <figcaption>A route may visit a station more than once: Liverpool, Manchester, Leeds, Manchester, and back. At Leeds
+  the train takes on coal wagons.</figcaption>
 </figure>
-<p>Tap stations in the order the train should call: from two to nine stops. Each stop shows its number; the × takes it
-off. A station may come more than once (Liverpool, Manchester, Leeds, Manchester), but never twice in a row, and not
+<p>A route has from two to nine stops, one row each, in calling order. <b>+ Add a stop</b> opens the list of your
+stations, with a field to find one by name; a station already on the route says which stop it is. Tap a stop's station
+to choose another, or to remove the stop with <b>Remove stop</b> at the top of the list (<b>Undo</b> brings it back).
+Drag a stop by its grip (<b>⠿</b>) to move it.</p>
+<figure>
+  <img src="img/buy-stations.webp" alt="A stop's station list open: Remove stop 2 at the top, a search field, and the stations, each saying where it already is on the route">
+</figure>
+<p>A station may come more than once (Liverpool, Manchester, Leeds, Manchester), but never twice in a row, and not
 last if it is also first: after the last stop a train goes back to the first by itself. Trains may reverse at any
 station, so a branch line can be served from either end.</p>
 <div class="example"><b>Example</b>A train between a coal mine and a steel mill earns from its coal one way only. Add a station near a factory to the route (mine, steel mill, factory, steel mill) and the steel made from its coal earns too.</div>
+
+<h2 id="cars">Cars at each stop</h2>
+<p>Under each stop are the cars the train leaves it with, drawn as the train, with its speed on the level. The first
+stop always says which cars; any other may say <b>Same wagons</b>: the train keeps what it came with. <b>Change here</b>
+gives that stop cars of its own. At a stop that names cars, the train changes to them after it has delivered there;
+loads in cars of a kind it keeps stay aboard, the rest are left on the platform.</p>
+<p><b>+ Wagon</b> adds a car (up to eight, or none for an engine on its own), at the back; the × under a car takes it
+off. The list shows the wagons that suit the route first, saying where they load and unload: their cargo is supplied
+at one stop and wanted at another. The others say why not. At the top, <b>Same wagons as it came</b> turns a stop's
+own cars back into Same wagons.</p>
+<figure>
+  <img src="img/buy-wagons.webp" alt="The wagon list open under a stop: Same wagons as it came, then the wagons that suit this route with where they go, then the others">
+</figure>
+<p>A train owns as many cars as its longest set, and you pay for them when you buy it. Cars it leaves at one stop are
+kept there for when it needs them again.</p>
+<div class="example"><b>Example</b>Mail and passengers out of a city, then coal wagons from the mine town onwards:
+the train earns on every leg instead of hauling empty coal wagons through the city.</div>
 
 <h2 id="engines">Engines</h2>
 <p>Each map has its own roster: the British one for Great Britain and the Netherlands, the American one for the eastern
@@ -73,12 +93,11 @@ earned this year and in all, its last trip, its maintenance and its engine's age
 </figure>
 <p><b>Change route &amp; cars</b>, in a train's panel or beside it in the Trains pop-up, opens the same dialog for that
 train. Give it a name of its own at the top, or change its route and cars;
-only cars added are paid for. A train with a name of its own keeps it when it gets a new engine. <b>Fit a new engine</b> swaps an old engine for a new one from the roster: worth it when
+you pay only when the train's longest set grows beyond the cars it owns. A train with a name of its own keeps it when it gets a new engine. <b>Fit a new engine</b> swaps an old engine for a new one from the roster: worth it when
 an old engine's wear makes it dear to keep.</p>
-<p>The train is never taken off its way. A new engine goes on at once. New cars go on at its next stop, after it has
-delivered there (at once if it stands at a station); what it carries in cars that go is left on the platform. With a new
-route, a train heading for a stop the new route still has carries on there; otherwise it turns for the nearest stop of
-the new route.</p>
+<p>The train is never taken off its way. A new engine goes on at once. New cars go on at the stop that names them
+(at once if the train stands there). With a new route, a train heading for a stop the new route still has carries on
+there; otherwise it turns for the nearest stop of the new route.</p>
 
 <h2 id="upkeep">Maintenance and wear</h2>
 <p>Every year each train costs its engine's upkeep, plus 500 a car, plus <b>wear</b>, which grows every year it runs:

@@ -1,0 +1,130 @@
+// The route-and-wagons control in the train dialog: one row per stop (grip, number, station box), each with the
+// wagons the train leaves it with (or "Same wagons"), a wagon picker with pictures, × under each wagon, the speed
+// with those wagons; stops added through a station box with a search field, removed from the top of it (with Undo),
+// and moved by dragging their grip, by mouse or by touch. Buy train with your station in focus starts there.
+import assert from 'node:assert/strict';
+import { PAGE, launch, startGame, collectErrors, closeModals, clickTile, addStop, addWagon, planOnPage } from '../browser.mjs';
+
+const b = await launch();
+const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
+const p = await ctx.newPage();
+const errors = collectErrors(p);
+await p.goto(PAGE);
+await startGame(p);
+// four stations on one network
+const ids = await p.evaluate(() => {
+  const { game, api } = window.__game;
+  game.cash = 1e8;
+  const towns = game.world.cities, served = [towns[0]];
+  api.placeStation(game, towns[0].x, towns[0].y);
+  while (game.stations.length < 4) {
+    let best = null;
+    for (const a of served) for (const c of towns) if (!served.includes(c)) { const d = Math.hypot(c.x - a.x, c.y - a.y); if (d > 5 && (!best || d < best.d)) best = { a, c, d }; }
+    served.push(best.c);
+    const path = api.findBuildPath(game.world, best.a, best.c);
+    if (path && api.layTrack(game, path).ok) api.placeStation(game, best.c.x, best.c.y);
+  }
+  window.__game.scene.redrawTrack(); window.__game.scene.redrawStations();
+  return game.stations.map(s => s.id);
+});
+const [A, B, C, D] = ids;
+await closeModals(p);
+
+// Buy train with station C in focus: C is the first stop, with the usual wagons
+const at = await p.evaluate(id => { const s = window.__game.game.stations[id]; window.__game.scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.5); return { x: s.x, y: s.y }; }, C);
+await p.waitForTimeout(200);
+await clickTile(p, at);
+await closeModals(p);
+await p.keyboard.press('b');
+await p.waitForSelector('#modal .plan-stop');
+let plan = await planOnPage(p);
+assert.equal(plan.length, 1);
+assert.equal(plan[0].station, C, 'the station in focus first');
+assert.ok(plan[0].wagons.length > 0, 'with wagons');
+assert.match(await p.textContent('#modal .plan-stop .speed'), /\d+ mph/, 'and its speed');
+
+// the station box: a search field; a station already on the route says which stop; not the same one side by side
+await p.click('#modal [data-add-stop]');
+await p.waitForSelector('#modal .pick-pop input[name="find-station"]');
+assert.equal(await p.locator('#modal .pick-pop .remove-stop').count(), 0, 'a new stop: nothing to remove');
+assert.match(await p.locator(`#modal [data-station-choice="${C}"]`).textContent(), /stop 1/);
+assert.ok(await p.locator(`#modal [data-station-choice="${C}"]`).isDisabled(), 'not C straight after C');
+const nameOf = id => p.evaluate(i => window.__game.game.stations[i].name, id);
+await p.fill('#modal .pick-pop input[name="find-station"]', (await nameOf(A)).slice(0, 4));
+const shown = await p.locator('#modal .pick-pop [data-station-choice]:visible').evaluateAll(bs => bs.map(b => +b.dataset.stationChoice));
+assert.ok(shown.includes(A) && shown.length < 4, `the search narrows the list (${shown})`);
+await p.click(`#modal [data-station-choice="${A}"]`);
+await addStop(p, B);
+plan = await planOnPage(p);
+assert.deepEqual(plan.map(s => s.station), [C, A, B]);
+assert.deepEqual([plan[1].wagons, plan[2].wagons], [null, null], 'new stops: the same wagons');
+assert.equal(await p.locator('#modal .plan-stop').nth(1).locator('.same-label').count(), 1, '"Same wagons"');
+assert.match(await p.textContent('#modal .route-back'), /then back to/);
+
+// wagons: Change here, the picker (those that suit the route first), × under each wagon
+await p.locator('#modal .plan-stop').nth(1).locator('[data-change]').click();
+plan = await planOnPage(p);
+assert.deepEqual(plan[1].wagons, plan[0].wagons, 'Change here: starting from the wagons it came with');
+await p.click('#modal [data-pick-wagon="1"]');
+await p.waitForSelector('#modal .pick-pop [data-wagon-choice]');
+assert.ok(await p.locator('#modal .pick-pop [data-wagon-choice] svg').count() > 0, 'with pictures');
+await p.screenshot({ path: 'shots/route-plan-wagons.png' });
+await p.click('#modal [data-wagon-choice="coal"]');
+plan = await planOnPage(p);
+assert.equal(plan[1].wagons.at(-1), 'coal', 'added at the back');
+const before = plan[1].wagons;
+await p.locator('#modal .plan-stop').nth(1).locator('.wagon-x').first().click(); // (the leftmost: the last added)
+plan = await planOnPage(p);
+assert.deepEqual(plan[1].wagons, before.slice(0, -1), 'the coal taken off again');
+await addWagon(p, 1, 'mail');
+plan = await planOnPage(p);
+assert.equal(plan[1].wagons.length, before.length);
+// Same wagons again, from the top of the picker
+await p.click('#modal [data-pick-wagon="1"]');
+await p.click('#modal [data-same="1"]');
+assert.equal((await planOnPage(p))[1].wagons, null);
+await p.screenshot({ path: 'shots/route-plan.png' });
+
+// remove a stop from the top of its station box; Undo brings it back
+await p.locator('#modal .plan-stop').nth(1).locator('[data-pick-station]').click();
+await p.click('#modal .pick-pop .remove-stop');
+assert.deepEqual((await planOnPage(p)).map(s => s.station), [C, B]);
+assert.match(await p.textContent('#modal .undo-toast'), /removed/);
+await p.click('#modal .undo-toast [data-undo]');
+assert.deepEqual((await planOnPage(p)).map(s => s.station), [C, A, B], 'undone');
+
+// drag the last stop to the top by its grip (mouse): it becomes the first, and so names wagons
+const grip = k => p.locator('#modal .plan-stop').nth(k).locator('.grip');
+const box = async k => (await p.locator('#modal .plan-stop').nth(k).boundingBox());
+let g = await grip(2).boundingBox(), top = await box(0);
+await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+await p.mouse.down();
+for (let s = 1; s <= 10; s++) await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + ((top.y + 5 - (g.y + g.height / 2)) * s) / 10);
+assert.equal(await p.locator('#modal .plan-ghost').count(), 1, 'a slot shows where it lands');
+await p.mouse.up();
+plan = await planOnPage(p);
+assert.deepEqual(plan.map(s => s.station), [B, C, A], 'B first');
+assert.ok(Array.isArray(plan[0].wagons), 'the first stop names wagons');
+
+// and by touch: the first back to the end
+const cdp = await ctx.newCDPSession(p);
+g = await grip(0).boundingBox();
+const end = await box(2), x = g.x + g.width / 2, y0 = g.y + g.height / 2, y1 = end.y + end.height - 5;
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] });
+for (let s = 1; s <= 10; s++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + ((y1 - y0) * s) / 10, id: 1 }] });
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+await p.waitForTimeout(100);
+assert.deepEqual((await planOnPage(p)).map(s => s.station), [C, A, B], 'dragged by touch');
+
+// bought as planned
+await addStop(p, D);
+await p.click('#modal [data-buy]');
+await p.waitForTimeout(300);
+const t = await p.evaluate(() => window.__game.game.trains.at(-1).route);
+assert.deepEqual(t.map(s => s.station), [C, A, B, D]);
+assert.ok(Array.isArray(t[0].wagons) && Array.isArray(t[2].wagons), 'C names wagons, and B still the ones it got as the first');
+assert.deepEqual([t[1].wagons, t[3].wagons], [null, null]);
+
+assert.deepEqual(errors, []);
+await b.close();
+console.log('route-plan ok');

@@ -46,7 +46,7 @@ test('a new route on a refit: up to nine stops as well', () => {
 
 // ---- a station more than once on a route
 
-import { advance, tidyRoute } from '../src/game.js';
+import { advance, routeWithout } from '../src/game.js';
 
 test('a route may call at a station more than once: A, B, C, B (and back to A)', () => {
   const g = tenStations();
@@ -82,8 +82,9 @@ test('never the same station twice in a row, nor ending where it starts (it goes
 });
 
 test('a station dropped from a route: stops left side by side and the same are merged', () => {
-  assert.deepEqual(tidyRoute([1, 2, 2, 3]), [1, 2, 3]);
-  assert.deepEqual(tidyRoute([1, 2, 1]), [1, 2], 'not ending where it starts');
-  assert.deepEqual(tidyRoute([1, 1, 1]), [1]);
-  assert.deepEqual(tidyRoute([1, 2, 3, 2]), [1, 2, 3, 2], 'a good route is left alone');
+  const ids = r => r.map(s => s.station), stops = (...xs) => xs.map((station, k) => ({ station, wagons: k ? null : ['mail'] }));
+  assert.deepEqual(ids(routeWithout(stops(1, 2, 9, 2, 3), 9)), [1, 2, 3]);
+  assert.deepEqual(ids(routeWithout(stops(1, 2, 9, 1), 9)), [1, 2], 'not ending where it starts');
+  assert.deepEqual(ids(routeWithout(stops(1, 9, 1, 9, 1), 9)), [1]);
+  assert.deepEqual(ids(routeWithout(stops(1, 2, 3, 2), 9)), [1, 2, 3, 2], 'a good route is left alone');
 });

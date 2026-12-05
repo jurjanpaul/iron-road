@@ -1,7 +1,7 @@
 // Running costs in the UI: cars priced in the Buy dialog, a train's earnings against its maintenance,
 // a new engine for an old train, the economic climate, and the annual report's expense lines.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -14,8 +14,7 @@ const cash = () => p.evaluate(() => window.__game.game.cash);
 // 1. the Buy dialog prices the cars too
 await p.keyboard.press('b');
 await p.waitForSelector('.buy');
-await p.click('.stop[data-stop="0"]');
-await p.click('.stop[data-stop="1"]');
+await setRoute(p, [0, 1]);
 // only engines that can be had now are shown (in 1830: the Grasshopper alone)
 const offered = await p.evaluate(() => [...document.querySelectorAll('.loco-card')].map(c => c.dataset.loco));
 const available = await p.evaluate(() => window.__game.api.availableLocos(window.__game.game).map(l => l.id));

@@ -1,6 +1,6 @@
 // Every pop-up dialog can be closed both ways: the × at its top right, and a text button at its bottom.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute } from '../browser.mjs';
 
 const browser = await launch();
 for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]) {
@@ -82,6 +82,8 @@ const api = f => p.evaluate(f);
 if (device.viewport.width < 500) await p.setViewportSize({ width: 375, height: 480 }); // a small phone: the dialog must scroll
 await p.keyboard.press('b');
 await p.waitForSelector('#modal .buy');
+await setRoute(p, [0, 1]); // (with a route: taller)
+await p.evaluate(() => { document.getElementById('modal').scrollTop = 0; }); // (back at the top, after the clicks)
 // (the dialog slides in: measure once it is still, however long that takes on a busy machine)
 await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'), null, { timeout: 15000 });
 const parts = () => p.evaluate(() => { const r = q => document.querySelector(`#modal ${q}`).getBoundingClientRect().top; return { x: r('.close-x'), help: r('.help-x'), h1: r('.sheet-head h1'), foot: r('footer'), sheet: r('.sheet') }; });

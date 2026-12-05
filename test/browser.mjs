@@ -76,6 +76,27 @@ export const buildLine = (page, { ranges = [[10, 16]], bigTown = false, cars = [
     return { a: town(a), c: town(c), train: train.id };
   }, { ranges, bigTown, cars, zoom });
 
+// The train dialog's route-and-wagons control: a stop added (through its station box), a wagon added to stop k
+// (through its picker); the plan as the dialog shows it: per stop its station and wagons (null: "Same wagons").
+export async function addStop(page, id) {
+  await page.click('#modal [data-add-stop]');
+  await page.click(`#modal [data-station-choice="${id}"]`);
+}
+export async function addWagon(page, k, type) {
+  await page.click(`#modal [data-pick-wagon="${k}"]`);
+  await page.click(`#modal [data-wagon-choice="${type}"]`);
+}
+// The route set to these stations from scratch (any stop already there removed first).
+export async function setRoute(page, ids) {
+  while (await page.locator('#modal .plan-stop').count()) {
+    await page.click('#modal .plan-stop [data-pick-station]');
+    await page.click('#modal .pick-pop .remove-stop');
+  }
+  for (const id of ids) await addStop(page, id);
+}
+export const planOnPage = page => page.$$eval('#modal .plan-stop', lis => lis.map(li => ({
+  station: +li.dataset.station, wagons: li.dataset.wagons === 'same' ? null : li.dataset.wagons.split(',').filter(Boolean) })));
+
 // The Trains pop-up (from the button under Cash): opens it and, given a train's id, picks that train.
 export async function pickTrain(page, id) {
   await page.click('#trains-btn');

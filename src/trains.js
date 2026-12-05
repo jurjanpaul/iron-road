@@ -45,31 +45,35 @@ export function routeProblem(g, stops) {
   return null;
 }
 
-// A route with stops side by side and the same merged (also the last into the first), e.g. once a station is dropped.
-export function tidyRoute(stops) {
-  const out = stops.filter((id, k) => k === 0 || id !== stops[k - 1]);
-  while (out.length > 1 && out.at(-1) === out[0]) out.pop();
-  return out;
+// What is wrong with a plan (a route whose stops name the wagons the train leaves them with), if anything: its
+// stations as for any route (routeProblem); the first stop names its wagons; no set longer than a train pulls.
+export function planProblem(g, plan) {
+  const bad = routeProblem(g, plan.map(s => s.station));
+  if (bad) return bad;
+  if (!plan[0].wagons) return 'The first stop must say which wagons the train has';
+  if (plan.some(s => s.wagons?.length > MAX_CARS)) return `A train pulls at most ${MAX_CARS} cars`; // (or none: an engine alone)
+  return null;
 }
 
+// A train is bought with its plan: `stops` as stops ({ station, wagons }), or as station ids with `cars` the wagons
+// it leaves the first with (planOf). It owns as many wagons as its longest set, all paid for now.
 export function buyTrain(g, locoId, cars, stops) {
   const loco = availableLocos(g).find(l => l.id === locoId);
   if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
-  if (cars.length > MAX_CARS) return { ok: false, error: `A train pulls at most ${MAX_CARS} cars` }; // (or none: an engine alone)
-  const bad = routeProblem(g, stops);
+  const plan = planOf(cars, stops), bad = planProblem(g, plan);
   if (bad) return { ok: false, error: bad };
-  const shop = engineShopFor(g, g.stations[stops[0]]);
-  if (!shop) return { ok: false, error: `No engine shop is connected to ${g.stations[stops[0]].name}: build one on its line` };
-  if (!spend(g, loco.price + cars.length * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash' };
+  const shop = engineShopFor(g, g.stations[plan[0].station]);
+  if (!shop) return { ok: false, error: `No engine shop is connected to ${g.stations[plan[0].station].name}: build one on its line` };
+  if (!spend(g, loco.price + longestSet(plan) * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash' };
   // numbers are never reused, even after a train is retired
   const id = Math.max(g.trainSeq ?? 0, ...g.trains.map(t => t.id + 1));
   g.trainSeq = id + 1;
   const train = {
     id, name: `No. ${id + 1} ${loco.name}`, loco,
-    wagons: wagonsOf(cars), route: routeFrom(stops), stopIdx: 0,
+    wagons: wagonsOf(plan[0].wagons), route: plan, stopIdx: 0,
     builtAt: shop.id,
     // built at the shop: there it leaves (after a day) for its first stop, unless that is the shop itself
-    ...(shop.id === stops[0] ? { state: 'loading', timer: loadDays(g, shop) } : { state: 'shop', timer: 1 }),
+    ...(shop.id === plan[0].station ? { state: 'loading', timer: loadDays(g, shop) } : { state: 'shop', timer: 1 }),
     path: null, pos: 0, lengths: [],
     revenueYear: 0, revenueTotal: 0, lastTrip: 0, warned: false, delivered: 0,
     built: g.date.year, wear: 0, serviced: false,
@@ -78,18 +82,27 @@ export function buyTrain(g, locoId, cars, stops) {
   return { ok: true, train };
 }
 
-// A refit: new cars and route. As in the original, only cars added are paid for (when ordered). The train is never
-// moved: new cars go on at its next stop, after it has delivered there (at once if it stands at a station), and a new
-// route takes over from where it is (see reroute).
-// A train's route: its stops in order, each { station } (a station's id; later, what more a stop may hold). Read
-// only through these: the stations of the route, in order; the station of stop k.
-export const routeFrom = ids => ids.map(station => ({ station }));
+// A train's route: its stops in order, each { station, wagons }: a station's id, and the wagon types the train leaves
+// that stop with (in order, the engine's end last), or null: as it came. The first stop always names them. Read
+// through these: the stations of the route, in order; the station of stop k; the wagons it leaves stop k with.
+export const routeFrom = (ids, cars = null) => ids.map((station, k) => ({ station, wagons: k === 0 && cars ? [...cars] : null }));
 export const routeOf = train => train.route.map(s => s.station);
 export const stopStation = (train, k) => train.route[k]?.station;
+export function leavesWith(route, k) {
+  for (let j = k; j >= 0; j--) if (route[j]?.wagons) return route[j].wagons;
+  return route[0]?.wagons ?? [];
+}
+// A plan from station ids and the wagons for the first stop, or a copy of one already made of stops.
+export const planOf = (cars, stops) => stops.map((s, k) => (typeof s === 'object'
+  ? { station: s.station, wagons: s.wagons ? [...s.wagons] : k === 0 && cars ? [...cars] : null }
+  : { station: s, wagons: k === 0 ? [...cars] : null }));
+const longestSet = route => Math.max(0, ...route.map(s => s.wagons?.length ?? 0));
 // A train's wagons: one list, each wagon its type and its load (null, or { type, from, loadedDay }).
 export const wagonsOf = types => types.map(type => ({ type, load: null }));
 export const carTypes = train => train.wagons.map(w => w.type);
-export const carsToCome = train => train.newCars ?? carTypes(train);
+// The wagons a train owns: those of its longest set, or more while it still runs with more (until it calls where
+// it leaves some). As in the original, you pay only when that number goes up.
+export const ownedCars = train => Math.max(train.wagons.length, longestSet(train.route));
 // Where a train is in its route, asked only through these (its fields: state, stopIdx, nextIdx, at):
 // the station it stands at, when not on its way: its shop, a stop, or a station its new route left out;
 export const standsAt = (g, train) => g.stations[train.state === 'shop' ? train.builtAt : train.at ?? stopStation(train, train.stopIdx)];
@@ -101,27 +114,28 @@ export function stopNext(train) {
   if (train.state === 'shop') return 0;
   return train.at != null ? null : (train.stopIdx + 1) % train.route.length;
 }
-export function refitTrain(g, train, { cars, stops }) {
-  if (cars.length > MAX_CARS) return { ok: false, error: `A train pulls at most ${MAX_CARS} cars` }; // (or none: an engine alone)
-  const bad = routeProblem(g, stops);
+// A refit: a new plan (`route` as stops, or `stops` as station ids with `cars` for the first). Wagons added to the
+// most the train owns are paid for now. The train is never moved: a new route takes over from where it is (see
+// reroute), and it changes wagons where a stop says so, after delivering there: at once if it stands at that stop.
+export function refitTrain(g, train, { route, cars, stops }) {
+  const plan = planOf(cars, route ?? stops), bad = planProblem(g, plan);
   if (bad) return { ok: false, error: bad };
-  const added = Math.max(0, cars.length - carsToCome(train).length);
+  const added = Math.max(0, longestSet(plan) - ownedCars(train));
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
-  if (!same(stops, routeOf(train))) changeRoute(g, train, stops);
-  orderWagons(g, train, cars);
+  if (!same(plan.map(s => s.station), routeOf(train))) changeRoute(g, train, plan);
+  else train.route = plan;
+  changeHere(g, train);
   return { ok: true };
 }
-
-// Changing wagons happens at stops: a train takes on the wagons it is to have when it calls (wagonsAt), after it has
-// delivered there. Ordered for it as a whole (a refit), they go on at its next stop: at once if it stands at a
-// station, else when it gets there (newCars meanwhile). (A stop of its route may later name its own wagons.)
-function orderWagons(g, train, cars) {
-  if (same(cars, carTypes(train))) delete train.newCars;
-  else if (train.state === 'moving') train.newCars = [...cars];
-  else changeCars(g, train, cars, standsAt(g, train));
+// A train standing at a stop of its route (or new in its shop, for its first) takes the wagons that stop names now.
+function changeHere(g, train) {
+  if (train.state === 'moving' || (train.at != null && train.state !== 'shop')) return;
+  const wanted = wagonsAt(train, train.state === 'shop' ? 0 : train.stopIdx);
+  if (wanted && !same(wanted, carTypes(train))) changeCars(g, train, wanted, standsAt(g, train));
 }
-// The wagons a train is to have when it calls at stop k: what was ordered for its next stop, or null: no change.
-const wagonsAt = (train, k) => train.newCars ?? null; // (k: the stop, for when stops name wagons of their own)
+
+// The wagons a train is to leave stop k with, or null: as it came.
+const wagonsAt = (train, k) => train.route[k]?.wagons ?? null;
 const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 
 // New cars on a train at a station: loads in cars of a kind it keeps stay aboard, the rest go back on the platform.
@@ -129,7 +143,6 @@ function changeCars(g, train, cars, station) {
   const aboard = train.wagons.map(w => w.load).filter(Boolean);
   train.wagons = cars.map(type => { const k = aboard.findIndex(l => l.type === type); return { type, load: k < 0 ? null : aboard.splice(k, 1)[0] }; });
   for (const load of aboard) if (station) station.waiting[load.type] = Math.min(capFor(station, load.type), (station.waiting[load.type] ?? 0) + 1);
-  delete train.newCars;
   priorityRefit(train, g);
 }
 
@@ -137,9 +150,9 @@ function changeCars(g, train, cars, station) {
 // also has: it carries on there, and along the new route from it. Otherwise: on its way, it turns for the stop of the
 // new route nearest by rail from where it is; at a station, it leaves from there for that stop. A new train in its
 // shop leaves for the new first stop.
-function reroute(g, train, stops) {
-  const old = routeOf(train);
-  train.route = routeFrom(stops);
+function reroute(g, train, plan) {
+  const old = routeOf(train), stops = plan.map(s => s.station);
+  train.route = plan;
   if (train.state === 'shop') { train.stopIdx = 0; return; }
   const moving = train.state === 'moving';
   const cur = moving ? old[train.nextIdx] : train.at ?? old[train.stopIdx];
@@ -221,14 +234,33 @@ export function renameTrain(g, train, name) {
   return { ok: true };
 }
 
-// The one way a train's route changes (a refit, a station lost in a rate war): the new route takes over from where
-// the train is (see reroute). A route of fewer than two stops leaves the train without one: it waits, empty, for a
-// new route.
-export function changeRoute(g, train, stops) {
-  if (stops.length >= 2) return reroute(g, train, stops);
-  train.route = routeFrom(stops); train.stopIdx = 0; train.state = 'stuck'; train.timer = 5; train.path = null;
+// The one way a train's route changes (a refit, a station lost in a rate war): the new route (stops) takes over from
+// where the train is (see reroute). A route of fewer than two stops leaves the train without one: it waits, empty,
+// for a new route.
+export function changeRoute(g, train, route) {
+  const plan = planOf(null, route);
+  if (plan.length >= 2) return reroute(g, train, plan);
+  train.route = plan; train.stopIdx = 0; train.state = 'stuck'; train.timer = 5; train.path = null;
   delete train.at;
   for (const w of train.wagons) w.load = null;
+}
+
+// A route without a station (lost in a rate war), as the train would have run it: a dropped stop's wagons go to the
+// next stop (unless it names its own); the same station left side by side is merged (also the last into the first),
+// keeping the wagons it leaves with; the first stop still names wagons.
+export function routeWithout(route, id) {
+  const out = [];
+  let carry = null;
+  for (const s of route) {
+    if (s.station === id) { carry = s.wagons ?? carry; continue; }
+    const wagons = s.wagons ?? carry, prev = out.at(-1);
+    carry = null;
+    if (prev?.station === s.station) prev.wagons = wagons ? [...wagons] : prev.wagons;
+    else out.push({ station: s.station, wagons: wagons ? [...wagons] : null });
+  }
+  while (out.length > 1 && out.at(-1).station === out[0].station) { const last = out.pop(); carry = last.wagons ?? carry; }
+  if (out.length && !out[0].wagons) out[0].wagons = [...(carry ?? leavesWith(route, route.length - 1))];
+  return out;
 }
 
 // Track under a train on its way has gone (a rate war): it finds a way on from where it is, to the stop it was heading
@@ -337,7 +369,7 @@ function arrive(g, train) {
   if (station.improvements.some(id => IMPROVEMENTS[id].maintains)) train.serviced = true;
   const earned = unloadCars(g, train, station);
   const wanted = wagonsAt(train, train.stopIdx);
-  if (wanted) changeCars(g, train, wanted, station); // (after delivering)
+  if (wanted && !same(wanted, carTypes(train))) changeCars(g, train, wanted, station); // (after delivering)
   priorityAt(g, train, station);
   train.revenueYear += earned; train.revenueTotal += earned; train.lastTrip = earned;
   g.cash += earned; g.revenueTotal += earned; g.ledger.revenue += earned;
@@ -379,7 +411,7 @@ export function stepTrain(g, train, dt) {
 
 // A train's maintenance this year (a quarter if it has called at a shop).
 export function trainMaintenance(g, t) {
-  const full = t.loco.upkeep + t.wagons.length * CAR_UPKEEP + t.wear;
+  const full = t.loco.upkeep + ownedCars(t) * CAR_UPKEEP + t.wear;
   return Math.round(t.serviced ? full * SERVICED_SHARE : full);
 }
 // cash less bonds, plus the stock the railroad holds in other railroads at what it would fetch.
@@ -388,7 +420,7 @@ export function trainMaintenance(g, t) {
 // what they cost, as in the original's balance sheet, for as long as the railroad still has them: what is
 // retired, replaced, torn up or lost is written off. Stock in other railroads counts at what selling it
 // would fetch; its own (treasury) stock not at all.
-export const trainBookValue = t => t.loco.price + t.wagons.length * CAR_PRICE; // only cars added are paid for
+export const trainBookValue = t => t.loco.price + ownedCars(t) * CAR_PRICE;
 // How full a train's wagons are, per wagon type (in consist order) and in total.
 export function loadByType(train) {
   const pct = (full, cars) => (cars ? Math.round((100 * full) / cars) : 0);

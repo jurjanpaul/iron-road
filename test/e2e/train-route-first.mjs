@@ -1,4 +1,5 @@
-// A train's route comes before its wagons: in its panel and in the Buy and Refit dialogs. And each train in the Trains
+// A train's route comes before its wagons: in its panel, and each stop's station before its wagons in the Buy and
+// Refit dialogs. And each train in the Trains
 // pop-up has its own "Change route & cars" button, which opens the Refit dialog straight away.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain } from '../browser.mjs';
@@ -25,17 +26,17 @@ assert.match(await edit.textContent(), /Change route & cars/);
 await edit.click();
 await p.waitForSelector('#modal [data-buy]');
 assert.equal(await p.textContent('#modal header h1'), 'Refit', 'the Refit dialog opens');
-// in it, the route before the wagons
-assert.ok(await before('#modal', '.route-list', '.consist-pic'), 'Refit: the route before the consist');
+// in it, each stop's station before its wagons
+assert.ok(await before('#modal', '.plan-stop .plan-head', '.plan-stop .plan-wagons'), 'Refit: the station before the wagons');
 const heads = await p.$$eval('#modal h4', hs => hs.map(h => h.firstChild.textContent.trim()));
-assert.ok(heads.indexOf('Route') < heads.indexOf('Consist'), heads.join(', '));
+assert.ok(heads.includes('Route and wagons'), heads.join(', '));
 await closeModals(p);
 
 // the Buy dialog too
 await p.click('#tools [data-tool="train"]');
 await p.waitForSelector('#modal [data-buy]');
 const buyHeads = await p.$$eval('#modal h4', hs => hs.map(h => h.firstChild.textContent.trim()));
-assert.ok(buyHeads.indexOf('Route') < buyHeads.indexOf('Consist'), buyHeads.join(', '));
+assert.ok(buyHeads.includes('Route and wagons'), buyHeads.join(', '));
 await closeModals(p);
 
 // the train's panel: its route before its wagons and their load

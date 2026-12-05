@@ -2,7 +2,7 @@
 // wagons; oil struck in Pennsylvania in 1859 comes onto the map then, with the news, its badge shown and the
 // landscape painted again there.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, tileOnScreen } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, tileOnScreen, setRoute, addWagon, planOnPage } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
@@ -28,37 +28,43 @@ await closeModals(p);
 await p.evaluate(() => { window.__game.game.speed = 0; });
 await p.click('#tools [data-tool="train"]');
 await p.waitForSelector('#modal .buy');
-// no route yet: nothing marked; then a route of the line's two stations
-assert.equal(await p.locator('#modal .wagon-types li.fits').count(), 0, 'no route, no suggestions');
-for (const id of await p.$$eval('#modal .stops [data-stop]', bs => bs.map(b => b.dataset.stop))) await p.click(`#modal .stops [data-stop="${id}"]`);
-// every kind of wagon Britain has, A to Z, each with − and +; those that suit the route marked, with where they go
-const kinds = await p.$$eval('#modal .wagon-types li', lis => lis.map(li => ({ add: li.querySelector('[data-add]').dataset.add, name: li.querySelector('.what b').textContent, fits: li.classList.contains('fits'), why: li.querySelector('.what small')?.textContent ?? '' })));
+// a route of the line's two stations; the wagon picker of its first stop
+await setRoute(p, [0, 1]);
+await p.click('#modal [data-pick-wagon="0"]');
+// every kind of wagon Britain has: those that suit the route first, with where they go; the others saying why not;
+// each group A to Z
+const kinds = await p.$$eval('#modal .wagons-pop [data-wagon-choice]', bs => bs.map(b => ({ add: b.dataset.wagonChoice, name: b.lastElementChild.firstChild.textContent.trim(), fits: !b.closest('li').classList.contains('off'), why: b.querySelector('small')?.textContent ?? '' })));
 assert.deepEqual(kinds.map(k => k.add).sort(), ['beer', 'chemicals', 'coal', 'cotton', 'fertiliser', 'goods', 'hops', 'livestock', 'mail', 'nitrate', 'passengers', 'salt', 'steel', 'textiles', 'wool']);
-assert.deepEqual(kinds.map(k => k.name), kinds.map(k => k.name).slice().sort((a, b) => a.localeCompare(b)), 'A to Z');
+const on = kinds.filter(k => k.fits), off = kinds.filter(k => !k.fits);
+assert.deepEqual(kinds, [...on, ...off], 'those that suit the route first');
+for (const group of [on, off]) assert.deepEqual(group.map(k => k.name), group.map(k => k.name).slice().sort((a, b) => a.localeCompare(b)), 'A to Z');
 for (const k of ['mail', 'passengers']) assert.deepEqual(kinds.find(x => x.add === k), { ...kinds.find(x => x.add === k), fits: true, why: 'every stop' }, k);
-assert.ok(kinds.filter(k => !k.fits).every(k => /route/.test(k.why)), 'the others say why not');
-const count = k => p.locator(`#modal .wagon-types [data-add="${k}"]`).locator('xpath=..').locator('b').textContent();
-const wagons = () => p.locator('#modal .consist-pic .wagon').count();
+assert.ok(off.every(k => /route/.test(k.why)), 'the others say why not');
+await p.click('#modal [data-pick-wagon="0"]'); // (closed)
+const wagons = () => p.locator('#modal .plan-stop:first-child .w').count();
+const set = async () => (await planOnPage(p))[0].wagons;
 const had = await wagons();
-await p.click('#modal [data-add="beer"]');
-await p.click('#modal [data-add="beer"]');
-assert.equal(await count('beer'), '2');
+await addWagon(p, 0, 'beer');
+await addWagon(p, 0, 'beer');
+assert.equal((await set()).filter(c => c === 'beer').length, 2);
 assert.equal(await wagons(), had + 2, 'drawn in the train');
-await p.click('#modal [data-less="beer"]');
-assert.equal(await count('beer'), '1', '− takes one off');
-// one × per kind, over its last-added wagon (the leftmost of its kind); the train on one line, however many wagons
-const kindsIn = await p.$$eval('#modal .consist-pic .wagon', ws => ws.map(w => w.dataset.kind));
-assert.deepEqual(await p.$$eval('#modal .consist-pic .wagon-x', xs => xs.map(x => x.dataset.less)), [...new Set(kindsIn)], 'one × per kind');
-await p.click('#modal .consist-pic .wagon:first-child .wagon-x'); // (beer, the last added: on the left)
-assert.equal(await count('beer'), '0', '× takes one of its kind off');
+// a × under each wagon; the leftmost is the last added
+assert.equal(await p.locator('#modal .plan-stop:first-child .wagon-x').count(), had + 2, 'a × under each wagon');
+await p.click('#modal .plan-stop:first-child .w:first-child .wagon-x');
+assert.equal((await set()).filter(c => c === 'beer').length, 1, '× takes that wagon off');
+await p.click('#modal .plan-stop:first-child .w:first-child .wagon-x');
 assert.equal(await wagons(), had);
-while (await wagons() < 8) await p.click('#modal [data-add="passengers"]');
-const tops = await p.$$eval('#modal .consist-pic > *', es => es.map(e => Math.round(e.getBoundingClientRect().bottom)));
+// the train on one line, however many wagons; the × not shrunk
+while (await wagons() < 8) await addWagon(p, 0, 'passengers');
+const tops = await p.$$eval('#modal .plan-stop:first-child .train > *', es => es.map(e => Math.round(e.getBoundingClientRect().bottom)));
 assert.equal(new Set(tops).size, 1, `eight wagons and the engine on one line (${tops})`);
-const sizes = await p.$$eval('#modal .consist-pic .wagon-x', xs => xs.map(x => Math.round(x.getBoundingClientRect().width)));
+const sizes = await p.$$eval('#modal .plan-stop:first-child .wagon-x', xs => xs.map(x => Math.round(x.getBoundingClientRect().width)));
 assert.ok(sizes.every(s => s >= 22), `× not shrunk (${sizes})`);
-while (await wagons() > had) await p.click('#modal [data-less="passengers"]');
-await p.click('#modal [data-add="beer"]');
+await p.click('#modal [data-pick-wagon="0"]');
+assert.ok(await p.locator('#modal [data-wagon-choice="beer"]').isDisabled(), 'no ninth wagon');
+await p.click('#modal [data-pick-wagon="0"]');
+while (await wagons() > had) await p.click('#modal .plan-stop:first-child .w:first-child .wagon-x');
+await addWagon(p, 0, 'beer');
 await p.screenshot({ path: 'shots/chains-buy-gb.png' });
 await p.click('#modal [data-close]');
 

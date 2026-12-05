@@ -1,7 +1,7 @@
 // Feedback is seen: the outcome of an action taken in a dialog shows inside that dialog (pinned to the
 // bottom of its scrolling body), and a passing message (a toast) is drawn above any open dialog, never under it.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, setRoute } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
@@ -43,7 +43,7 @@ await closeModals(p);
 await p.evaluate(() => (window.__game.game.cash = 5e6));
 await p.keyboard.press('b');
 await p.waitForSelector('.buy [data-buy]');
-for (const stop of await p.locator('.buy [data-stop]').all()) await stop.click(); // the route: both stations
+await setRoute(p, [0, 1]); // the route: both stations
 // (pressed before the dialog shows that, as it soon does)
 await p.evaluate(() => {
   for (const s of window.__game.game.stations) s.improvements = s.improvements.filter(i => i !== 'engineshop');

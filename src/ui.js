@@ -67,7 +67,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const ui = { game, openModal, closeModal, toast, renderLedger, select, setTool, linkPlaces };
   const { openNewsLog, gazette, annualReport, addTicker } = createNews(ui);
   const openFinances = tab => showFinances(ui, tab);
-  const openTrainDialog = existing => showTrainDialog(ui, existing);
+  // (a new train starts at your station in focus)
+  const openTrainDialog = existing => showTrainDialog(ui, existing, { first: !existing && st.selected?.kind === 'station' ? st.selected.id : null });
 
   // ---------- toolbar ----------
   const toolsEl = $('#tools');

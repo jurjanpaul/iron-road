@@ -102,14 +102,12 @@ export function createPanel({ game, st, places, toolHTML }) {
 
   function trainHTML(t) {
     const consist = t.wagons.map(({ type: c, load }) => `<span class="car ${load ? 'full' : ''}" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}${load ? ' (loaded)' : ''}"></span>`).join('');
-    const coming = t.newCars && `<p class="sub">New cars, to go on at its next stop:</p><div class="consist">${t.newCars.map(c => `<span class="car" style="--c:${hex(CARGO[c].color)}" title="${CARGO[c].name}"></span>`).join('')}</div>`;
     return `${routeHTML(t)}<p class="sub">${t.loco.wheels} ${esc(t.loco.name)} · ${t.loco.mph} mph</p>
       <button class="btn small brass" data-edit="${t.id}">Change route &amp; cars</button>
       ${t.priority && game.priority ? `<div class="priority-note"><b>Carrying the priority shipment</b><span>${CARGO[game.priority.cargo].name} for ${placeLink(game.stations[game.priority.to])} · ${money(Math.round(game.priority.fee))} if delivered now</span></div>` : ''}
       <h4>Route</h4>${routeHTML(t, { list: true })}
       <p>${trainStatus(t)}</p>
       <div class="consist"><span class="loco"></span>${consist}</div>
-      ${coming || ''}
       ${loadHTML(t)}
       <div class="stats"><div><small>This year</small><b>${money(t.revenueYear)}</b></div><div><small>Lifetime</small><b>${money(t.revenueTotal)}</b></div><div><small>Last trip</small><b>${money(t.lastTrip)}</b></div></div>
       ${maintenanceHTML(t)}`;

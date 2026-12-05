@@ -1,6 +1,6 @@
 // A locomotive may run on its own: bought with no wagons, it runs, and shows in its panel and the Trains pop-up.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain, setRoute } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
@@ -13,9 +13,9 @@ const before = await p.evaluate(() => window.__game.game.trains.length);
 
 await p.click('#tools [data-tool="train"]');
 await p.waitForSelector('#modal .buy');
-for (const id of await p.$$eval('#modal .stops [data-stop]', bs => bs.map(b => b.dataset.stop))) await p.click(`#modal .stops [data-stop="${id}"]`);
-while (await p.locator('#modal .consist-pic .wagon-x').count()) await p.click('#modal .consist-pic .wagon-x');
-assert.equal(await p.locator('#modal .consist-pic .wagon').count(), 0, 'no wagons');
+await setRoute(p, [0, 1]);
+while (await p.locator('#modal .plan-stop .wagon-x').count()) await p.click('#modal .plan-stop .wagon-x');
+assert.equal(await p.locator('#modal .plan-stop:first-child .w').count(), 0, 'no wagons');
 assert.match(await p.textContent('#modal section:last-child'), /engine runs on its own/);
 assert.ok(await p.isEnabled('#modal [data-buy]'), 'Buy train is offered');
 await p.click('#modal [data-buy]');
