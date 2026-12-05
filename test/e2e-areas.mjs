@@ -17,6 +17,8 @@ export const AREAS = {
   'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback', 'panel-layout'],
   'src/ui/news.js': ['news', 'places', 'dialogs', 'europe'],
   'src/ui/train-dialog.js': ['costs', 'cash', 'dialogs', 'trail', 'main', 'feedback', 'route', 'chains', 'refit-running', 'train-edit'],
+  'src/ui/route-editor.js': ['route', 'train-edit', 'refit-running', 'dialogs'],
+  'src/ui/wagon-editor.js': ['costs', 'chains', 'train-edit', 'refit-running', 'engine-alone'],
   'src/ui/bottom-sheet.js': ['phone-panel', 'mobile', 'focus-scroll', 'title-phone', 'panel-layout', 'hidden-bottom', 'home-screen', 'new-game'],
   'src/ui/home-screen.js': ['home-screen', 'hidden-bottom', 'phone-panel'],
   'src/ui/minimap.js': ['main', 'phone-panel', 'scroll-edges'],
