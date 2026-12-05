@@ -2,7 +2,7 @@
 // each, no old news in the ticker, no message, the panel folded and scrolled to the top, the Survey tool, the normal
 // speed, no game-over banner) and nothing of it keeps working behind the scenes (the phone panel's height).
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, tapPast } from '../browser.mjs';
 
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -25,12 +25,12 @@ for (let round = 0; round < 2; round++) {
   // leave the game in a state of its own: the panel opened and scrolled, another tool, a message, news in the ticker
   await p.evaluate(() => { const { game, api } = window.__game; game.stock.price = 9; api.advance(game, 90); });
   await closeModals(p);
-  await p.tap('.tool[data-tool="depot"]');
-  await p.tap('#focus');
+  await tapPast(p, '.tool[data-tool="depot"]'); // (news, such as a first train's, may open over the game at any moment)
+  await tapPast(p, '#focus');
   await p.waitForTimeout(400);
   await p.evaluate(() => { document.querySelector('#side .scroll').scrollTop = 200; });
   // a new game from the Game menu
-  await p.tap('#game-btn');
+  await tapPast(p, '#game-btn');
   await p.waitForSelector('#modal [data-new]');
   await p.tap('#modal [data-new]');
   await p.waitForSelector('.intro [data-begin]');
