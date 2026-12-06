@@ -19,6 +19,8 @@ import { homeScreenCutHere } from './home-screen.js';
 const BAND = [22, 76], ROW_H = 48, PICK_H = 30, K = ROW_H / (BAND[1] - BAND[0]);
 // at the top and foot of an open list: shading, while some of it is out of sight that way
 const MORE = '<div class="shade up" hidden></div><div class="shade down" hidden></div>';
+// Add stop: a line with stops on it, the last one open (the stop to add)
+const STOP_ICON = '<svg class="icon" viewBox="0 0 36 20" width="40" height="22" aria-hidden="true"><path d="M4 10h28" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="5" cy="10" r="3.6" fill="currentColor"/><circle cx="18" cy="10" r="3.6" fill="currentColor"/><circle cx="31" cy="10" r="3.6" fill="#1b211e" stroke="currentColor" stroke-width="2"/></svg>';
 const WAGON_ICON = '<svg class="icon" viewBox="0 0 24 16" width="22" height="15" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7" cy="13" r="2" fill="currentColor"/><circle cx="17" cy="13" r="2" fill="currentColor"/></svg>';
 const art = c => cropArt(carArt(c, false), ...BAND);
 const pickPicture = c => { const a = cropArt(carArt(c, true), ...BAND); return a.replace('<svg ', `<svg width="${Math.round((a.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
@@ -43,7 +45,7 @@ export function routePlan(game, d) {
     const own = d.plan[k].wagons;
     if (!own) return `<div class="plan-wagons same">${train(k, loco)}<div class="plan-actions"><span class="same-label">Same wagons as it came</span><button class="change-here" data-change="${k}">Change here</button></div></div>`;
     return `<div class="plan-wagons">${own.length ? train(k, loco) : '<p class="alone">No wagons: the engine runs on its own</p>'}
-      <div class="plan-actions"><button class="add-wagon" data-pick-wagon="${k}">+ ${WAGON_ICON} Add wagon</button><span class="speed">${speed(own, loco)} mph</span></div></div>
+      <div class="plan-actions"><button class="btn ghost add-wagon" data-pick-wagon="${k}">+ ${WAGON_ICON} Add wagon</button><span class="speed">${speed(own, loco)} mph</span></div></div>
       ${d.pick?.kind === 'wagon' && d.pick.k === k ? wagonBox(k) : ''}`;
   }
   function row(s, k, loco) {
@@ -106,7 +108,7 @@ export function routePlan(game, d) {
     const summary = !n ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}: its longest set</p>`
       : `<p class="summary">The train owns ${many(owned)}${more ? ` · its longest set needs ${more} more` : ''}</p>`;
     return `<div class="plan"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco)).join('')}</ol>
-      ${n < MAX_STOPS ? `<div class="add-stop-row"><button class="add-stop" data-add-stop>+ Add a stop</button>${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}</div>` : ''}
+      ${n < MAX_STOPS ? `<div class="add-stop-row"><button class="btn ghost add-stop" data-add-stop>+ ${STOP_ICON} Add stop</button>${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}</div>` : ''}
       ${after}${summary}
       ${d.undo ? `<div class="undo-toast">${esc(d.undo.text)} <button data-undo>Undo</button></div>` : ''}</div>`;
   }

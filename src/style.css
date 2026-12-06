@@ -646,13 +646,14 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan-wagons .wagon-x:hover, .plan-wagons .wagon-x:focus-visible { color: var(--warn); }
 .plan-wagons .alone { margin: 4px 0; color: var(--cream-dim); font: italic 14px var(--body); }
 .plan-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
-.add-wagon { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 8px; border: 1px dashed var(--brass); background: none; color: var(--brass-hi); font: 600 15px var(--body); }
+.plan .add-wagon { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; font-size: 15px; }
 .add-wagon .icon { display: block; }
 .plan-wagons .speed { color: var(--cream-dim); font: italic 15px var(--body); white-space: nowrap; }
 .plan-wagons.same .train { opacity: 0.5; }
 .plan-wagons .same-label { font: italic 15px var(--body); color: var(--cream-dim); }
 .plan-wagons .change-here { border: 0; background: none; color: var(--brass); text-decoration: underline; font: 15px var(--body); padding: 4px; }
-.plan .add-stop { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9px; border: 1px dashed rgba(255, 255, 255, 0.25); background: none; color: var(--cream); font: 600 15px var(--body); }
+.plan .add-stop { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 48px; font-size: 17px; }
+.plan .add-stop .icon { display: block; }
 .plan .route-back, .plan .route-note, .plan > .muted { margin: 6px 0 0 4px; }
 .plan .summary { color: var(--cream-dim); font: italic 14px var(--body); margin: 8px 0 0 4px; }
 .plan .summary b { color: var(--cream); font-style: normal; }
