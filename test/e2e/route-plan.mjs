@@ -46,7 +46,7 @@ assert.match(await p.textContent('#modal .plan-stop .speed'), /\d+ mph/, 'and it
 // the station box: a search field; a station already on the route says which stop; not the same one side by side
 await p.click('#modal [data-add-stop]');
 await p.waitForSelector('#modal .pick-pop input[name="find-station"]');
-assert.equal(await p.locator('#modal .pick-pop .remove-stop').count(), 0, 'a new stop: nothing to remove');
+assert.equal(await p.locator('#modal .pick-pop .no-station').count(), 0, 'a new stop: no "— no station —"');
 assert.match(await p.locator(`#modal [data-station-choice="${C}"]`).textContent(), /stop 1/);
 assert.ok(await p.locator(`#modal [data-station-choice="${C}"]`).isDisabled(), 'not C straight after C');
 const nameOf = id => p.evaluate(i => window.__game.game.stations[i].name, id);
@@ -87,7 +87,7 @@ await p.screenshot({ path: 'shots/route-plan.png' });
 
 // remove a stop from the top of its station box; Undo brings it back
 await p.locator('#modal .plan-stop').nth(1).locator('[data-pick-station]').click();
-await p.click('#modal .pick-pop .remove-stop');
+await p.click('#modal .pick-pop .no-station');
 assert.deepEqual((await planOnPage(p)).map(s => s.station), [C, B]);
 assert.match(await p.textContent('#modal .undo-toast'), /removed/);
 await p.click('#modal .undo-toast [data-undo]');

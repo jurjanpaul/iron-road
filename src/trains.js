@@ -292,6 +292,20 @@ export function routeCargo(g, stops) {
   return out;
 }
 
+// Which wagons suit the wagons stop k names (route stops { station, wagons }): what the train can load while it runs
+// with them (at stop k, and at the "Same wagons" stops after it, up to the next stop that names its own) for another
+// stop on the route. By kind: [{ from, to }].
+export function stopCargo(g, route, k) {
+  const stops = route.map(s => s.station), from = new Set();
+  for (let j = k; j < route.length && (j === k || !route[j].wagons); j++) from.add(stops[j]);
+  const out = {};
+  for (const [kind, pairs] of Object.entries(routeCargo(g, stops))) {
+    const here = pairs.filter(p => from.has(p.from));
+    if (here.length) out[kind] = here;
+  }
+  return out;
+}
+
 function loadCars(g, train, station) {
   // cargo that can't be delivered anywhere on the route goes back on the platform
   for (const w of train.wagons) {

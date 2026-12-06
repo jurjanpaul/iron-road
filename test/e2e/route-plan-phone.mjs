@@ -36,11 +36,12 @@ const widths = await p.evaluate(() => { const c = document.querySelector('#modal
 assert.ok(widths.train > widths.card - 60, `the train across the card (${widths.train} of ${widths.card})`);
 assert.match(await p.locator('#modal .add-wagon').first().textContent(), /Add wagon/);
 assert.equal(await p.locator('#modal .add-wagon').first().locator('svg.icon').count(), 1, 'with its icon');
-// Add wagon and Add stop: buttons in the game's own style (outlined), named alike; Add stop the full width, taller
+// Add wagon and Add stop: buttons in the game's own style (outlined), named alike; Add stop the rest of its row (Remove
+// last stop on its left), taller
 const adds = await p.evaluate(() => {
   const w = document.querySelector('#modal .add-wagon'), s = document.querySelector('#modal [data-add-stop]'), list = document.querySelector('#modal .plan-list');
   const r = e => e.getBoundingClientRect();
-  return { styled: [w, s].every(e => e.matches('.btn.ghost')), stop: s.textContent.replace(/\s+/g, ' ').trim(), icon: !!s.querySelector('svg.icon') && s.querySelector('svg.icon').getBoundingClientRect().width >= 30, full: Math.abs(r(s).width - r(list).width) < 2, tall: r(s).height >= 44 && r(s).height > r(w).height };
+  return { styled: [w, s].every(e => e.matches('.btn.ghost')), stop: s.textContent.replace(/\s+/g, ' ').trim(), icon: !!s.querySelector('svg.icon') && s.querySelector('svg.icon').getBoundingClientRect().width >= 30, full: Math.abs(r(s).right - r(list).right) < 2 && Math.abs(r(s.parentElement).width - r(list).width) < 2, tall: r(s).height >= 44 && r(s).height > r(w).height };
 });
 assert.deepEqual(adds, { styled: true, stop: '+ Add stop', icon: true, full: true, tall: true }, 'the Add buttons (Add stop with its route-line icon)');
 

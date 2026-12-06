@@ -57,7 +57,7 @@ assert.match(await p.textContent('#modal .route-back'), /then back to/);
 await p.screenshot({ path: 'shots/route-repeat.png' });
 // remove C: B and B side by side, which a route may not have: a note, and no buying
 await p.click('#modal [data-pick-station="2"]');
-await p.click('#modal .pick-pop .remove-stop');
+await p.click('#modal .pick-pop .no-station');
 assert.deepEqual(await route(), [A, B, B]);
 assert.match(await p.textContent('#modal .route-note'), /twice in a row/);
 assert.ok(await p.locator('#modal [data-buy]').isDisabled());

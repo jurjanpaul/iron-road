@@ -2,7 +2,7 @@
 // little above the bottom of what the screen shows (also when the page reaches further down, as in an app that frames
 // it, here 47px), so it plainly ends there; a long list
 // scrolls inside it, shaded at its foot while some of it is below what shows and at its top while some is above (no
-// buttons or counts: the borders and the shading say enough); "Remove stop" a proper button;
+// buttons or counts: the borders and the shading say enough); first under the search field "— no station —";
 // while it is open, the dialog behind it doesn't scroll, whatever is touched. (Safari on an iPhone
 // passes a swipe on the panel on to the dialog behind it, Chrome here doesn't: so the dialog itself must not scroll.)
 import assert from 'node:assert/strict';
@@ -11,10 +11,12 @@ import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTra
 const CUT = 47;
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-await ctx.addInitScript(cut => { // (the visible part, as the browser reports it: CUT px less than the page)
+await ctx.addInitScript(cut => { // (the visible part, as the browser reports it: CUT px less than the page; less still
+  // with the keyboard up: window.__keyboard px, as on an iPhone, where the keyboard covers the page without shortening it)
   const vv = new EventTarget();
+  window.__keyboard = 0;
   Object.defineProperties(vv, {
-    height: { get: () => window.innerHeight - cut }, width: { get: () => window.innerWidth },
+    height: { get: () => window.innerHeight - Math.max(cut, window.__keyboard) }, width: { get: () => window.innerWidth },
     offsetTop: { get: () => 0 }, offsetLeft: { get: () => 0 }, pageTop: { get: () => 0 }, pageLeft: { get: () => 0 }, scale: { get: () => 1 },
   });
   Object.defineProperty(window, 'visualViewport', { get: () => vv });
@@ -78,9 +80,9 @@ assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#mo
 const shade = way => p.evaluate(way => { const c = document.querySelector(`#modal .pick-pop .shade.${way}`); return !!c && !c.hidden && getComputedStyle(c).display !== 'none'; }, way);
 assert.deepEqual([await shade('up'), await shade('down')], [false, true], 'at the top: shaded below only');
 assert.equal(await p.locator('#modal .pick-pop button[data-more], #modal .pick-pop .list-end').count(), 0, 'no "more" buttons, no count');
-// Remove stop: a button like the others (outlined, red), not a bar across the list
-const remove = await p.evaluate(() => { const e = document.querySelector('#modal .pick-pop .remove-stop'), l = document.querySelector('#modal .pick-pop').getBoundingClientRect(), r = e.getBoundingClientRect(); return { btn: e.classList.contains('btn'), narrower: r.width < l.width * 0.7 }; });
-assert.deepEqual(remove, { btn: true, narrower: true }, 'Remove stop: a proper button');
+// first under the search field: "— no station —" (removes the stop)
+assert.equal(await p.evaluate(() => document.querySelector('#modal .pick-pop .choices li:first-child button')?.textContent.trim()), '— no station —');
+assert.equal(await p.locator('#modal .pick-pop .remove-stop').count(), 0, 'no Remove stop button in the list');
 await swipe(190, box.bottom - 100, box.top + 120);
 const after = await scrolls();
 assert.ok(after.list > before.list, `the list scrolled (${before.list} → ${after.list})`);
@@ -98,6 +100,22 @@ await p.screenshot({ path: 'shots/route-plan-panel.png' });
 await swipe(190, box.bottom - 40, box.top + 60);
 await swipe(190, box.bottom - 40, box.top + 60);
 assert.equal((await scrolls()).modal, before.modal, 'nor past the end of the list');
+// typing in the search field: the keyboard comes up (300px); the list stays above it, the field and some stations in sight
+await p.evaluate(() => { window.__keyboard = 300; window.visualViewport.dispatchEvent(new Event('resize')); });
+await p.waitForTimeout(200);
+const typing = await p.evaluate(() => {
+  const pop = document.querySelector('#modal .pick-pop').getBoundingClientRect(), field = document.querySelector('#modal .pick-pop input').getBoundingClientRect();
+  const shown = [...document.querySelectorAll('#modal .pick-pop [data-station-choice]')].filter(b => { const r = b.getBoundingClientRect(); return r.top >= field.bottom && r.bottom <= pop.bottom; }).length;
+  return { bottom: pop.bottom, top: pop.top, field: field.top >= pop.top && field.bottom <= pop.bottom, shown };
+});
+assert.ok(typing.bottom <= 667 - 300 && typing.top >= 0, `above the keyboard (${JSON.stringify(typing)})`);
+assert.ok(typing.field && typing.shown >= 2, `the field and some stations in sight (${JSON.stringify(typing)})`);
+await p.screenshot({ path: 'shots/route-plan-panel-keyboard.png' });
+// the keyboard gone: back where it was
+await p.evaluate(() => { window.__keyboard = 0; window.visualViewport.dispatchEvent(new Event('resize')); });
+await p.waitForTimeout(200);
+assert.ok(Math.abs(await p.evaluate(() => document.querySelector('#modal .pick-pop').getBoundingClientRect().bottom) - box.bottom) < 1, 'keyboard gone: back down');
+
 await p.click('#modal [data-pick-close]');
 
 // a short list, nothing to scroll (stop 2's wagons: only "Same wagons as it came" and the kinds that suit the

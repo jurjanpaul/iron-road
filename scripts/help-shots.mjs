@@ -180,7 +180,7 @@ await p.keyboard.press('i');
 await p.keyboard.press('b');
 await p.waitForSelector('.buy [data-buy]');
 await shot(p, 'buy-train', { el: '#modal .sheet', max: 760 });
-while (await p.locator('#modal .plan-stop').count()) { await p.click('#modal .plan-stop [data-pick-station]'); await p.click('#modal .remove-stop'); }
+while (await p.locator('#modal .plan-stop').count()) { await p.click('#modal .plan-stop [data-pick-station]'); await p.click('#modal .pick-pop .no-station'); }
 for (const name of ['Liverpool', 'Manchester', 'Leeds', 'Manchester']) {
   await p.click('#modal [data-add-stop]');
   await p.click(`#modal [data-station-choice]:has-text("${name}")`);

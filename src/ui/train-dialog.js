@@ -118,13 +118,23 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     route.place(sheet);
   }
   // the open list stays beside its button as the dialog scrolls or the window changes
-  const follow = () => { if (!sheet.isConnected) removeEventListener('resize', follow); else if (d.pick) route.place(sheet); };
+  // (and above the keyboard: on an iPhone it shrinks only what the screen shows, the visual viewport)
+  const vv = window.visualViewport;
+  const follow = () => {
+    if (!sheet.isConnected) { removeEventListener('resize', follow); vv?.removeEventListener('resize', follow); vv?.removeEventListener('scroll', follow); }
+    else if (d.pick) route.place(sheet);
+  };
   sheet.closest('#modal')?.addEventListener('scroll', follow, { passive: true });
   addEventListener('resize', follow);
+  vv?.addEventListener('resize', follow);
+  vv?.addEventListener('scroll', follow);
   // typing in a box's search field; Escape closes the box (not the dialog); a stop dragged by its grip
   sheet.addEventListener('input', e => route.input(e));
   sheet.addEventListener('keydown', e => { if (route.key(e)) redraw(); });
   sheet.addEventListener('pointerdown', e => route.drag(e, () => redraw()));
+  // (a wagon held and dragged by touch: the dialog doesn't scroll meanwhile, nor does a long press bring up a menu)
+  sheet.addEventListener('touchmove', e => { if (d.dragging) e.preventDefault(); }, { passive: false });
+  sheet.addEventListener('contextmenu', e => { if (e.target.closest('.train')) e.preventDefault(); });
   d.redraw = () => { if (sheet.isConnected) redraw(); };
   // the station box's search field, ready to type in (with a keyboard: on a touch screen it would bring up the keys)
   function focusSearch() {

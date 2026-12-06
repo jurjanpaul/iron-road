@@ -19,7 +19,7 @@ const stops = await p.evaluate(id => window.__game.game.trains.find(t => t.id ==
 const carsBefore = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).wagons.map(w => w.type), line.train);
 assert.equal(carsBefore.at(-1), 'passengers');
 await p.click('#modal .plan-stop [data-pick-station="0"]');
-await p.click('#modal .pick-pop .remove-stop');
+await p.click('#modal .pick-pop .no-station');
 await addStop(p, stops[0]);
 assert.ok(await p.isEnabled('#modal [data-buy]'), 'a free refit can be applied in the red');
 await addWagon(p, 0, 'mail');

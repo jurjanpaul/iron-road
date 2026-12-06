@@ -652,7 +652,10 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan-wagons.same .train { opacity: 0.5; }
 .plan-wagons .same-label { font: italic 15px var(--body); color: var(--cream-dim); }
 .plan-wagons .change-here { border: 0; background: none; color: var(--brass); text-decoration: underline; font: 15px var(--body); padding: 4px; }
-.plan .add-stop { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 48px; font-size: 17px; }
+.plan .add-stop-row { display: flex; gap: 8px; }
+.plan .remove-last { flex: none; min-height: 48px; font-size: 15px; padding: 0 12px; white-space: nowrap; }
+.plan .add-stop .icon { width: 32px; height: auto; }
+.plan .add-stop { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; white-space: nowrap; min-height: 48px; font-size: 17px; }
 .plan .add-stop .icon { display: block; }
 .plan .route-back, .plan .route-note, .plan > .muted { margin: 6px 0 0 4px; }
 .plan .summary { color: var(--cream-dim); font: italic 14px var(--body); margin: 8px 0 0 4px; }
@@ -684,14 +687,33 @@ a.place:hover { text-decoration-color: currentColor; }
 .pick-pop li button:disabled { opacity: 0.4; }
 .pick-pop li small { color: var(--cream-dim); font-style: italic; font-size: 13px; display: block; }
 .pick-pop li .tag { margin-left: auto; font: 600 12px var(--body); color: var(--brass); white-space: nowrap; }
-.pick-pop li.off { opacity: 0.55; }
+/* a wagon that suits this stop's wagons: a gold line at its side, where it goes in gold */
+.pick-pop li.fits button { box-shadow: inset 3px 0 0 var(--brass); }
+.pick-pop li.fits small { color: var(--brass-hi); font-style: italic; }
 .pick-pop .pic { width: 64px; flex: none; display: flex; justify-content: center; }
 .pick-pop .pic svg { display: block; }
 .pick-pop .group { font: 600 11px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); padding: 8px 8px 2px; }
 .pick-pop .full { margin: 4px 8px; color: #e0a060; font: italic 14px var(--body); }
-.pick-pop .remove-row { flex: none; margin: 0 0 8px; padding: 0 2px; }
-.pick-pop .remove-row .btn { padding: 4px 14px; font-size: 15px; }
 .pick-pop .same-choice { flex: none; display: block; width: 100%; margin: 0 0 6px; padding: 9px 10px; border: 0; border-radius: 3px; text-align: left; font: 600 15px var(--body); }
 .pick-pop .same-choice { background: rgba(255, 255, 255, 0.06); color: var(--cream); }
 .undo-toast { position: sticky; bottom: 8px; margin: 10px auto 0; width: max-content; max-width: 100%; display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 16px; border-radius: 10px; background: #2c3530; border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6); color: var(--cream); font: 15px var(--body); z-index: 7; }
 .undo-toast button { border: 0; background: none; color: var(--brass); font: 700 15px var(--body); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* a stop dragged out of the list: red, "Release to remove" over it */
+.plan-stop .release { display: none; }
+.plan-list > .plan-stop.drop-out { border-color: var(--warn); background: #3a2220; }
+.plan-stop.drop-out > :not(.release) { opacity: 0.25; }
+.plan-stop.drop-out .release { display: grid; place-items: center; position: absolute; inset: 0; color: #ffd2c9; font: 600 17px var(--body); }
+/* a wagon dragged: its place in the train faded, a copy following the pointer, a gold mark where it will go; out of
+   its stop's card, the card red and the copy saying "Release to take off" */
+.plan-wagons .train { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.plan-wagons:not(.same) .train .w { cursor: grab; }
+.plan-wagons .w.lifted { opacity: 0.25; }
+.wagon-slot { position: absolute; top: 0; bottom: 22px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--brass-hi); pointer-events: none; }
+.wagon-slot[hidden] { display: none; }
+.wagon-drag { position: fixed; z-index: 60; transform: translate(-50%, -60%); pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
+.wagon-drag svg { display: block; width: 100%; height: auto; }
+.wagon-drag .release { display: none; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px; white-space: nowrap; padding: 2px 8px; border-radius: 3px; background: #3a2220; border: 1px solid var(--warn); color: #ffd2c9; font: 600 13px var(--body); }
+.wagon-drag.out .release { display: block; }
+.plan-list > .plan-stop.wagon-out { border-color: var(--warn); }
+.pick-pop .no-station { font-style: italic; color: var(--cream-dim); }

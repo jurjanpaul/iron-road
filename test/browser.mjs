@@ -90,7 +90,7 @@ export async function addWagon(page, k, type) {
 export async function setRoute(page, ids) {
   while (await page.locator('#modal .plan-stop').count()) {
     await page.click('#modal .plan-stop [data-pick-station]');
-    await page.click('#modal .pick-pop .remove-stop');
+    await page.click('#modal .pick-pop .no-station');
   }
   for (const id of ids) await addStop(page, id);
 }

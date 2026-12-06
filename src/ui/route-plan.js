@@ -8,7 +8,7 @@
 // click() takes the control's buttons and says if it took one; drag() starts a drag at a grip.
 import { esc, byName } from './common.js';
 import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed, leavesWith } from '../game.js';
-import { routeCargo } from '../trains.js';
+import { stopCargo } from '../trains.js';
 import { CARGO, economyOf } from '../economy.js';
 import { T, YOU } from '../world.js';
 import { carArt, locoBackArt, cropArt } from '../render/carart.js';
@@ -57,7 +57,8 @@ export function routePlan(game, d) {
       ${wagonsRow(k, loco)}</li>`;
   }
   // the stations to choose from for stop k (k = the number of stops: a new one), A to Z; each says where it already
-  // is on the route; not the station of a stop next to it (the last stop's next is the first)
+  // is on the route; not the station of a stop next to it (the last stop's next is the first). For a stop already
+  // there, first "— no station —": removes it.
   function stationBox(k) {
     const ids = stops(), n = ids.length + (k === ids.length ? 1 : 0);
     const neighbours = n < 2 ? [] : [ids[(k - 1 + n) % n], k + 1 < n ? ids[k + 1] : ids[0]];
@@ -69,34 +70,23 @@ export function routePlan(game, d) {
     const all = openStations(game).filter(s => callable(game, s)).sort(byName);
     return `<div class="pick-backdrop"></div><div class="pick-pop stations-pop" data-for="${k < ids.length ? `[data-pick-station='${k}']` : '[data-add-stop]'}">
       <div class="pick-title">${k < ids.length ? `Stop ${k + 1}: a station` : `Stop ${k + 1}: add a station`}<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
-      ${k < ids.length ? `<p class="remove-row"><button class="btn ghost danger remove-stop" data-unstop="${k}">× Remove stop ${k + 1}</button></p>` : ''}
       <input name="find-station" type="search" placeholder="Find a station…" autocomplete="off" spellcheck="false">
-      <ul class="choices">${all.map(choice).join('')}</ul>${MORE}</div>`;
+      <ul class="choices">${k < ids.length ? `<li><button class="no-station" data-unstop="${k}">— no station —</button></li>` : ''}${all.map(choice).join('')}</ul>${MORE}</div>`;
   }
-  // the kinds of wagon, with pictures: those that suit the route first, saying where they load and unload; then the
-  // others, saying why not. At any stop but the first, "Same wagons" at the top.
+  // the kinds of wagon, with pictures, in one list A to Z; those that suit this stop's wagons (stopCargo: what the
+  // train can load while it runs with them, for another stop) marked, saying where they go. At any stop but the
+  // first, "Same wagons" at the top.
   function wagonBox(k) {
-    const fit = routeCargo(game, stops()), ids = [...new Set(stops())];
-    const why = c => {
-      const pairs = fit[c];
-      if (pairs) {
-        if (ids.length > 1 && pairs.length === ids.length * (ids.length - 1)) return 'every stop';
-        return `${name(pairs[0].from)} → ${name(pairs[0].to)}${pairs.length > 1 ? ` and ${pairs.length - 1} more` : ''}`;
-      }
-      if (ids.length < 2) return '';
-      const at = ids.find(id => game.stations[id].supply[c] > 0);
-      return at !== undefined ? `loaded at ${name(at)}, but no stop on the route takes it` : 'not loaded anywhere on this route';
-    };
+    const fit = stopCargo(game, d.plan, k);
+    const why = c => { const p = fit[c]; return p.slice(0, 2).map(q => `${name(q.from)} → ${name(q.to)}`).join(', ') + (p.length > 2 ? ` and ${p.length - 2} more` : ''); };
     const full = d.plan[k].wagons.length >= MAX_CARS;
     const kinds = economyOf(game.world).cars.slice().sort((a, b) => CARGO[a].name.localeCompare(CARGO[b].name));
-    const item = c => `<li class="${fit[c] ? '' : 'off'}"><button data-wagon-choice="${c}" ${full ? 'disabled' : ''}><span class="pic">${pickPicture(c)}</span><span>${CARGO[c].name}${why(c) ? `<small>${why(c)}</small>` : ''}</span></button></li>`;
-    const on = kinds.filter(c => fit[c]), off = kinds.filter(c => !fit[c]);
+    const item = c => `<li class="${fit[c] ? 'fits' : ''}"><button data-wagon-choice="${c}" ${full ? 'disabled' : ''}><span class="pic">${pickPicture(c)}</span><span><span class="name">${CARGO[c].name}</span>${fit[c] ? `<small>${why(c)}</small>` : ''}</span></button></li>`;
     return `<div class="pick-backdrop"></div><div class="pick-pop wagons-pop" data-for="[data-pick-wagon='${k}']">
       <div class="pick-title">Stop ${k + 1}, ${name(d.plan[k].station)}: add a wagon<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
       <div class="choices">${k > 0 ? `<button class="same-choice" data-same="${k}">Same wagons as it came</button>` : ''}
       ${full ? `<p class="full">A train pulls at most ${MAX_CARS} wagons</p>` : ''}
-      ${on.length ? `<div class="group">Suit this route</div><ul>${on.map(item).join('')}</ul>` : ''}
-      ${off.length ? `<div class="group">${on.length ? 'Others' : 'Wagons'}</div><ul>${off.map(item).join('')}</ul>` : ''}</div>${MORE}</div>`;
+      <ul>${kinds.map(item).join('')}</ul></div>${MORE}</div>`;
   }
   function html(loco, { owned = null } = {}) {
     const n = d.plan.length, problem = n >= 2 && planProblem(game, d.plan);
@@ -108,7 +98,9 @@ export function routePlan(game, d) {
     const summary = !n ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}: its longest set</p>`
       : `<p class="summary">The train owns ${many(owned)}${more ? ` · its longest set needs ${more} more` : ''}</p>`;
     return `<div class="plan"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco)).join('')}</ol>
-      ${n < MAX_STOPS ? `<div class="add-stop-row"><button class="btn ghost add-stop" data-add-stop>+ ${STOP_ICON} Add stop</button>${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}</div>` : ''}
+      ${n ? `<div class="add-stop-row">${`<button class="btn ghost danger remove-last" data-remove-last>− Remove last stop</button>`}${n < MAX_STOPS ? `<button class="btn ghost add-stop" data-add-stop>+ ${STOP_ICON} Add stop</button>` : ''}</div>`
+        : `<div class="add-stop-row"><button class="btn ghost add-stop" data-add-stop>+ ${STOP_ICON} Add stop</button></div>`}
+      ${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}
       ${after}${summary}
       ${d.undo ? `<div class="undo-toast">${esc(d.undo.text)} <button data-undo>Undo</button></div>` : ''}</div>`;
   }
@@ -119,6 +111,16 @@ export function routePlan(game, d) {
     if (first && !first.wagons) first.wagons = [...leavesWith(was, was.indexOf(first))];
   }
   const copy = plan => plan.map(s => ({ station: s.station, wagons: s.wagons && [...s.wagons] }));
+  // a stop removed (Undo brings it back, for a while)
+  function removeStop(k) {
+    const was = d.plan;
+    d.undo = { plan: copy(was), text: `Stop ${k + 1}, ${game.stations[was[k].station].name}, removed` };
+    d.plan = was.filter((s, j) => j !== k);
+    keepFirst(was);
+    d.pick = null;
+    clearTimeout(d.undoTimer);
+    d.undoTimer = setTimeout(() => { d.undo = null; d.redraw?.(); }, 8000);
+  }
   function click(b) {
     const ds = b.dataset;
     if ('pickClose' in ds) d.pick = null;
@@ -133,14 +135,8 @@ export function routePlan(game, d) {
       if (k === d.plan.length) d.plan.push({ station: id, wagons: k === 0 ? [...(d.firstWagons ?? [])] : null });
       else d.plan[k].station = id;
       d.pick = null;
-    } else if (ds.unstop != null) {
-      const k = +ds.unstop, was = d.plan;
-      d.undo = { plan: copy(was), text: `Stop ${k + 1}, ${game.stations[was[k].station].name}, removed` };
-      d.plan = was.filter((s, j) => j !== k);
-      keepFirst(was);
-      d.pick = null;
-      clearTimeout(d.undoTimer);
-      d.undoTimer = setTimeout(() => { d.undo = null; d.redraw?.(); }, 8000);
+    } else if (ds.unstop != null || 'removeLast' in ds) {
+      removeStop('removeLast' in ds ? d.plan.length - 1 : +ds.unstop);
       return true;
     } else if ('undo' in ds) {
       if (d.undo) d.plan = d.undo.plan;
@@ -180,8 +176,11 @@ export function routePlan(game, d) {
   }
 
   // Dragging a stop by its grip (mouse, pen or touch): the row follows the pointer, the others make room, a dashed
-  // slot shows where it lands; let go, and the stop is there. Near the top or bottom of a scrolling dialog, it scrolls.
+  // slot shows where it lands; let go, and the stop is there. Dragged out over any side of the list (OUT px beyond it),
+  // it turns red, "Release to remove", and is removed when let go. Near the top or bottom of a scrolling dialog, it
+  // scrolls. (A wagon: dragWagon.)
   function drag(e, redraw) {
+    if (dragWagon(e, redraw)) return true;
     const gripEl = e.target.closest('[data-grip]');
     if (!gripEl) return false;
     e.preventDefault();
@@ -190,15 +189,21 @@ export function routePlan(game, d) {
     const tops = rows.map(r => r.getBoundingClientRect().top + sy()), hs = rows.map(r => r.offsetHeight);
     const gap = rows.length > 1 ? tops[1] - tops[0] - hs[0] : 6, step = hs[from] + gap, y0 = e.clientY + sy();
     const listTop = list.getBoundingClientRect().top + sy();
-    let to = from, moved = false;
-    const ghost = document.createElement('li');
+    let to = from, moved = false, out = false;
+    const ghost = document.createElement('li'), x0 = e.clientX, release = document.createElement('span');
     ghost.className = 'plan-ghost'; ghost.style.height = `${hs[from]}px`;
+    release.className = 'release'; release.textContent = 'Release to remove';
     gripEl.setPointerCapture?.(e.pointerId);
     const move = ev => {
-      const y = ev.clientY + sy(), dy = y - y0;
-      if (!moved && Math.abs(dy) < 4) return;
-      if (!moved) { moved = true; el.classList.add('dragging'); list.append(ghost); }
-      el.style.transform = `translateY(${dy}px)`;
+      const y = ev.clientY + sy(), dy = y - y0, dx = ev.clientX - x0;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      if (!moved) { moved = true; el.classList.add('dragging'); list.append(ghost); el.append(release); }
+      el.style.transform = `translate(${dx}px, ${dy}px)`;
+      const l = list.getBoundingClientRect();
+      out = ev.clientX < l.left - OUT || ev.clientX > l.right + OUT || ev.clientY < l.top - OUT || ev.clientY > l.bottom + OUT;
+      el.classList.toggle('drop-out', out);
+      ghost.hidden = out;
+      if (out) { rows.forEach((r, j) => { if (j !== from) r.style.transform = ''; }); return; }
       const mid = tops[from] + hs[from] / 2 + dy;
       to = rows.reduce((n, r, j) => n + (j !== from && tops[j] + hs[j] / 2 < mid ? 1 : 0), 0);
       rows.forEach((r, j) => { if (j !== from) r.style.transform = j > from && j <= to ? `translateY(${-step}px)` : j < from && j >= to ? `translateY(${step}px)` : ''; });
@@ -212,6 +217,7 @@ export function routePlan(game, d) {
     const up = () => {
       gripEl.removeEventListener('pointermove', move); gripEl.removeEventListener('pointerup', up); gripEl.removeEventListener('pointercancel', up);
       if (!moved) return;
+      if (out) { removeStop(from); redraw(); return; }
       if (to !== from) {
         const was = d.plan, plan = [...was];
         plan.splice(to, 0, ...plan.splice(from, 1));
@@ -223,8 +229,73 @@ export function routePlan(game, d) {
     gripEl.addEventListener('pointermove', move); gripEl.addEventListener('pointerup', up); gripEl.addEventListener('pointercancel', up);
     return true;
   }
+  // Dragging a wagon of a stop's own (mouse at once; touch after holding it HOLD ms, so a swipe over the train still
+  // scrolls the dialog): a copy follows the pointer, a gold mark shows where it will go in the train; let go, and it is
+  // there. Dragged out of its stop's card, the card turns red, "Release to take off", and it is taken off.
+  function dragWagon(e, redraw) {
+    const w = e.target.closest('.plan-wagons:not(.same) .train .w');
+    if (!w || e.target.closest('.wagon-x')) return false;
+    const cardEl = w.closest('.plan-stop'), k = +cardEl.dataset.k, trainEl = w.closest('.train');
+    const shown = [...trainEl.querySelectorAll('.w')], from = shown.indexOf(w), n = shown.length; // (from the left)
+    const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType === 'touch';
+    let started = false, held = !touch, timer = null, at = from, out = false, copyEl = null, slot = null;
+    if (touch) timer = setTimeout(() => { held = true; start(); }, HOLD);
+    else e.preventDefault();
+    function start() {
+      started = true; d.dragging = true;
+      w.classList.add('lifted'); cardEl.classList.add('wagon-drag-from');
+      copyEl = document.createElement('div');
+      copyEl.className = 'wagon-drag';
+      copyEl.innerHTML = `${w.querySelector('svg').outerHTML}<span class="release">Release to take off</span>`;
+      copyEl.style.width = `${w.getBoundingClientRect().width}px`;
+      document.body.append(copyEl);
+      slot = document.createElement('span');
+      slot.className = 'wagon-slot';
+      trainEl.append(slot);
+    }
+    function follow(ev) {
+      copyEl.style.left = `${ev.clientX}px`; copyEl.style.top = `${ev.clientY}px`;
+      const c = cardEl.getBoundingClientRect();
+      out = ev.clientX < c.left - 8 || ev.clientX > c.right + 8 || ev.clientY < c.top - 8 || ev.clientY > c.bottom + 8;
+      cardEl.classList.toggle('wagon-out', out); copyEl.classList.toggle('out', out);
+      const others = shown.filter(o => o !== w), r = o => o.getBoundingClientRect();
+      at = others.filter(o => r(o).left + r(o).width / 2 < ev.clientX).length;
+      const t = trainEl.getBoundingClientRect(), x = at < others.length ? r(others[at]).left - 1 : r(others.at(-1) ?? w).right + 1;
+      slot.style.left = `${x - t.left}px`; slot.hidden = out;
+    }
+    const move = ev => {
+      if (!held) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) end(); return; } // (a swipe: the dialog scrolls)
+      if (!started) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return; start(); }
+      ev.preventDefault();
+      follow(ev);
+    };
+    const up = () => {
+      const was = started;
+      end();
+      if (!was) return;
+      const set = d.plan[k].wagons, i = n - 1 - from; // (the set runs from the engine: the leftmost is the last)
+      if (out) set.splice(i, 1);
+      else if (at !== from) {
+        const order = set.slice().reverse(), [it] = order.splice(from, 1); // (as shown, from the left)
+        order.splice(at, 0, it);
+        d.plan[k].wagons = order.reverse();
+      } else return void redraw();
+      d.undo = null;
+      redraw();
+    };
+    function end() {
+      clearTimeout(timer); d.dragging = false;
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel);
+      copyEl?.remove(); slot?.remove();
+      w.classList.remove('lifted'); cardEl.classList.remove('wagon-drag-from', 'wagon-out');
+    }
+    const cancel = () => { if (!started) end(); else up(); };
+    addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
+    return true;
+  }
   return { html, click, input, key, drag, place };
 }
+const OUT = 24, HOLD = 350; // (px beyond the list to drag a stop out; ms to hold a wagon before it moves, by touch)
 
 // The open list, over the dialog: on a phone (narrow), a card a little above the bottom of what the screen shows (the
 // page may reach further down: in an app that frames it), so its own bottom edge is in sight, at most 72% of it high; wider, a box under the button it belongs to,
@@ -237,11 +308,14 @@ export function place(root) {
 }
 function placeList(pop, root) {
   if (matchMedia('(max-width: 600px)').matches) {
+    // (what the screen shows: the page less what lies below it, out of sight or under the keyboard, which on an iPhone
+    // covers the page without shortening it; with the keyboard up, the list may take nearly all that is left)
     const vv = window.visualViewport, below = vv ? innerHeight - vv.height - vv.offsetTop : 0;
-    const hidden = Math.max(0, Math.round(below), homeScreenCutHere());
+    const hidden = Math.max(0, Math.round(below), homeScreenCutHere()), keyboard = below > homeScreenCutHere() + 80;
+    const shown = innerHeight - hidden - (vv?.offsetTop ?? 0);
     pop.style.left = pop.style.top = '';
-    pop.style.bottom = `calc(${hidden + GAP}px + env(safe-area-inset-bottom))`;
-    pop.style.maxHeight = `${Math.round((innerHeight - hidden - GAP) * 0.72)}px`;
+    pop.style.bottom = `calc(${hidden + GAP}px + ${keyboard ? '0px' : 'env(safe-area-inset-bottom)'})`;
+    pop.style.maxHeight = `${Math.round(keyboard ? shown - 2 * GAP : (shown - GAP) * 0.72)}px`;
     return;
   }
   pop.style.bottom = pop.style.maxHeight = '';
