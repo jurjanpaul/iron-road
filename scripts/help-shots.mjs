@@ -192,6 +192,7 @@ await p.click('#modal [data-wagon-choice="coal"]');
 await shot(p, 'buy-route', { el: '#modal .sheet', max: 760 });
 await p.click('#modal [data-pick-station="1"]');
 await shot(p, 'buy-stations', { el: '#modal .sheet', max: 760 });
+await p.click('#modal [data-pick-close]');
 await p.click('#modal [data-close]');
 
 // the money: Finances, a year's report, the stock market (some years on, with rivals)
