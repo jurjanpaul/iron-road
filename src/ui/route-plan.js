@@ -1,11 +1,13 @@
-// The route-and-wagons control (in the train dialog): one card per stop, in calling order. A card: its grip (drag it
-// to move the stop), its number and its station box (the stations to choose from, with a search field; removing the
-// stop at the top); under that, the wagons the train leaves the stop with, as a train heading right across the card
-// with a × under each wagon; then "Add wagon" (a list with pictures) and the speed with those wagons. Every stop has
-// wagons of its own: a new one starts with (a copy of) those of the stop before it. The lists open over the dialog (on a phone, as a panel from the bottom of
-// the screen), so opening and closing them never changes its length. Works on `d.plan` ([{ station, wagons }]: wagons null for "Same wagons"); the
-// open box is `d.pick` ({ kind: 'station' | 'wagon', k }), a stop just removed `d.undo`.
-// click() takes the control's buttons and says if it took one; drag() starts a drag at a grip.
+// The route-and-wagons control (in the train dialog), drawn as a route: a gold line down the left through each stop's
+// numbered dot (drag the dot to move the stop); beside it the station's name as large text (tap it: the stations to
+// choose from, with a search field; "— no station —" removes the stop), the speed and the stop's ×; under it the train
+// the stop is left with, heading right, a ghost wagon at its back to add a wagon (a list with pictures). A wagon tapped
+// shows its name, with a × that takes it off. At the end of the line Add stop (an open dot), then back to the first
+// stop. Every stop has wagons of its own: a new one starts with (a copy of) those of the stop before it. The lists
+// open over the dialog (on a phone, as a card near the bottom of the screen), so opening and closing them never
+// changes its length. Works on `d.plan` ([{ station, wagons }]); the open list is `d.pick` ({ kind: 'station' |
+// 'wagon', k }), a stop just removed `d.undo`, a wagon tapped `d.tapped` ({ k, i }).
+// click() takes the control's buttons and says if it took one; drag() starts a drag at a dot or a wagon.
 import { esc, byName } from './common.js';
 import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed } from '../game.js';
 import { stopCargo } from '../trains.js';
@@ -19,45 +21,52 @@ import { homeScreenCutHere } from './home-screen.js';
 const BAND = [22, 76], ROW_H = 48, PICK_H = 30, K = ROW_H / (BAND[1] - BAND[0]);
 // at the top and foot of an open list: shading, while some of it is out of sight that way
 const MORE = '<div class="shade up" hidden></div><div class="shade down" hidden></div>';
-// Add stop: a line with stops on it, the last one open (the stop to add)
-const STOP_ICON = '<svg class="icon" viewBox="0 0 36 20" width="40" height="22" aria-hidden="true"><path d="M4 10h28" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="5" cy="10" r="3.6" fill="currentColor"/><circle cx="18" cy="10" r="3.6" fill="currentColor"/><circle cx="31" cy="10" r="3.6" fill="#1b211e" stroke="currentColor" stroke-width="2"/></svg>';
-// a stop's grip: six dots, the left ones at its left edge (where the train under it starts)
-const GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true">' + [3, 8, 13].map(y => `<circle cx="2" cy="${y}" r="2"/><circle cx="8" cy="${y}" r="2"/>`).join('') + '</svg>';
-const WAGON_ICON = '<svg class="icon" viewBox="0 0 24 16" width="22" height="15" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7" cy="13" r="2" fill="currentColor"/><circle cx="17" cy="13" r="2" fill="currentColor"/></svg>';
+// The ghost wagon, at the back of a train, to add a wagon: drawn as the wagons are (carart.js: the same rail, roof, body
+// with its band, frame with buffers, wheels with their hubs), only in pale gold outline, with a + in its body.
+const GW = 64, GL = 'rgba(236,208,138,0.75)', GF = 'rgba(201,162,74,0.08)';
+const GHOST = `<svg viewBox="0 ${BAND[0]} ${GW} ${BAND[1] - BAND[0]}" overflow="visible" aria-hidden="true">`
+  + `<rect x="0" y="70" width="${GW}" height="2.4" fill="#8b8f93"/><rect x="0" y="72.4" width="${GW}" height="2" fill="#3a3430" opacity="0.6"/>`
+  + `<g fill="none" stroke="${GL}" stroke-width="1.3" stroke-linejoin="round">`
+  + `<path d="M3 35 Q${GW / 2} 27 ${GW - 3} 35"/>`
+  + `<rect x="3" y="35" width="${GW - 6}" height="21" rx="2" fill="${GF}"/><path d="M3 51.5H${GW - 3}" stroke-width="0.9"/>`
+  + `<rect x="2" y="57" width="${GW - 4}" height="3" fill="${GF}"/><rect x="-0.5" y="56.6" width="3" height="3.8" rx="1"/><rect x="${GW - 2.5}" y="56.6" width="3" height="3.8" rx="1"/>`
+  + `<circle cx="10" cy="64.5" r="5.5" fill="${GF}"/><circle cx="${GW - 10}" cy="64.5" r="5.5" fill="${GF}"/></g>`
+  + `<circle cx="10" cy="64.5" r="1.6" fill="${GL}"/><circle cx="${GW - 10}" cy="64.5" r="1.6" fill="${GL}"/>`
+  + `<path d="M${GW / 2} 37.5v11M${GW / 2 - 5.5} 43h11" stroke="#ecd08a" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const art = c => cropArt(carArt(c, false), ...BAND);
 const pickPicture = c => { const a = cropArt(carArt(c, true), ...BAND); return a.replace('<svg ', `<svg width="${Math.round((a.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
-const part = (a, inner, cls, attrs = '') => `<span class="${cls}"${attrs} style="flex: ${a.w} 1 0; max-width: ${(a.w * K).toFixed(1)}px">${inner}</span>`;
+const part = (a, inner, cls, attrs = '', tag = 'span') => `<${tag} class="${cls}"${attrs} style="flex: ${a.w} 1 0; max-width: ${(a.w * K).toFixed(1)}px">${inner}</${tag}>`;
 export const longestSet = plan => Math.max(0, ...plan.map(s => s.wagons?.length ?? 0));
 
 export function routePlan(game, d) {
   const name = id => esc(game.stations[id].name);
   const stops = () => d.plan.map(s => s.station);
-  // the train as it leaves stop k: heading right, the last wagon added on the left; × under each wagon. Every stop's
-  // train at the same scale, that of the longest: a shorter one followed by room as long as it falls short.
-  const length = (k, loco) => d.plan[k].wagons.reduce((n, c) => n + art(c).w, cropArt(locoBackArt(loco), ...BAND).w);
+  // the train as it leaves stop k: heading right, the last wagon added on the left, the ghost wagon behind it (none
+  // when the train is full). Every stop's train at the same scale, that of the longest (with its ghost wagon): a
+  // shorter one followed by room as long as it falls short. A wagon tapped: its name over it, with a × to take it off.
+  const length = (k, loco) => d.plan[k].wagons.reduce((n, c) => n + art(c).w, cropArt(locoBackArt(loco), ...BAND).w + GW);
   function train(k, loco) {
-    const parts = d.plan[k].wagons.map((c, i) => [c, i]).reverse().map(([c, i]) => {
-      const a = art(c), name = CARGO[c].name, label = name.toLowerCase();
-      return part(a, `${a}<button class="wagon-x" data-off="${k}:${i}" title="Take off this ${label} wagon" aria-label="Take off this ${label} wagon">×</button>`, 'w', ` data-name="${esc(name)}"`);
+    const own = d.plan[k].wagons, full = own.length >= MAX_CARS;
+    const parts = own.map((c, i) => [c, i]).reverse().map(([c, i]) => {
+      const a = art(c), name = CARGO[c].name, label = name.toLowerCase(), tapped = d.tapped?.k === k && d.tapped.i === i;
+      const tag = tapped ? `<span class="wagon-tag">${esc(name)}<button class="wagon-x" data-off="${k}:${i}" title="Take off this ${label} wagon" aria-label="Take off this ${label} wagon">×</button></span>` : '';
+      return part(a, `${a}${tag}`, `w${tapped ? ' tapped' : ''}`, ` data-name="${esc(name)}" data-i="${i}"`);
     });
-    const e = cropArt(locoBackArt(loco), ...BAND), room = Math.max(...d.plan.map((_, j) => length(j, loco))) - length(k, loco);
-    return `<div class="train">${parts.join('')}${part(e, e, 'engine')}${room > 0 ? part({ w: room }, '', 'room') : ''}</div>`;
+    const ghost = full ? '' : part({ w: GW }, GHOST, 'ghost-wagon', ` data-pick-wagon="${k}" title="Add a wagon" aria-label="Add a wagon at stop ${k + 1}"`, 'button');
+    const e = cropArt(locoBackArt(loco), ...BAND), room = Math.max(...d.plan.map((_, j) => length(j, loco))) - length(k, loco) + (full ? GW : 0);
+    return `<div class="train">${ghost}${parts.join('')}${part(e, e, 'engine')}${room > 0 ? part({ w: room }, '', 'room') : ''}</div>`;
   }
   const speed = (cars, loco) => Math.round(trainSpeed({ loco, wagons: cars }, T.CLEAR) * 25);
-  function wagonsRow(k, loco) {
-    const own = d.plan[k].wagons;
-    return `<div class="plan-wagons">${own.length ? train(k, loco) : '<p class="alone">No wagons: the engine runs on its own</p>'}
-      <div class="plan-actions"><button class="btn ghost add-wagon" data-pick-wagon="${k}">+ ${WAGON_ICON} Add wagon</button><span class="speed">${speed(own, loco)} mph</span></div></div>
-      ${d.pick?.kind === 'wagon' && d.pick.k === k ? wagonBox(k) : ''}`;
-  }
   function row(s, k, loco) {
     const open = d.pick && d.pick.k === k;
     return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons.join(',')}">
-      <div class="plan-head"><span class="grip" data-grip="${k}" title="Drag to move this stop" aria-label="Drag to move this stop">${GRIP}</span><i class="num">${k + 1}</i>
-        <button class="station-pick" data-pick-station="${k}">${name(s.station)}<span class="caret">▾</span></button>
+      <span class="num dot" data-grip="${k}" title="Drag to move this stop" aria-label="Stop ${k + 1}: drag to move it">${k + 1}</span>
+      <div class="plan-head"><button class="station-pick" data-pick-station="${k}">${name(s.station)}<span class="caret">▾</span></button>
+        <span class="speed">${speed(s.wagons, loco)} mph</span>
         <button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove stop ${k + 1}, ${name(s.station)}">×</button></div>
       ${open && d.pick.kind === 'station' ? stationBox(k) : ''}
-      ${wagonsRow(k, loco)}</li>`;
+      <div class="plan-wagons">${train(k, loco)}${s.wagons.length ? '' : '<p class="alone">No wagons: the engine runs on its own</p>'}</div>
+      ${d.pick?.kind === 'wagon' && d.pick.k === k ? wagonBox(k) : ''}</li>`;
   }
   // the stations to choose from for stop k (k = the number of stops: a new one), A to Z; each says where it already
   // is on the route; not the station of a stop next to it (the last stop's next is the first). For a stop already
@@ -92,17 +101,18 @@ export function routePlan(game, d) {
   }
   function html(loco, { owned = null } = {}) {
     const n = d.plan.length, problem = n >= 2 && planProblem(game, d.plan);
-    const after = problem ? `<p class="route-note warn-note">${esc(problem)}</p>`
-      : n >= 2 ? `<p class="route-back muted">then back to ${name(d.plan[0].station)}</p>`
-      : `<p class="muted">${n ? 'Add the next stop.' : 'Add the stations in the order the train should call; a station may come more than once.'}</p>`;
+    // the end of the line: Add stop (an open dot), then back to the first stop (or what is wrong, or what to do)
+    const back = n >= 2 && !problem ? `<div class="route-back"><span class="dot back-dot" aria-hidden="true">↩</span>back to ${name(d.plan[0].station)}</div>` : '';
+    const note = problem ? `<p class="route-note warn-note">${esc(problem)}</p>`
+      : n < 2 ? `<p class="muted">${n ? 'Add the next stop.' : 'Add the stations in the order the train should call; a station may come more than once.'}</p>` : '';
     const most = longestSet(d.plan), more = owned == null ? 0 : Math.max(0, most - owned), many = k => `<b>${k} wagon${k === 1 ? '' : 's'}</b>`;
     // what the train owns (new: will own): as many wagons as its longest set; a refit buys only those it lacks
     const summary = !n ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}: its longest set</p>`
       : `<p class="summary">The train owns ${many(owned)}${more ? ` · its longest set needs ${more} more` : ''}</p>`;
-    return `<div class="plan"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco)).join('')}</ol>
-      ${n < MAX_STOPS ? `<div class="add-stop-row"><button class="btn ghost add-stop" data-add-stop>+ ${STOP_ICON} Add stop</button></div>` : ''}
+    return `<div class="plan"><div class="route-line${n ? '' : ' empty'}"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco)).join('')}</ol>
+      <div class="route-end">${n < MAX_STOPS ? `<div class="add-stop-row"><span class="dot open" aria-hidden="true"></span><button class="add-stop" data-add-stop>Add stop</button></div>` : ''}${back}</div></div>
       ${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}
-      ${after}${summary}
+      ${note}${summary}
       ${d.undo ? `<div class="undo-toast">${esc(d.undo.text)} <button data-undo>Undo</button></div>` : ''}</div>`;
   }
 
@@ -117,7 +127,8 @@ export function routePlan(game, d) {
     d.undoTimer = setTimeout(() => { d.undo = null; d.redraw?.(); }, 8000);
   }
   function click(b) {
-    const ds = b.dataset;
+    const ds = b.dataset, tapped = d.tapped;
+    d.tapped = null; // (any other button: the wagon's name goes)
     if ('pickClose' in ds) d.pick = null;
     else if (ds.pickStation != null || 'addStop' in ds) {
       const k = 'addStop' in ds ? d.plan.length : +ds.pickStation;
@@ -143,7 +154,7 @@ export function routePlan(game, d) {
     } else if (ds.off != null) {
       const [k, i] = ds.off.split(':').map(Number);
       d.plan[k].wagons.splice(i, 1);
-    } else return false;
+    } else { d.tapped = tapped; return false; }
     if (!d.pick) d.undo = null; // (an edit: Undo would undo it too)
     return true;
   }
@@ -225,7 +236,7 @@ export function routePlan(game, d) {
   // list, its card turns red, "Release to take off", and it is taken off.
   function dragWagon(e, redraw) {
     const w = e.target.closest('.plan-wagons .train .w');
-    if (!w || e.target.closest('.wagon-x')) return false;
+    if (!w || e.target.closest('.wagon-tag')) return false;
     const cardEl = w.closest('.plan-stop'), k = +cardEl.dataset.k, listEl = cardEl.closest('.plan-list');
     const shown = [...w.closest('.train').querySelectorAll('.w')], from = shown.indexOf(w), n = shown.length; // (from the left)
     const x0 = e.clientX, y0 = e.clientY;
@@ -272,8 +283,13 @@ export function routePlan(game, d) {
     const up = () => {
       const was = started, fullTarget = cardsFull();
       end();
-      if (!was) { showName(w, 2000); return; } // (tapped or clicked, not dragged: its name)
       const own = d.plan[k].wagons, i = n - 1 - from; // (a set runs from the engine: the leftmost is the last)
+      if (!was) { // (tapped or clicked, not dragged: its name, with a × to take it off; tapped again, gone)
+        hideName();
+        d.tapped = d.tapped?.k === k && d.tapped.i === i ? null : { k, i };
+        return void redraw();
+      }
+      d.tapped = null;
       if (out) own.splice(i, 1);
       else if (target === k) {
         if (at === from) return void redraw();
@@ -309,6 +325,7 @@ export function routePlan(game, d) {
 let nameTimer = null;
 export function showName(w, ms = 0) {
   hideName();
+  if (w.classList.contains('tapped')) return; // (its name shows already)
   const n = document.createElement('span');
   n.className = 'wagon-name'; n.textContent = w.dataset.name;
   const t = w.closest('.train'), r = w.getBoundingClientRect(), tr = t.getBoundingClientRect();

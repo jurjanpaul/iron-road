@@ -53,7 +53,7 @@ await p.click('#modal [data-add-stop]');
 assert.match(await p.locator(`#modal [data-station-choice="${B}"]`).textContent(), /stop 2, 4/, "B's choice shows both its places");
 assert.ok(await p.locator(`#modal [data-station-choice="${B}"]`).isDisabled(), 'not B again straight after B');
 await p.click('#modal [data-pick-close]');
-assert.match(await p.textContent('#modal .route-back'), /then back to/);
+assert.match(await p.textContent('#modal .route-back'), /back to/);
 await p.screenshot({ path: 'shots/route-repeat.png' });
 // remove C: B and B side by side, which a route may not have: a note, and no buying
 await p.click('#modal [data-pick-station="2"]');

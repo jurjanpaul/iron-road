@@ -623,41 +623,52 @@ a.place:hover { text-decoration-color: currentColor; }
 .priority-note b { font: 700 11px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass-hi); }
 .paper .priority-note b { color: #7a5412; }
 
-/* The route-and-wagons control (train dialog): a card per stop: the station; the train across the card; then adding a
-   wagon and the speed. The lists open over the dialog: a box beside their button, on a phone a panel from below. */
-.plan { margin: 4px 0 0; position: relative; }
-.plan-list { list-style: none; margin: 6px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
-.plan-stop { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; background: rgba(255, 255, 255, 0.03); padding: 6px 12px 8px; position: relative; }
+/* The route-and-wagons control (train dialog), drawn as a route: a gold line down the left through each stop's numbered
+   dot; beside it the station's name, the speed and ×; under that the train with a ghost wagon at its back. No boxes.
+   At the end of the line Add stop (an open dot), then back to the first stop. The lists open over the dialog. */
+.plan { margin: 4px 0 0; position: relative; --dot: 29px; --indent: 42px; }
+.route-line { position: relative; margin: 8px 0 0; }
+/* the line: from each dot to the next (a little clear of both) */
+.plan-stop::before, .add-stop-row:has(+ .route-back)::before { content: ""; position: absolute; left: calc(var(--dot) / 2 - 1.5px); width: 3px; top: calc(var(--dot) + 6px); bottom: 2px; border-radius: 2px; background: rgba(201, 162, 74, 0.55); }
+.add-stop-row:has(+ .route-back)::before { left: calc(var(--dot) / 2 - 1.5px - var(--indent)); bottom: 0; }
+.plan-list > .plan-stop.dragging::before { display: none; }
+.plan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; position: relative; }
+.plan-stop { position: relative; padding: 0 0 18px var(--indent); }
 .plan-list > .plan-stop { transition: transform 0.15s; }
-.plan-list > .plan-stop.dragging { position: relative; z-index: 6; transition: none; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); border-color: var(--brass); background: #232b26; }
+.plan-list > .plan-stop.dragging { z-index: 6; transition: none; border-radius: 10px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); background: #232b26; }
 .plan-ghost { position: absolute; left: 0; right: 0; list-style: none; border: 1px dashed var(--brass); border-radius: 10px; background: rgba(201, 162, 74, 0.08); pointer-events: none; box-sizing: border-box; }
-.plan-head { display: flex; align-items: center; gap: 6px; }
-.plan-head .grip { width: 26px; height: 34px; display: flex; align-items: center; justify-content: flex-start; color: var(--cream-dim); opacity: 0.7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-.plan-head .grip svg { display: block; fill: currentColor; }
-.plan-stop.dragging .grip { cursor: grabbing; }
-.plan-head .num { min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font: 700 13px var(--head); font-style: normal; background: var(--brass); color: var(--ink); padding: 0 5px; flex: none; }
-.station-pick { flex: 0 1 240px; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.18); color: var(--cream); font: 600 16px var(--body); text-align: left; }
-.station-pick .caret { color: var(--brass); font-size: 12px; }
-/* a stop's ×, right of its station box: removes the stop (plain, as the wagons' ×) */
-.plan-head .unstop { flex: none; width: 30px; height: 34px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 19px; line-height: 1; cursor: pointer; }
+/* a stop's dot: its number; drag it to move the stop */
+.plan .dot { position: absolute; left: 0; top: 2px; width: var(--dot); height: var(--dot); box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; }
+.plan-stop .num { background: var(--brass); color: var(--ink); font: 700 15px var(--head); font-style: normal; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.plan-stop.dragging .num { cursor: grabbing; }
+.plan-head { display: flex; align-items: center; gap: 10px; min-height: 33px; }
+.station-pick { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: baseline; gap: 8px; padding: 0; border: 0; background: none; color: var(--cream); font: 600 23px var(--head); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.station-pick .caret { color: var(--brass); font-size: 13px; }
+.plan-head .speed { margin-left: auto; flex: none; color: var(--cream-dim); font: italic 15px var(--body); white-space: nowrap; }
+.plan-head .unstop { flex: none; width: 30px; height: 34px; margin-right: -6px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 20px; line-height: 1; cursor: pointer; }
 .plan-head .unstop:hover, .plan-head .unstop:focus-visible { color: var(--warn); }
-.plan-wagons { margin: 8px 0 0; min-width: 0; } /* (from the grip's left edge: the space under it is the train's too) */
-.plan-wagons .train { display: flex; align-items: flex-end; gap: 1px; padding-bottom: 22px; min-width: 0; }
-.plan-wagons .w, .plan-wagons .engine { position: relative; display: block; min-width: 0; }
-.plan-wagons .w svg, .plan-wagons .engine svg { display: block; width: 100%; height: auto; }
-.plan-wagons .wagon-x { position: absolute; top: calc(100% - 2px); left: 50%; transform: translateX(-50%); width: 28px; height: 24px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 18px; line-height: 1; cursor: pointer; }
-.plan-wagons .wagon-x:hover, .plan-wagons .wagon-x:focus-visible { color: var(--warn); }
-.plan-wagons .alone { margin: 4px 0; color: var(--cream-dim); font: italic 14px var(--body); }
-.plan-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; } /* (clear of the × under the wagons) */
-.plan .add-wagon { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; font-size: 15px; }
-.add-wagon .icon { display: block; }
-.plan-wagons .speed { color: var(--cream-dim); font: italic 15px var(--body); white-space: nowrap; }
-.plan .add-stop-row { display: flex; gap: 8px; }
-.plan .add-stop .icon { width: 32px; height: auto; }
-.plan .add-stop { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; white-space: nowrap; min-height: 48px; font-size: 17px; }
-.plan .add-stop .icon { display: block; }
-.plan .route-back, .plan .route-note, .plan > .muted { margin: 6px 0 0 4px; }
-.plan .summary { color: var(--cream-dim); font: italic 14px var(--body); margin: 8px 0 0 4px; }
+.plan-wagons { margin: 8px 0 0; min-width: 0; }
+.plan-wagons .train { display: flex; align-items: flex-end; gap: 1px; min-width: 0; position: relative; }
+.plan-wagons .w, .plan-wagons .engine, .plan-wagons .ghost-wagon { position: relative; display: block; min-width: 0; }
+.plan-wagons .train svg { display: block; width: 100%; height: auto; }
+/* the ghost wagon: a button, drawn only */
+.plan-wagons .alone { margin: 4px 0 0; color: var(--cream-dim); font: italic 14px var(--body); }
+.plan-wagons .ghost-wagon { padding: 0; border: 0; background: none; cursor: pointer; overflow: visible; }
+.plan-wagons .ghost-wagon:hover svg, .plan-wagons .ghost-wagon:focus-visible svg { filter: drop-shadow(0 0 3px rgba(236, 208, 138, 0.7)); }
+/* a wagon tapped: glowing, its name over it with a × */
+.plan-wagons .w.tapped svg { filter: drop-shadow(0 0 4px rgba(236, 208, 138, 0.9)); }
+.wagon-tag { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 4; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 0 0 0 10px; border: 1px solid var(--brass); border-radius: 3px; background: #2a332e; color: var(--cream); font: 600 14px var(--body); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
+.wagon-tag .wagon-x { width: 32px; height: 30px; padding: 0; border: 0; background: none; color: var(--warn); font-size: 19px; line-height: 1; cursor: pointer; }
+/* the end of the line */
+.route-end { position: relative; padding-left: var(--indent); }
+.add-stop-row { position: relative; display: flex; align-items: center; min-height: 33px; padding: 2px 0 12px; }
+.plan .dot.open { border: 3px solid var(--brass); }
+.plan .add-stop { border: 0; background: none; padding: 0; min-height: 33px; color: var(--brass-hi); font: 600 20px var(--head); cursor: pointer; text-align: left; }
+.plan .add-stop-row .dot { top: 2px; left: calc(-1 * var(--indent)); }
+.plan .route-back { position: relative; min-height: 33px; line-height: 33px; color: var(--cream-dim); font: italic 16px var(--body); }
+.plan .route-back .dot { left: calc(-1 * var(--indent)); top: 0; color: var(--brass); font: 20px/1 var(--body); font-style: normal; }
+.plan .route-note, .plan > .muted { margin: 6px 0 0 4px; }
+.plan .summary { color: var(--cream-dim); font: italic 15px var(--body); margin: 14px 0 0 var(--indent); }
 .plan .summary b { color: var(--cream); font-style: normal; }
 /* the lists: over the dialog (fixed), never changing its length; behind them a backdrop that takes a tap beside */
 /* (while one is open, the dialog behind stays put: a swipe on the list scrolls only the list) */
@@ -698,7 +709,7 @@ a.place:hover { text-decoration-color: currentColor; }
 
 /* a stop dragged out of the list: red, "Release to remove" over it */
 .plan-stop .release { display: none; }
-.plan-list > .plan-stop.drop-out { border-color: var(--warn); background: #3a2220; }
+.plan-list > .plan-stop.drop-out { border-radius: 10px; background: #3a2220; }
 .plan-stop.drop-out > :not(.release) { opacity: 0.25; }
 .plan-stop.drop-out .release { display: grid; place-items: center; position: absolute; inset: 0; color: #ffd2c9; font: 600 17px var(--body); }
 /* a wagon dragged: its place in the train faded, a copy following the pointer, a gold mark where it will go; out of
@@ -706,15 +717,15 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan-wagons .train { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .plan-wagons .train .w { cursor: grab; }
 .plan-wagons .w.lifted { opacity: 0.25; }
-.wagon-slot { position: absolute; top: 0; bottom: 22px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--brass-hi); pointer-events: none; }
+.wagon-slot { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--brass-hi); pointer-events: none; }
 .wagon-slot[hidden] { display: none; }
 .wagon-drag { position: fixed; z-index: 60; transform: translate(-50%, -60%); pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
 .wagon-drag svg { display: block; width: 100%; height: auto; }
 .wagon-drag .release { display: none; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px; white-space: nowrap; padding: 2px 8px; border-radius: 3px; background: #3a2220; border: 1px solid var(--warn); color: #ffd2c9; font: 600 13px var(--body); }
 .wagon-drag.out .release { display: block; }
-.plan-list > .plan-stop.wagon-out { border-color: var(--warn); }
-.plan-list > .plan-stop.wagon-target { border-color: var(--brass); background: rgba(201, 162, 74, 0.08); }
-.plan-list > .plan-stop.wagon-full { border-color: rgba(255, 255, 255, 0.25); }
+.plan-list > .plan-stop.wagon-out .plan-wagons { box-shadow: 0 0 0 1px var(--warn); border-radius: 4px; }
+.plan-list > .plan-stop.wagon-target { border-radius: 10px; background: rgba(201, 162, 74, 0.1); }
+.plan-list > .plan-stop.wagon-full { border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
 /* (a drag on a wagon moves the wagon, by touch too: never a scroll of the dialog) */
 .plan-wagons .train .w { touch-action: none; }
 .pick-pop .no-station { font-style: italic; color: var(--cream-dim); }

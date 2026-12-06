@@ -72,8 +72,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   sheet.onclick = e => {
     const b = e.target.closest('button');
     if (!b || b.disabled) {
-      // a tap beside an open box closes it
+      // a tap beside an open box closes it; a tap beside a wagon showing its name hides that
       if (d.pick && !e.target.closest('.pick-pop')) { d.pick = null; redraw(); }
+      else if (d.tapped && !e.target.closest('.train .w')) { d.tapped = null; redraw(); }
       return;
     }
     // with a list open, a button behind it only closes the list (the backdrop catches taps; this, keys)

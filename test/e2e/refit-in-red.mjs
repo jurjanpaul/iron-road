@@ -1,6 +1,6 @@
 // In the red, a refit that costs nothing (a new route, wagons taken off) is still allowed; adding wagons is not.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, addStop, addWagon } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, addStop, addWagon, takeOff } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
@@ -25,8 +25,8 @@ assert.ok(await p.isEnabled('#modal [data-buy]'), 'a free refit can be applied i
 await addWagon(p, 0, 'mail');
 assert.ok(!(await p.isEnabled('#modal [data-buy]')), 'a new wagon costs money: not in the red');
 const n = carsBefore.length;
-await p.click(`#modal [data-off="0:${n}"]`); // (the mail)
-await p.click(`#modal [data-off="0:${n - 1}"]`); // (free too: a wagon taken off)
+await takeOff(p, 0, n); // (the mail)
+await takeOff(p, 0, n - 1); // (free too: a wagon taken off)
 await p.click('#modal [data-buy]');
 await p.waitForTimeout(300);
 const route = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).route, line.train);

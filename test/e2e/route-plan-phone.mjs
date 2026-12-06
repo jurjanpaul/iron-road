@@ -41,34 +41,24 @@ const widthsOf = await p.evaluate(() => [...document.querySelectorAll('#modal .p
 const engines = await p.evaluate(() => [...document.querySelectorAll('#modal .plan-stop .train .engine')].map(e => Math.round(e.getBoundingClientRect().width * 10) / 10));
 assert.ok(widthsOf[0].length > widthsOf[1].length, `stop 1 longer than stop 2 (${JSON.stringify(widthsOf)})`);
 assert.equal(new Set(engines).size, 1, `the engine the same size at every stop (${engines})`);
-// a wagon's name: tapped, it shows over the wagon (no move); gone at the next tap elsewhere
+// a wagon's name: tapped, it shows over the wagon (no move), with a × to take it off; gone at a tap elsewhere
 {
   const w = await p.locator('#modal .plan-stop').first().locator('.train .w').first().boundingBox();
   await p.touchscreen.tap(w.x + w.width / 2, w.y + w.height / 2);
   await p.waitForTimeout(100);
-  const label = await p.evaluate(() => { const n = document.querySelector('#modal .wagon-name'); return n && getComputedStyle(n).display !== 'none' ? n.textContent : null; });
-  assert.equal(label, 'Mail', 'tapped: its name');
+  assert.equal(await p.locator('#modal .wagon-tag').textContent(), 'Mail×', 'tapped: its name, with a ×');
   await p.screenshot({ path: 'shots/route-plan-wagon-name.png' });
-  await p.waitForTimeout(2300);
-  assert.equal(await p.locator('#modal .wagon-name').count(), 0, 'gone after a while');
+  await p.touchscreen.tap(w.x + w.width / 2, w.y + w.height / 2);
+  await p.waitForTimeout(100);
+  assert.equal(await p.locator('#modal .wagon-tag').count(), 0, 'tapped again: gone');
 }
-// the train and the row under it start where the grip does: the space under the grip is the train's too
-// (as drawn: the grip's leftmost dots, the rail under the last wagon, Add wagon's border; not boxes, which can be wider)
+// the train under the station's name, beside the line; Add stop at the end of the line, as text by an open dot
 const lefts = await p.evaluate(() => {
   const c = document.querySelector('#modal .plan-stop'), x = e => e.getBoundingClientRect().left;
-  const dots = Math.min(...[...c.querySelectorAll('.grip circle')].map(x));
-  return { dots: Math.round(dots), train: Math.round(x(c.querySelector('.train .w svg'))), add: Math.round(x(c.querySelector('.add-wagon'))) };
+  return { name: Math.round(x(c.querySelector('.station-pick'))), train: Math.round(x(c.querySelector('.train'))), add: Math.round(x(document.querySelector('#modal [data-add-stop]'))) };
 });
-assert.ok(Math.abs(lefts.train - lefts.dots) <= 1 && Math.abs(lefts.add - lefts.dots) <= 1, `the train and Add wagon start where the grip's dots do (${JSON.stringify(lefts)})`);
-assert.match(await p.locator('#modal .add-wagon').first().textContent(), /Add wagon/);
-assert.equal(await p.locator('#modal .add-wagon').first().locator('svg.icon').count(), 1, 'with its icon');
-// Add wagon and Add stop: buttons in the game's own style (outlined), named alike; Add stop the full width, taller
-const adds = await p.evaluate(() => {
-  const w = document.querySelector('#modal .add-wagon'), s = document.querySelector('#modal [data-add-stop]'), list = document.querySelector('#modal .plan-list');
-  const r = e => e.getBoundingClientRect();
-  return { styled: [w, s].every(e => e.matches('.btn.ghost')), stop: s.textContent.replace(/\s+/g, ' ').trim(), icon: !!s.querySelector('svg.icon') && s.querySelector('svg.icon').getBoundingClientRect().width >= 30, full: Math.abs(r(s).width - r(list).width) < 2, tall: r(s).height >= 44 && r(s).height > r(w).height };
-});
-assert.deepEqual(adds, { styled: true, stop: '+ Add stop', icon: true, full: true, tall: true }, 'the Add buttons (Add stop with its route-line icon)');
+assert.ok(Math.abs(lefts.train - lefts.name) <= 1 && Math.abs(lefts.add - lefts.name) <= 1, `the train and Add stop start where the name does (${JSON.stringify(lefts)})`);
+assert.equal((await p.textContent('#modal [data-add-stop]')).trim(), 'Add stop');
 
 // stop 2's station list: a card near the bottom of the screen; the dialog no longer or shorter for it
 await p.evaluate(() => document.querySelector('#modal .plan-stop[data-k="1"]').scrollIntoView({ block: 'center' }));
@@ -85,7 +75,8 @@ assert.equal(await cardTop(1), top, 'the stop where it was');
 
 // a wagon taken off: nothing moves either
 const first = await cardTop(0);
-await tapAt('#modal .plan-stop[data-k="0"] .wagon-x');
+await tapAt('#modal .plan-stop[data-k="0"] .train .w');
+await tapAt('#modal .plan-stop[data-k="0"] .wagon-tag .wagon-x');
 assert.equal((await modal()).scroll, before.scroll, 'still scrolled where it was');
 assert.equal(await cardTop(0), first, 'the stop where it was');
 

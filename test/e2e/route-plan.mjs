@@ -3,7 +3,7 @@
 // with those wagons; stops added through a station box with a search field, removed from the top of it (with Undo),
 // and moved by dragging their grip, by mouse or by touch. Buy train with your station in focus starts there.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, clickTile, addStop, addWagon, planOnPage } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, clickTile, addStop, addWagon, takeOff, planOnPage } from '../browser.mjs';
 
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
@@ -59,9 +59,9 @@ plan = await planOnPage(p);
 assert.deepEqual(plan.map(s => s.station), [C, A, B]);
 assert.deepEqual([plan[1].wagons, plan[2].wagons], [plan[0].wagons, plan[0].wagons], 'a new stop: the wagons of the stop before it');
 assert.equal(await p.locator('#modal .same-label, #modal [data-change], #modal .plan-wagons.same').count(), 0, 'no "Same wagons" anywhere');
-assert.match(await p.textContent('#modal .route-back'), /then back to/);
+assert.match(await p.textContent('#modal .route-back'), /back to/);
 
-// wagons: the picker (with pictures), × under each wagon; each stop's its own
+// wagons: the picker (with pictures), a wagon's × (tapped); each stop's its own
 await p.click('#modal [data-pick-wagon="1"]');
 assert.equal(await p.locator('#modal .pick-pop [data-same], #modal .pick-pop .same-choice').count(), 0, 'no "Same wagons as it came"');
 await p.waitForSelector('#modal .pick-pop [data-wagon-choice]');
@@ -72,7 +72,7 @@ plan = await planOnPage(p);
 assert.equal(plan[1].wagons.at(-1), 'coal', 'added at the back');
 assert.notEqual(plan[2].wagons.at(-1), 'coal', 'to that stop only');
 const before = plan[1].wagons;
-await p.locator('#modal .plan-stop').nth(1).locator('.wagon-x').first().click(); // (the leftmost: the last added)
+await takeOff(p, 1); // (the leftmost: the last added)
 plan = await planOnPage(p);
 assert.deepEqual(plan[1].wagons, before.slice(0, -1), 'the coal taken off again');
 await addWagon(p, 1, 'mail');
@@ -98,8 +98,8 @@ assert.match(await p.textContent('#modal .undo-toast'), /removed/);
 await p.click('#modal .undo-toast [data-undo]');
 assert.deepEqual((await planOnPage(p)).map(s => s.station), [C, A, B], 'undone');
 
-// drag the last stop to the top by its grip (mouse): it becomes the first, and so names wagons
-const grip = k => p.locator('#modal .plan-stop').nth(k).locator('.grip');
+// drag the last stop to the top by its dot (mouse): it becomes the first, and so names wagons
+const grip = k => p.locator('#modal .plan-stop').nth(k).locator('[data-grip]');
 const box = async k => (await p.locator('#modal .plan-stop').nth(k).boundingBox());
 let g = await grip(2).boundingBox(), top = await box(0);
 await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2);

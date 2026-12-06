@@ -3,7 +3,7 @@
 // it back); a wagon dragged along its train moves there, onto another stop's train moves there, beyond the edge of the
 // whole list is taken off. By mouse or touch, at once, in any direction.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, setRoute, addWagon, planOnPage } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, setRoute, addWagon, planOnPage, takeOff } from '../browser.mjs';
 
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
@@ -45,8 +45,6 @@ const xs = await p.evaluate(() => [...document.querySelectorAll('#modal .plan-st
 }));
 assert.deepEqual(xs, Array(4).fill({ right: true, row: true, plain: true }), 'a plain × right of every station box');
 assert.equal(await p.locator('#modal [data-remove-last]').count(), 0, 'no Remove last stop');
-const wide = await p.evaluate(() => { const a = document.querySelector('#modal [data-add-stop]').getBoundingClientRect(), l = document.querySelector('#modal .plan-list').getBoundingClientRect(); return Math.abs(a.width - l.width) < 2; });
-assert.ok(wide, 'Add stop: the full width');
 await card(1).locator('.unstop').click();
 assert.deepEqual(await stations(), [A, C, D], 'stop 2 removed');
 await p.click('#modal .undo-toast [data-undo]');
@@ -62,7 +60,7 @@ assert.deepEqual(await stations(), [A, B, C, D]);
 
 // a stop dragged out over each side of the list (mouse): red while outside, "Release to remove"; removed
 async function dragOut(k, to) {
-  const g = await centre(card(k).locator('.grip')), l = await list();
+  const g = await centre(card(k).locator('[data-grip]')), l = await list();
   const end = { left: { x: l.x - 40, y: g.y }, right: { x: l.x + l.width + 40, y: g.y }, top: { x: g.x, y: l.y - 50 }, bottom: { x: g.x, y: l.y + l.height + 50 } }[to];
   await p.mouse.move(g.x, g.y);
   await p.mouse.down();
@@ -83,7 +81,7 @@ for (const side of ['left', 'right', 'top', 'bottom']) {
 }
 // dragged a little way and back: not removed
 {
-  const g = await centre(card(1).locator('.grip'));
+  const g = await centre(card(1).locator('[data-grip]'));
   await p.mouse.move(g.x, g.y); await p.mouse.down();
   await p.mouse.move(g.x + 30, g.y + 10, { steps: 4 }); await p.mouse.move(g.x, g.y, { steps: 4 });
   await p.mouse.up();
@@ -91,7 +89,7 @@ for (const side of ['left', 'right', 'top', 'bottom']) {
 }
 
 // wagons: stop 1 with mail, passengers, coal (in that order; drawn heading right, so the coal leftmost)
-while ((await planOnPage(p))[0].wagons.length) await p.click('#modal .plan-stop:first-child .wagon-x');
+while ((await planOnPage(p))[0].wagons.length) await takeOff(p, 0);
 for (const w of ['mail', 'passengers', 'coal']) await addWagon(p, 0, w);
 const wagons = async () => (await planOnPage(p))[0].wagons;
 assert.deepEqual(await wagons(), ['mail', 'passengers', 'coal']);
@@ -159,7 +157,7 @@ const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type,
 }
 // a stop dragged out by touch (its grip needs no holding)
 {
-  const g = await centre(card(3).locator('.grip')), l = await list();
+  const g = await centre(card(3).locator('[data-grip]')), l = await list();
   await touch('touchStart', g.x, g.y);
   for (let s = 1; s <= 10; s++) await touch('touchMove', g.x + ((l.x + l.width + 40 - g.x) * s) / 10, g.y);
   await touch('touchEnd');

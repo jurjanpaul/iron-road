@@ -130,7 +130,7 @@ assert.equal((await scrolls()).modal, before.modal, 'a swipe on the dialog behin
 await p.click('#modal [data-pick-close]');
 assert.notEqual(await overflow(), 'hidden', 'closed: the dialog can scroll again');
 // closed: the dialog scrolls again (swiped beside the dialog's box: a swipe on a wagon would move the wagon)
-await swipe(12, 500, 300);
+await swipe(12, 300, 500); // (back up: the dialog may not reach much further down)
 assert.notEqual((await scrolls()).modal, before.modal, 'closed: the dialog scrolls again');
 
 assert.deepEqual(errors, []);

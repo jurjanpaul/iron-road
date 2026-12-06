@@ -1,6 +1,6 @@
 // A locomotive may run on its own: bought with no wagons, it runs, and shows in its panel and the Trains pop-up.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain, setRoute } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain, setRoute, takeOff } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
@@ -14,7 +14,7 @@ const before = await p.evaluate(() => window.__game.game.trains.length);
 await p.click('#tools [data-tool="train"]');
 await p.waitForSelector('#modal .buy');
 await setRoute(p, [0, 1]);
-while (await p.locator('#modal .plan-stop .wagon-x').count()) await p.click('#modal .plan-stop .wagon-x');
+for (const k of [0, 1]) while (await p.locator(`#modal .plan-stop[data-k="${k}"] .w`).count()) await takeOff(p, k);
 assert.equal(await p.locator('#modal .plan-stop:first-child .w').count(), 0, 'no wagons');
 assert.match(await p.textContent('#modal section:last-child'), /engine runs on its own/);
 assert.ok(await p.isEnabled('#modal [data-buy]'), 'Buy train is offered');

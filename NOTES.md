@@ -89,22 +89,25 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   `ownedCars` = its longest set (or more while it still runs with more); a buy or refit pays only for an increase
   (book value and upkeep count owned cars). A station lost in a rate war: `routeWithout` gives its wagons to the next
   stop. Save format 12 (migration 11): the first stop gets the train's wagons (or its pending `newCars`, also put on
-  its next stop). The control: `src/ui/route-plan.js` (a card per stop: station; the train across the card; Add wagon and
-  the speed; drag by grip; Undo for a removed stop). Its lists float over the dialog (fixed; on a phone a panel from
+  its next stop). The control: `src/ui/route-plan.js`, drawn as a route line (no boxes): a gold line down the left through
+  each stop's numbered dot (drag the dot to move the stop; the line is drawn in pieces between dots, so no dot needs a
+  background over the dialog's gradient); the station's name as large text, the speed and × on its line; the train
+  under it with a ghost wagon (`GHOST`: a wagon drawn in pale outline, + in its body) at its back to add a wagon (none
+  when full; the trains keep their scale). A wagon tapped (`d.tapped`) shows its name with a × to take it off; a tap
+  elsewhere hides it. At the end of the line Add stop (an open dot), then "back to" the first stop. Undo for a removed stop. Its lists float over the dialog (fixed; on a phone a panel from
   the bottom; wider, `place` puts them beside their button), so they never change the dialog's length: an in-place
   list made it scroll when it closed. On a phone the panel ends at the bottom of what the screen shows (the
   visual viewport, or the Home Screen cut), and while a list is open the dialog can't scroll (`#modal:has(.pick-pop)`):
   Safari passes a swipe on the panel on to the dialog behind it.
   An open list is shaded at its top/foot while choices are out of sight that way (`showMore`); no buttons or counts
-  (the borders and shading say enough). Lists look like lists, not dialogs: 4px corners, light shadow; "Remove stop"
-  a `btn ghost danger`. No grab handle: the panel can't be dragged. On a phone the list is a card 12px above the
+  (the borders and shading say enough). Lists look like lists, not dialogs: 4px corners, light shadow.
+  No grab handle: the panel can't be dragged. On a phone the list is a card 12px above the
   visible bottom, its own bottom edge in sight (`GAP` in `place`).
-  Stops: removed by the × right of a stop's station box, "— no station —" in its list, or dragging one out over any
+  Stops: removed by the × on a stop's line, "— no station —" in its list, or dragging one out over any
   side of the list (`OUT` px). Wagons (`dragWagon`): along the train to move, onto another stop's train to move there
   (a full train takes none), beyond the list's edge to take off; by mouse or touch at once (`touch-action: none` on
-  wagons: a drag on a wagon is never a scroll). A tap or hover shows a wagon's name (`showName`). Every stop's train
-  at the scale of the longest (a shorter one followed by room). The train and the
-  row under it start at the grip, drawn as dots so it lines up with what is seen. Each redraw keeps the dialog's scroll and the changed stop's place on screen.
+  wagons: a drag on a wagon is never a scroll). Hovering shows a wagon's name (`showName`). Every stop's train
+  at the scale of the longest (a shorter one followed by room). Each redraw keeps the dialog's scroll and the changed stop's place on screen.
   A priority shipment is delivered (or left at the stop) before the train changes wagons there, then picked up with
   the wagons it leaves with (`priorityAt` before and after `changeCars` in `arrive`).
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new

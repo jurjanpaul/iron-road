@@ -86,6 +86,13 @@ export async function addWagon(page, k, type) {
   await page.click(`#modal [data-pick-wagon="${k}"]`);
   await page.click(`#modal [data-wagon-choice="${type}"]`);
 }
+// A wagon taken off at stop k: the i-th of its set (from the engine; by default the last, shown leftmost): clicked,
+// it shows its name with a ×, and that takes it off.
+export async function takeOff(page, k, i = null) {
+  const sel = `#modal .plan-stop[data-k="${k}"] .train .w${i == null ? '' : `[data-i="${i}"]`}`;
+  await page.click(`${sel} >> nth=0`);
+  await page.click(`#modal .plan-stop[data-k="${k}"] .wagon-tag .wagon-x`);
+}
 // The route set to these stations from scratch (any stop already there removed first).
 export async function setRoute(page, ids) {
   while (await page.locator('#modal .plan-stop').count()) {

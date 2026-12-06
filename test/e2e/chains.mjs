@@ -2,7 +2,7 @@
 // wagons; oil struck in Pennsylvania in 1859 comes onto the map then, with the news, its badge shown and the
 // landscape painted again there.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, tileOnScreen, setRoute, addWagon, planOnPage } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, tileOnScreen, setRoute, takeOff, addWagon, planOnPage } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
@@ -48,22 +48,17 @@ await addWagon(p, 0, 'beer');
 await addWagon(p, 0, 'beer');
 assert.equal((await set()).filter(c => c === 'beer').length, 2);
 assert.equal(await wagons(), had + 2, 'drawn in the train');
-// a × under each wagon; the leftmost is the last added
-assert.equal(await p.locator('#modal .plan-stop:first-child .wagon-x').count(), had + 2, 'a × under each wagon');
-await p.click('#modal .plan-stop:first-child .w:first-child .wagon-x');
+// a wagon tapped shows its name with a ×; the leftmost is the last added
+await takeOff(p, 0);
 assert.equal((await set()).filter(c => c === 'beer').length, 1, '× takes that wagon off');
-await p.click('#modal .plan-stop:first-child .w:first-child .wagon-x');
+await takeOff(p, 0);
 assert.equal(await wagons(), had);
-// the train on one line, however many wagons; the × not shrunk
+// the train on one line, however many wagons
 while (await wagons() < 8) await addWagon(p, 0, 'passengers');
 const tops = await p.$$eval('#modal .plan-stop:first-child .train > *', es => es.map(e => Math.round(e.getBoundingClientRect().bottom)));
 assert.equal(new Set(tops).size, 1, `eight wagons and the engine on one line (${tops})`);
-const sizes = await p.$$eval('#modal .plan-stop:first-child .wagon-x', xs => xs.map(x => Math.round(x.getBoundingClientRect().width)));
-assert.ok(sizes.every(s => s >= 22), `× not shrunk (${sizes})`);
-await p.click('#modal [data-pick-wagon="0"]');
-assert.ok(await p.locator('#modal [data-wagon-choice="beer"]').isDisabled(), 'no ninth wagon');
-await p.click('#modal [data-pick-close]');
-while (await wagons() > had) await p.click('#modal .plan-stop:first-child .w:first-child .wagon-x');
+assert.equal(await p.locator('#modal [data-pick-wagon="0"]').count(), 0, 'no ninth wagon: no ghost wagon to add one');
+while (await wagons() > had) await takeOff(p, 0);
 await addWagon(p, 0, 'beer');
 await p.screenshot({ path: 'shots/chains-buy-gb.png' });
 await p.click('#modal [data-close]');
