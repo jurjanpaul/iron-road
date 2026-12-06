@@ -1,13 +1,13 @@
 // The route-and-wagons control (in the train dialog): one card per stop, in calling order. A card: its grip (drag it
 // to move the stop), its number and its station box (the stations to choose from, with a search field; removing the
 // stop at the top); under that, the wagons the train leaves the stop with, as a train heading right across the card
-// with a × under each wagon; then "Add wagon" (a list with pictures) and the speed with those wagons. Or, at any stop
-// but the first, "Same wagons as it came". The lists open over the dialog (on a phone, as a panel from the bottom of
+// with a × under each wagon; then "Add wagon" (a list with pictures) and the speed with those wagons. Every stop has
+// wagons of its own: a new one starts with (a copy of) those of the stop before it. The lists open over the dialog (on a phone, as a panel from the bottom of
 // the screen), so opening and closing them never changes its length. Works on `d.plan` ([{ station, wagons }]: wagons null for "Same wagons"); the
 // open box is `d.pick` ({ kind: 'station' | 'wagon', k }), a stop just removed `d.undo`.
 // click() takes the control's buttons and says if it took one; drag() starts a drag at a grip.
 import { esc, byName } from './common.js';
-import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed, leavesWith } from '../game.js';
+import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed } from '../game.js';
 import { stopCargo } from '../trains.js';
 import { CARGO, economyOf } from '../economy.js';
 import { T, YOU } from '../world.js';
@@ -26,33 +26,33 @@ const GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"
 const WAGON_ICON = '<svg class="icon" viewBox="0 0 24 16" width="22" height="15" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7" cy="13" r="2" fill="currentColor"/><circle cx="17" cy="13" r="2" fill="currentColor"/></svg>';
 const art = c => cropArt(carArt(c, false), ...BAND);
 const pickPicture = c => { const a = cropArt(carArt(c, true), ...BAND); return a.replace('<svg ', `<svg width="${Math.round((a.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
-const part = (a, inner, cls) => `<span class="${cls}" style="flex: ${a.w} 1 0; max-width: ${(a.w * K).toFixed(1)}px">${inner}</span>`;
+const part = (a, inner, cls, attrs = '') => `<span class="${cls}"${attrs} style="flex: ${a.w} 1 0; max-width: ${(a.w * K).toFixed(1)}px">${inner}</span>`;
 export const longestSet = plan => Math.max(0, ...plan.map(s => s.wagons?.length ?? 0));
 
 export function routePlan(game, d) {
   const name = id => esc(game.stations[id].name);
   const stops = () => d.plan.map(s => s.station);
-  // the train as it leaves stop k: heading right, the last wagon added on the left; × under each of the stop's own
+  // the train as it leaves stop k: heading right, the last wagon added on the left; × under each wagon. Every stop's
+  // train at the same scale, that of the longest: a shorter one followed by room as long as it falls short.
+  const length = (k, loco) => d.plan[k].wagons.reduce((n, c) => n + art(c).w, cropArt(locoBackArt(loco), ...BAND).w);
   function train(k, loco) {
-    const own = d.plan[k].wagons, cars = own ?? leavesWith(d.plan, k);
-    const parts = cars.map((c, i) => [c, i]).reverse().map(([c, i]) => {
-      const a = art(c), label = CARGO[c].name.toLowerCase();
-      return part(a, `${a}${own ? `<button class="wagon-x" data-off="${k}:${i}" title="Take off this ${label} wagon" aria-label="Take off this ${label} wagon">×</button>` : ''}`, 'w');
+    const parts = d.plan[k].wagons.map((c, i) => [c, i]).reverse().map(([c, i]) => {
+      const a = art(c), name = CARGO[c].name, label = name.toLowerCase();
+      return part(a, `${a}<button class="wagon-x" data-off="${k}:${i}" title="Take off this ${label} wagon" aria-label="Take off this ${label} wagon">×</button>`, 'w', ` data-name="${esc(name)}"`);
     });
-    const e = cropArt(locoBackArt(loco), ...BAND);
-    return `<div class="train">${parts.join('')}${part(e, e, 'engine')}</div>`;
+    const e = cropArt(locoBackArt(loco), ...BAND), room = Math.max(...d.plan.map((_, j) => length(j, loco))) - length(k, loco);
+    return `<div class="train">${parts.join('')}${part(e, e, 'engine')}${room > 0 ? part({ w: room }, '', 'room') : ''}</div>`;
   }
   const speed = (cars, loco) => Math.round(trainSpeed({ loco, wagons: cars }, T.CLEAR) * 25);
   function wagonsRow(k, loco) {
     const own = d.plan[k].wagons;
-    if (!own) return `<div class="plan-wagons same">${train(k, loco)}<div class="plan-actions"><span class="same-label">Same wagons as it came</span><button class="change-here" data-change="${k}">Change here</button></div></div>`;
     return `<div class="plan-wagons">${own.length ? train(k, loco) : '<p class="alone">No wagons: the engine runs on its own</p>'}
       <div class="plan-actions"><button class="btn ghost add-wagon" data-pick-wagon="${k}">+ ${WAGON_ICON} Add wagon</button><span class="speed">${speed(own, loco)} mph</span></div></div>
       ${d.pick?.kind === 'wagon' && d.pick.k === k ? wagonBox(k) : ''}`;
   }
   function row(s, k, loco) {
     const open = d.pick && d.pick.k === k;
-    return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons ? s.wagons.join(',') : 'same'}">
+    return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons.join(',')}">
       <div class="plan-head"><span class="grip" data-grip="${k}" title="Drag to move this stop" aria-label="Drag to move this stop">${GRIP}</span><i class="num">${k + 1}</i>
         <button class="station-pick" data-pick-station="${k}">${name(s.station)}<span class="caret">▾</span></button></div>
       ${open && d.pick.kind === 'station' ? stationBox(k) : ''}
@@ -77,7 +77,6 @@ export function routePlan(game, d) {
   }
   // the kinds of wagon, with pictures, in one list A to Z; those that suit this stop's wagons (stopCargo: what the
   // train can load while it runs with them, for another stop) marked, saying where they go. At any stop but the
-  // first, "Same wagons" at the top.
   function wagonBox(k) {
     const fit = stopCargo(game, d.plan, k);
     const why = c => { const p = fit[c]; return p.slice(0, 2).map(q => `${name(q.from)} → ${name(q.to)}`).join(', ') + (p.length > 2 ? ` and ${p.length - 2} more` : ''); };
@@ -86,7 +85,7 @@ export function routePlan(game, d) {
     const item = c => `<li class="${fit[c] ? 'fits' : ''}"><button data-wagon-choice="${c}" ${full ? 'disabled' : ''}><span class="pic">${pickPicture(c)}</span><span><span class="name">${CARGO[c].name}</span>${fit[c] ? `<small>${why(c)}</small>` : ''}</span></button></li>`;
     return `<div class="pick-backdrop"></div><div class="pick-pop wagons-pop" data-for="[data-pick-wagon='${k}']">
       <div class="pick-title">Stop ${k + 1}, ${name(d.plan[k].station)}: add a wagon<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
-      <div class="choices">${k > 0 ? `<button class="same-choice" data-same="${k}">Same wagons as it came</button>` : ''}
+      <div class="choices">
       ${full ? `<p class="full">A train pulls at most ${MAX_CARS} wagons</p>` : ''}
       <ul>${kinds.map(item).join('')}</ul></div>${MORE}</div>`;
   }
@@ -107,18 +106,12 @@ export function routePlan(game, d) {
       ${d.undo ? `<div class="undo-toast">${esc(d.undo.text)} <button data-undo>Undo</button></div>` : ''}</div>`;
   }
 
-  // After an edit: the first stop always names its wagons: those it left with before, wherever it was.
-  function keepFirst(was) {
-    const first = d.plan[0];
-    if (first && !first.wagons) first.wagons = [...leavesWith(was, was.indexOf(first))];
-  }
   const copy = plan => plan.map(s => ({ station: s.station, wagons: s.wagons && [...s.wagons] }));
   // a stop removed (Undo brings it back, for a while)
   function removeStop(k) {
     const was = d.plan;
     d.undo = { plan: copy(was), text: `Stop ${k + 1}, ${game.stations[was[k].station].name}, removed` };
     d.plan = was.filter((s, j) => j !== k);
-    keepFirst(was);
     d.pick = null;
     clearTimeout(d.undoTimer);
     d.undoTimer = setTimeout(() => { d.undo = null; d.redraw?.(); }, 8000);
@@ -134,7 +127,7 @@ export function routePlan(game, d) {
       d.pick = d.pick?.kind === 'wagon' && d.pick.k === k ? null : { kind: 'wagon', k };
     } else if (ds.stationChoice != null) {
       const k = d.pick.k, id = +ds.stationChoice;
-      if (k === d.plan.length) d.plan.push({ station: id, wagons: k === 0 ? [...(d.firstWagons ?? [])] : null });
+      if (k === d.plan.length) d.plan.push({ station: id, wagons: [...(k === 0 ? d.firstWagons ?? [] : d.plan[k - 1].wagons)] }); // (a new stop: the wagons of the stop before it)
       else d.plan[k].station = id;
       d.pick = null;
     } else if (ds.unstop != null || 'removeLast' in ds) {
@@ -147,11 +140,6 @@ export function routePlan(game, d) {
       const set = d.plan[d.pick.k].wagons;
       if (set.length < MAX_CARS) set.push(ds.wagonChoice);
       d.pick = null;
-    } else if (ds.same != null) {
-      d.plan[+ds.same].wagons = null; d.pick = null;
-    } else if (ds.change != null) {
-      const k = +ds.change;
-      d.plan[k].wagons = [...leavesWith(d.plan, k)];
     } else if (ds.off != null) {
       const [k, i] = ds.off.split(':').map(Number);
       d.plan[k].wagons.splice(i, 1);
@@ -223,7 +211,7 @@ export function routePlan(game, d) {
       if (to !== from) {
         const was = d.plan, plan = [...was];
         plan.splice(to, 0, ...plan.splice(from, 1));
-        d.plan = plan; keepFirst(was); d.undo = null;
+        d.plan = plan; d.undo = null;
       }
       d.pick = null;
       redraw();
@@ -231,20 +219,18 @@ export function routePlan(game, d) {
     gripEl.addEventListener('pointermove', move); gripEl.addEventListener('pointerup', up); gripEl.addEventListener('pointercancel', up);
     return true;
   }
-  // Dragging a wagon of a stop's own: a copy follows the pointer, a gold mark shows where it will go, in its own train
-  // or in that of the stop it is over (which turns gold; a "Same wagons" stop gets wagons of its own: those it showed
-  // plus this one; a stop with a full train takes none). Let go, and it is there. Beyond the edge of the whole list,
-  // its card turns red, "Release to take off", and it is taken off. By mouse at once; by touch, at once when dragged
-  // sideways, after holding it HOLD ms up or down (a vertical swipe over the train scrolls the dialog).
+  // Dragging a wagon (mouse or touch, at once, in any direction: a drag on a wagon is never a scroll of the dialog): a
+  // copy follows the pointer, a gold mark shows where it will go, in its own train or in that of the stop it is over
+  // (which turns gold; a stop with a full train takes none). Let go, and it is there. Beyond the edge of the whole
+  // list, its card turns red, "Release to take off", and it is taken off.
   function dragWagon(e, redraw) {
-    const w = e.target.closest('.plan-wagons:not(.same) .train .w');
+    const w = e.target.closest('.plan-wagons .train .w');
     if (!w || e.target.closest('.wagon-x')) return false;
     const cardEl = w.closest('.plan-stop'), k = +cardEl.dataset.k, listEl = cardEl.closest('.plan-list');
     const shown = [...w.closest('.train').querySelectorAll('.w')], from = shown.indexOf(w), n = shown.length; // (from the left)
-    const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType === 'touch';
-    let started = false, held = !touch, timer = null, at = from, out = false, target = k, copyEl = null, slot = null;
-    if (touch) timer = setTimeout(() => { held = true; start(); }, HOLD);
-    else e.preventDefault();
+    const x0 = e.clientX, y0 = e.clientY;
+    let started = false, at = from, out = false, target = k, copyEl = null, slot = null;
+    e.preventDefault();
     const cards = () => [...listEl.querySelectorAll(':scope > .plan-stop')];
     function start() {
       if (started) return;
@@ -267,7 +253,7 @@ export function routePlan(game, d) {
       const all = cards(), dist = c => { const r = c.getBoundingClientRect(); return ev.clientY < r.top ? r.top - ev.clientY : ev.clientY > r.bottom ? ev.clientY - r.bottom : 0; };
       const over = out ? null : all.reduce((a, c) => (dist(c) < dist(a) ? c : a), all[0]);
       target = over ? +over.dataset.k : k;
-      const full = target !== k && (d.plan[target].wagons ?? leavesWith(d.plan, target)).length >= MAX_CARS;
+      const full = target !== k && d.plan[target].wagons.length >= MAX_CARS;
       all.forEach(c => { c.classList.toggle('wagon-target', c === over && target !== k && !full); c.classList.toggle('wagon-full', c === over && full); });
       if (!over || full) { slot.remove(); return; }
       // where in its train: among its wagons (bar this one), by the pointer
@@ -279,20 +265,14 @@ export function routePlan(game, d) {
       slot.style.left = `${x - t.left}px`;
     }
     const move = ev => {
-      const dx = ev.clientX - x0, dy = ev.clientY - y0;
-      if (!held) {
-        if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) { held = true; clearTimeout(timer); } // (sideways: picked up)
-        else if (Math.hypot(dx, dy) > 6) { end(); return; } // (up or down without holding: the dialog scrolls)
-        else return;
-      }
-      if (!started) { if (Math.hypot(dx, dy) < 4) return; start(); }
+      if (!started) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return; start(); }
       ev.preventDefault();
       follow(ev);
     };
     const up = () => {
       const was = started, fullTarget = cardsFull();
       end();
-      if (!was) return;
+      if (!was) { showName(w, 2000); return; } // (tapped or clicked, not dragged: its name)
       const own = d.plan[k].wagons, i = n - 1 - from; // (a set runs from the engine: the leftmost is the last)
       if (out) own.splice(i, 1);
       else if (target === k) {
@@ -302,7 +282,7 @@ export function routePlan(game, d) {
         d.plan[k].wagons = order.reverse();
       } else {
         if (fullTarget) return void redraw();
-        const there = [...(d.plan[target].wagons ?? leavesWith(d.plan, target))].reverse(); // (as shown: before this one leaves)
+        const there = [...d.plan[target].wagons].reverse(); // (as shown)
         const [it] = own.splice(i, 1);
         there.splice(at, 0, it);
         d.plan[target].wagons = there.reverse();
@@ -312,7 +292,7 @@ export function routePlan(game, d) {
     };
     const cardsFull = () => !!listEl.querySelector('.wagon-full');
     function end() {
-      clearTimeout(timer); d.dragging = false;
+      d.dragging = false;
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel);
       copyEl?.remove(); slot?.remove();
       w.classList.remove('lifted');
@@ -322,9 +302,25 @@ export function routePlan(game, d) {
     addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
     return true;
   }
-  return { html, click, input, key, drag, place };
+  return { html, click, input, key, drag, place, showName, hideName };
 }
-const OUT = 24, HOLD = 200; // (px beyond the list to drag a stop out; ms to hold a wagon before it moves, by touch)
+
+// A wagon's name, over it: while the mouse is over it, or for a while after a tap. One at a time.
+let nameTimer = null;
+export function showName(w, ms = 0) {
+  hideName();
+  const n = document.createElement('span');
+  n.className = 'wagon-name'; n.textContent = w.dataset.name;
+  const t = w.closest('.train'), r = w.getBoundingClientRect(), tr = t.getBoundingClientRect();
+  n.style.left = `${r.left + r.width / 2 - tr.left}px`;
+  t.append(n);
+  if (ms) nameTimer = setTimeout(hideName, ms);
+}
+export function hideName() {
+  clearTimeout(nameTimer);
+  document.querySelectorAll('.wagon-name').forEach(n => n.remove());
+}
+const OUT = 24; // (px beyond the list to drag a stop out)
 
 // The open list, over the dialog: on a phone (narrow), a card a little above the bottom of what the screen shows (the
 // page may reach further down: in an app that frames it), so its own bottom edge is in sight, at most 72% of it high; wider, a box under the button it belongs to,

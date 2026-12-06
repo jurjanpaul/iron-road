@@ -51,9 +51,8 @@ test('a route of one stop suits nothing', () => {
   assert.deepEqual(routeCargo(g, []), {});
 });
 
-// Wagons per stop: which suit the wagons a stop names: a cargo the train can load while it runs with them (at that
-// stop, or at a later "Same wagons" stop before the next stop that names its own) for another stop on the route.
-test('the wagons of a stop suit what can be loaded while the train runs with them', async () => {
+// Wagons per stop: which suit the wagons a stop names: a cargo loaded at that stop for another stop on the route.
+test('the wagons of a stop suit what can be loaded there for another stop', async () => {
   const { stopCargo } = await import('../src/trains.js');
   const { g, a } = twoTowns();
   const s = placeStation(g, a.x, a.y).station;
@@ -62,12 +61,8 @@ test('the wagons of a stop suit what can be loaded while the train runs with the
   g.stations.push({ ...structuredClone(s), id: pit, name: 'Pit', supply: { coal: 2 }, demand: new Set(), industries: [] });
   const works = g.stations.length;
   g.stations.push({ ...structuredClone(s), id: works, name: 'Works', supply: {}, demand: new Set(['coal']), industries: [] });
-  // town (own wagons) → pit (same wagons) → works (own wagons): the town's wagons also run from the pit
-  const route = [{ station: s.id, wagons: ['mail'] }, { station: pit, wagons: null }, { station: works, wagons: ['mail'] }];
-  assert.deepEqual(stopCargo(g, route, 0).coal, [{ from: pit, to: works }], 'loaded at the pit, a Same wagons stop');
-  assert.equal(stopCargo(g, route, 2).coal, undefined, 'from the works on, no coal to load');
-  // the pit with wagons of its own: the town's wagons no longer run from it
-  route[1].wagons = ['coal'];
-  assert.equal(stopCargo(g, route, 0).coal, undefined);
-  assert.deepEqual(stopCargo(g, route, 1).coal, [{ from: pit, to: works }]);
+  const route = [{ station: s.id, wagons: ['mail'] }, { station: pit, wagons: ['coal'] }, { station: works, wagons: ['mail'] }];
+  assert.equal(stopCargo(g, route, 0).coal, undefined, 'no coal to load in town');
+  assert.deepEqual(stopCargo(g, route, 1).coal, [{ from: pit, to: works }], 'at the pit, for the works');
+  assert.equal(stopCargo(g, route, 2).coal, undefined);
 });

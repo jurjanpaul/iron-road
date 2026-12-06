@@ -640,7 +640,6 @@ a.place:hover { text-decoration-color: currentColor; }
 .station-pick .caret { color: var(--brass); font-size: 12px; }
 .plan-wagons { margin: 8px 0 0; min-width: 0; } /* (from the grip's left edge: the space under it is the train's too) */
 .plan-wagons .train { display: flex; align-items: flex-end; gap: 1px; padding-bottom: 22px; min-width: 0; }
-.plan-wagons.same .train { padding-bottom: 4px; }
 .plan-wagons .w, .plan-wagons .engine { position: relative; display: block; min-width: 0; }
 .plan-wagons .w svg, .plan-wagons .engine svg { display: block; width: 100%; height: auto; }
 .plan-wagons .wagon-x { position: absolute; top: calc(100% - 2px); left: 50%; transform: translateX(-50%); width: 28px; height: 24px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 18px; line-height: 1; cursor: pointer; }
@@ -650,9 +649,6 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan .add-wagon { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; font-size: 15px; }
 .add-wagon .icon { display: block; }
 .plan-wagons .speed { color: var(--cream-dim); font: italic 15px var(--body); white-space: nowrap; }
-.plan-wagons.same .train { opacity: 0.5; }
-.plan-wagons .same-label { font: italic 15px var(--body); color: var(--cream-dim); }
-.plan-wagons .change-here { border: 0; background: none; color: var(--brass); text-decoration: underline; font: 15px var(--body); padding: 4px; }
 .plan .add-stop-row { display: flex; gap: 8px; }
 .plan .remove-last { flex: none; min-height: 48px; font-size: 15px; padding: 0 12px; white-space: nowrap; }
 .plan .add-stop .icon { width: 32px; height: auto; }
@@ -695,8 +691,6 @@ a.place:hover { text-decoration-color: currentColor; }
 .pick-pop .pic svg { display: block; }
 .pick-pop .group { font: 600 11px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); padding: 8px 8px 2px; }
 .pick-pop .full { margin: 4px 8px; color: #e0a060; font: italic 14px var(--body); }
-.pick-pop .same-choice { flex: none; display: block; width: 100%; margin: 0 0 6px; padding: 9px 10px; border: 0; border-radius: 3px; text-align: left; font: 600 15px var(--body); }
-.pick-pop .same-choice { background: rgba(255, 255, 255, 0.06); color: var(--cream); }
 .undo-toast { position: sticky; bottom: 8px; margin: 10px auto 0; width: max-content; max-width: 100%; display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 16px; border-radius: 10px; background: #2c3530; border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6); color: var(--cream); font: 15px var(--body); z-index: 7; }
 .undo-toast button { border: 0; background: none; color: var(--brass); font: 700 15px var(--body); text-transform: uppercase; letter-spacing: 0.06em; }
 
@@ -708,7 +702,7 @@ a.place:hover { text-decoration-color: currentColor; }
 /* a wagon dragged: its place in the train faded, a copy following the pointer, a gold mark where it will go; out of
    its stop's card, the card red and the copy saying "Release to take off" */
 .plan-wagons .train { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.plan-wagons:not(.same) .train .w { cursor: grab; }
+.plan-wagons .train .w { cursor: grab; }
 .plan-wagons .w.lifted { opacity: 0.25; }
 .wagon-slot { position: absolute; top: 0; bottom: 22px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--brass-hi); pointer-events: none; }
 .wagon-slot[hidden] { display: none; }
@@ -719,6 +713,7 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan-list > .plan-stop.wagon-out { border-color: var(--warn); }
 .plan-list > .plan-stop.wagon-target { border-color: var(--brass); background: rgba(201, 162, 74, 0.08); }
 .plan-list > .plan-stop.wagon-full { border-color: rgba(255, 255, 255, 0.25); }
-/* (a wagon picked up by touch: sideways at once; up or down the dialog scrolls, unless held) */
-.plan-wagons:not(.same) .train .w { touch-action: pan-y; }
+/* (a drag on a wagon moves the wagon, by touch too: never a scroll of the dialog) */
+.plan-wagons .train .w { touch-action: none; }
 .pick-pop .no-station { font-style: italic; color: var(--cream-dim); }
+.wagon-name { position: absolute; bottom: calc(100% + 2px); transform: translateX(-50%); z-index: 3; padding: 2px 8px; border: 1px solid var(--brass); border-radius: 3px; background: #2a332e; color: var(--cream); font: 600 13px var(--body); white-space: nowrap; pointer-events: none; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }

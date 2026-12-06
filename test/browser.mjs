@@ -77,7 +77,7 @@ export const buildLine = (page, { ranges = [[10, 16]], bigTown = false, cars = [
   }, { ranges, bigTown, cars, zoom });
 
 // The train dialog's route-and-wagons control: a stop added (through its station box), a wagon added to stop k
-// (through its picker); the plan as the dialog shows it: per stop its station and wagons (null: "Same wagons").
+// (through its picker); the plan as the dialog shows it: per stop its station and wagons.
 export async function addStop(page, id) {
   await page.click('#modal [data-add-stop]');
   await page.click(`#modal [data-station-choice="${id}"]`);
@@ -95,7 +95,7 @@ export async function setRoute(page, ids) {
   for (const id of ids) await addStop(page, id);
 }
 export const planOnPage = page => page.$$eval('#modal .plan-stop', lis => lis.map(li => ({
-  station: +li.dataset.station, wagons: li.dataset.wagons === 'same' ? null : li.dataset.wagons.split(',').filter(Boolean) })));
+  station: +li.dataset.station, wagons: li.dataset.wagons.split(',').filter(Boolean) })));
 
 // The Trains pop-up (from the button under Cash): opens it and, given a train's id, picks that train.
 export async function pickTrain(page, id) {

@@ -118,9 +118,8 @@ assert.ok(Math.abs(await p.evaluate(() => document.querySelector('#modal .pick-p
 
 await p.click('#modal [data-pick-close]');
 
-// a short list, nothing to scroll (stop 2's wagons: only "Same wagons as it came" and the kinds that suit the
-// route... or not short at all: then this is the same as above); a swipe on it, or on the dialog beside it, moves nothing
-await p.evaluate(() => document.querySelector('#modal [data-change="1"]')?.click());
+// a short list, nothing to scroll (stop 2's wagons, or not short at all: then this is the same as above); a swipe on
+// it, or on the dialog beside it, moves nothing
 await open('#modal [data-pick-wagon="1"]');
 const s = await p.evaluate(() => { const r = document.querySelector('#modal .pick-pop').getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
 assert.ok(667 - CUT - s.bottom >= 8 && 667 - CUT - s.bottom <= 16, 'this one too');
@@ -130,8 +129,8 @@ await swipe(190, s.top - 20, 60);
 assert.equal((await scrolls()).modal, before.modal, 'a swipe on the dialog behind: it stays');
 await p.click('#modal [data-pick-close]');
 assert.notEqual(await overflow(), 'hidden', 'closed: the dialog can scroll again');
-// closed: the dialog scrolls again
-await swipe(190, 500, 300);
+// closed: the dialog scrolls again (swiped beside the dialog's box: a swipe on a wagon would move the wagon)
+await swipe(12, 500, 300);
 assert.notEqual((await scrolls()).modal, before.modal, 'closed: the dialog scrolls again');
 
 assert.deepEqual(errors, []);

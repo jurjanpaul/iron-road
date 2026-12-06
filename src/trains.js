@@ -83,8 +83,9 @@ export function buyTrain(g, locoId, cars, stops) {
 }
 
 // A train's route: its stops in order, each { station, wagons }: a station's id, and the wagon types the train leaves
-// that stop with (in order, the engine's end last), or null: as it came. The first stop always names them. Read
-// through these: the stations of the route, in order; the station of stop k; the wagons it leaves stop k with.
+// that stop with (in order, the engine's end last); every stop names them (planOf). Read through these: the stations
+// of the route, in order; the station of stop k; the wagons it leaves stop k with (also for a route still being put
+// together: the last stop at or before k that names any).
 export const routeFrom = (ids, cars = null) => ids.map((station, k) => ({ station, wagons: k === 0 && cars ? [...cars] : null }));
 export const routeOf = train => train.route.map(s => s.station);
 export const stopStation = (train, k) => train.route[k]?.station;
@@ -92,10 +93,17 @@ export function leavesWith(route, k) {
   for (let j = k; j >= 0; j--) if (route[j]?.wagons) return route[j].wagons;
   return route[0]?.wagons ?? [];
 }
-// A plan from station ids and the wagons for the first stop, or a copy of one already made of stops.
-export const planOf = (cars, stops) => stops.map((s, k) => (typeof s === 'object'
-  ? { station: s.station, wagons: s.wagons ? [...s.wagons] : k === 0 && cars ? [...cars] : null }
-  : { station: s, wagons: k === 0 ? [...cars] : null }));
+// A plan from station ids and the wagons for the first stop, or a copy of one already made of stops. Every stop names
+// its wagons: one given without them gets (a copy of) those of the stop before it. (Only a first stop without any is
+// left without: planProblem says so.)
+export function planOf(cars, stops) {
+  let before = cars;
+  return stops.map(s => {
+    const station = typeof s === 'object' ? s.station : s, own = typeof s === 'object' ? s.wagons : null;
+    before = own ?? before;
+    return { station, wagons: before ? [...before] : null };
+  });
+}
 const longestSet = route => Math.max(0, ...route.map(s => s.wagons?.length ?? 0));
 // A train's wagons: one list, each wagon its type and its load (null, or { type, from, loadedDay }).
 export const wagonsOf = types => types.map(type => ({ type, load: null }));
@@ -134,7 +142,7 @@ function changeHere(g, train) {
   if (wanted && !same(wanted, carTypes(train))) changeCars(g, train, wanted, standsAt(g, train));
 }
 
-// The wagons a train is to leave stop k with, or null: as it came.
+// The wagons a train is to leave stop k with (null only for a stop beyond its route).
 const wagonsAt = (train, k) => train.route[k]?.wagons ?? null;
 const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 
@@ -292,15 +300,11 @@ export function routeCargo(g, stops) {
   return out;
 }
 
-// Which wagons suit the wagons stop k names (route stops { station, wagons }): what the train can load while it runs
-// with them (at stop k, and at the "Same wagons" stops after it, up to the next stop that names its own) for another
-// stop on the route. By kind: [{ from, to }].
+// Which wagons suit the wagons of stop k: cargo loaded there for another stop on the route. By kind: [{ from, to }].
 export function stopCargo(g, route, k) {
-  const stops = route.map(s => s.station), from = new Set();
-  for (let j = k; j < route.length && (j === k || !route[j].wagons); j++) from.add(stops[j]);
-  const out = {};
+  const stops = route.map(s => s.station), out = {};
   for (const [kind, pairs] of Object.entries(routeCargo(g, stops))) {
-    const here = pairs.filter(p => from.has(p.from));
+    const here = pairs.filter(p => p.from === stops[k]);
     if (here.length) out[kind] = here;
   }
   return out;

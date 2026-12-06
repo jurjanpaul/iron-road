@@ -32,13 +32,13 @@ await p.waitForSelector('#modal .buy');
 await setRoute(p, [0, 1]);
 await p.click('#modal [data-pick-wagon="0"]');
 // every kind of wagon Britain has, in one list, A to Z; those that suit this stop's wagons marked, saying where they go
-// (here mail and passengers, both ways: the second stop keeps the same wagons); the others plain
+// (here mail and passengers, loaded at the first station for the second); the others plain
 const kinds = await p.$$eval('#modal .wagons-pop [data-wagon-choice]', bs => bs.map(b => ({ add: b.dataset.wagonChoice, name: b.querySelector('.name').textContent.trim(), fits: b.closest('li').classList.contains('fits'), why: b.querySelector('small')?.textContent ?? '' })));
 assert.deepEqual(kinds.map(k => k.add).sort(), ['beer', 'chemicals', 'coal', 'cotton', 'fertiliser', 'goods', 'hops', 'livestock', 'mail', 'nitrate', 'passengers', 'salt', 'steel', 'textiles', 'wool']);
 assert.deepEqual(kinds.map(k => k.name), kinds.map(k => k.name).slice().sort((a, b) => a.localeCompare(b)), 'one list, A to Z');
 assert.equal(await p.locator('#modal .wagons-pop .group').count(), 0, 'no groups');
 const names = await p.evaluate(() => window.__game.game.stations.slice(0, 2).map(s => s.name));
-for (const k of ['mail', 'passengers']) assert.deepEqual(kinds.find(x => x.add === k), { ...kinds.find(x => x.add === k), fits: true, why: `${names[0]} → ${names[1]}, ${names[1]} → ${names[0]}` }, k);
+for (const k of ['mail', 'passengers']) assert.deepEqual(kinds.find(x => x.add === k), { ...kinds.find(x => x.add === k), fits: true, why: `${names[0]} → ${names[1]}` }, k);
 assert.ok(kinds.filter(k => !k.fits).every(k => k.why === ''), 'the others plain');
 await p.click('#modal [data-pick-close]'); // (closed)
 const wagons = () => p.locator('#modal .plan-stop:first-child .w').count();

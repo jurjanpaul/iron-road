@@ -135,3 +135,19 @@ test('saves before wagons per stop: the first stop names the wagons the train ha
   assert.deepEqual(b.route, plan([3, ['coal', 'coal']], [4, ['coal', 'coal']], [5]), 'the new wagons at its next stop, and on');
   assert.ok(!('newCars' in b));
 });
+
+// No more "same wagons as it came": every stop names its wagons. A stop given without them gets those of the stop
+// before it (what the train had there anyway); an old save's "same" stops likewise.
+test('every stop of a bought or refitted train names its wagons: those of the stop before, if not given', () => {
+  const g = line();
+  const { train: t } = buyTrain(g, loco(g), ['mail'], [0, 1, 2]);
+  assert.deepEqual(t.route.map(s => s.wagons), [['mail'], ['mail'], ['mail']]);
+  assert.ok(refitTrain(g, t, { route: plan([0, ['mail']], [1, ['coal']], [2]) }).ok);
+  assert.deepEqual(t.route.map(s => s.wagons), [['mail'], ['coal'], ['coal']]);
+  assert.notEqual(t.route[1].wagons, t.route[2].wagons, 'copies, not shared');
+});
+
+test('saves with "same" stops (format 12): each gets the wagons of the stop before it', () => {
+  const state = { trains: [{ id: 0, wagons: [], route: plan([3, ['mail']], [4], [5, ['coal']], [6]) }] };
+  assert.deepEqual(MIGRATIONS[12](state).trains[0].route, plan([3, ['mail']], [4, ['mail']], [5, ['coal']], [6, ['coal']]));
+});

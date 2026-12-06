@@ -32,6 +32,26 @@ const tapAt = async sel => {
   await p.waitForTimeout(250);
 };
 
+// every stop's train at the same scale (that of the longest): a wagon of a kind is as wide at every stop
+await p.evaluate(() => document.querySelector('#modal [data-pick-wagon="0"]').click());
+await p.waitForSelector('#modal [data-wagon-choice="mail"]');
+await p.evaluate(() => document.querySelector('#modal [data-wagon-choice="mail"]').click());
+await p.waitForTimeout(150);
+const widthsOf = await p.evaluate(() => [...document.querySelectorAll('#modal .plan-stop')].map(c => [...c.querySelectorAll('.train .w')].map(w => Math.round(w.getBoundingClientRect().width * 10) / 10)));
+const engines = await p.evaluate(() => [...document.querySelectorAll('#modal .plan-stop .train .engine')].map(e => Math.round(e.getBoundingClientRect().width * 10) / 10));
+assert.ok(widthsOf[0].length > widthsOf[1].length, `stop 1 longer than stop 2 (${JSON.stringify(widthsOf)})`);
+assert.equal(new Set(engines).size, 1, `the engine the same size at every stop (${engines})`);
+// a wagon's name: tapped, it shows over the wagon (no move); gone at the next tap elsewhere
+{
+  const w = await p.locator('#modal .plan-stop').first().locator('.train .w').first().boundingBox();
+  await p.touchscreen.tap(w.x + w.width / 2, w.y + w.height / 2);
+  await p.waitForTimeout(100);
+  const label = await p.evaluate(() => { const n = document.querySelector('#modal .wagon-name'); return n && getComputedStyle(n).display !== 'none' ? n.textContent : null; });
+  assert.equal(label, 'Mail', 'tapped: its name');
+  await p.screenshot({ path: 'shots/route-plan-wagon-name.png' });
+  await p.waitForTimeout(2300);
+  assert.equal(await p.locator('#modal .wagon-name').count(), 0, 'gone after a while');
+}
 // the train and the row under it start where the grip does: the space under the grip is the train's too
 // (as drawn: the grip's leftmost dots, the rail under the last wagon, Add wagon's border; not boxes, which can be wider)
 const lefts = await p.evaluate(() => {

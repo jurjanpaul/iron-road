@@ -1,8 +1,7 @@
 // Removing stops and arranging wagons in the route-and-wagons control: "Remove last stop" beside "Add stop";
 // "— no station —" first in a stop's station list; a stop dragged out over any side of the list is removed (Undo brings
-// it back); a wagon dragged along its train moves there, onto another stop's train moves there (a "Same wagons" stop
-// gets wagons of its own), beyond the edge of the whole list is taken off. By mouse at once; by touch, a wagon at once
-// when dragged sideways, after a short hold up or down (a vertical swipe over the train still scrolls the dialog).
+// it back); a wagon dragged along its train moves there, onto another stop's train moves there, beyond the edge of the
+// whole list is taken off. By mouse or touch, at once, in any direction.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals, setRoute, addWagon, planOnPage } from '../browser.mjs';
 
@@ -97,8 +96,8 @@ const wagon = i => card(0).locator('.train .w').nth(i); // (i: from the left)
   await p.mouse.up();
   assert.deepEqual(await wagons(), ['coal', 'mail', 'passengers'], 'moved beside the engine');
 }
-// dragged onto stop 2 ("Same wagons": the mail, passengers and coal it came with): moved there, stop 2 gets wagons
-// of its own, the mail added where the mark showed
+// dragged onto stop 2 (its own wagons, copied from stop 1 when it was added): moved there, the mail added where the
+// mark showed
 const plan = async () => planOnPage(p);
 const dragTo = async (fromLoc, to, steps = 12) => {
   const from = await centre(fromLoc);
@@ -106,6 +105,7 @@ const dragTo = async (fromLoc, to, steps = 12) => {
   for (let s = 1; s <= steps; s++) await p.mouse.move(from.x + ((to.x - from.x) * s) / steps, from.y + ((to.y - from.y) * s) / steps);
 };
 {
+  const was = (await plan())[1].wagons;
   const t = await card(1).locator('.train .w').first().boundingBox(); // (stop 2's leftmost wagon)
   await dragTo(wagon(1), { x: t.x + 4, y: t.y + t.height / 2 });
   const shown = await p.evaluate(() => ({ target: !!document.querySelector('#modal .plan-stop[data-k="1"].wagon-target'), slot: !!document.querySelector('#modal .plan-stop[data-k="1"] .wagon-slot') }));
@@ -113,7 +113,7 @@ const dragTo = async (fromLoc, to, steps = 12) => {
   await p.mouse.up();
   const now = await plan();
   assert.deepEqual(now[0].wagons, ['coal', 'passengers'], 'gone from stop 1');
-  assert.deepEqual(now[1].wagons, ['coal', 'mail', 'passengers', 'mail'], 'stop 2: its own now, the mail at its back');
+  assert.deepEqual(now[1].wagons, [...was, 'mail'], 'stop 2: the mail at its back');
 }
 // out of its card but still over the list (between stops 2 and 3): not taken off; beyond the list's edge: taken off,
 // red, "Release to take off"
@@ -129,17 +129,9 @@ const dragTo = async (fromLoc, to, steps = 12) => {
 }
 assert.deepEqual(await wagons(), ['coal', 'passengers']);
 
-// touch: a vertical swipe over the train scrolls the dialog, moves no wagon; a sideways drag picks it up at once
+// touch: a drag on a wagon moves the wagon at once, whichever way (not the dialog)
 const cdp = await ctx.newCDPSession(p);
 const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
-{
-  const from = await centre(wagon(0));
-  await touch('touchStart', from.x, from.y);
-  for (let s = 1; s <= 8; s++) await touch('touchMove', from.x, from.y - s * 12);
-  await touch('touchEnd');
-  await p.waitForTimeout(150);
-  assert.deepEqual(await wagons(), ['coal', 'passengers'], 'a quick vertical swipe: nothing moved');
-}
 {
   const from = await centre(wagon(0)), to = await centre(wagon(1));
   await touch('touchStart', from.x, from.y);
@@ -151,11 +143,10 @@ const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type,
 {
   const from = await centre(wagon(0)), l = await list();
   await touch('touchStart', from.x, from.y);
-  await p.waitForTimeout(250); // (a short hold)
   for (let s = 1; s <= 10; s++) await touch('touchMove', from.x, from.y + ((l.y + l.height + 40 - from.y) * s) / 10);
   await touch('touchEnd');
   await p.waitForTimeout(150);
-  assert.deepEqual(await wagons(), ['passengers'], 'a short hold, then down past the list by touch: taken off');
+  assert.deepEqual(await wagons(), ['passengers'], 'dragged down past the list by touch, at once: taken off');
 }
 // a stop dragged out by touch (its grip needs no holding)
 {

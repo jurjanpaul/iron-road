@@ -84,7 +84,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - PixiJS's text-measurement cache (the tiny-lru package) is replaced by our own `src/lru.js` through an esbuild alias
   in build.mjs (only lru(max), has, get, set are used); the bundle carries no third-party licence comment.
 - Wagons per stop, as in the original: a route stop is `{ station, wagons }` (wagons: the types the train leaves it
-  with, or null: as it came; the first always names them). On arrival, after delivering, a stop's wagons go on
+  with; every stop names them since save format 13, a new stop starting as a copy of the one before: `planOf`). On arrival, after delivering, a stop's wagons go on
   (`changeCars`: loads in cars of a kind kept stay, the rest go back on the platform). A train owns
   `ownedCars` = its longest set (or more while it still runs with more); a buy or refit pays only for an increase
   (book value and upkeep count owned cars). A station lost in a rate war: `routeWithout` gives its wagons to the next
@@ -101,8 +101,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   visible bottom, its own bottom edge in sight (`GAP` in `place`).
   Stops: removed by "Remove last stop" (beside Add stop), "— no station —" in a stop's list, or dragging one out over any
   side of the list (`OUT` px). Wagons (`dragWagon`): along the train to move, onto another stop's train to move there
-  (a Same wagons stop gets its own: what it showed plus this one; a full train takes none), beyond the list's edge to
-  take off. Touch: sideways at once (`touch-action: pan-y` on wagons), up or down after `HOLD` ms. The train and the
+  (a full train takes none), beyond the list's edge to take off; by mouse or touch at once (`touch-action: none` on
+  wagons: a drag on a wagon is never a scroll). A tap or hover shows a wagon's name (`showName`). Every stop's train
+  at the scale of the longest (a shorter one followed by room). The train and the
   row under it start at the grip, drawn as dots so it lines up with what is seen. Each redraw keeps the dialog's scroll and the changed stop's place on screen.
   A priority shipment is delivered (or left at the stop) before the train changes wagons there, then picked up with
   the wagons it leaves with (`priorityAt` before and after `changeCars` in `arrive`).

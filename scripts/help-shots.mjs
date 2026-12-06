@@ -185,7 +185,6 @@ for (const name of ['Liverpool', 'Manchester', 'Leeds', 'Manchester']) {
   await p.click('#modal [data-add-stop]');
   await p.click(`#modal [data-station-choice]:has-text("${name}")`);
 }
-await p.click('#modal [data-change="2"]'); // (wagons of its own at Leeds)
 await p.click('#modal [data-pick-wagon="2"]');
 await shot(p, 'buy-wagons', { el: '#modal .sheet', max: 760 });
 await p.click('#modal [data-wagon-choice="coal"]');

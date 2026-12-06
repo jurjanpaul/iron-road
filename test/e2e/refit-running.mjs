@@ -33,7 +33,6 @@ await p.click(`#side [data-edit="${line.train}"]`);
 await p.waitForSelector('#modal [data-buy]');
 // the stop it heads for: its own wagons, one more
 const next = before.nextIdx;
-await p.click(`#modal [data-change="${next}"]`);
 await addWagon(p, next, 'mail');
 await p.click('#modal [data-buy]');
 await p.waitForTimeout(300);

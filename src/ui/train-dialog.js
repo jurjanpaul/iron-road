@@ -135,6 +135,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   // (a wagon held and dragged by touch: the dialog doesn't scroll meanwhile, nor does a long press bring up a menu)
   sheet.addEventListener('touchmove', e => { if (d.dragging) e.preventDefault(); }, { passive: false });
   sheet.addEventListener('contextmenu', e => { if (e.target.closest('.train')) e.preventDefault(); });
+  // a wagon's name while the mouse is over it
+  sheet.addEventListener('pointerover', e => { const w = e.pointerType === 'mouse' && !d.dragging && e.target.closest('.train .w'); if (w) route.showName(w); });
+  sheet.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && e.target.closest('.train .w') && !e.relatedTarget?.closest?.('.train .w')) route.hideName(); });
   d.redraw = () => { if (sheet.isConnected) redraw(); };
   // the station box's search field, ready to type in (with a keyboard: on a touch screen it would bring up the keys)
   function focusSearch() {

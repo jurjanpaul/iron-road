@@ -1,5 +1,5 @@
 // The route-and-wagons control in the train dialog: one row per stop (grip, number, station box), each with the
-// wagons the train leaves it with (or "Same wagons"), a wagon picker with pictures, × under each wagon, the speed
+// wagons the train leaves it with (a new stop: those of the stop before it), a wagon picker with pictures, × under each wagon, the speed
 // with those wagons; stops added through a station box with a search field, removed from the top of it (with Undo),
 // and moved by dragging their grip, by mouse or by touch. Buy train with your station in focus starts there.
 import assert from 'node:assert/strict';
@@ -57,21 +57,20 @@ await p.click(`#modal [data-station-choice="${A}"]`);
 await addStop(p, B);
 plan = await planOnPage(p);
 assert.deepEqual(plan.map(s => s.station), [C, A, B]);
-assert.deepEqual([plan[1].wagons, plan[2].wagons], [null, null], 'new stops: the same wagons');
-assert.equal(await p.locator('#modal .plan-stop').nth(1).locator('.same-label').count(), 1, '"Same wagons"');
+assert.deepEqual([plan[1].wagons, plan[2].wagons], [plan[0].wagons, plan[0].wagons], 'a new stop: the wagons of the stop before it');
+assert.equal(await p.locator('#modal .same-label, #modal [data-change], #modal .plan-wagons.same').count(), 0, 'no "Same wagons" anywhere');
 assert.match(await p.textContent('#modal .route-back'), /then back to/);
 
-// wagons: Change here, the picker (those that suit the route first), × under each wagon
-await p.locator('#modal .plan-stop').nth(1).locator('[data-change]').click();
-plan = await planOnPage(p);
-assert.deepEqual(plan[1].wagons, plan[0].wagons, 'Change here: starting from the wagons it came with');
+// wagons: the picker (with pictures), × under each wagon; each stop's its own
 await p.click('#modal [data-pick-wagon="1"]');
+assert.equal(await p.locator('#modal .pick-pop [data-same], #modal .pick-pop .same-choice').count(), 0, 'no "Same wagons as it came"');
 await p.waitForSelector('#modal .pick-pop [data-wagon-choice]');
 assert.ok(await p.locator('#modal .pick-pop [data-wagon-choice] svg').count() > 0, 'with pictures');
 await p.screenshot({ path: 'shots/route-plan-wagons.png' });
 await p.click('#modal [data-wagon-choice="coal"]');
 plan = await planOnPage(p);
 assert.equal(plan[1].wagons.at(-1), 'coal', 'added at the back');
+assert.notEqual(plan[2].wagons.at(-1), 'coal', 'to that stop only');
 const before = plan[1].wagons;
 await p.locator('#modal .plan-stop').nth(1).locator('.wagon-x').first().click(); // (the leftmost: the last added)
 plan = await planOnPage(p);
@@ -79,11 +78,17 @@ assert.deepEqual(plan[1].wagons, before.slice(0, -1), 'the coal taken off again'
 await addWagon(p, 1, 'mail');
 plan = await planOnPage(p);
 assert.equal(plan[1].wagons.length, before.length);
-// Same wagons again, from the top of the picker
-await p.click('#modal [data-pick-wagon="1"]');
-await p.click('#modal [data-same="1"]');
-assert.equal((await planOnPage(p))[1].wagons, null);
 await p.screenshot({ path: 'shots/route-plan.png' });
+// with a mouse: a wagon's name shows while the pointer is over it
+{
+  const w = await p.locator('#modal .plan-stop').first().locator('.train .w').first().boundingBox();
+  await p.mouse.move(w.x + w.width / 2, w.y + w.height / 2);
+  await p.waitForTimeout(100);
+  assert.match(await p.locator('#modal .wagon-name').textContent(), /^[A-Z][a-z]+$/, 'hovered: its name');
+  await p.mouse.move(5, 5);
+  await p.waitForTimeout(100);
+  assert.equal(await p.locator('#modal .wagon-name').count(), 0, 'and gone when the pointer leaves');
+}
 
 // remove a stop from the top of its station box; Undo brings it back
 await p.locator('#modal .plan-stop').nth(1).locator('[data-pick-station]').click();
@@ -122,8 +127,8 @@ await p.click('#modal [data-buy]');
 await p.waitForTimeout(300);
 const t = await p.evaluate(() => window.__game.game.trains.at(-1).route);
 assert.deepEqual(t.map(s => s.station), [C, A, B, D]);
-assert.ok(Array.isArray(t[0].wagons) && Array.isArray(t[2].wagons), 'C names wagons, and B still the ones it got as the first');
-assert.deepEqual([t[1].wagons, t[3].wagons], [null, null]);
+assert.ok(t.every(s => Array.isArray(s.wagons)), 'every stop names its wagons');
+assert.deepEqual(t[3].wagons, t[2].wagons, 'D, added last: those of the stop before it');
 
 assert.deepEqual(errors, []);
 await b.close();
