@@ -657,12 +657,14 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan .summary { color: var(--cream-dim); font: italic 14px var(--body); margin: 8px 0 0 4px; }
 .plan .summary b { color: var(--cream); font-style: normal; }
 /* the lists: over the dialog (fixed), never changing its length; behind them a backdrop that takes a tap beside */
-.pick-backdrop { position: fixed; inset: 0; z-index: 48; }
+/* (while one is open, the dialog behind stays put: a swipe on the list scrolls only the list) */
+#modal:has(.pick-pop) { overflow: hidden; }
+.pick-backdrop { position: fixed; inset: 0; z-index: 48; touch-action: none; }
 .pick-pop { position: fixed; z-index: 50; width: 380px; max-width: calc(100vw - 16px); max-height: min(440px, calc(100vh - 16px)); display: flex; flex-direction: column; box-sizing: border-box; background: #202824; border: 1px solid var(--brass); border-radius: 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); padding: 6px; text-align: left; }
 .pick-pop .choices { overflow: auto; overscroll-behavior: contain; min-height: 0; }
 @media (max-width: 600px) {
   .pick-backdrop { background: rgba(8, 12, 10, 0.5); }
-  .pick-pop { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 72vh; border-radius: 16px 16px 0 0; border-bottom: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .pick-pop { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 72vh; /* (both set as placed) */ border-radius: 16px 16px 0 0; border-bottom: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   .pick-pop::before { content: ""; display: block; flex: none; width: 44px; height: 4px; border-radius: 2px; background: var(--cream-dim); opacity: 0.6; margin: 2px auto 6px; }
 }
 .pick-title { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 6px 8px; font: 600 14px var(--body); color: var(--cream-dim); }

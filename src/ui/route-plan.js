@@ -12,6 +12,7 @@ import { routeCargo } from '../trains.js';
 import { CARGO, economyOf } from '../economy.js';
 import { T, YOU } from '../world.js';
 import { carArt, locoBackArt, cropArt } from '../render/carart.js';
+import { homeScreenCutHere } from './home-screen.js';
 
 // The pictures: the band where wagons are drawn (an engine's chimney rises above it); in a row at most ROW_H pixels
 // high (smaller when the row is narrow), in the picker PICK_H.
@@ -220,12 +221,21 @@ export function routePlan(game, d) {
   return { html, click, input, key, drag, place };
 }
 
-// The open list, over the dialog: on a phone (narrow), a panel along the bottom of the screen (its CSS); wider, a box
-// under the button it belongs to, or over it when there is more room above; kept beside it as the dialog scrolls.
+// The open list, over the dialog: on a phone (narrow), a panel along the bottom of what the screen shows (the page may
+// reach further down: in an app that frames it), at most 72% of it high; wider, a box under the button it belongs to,
+// or over it when there is more room above; kept beside it as the dialog scrolls.
 export function place(root) {
   const pop = root.querySelector('.pick-pop');
   if (!pop) return;
-  if (matchMedia('(max-width: 600px)').matches) { pop.style.left = pop.style.top = ''; return; }
+  if (matchMedia('(max-width: 600px)').matches) {
+    const vv = window.visualViewport, below = vv ? innerHeight - vv.height - vv.offsetTop : 0;
+    const hidden = Math.max(0, Math.round(below), homeScreenCutHere());
+    pop.style.left = pop.style.top = '';
+    pop.style.bottom = `${hidden}px`;
+    pop.style.maxHeight = `${Math.round((innerHeight - hidden) * 0.72)}px`;
+    return;
+  }
+  pop.style.bottom = pop.style.maxHeight = '';
   const a = root.querySelector(pop.dataset.for)?.getBoundingClientRect();
   if (!a) return;
   const h = pop.offsetHeight, w = pop.offsetWidth, below = innerHeight - a.bottom, above = a.top;

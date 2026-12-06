@@ -92,7 +92,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   its next stop). The control: `src/ui/route-plan.js` (a card per stop: station; the train across the card; Add wagon and
   the speed; drag by grip; Undo for a removed stop). Its lists float over the dialog (fixed; on a phone a panel from
   the bottom; wider, `place` puts them beside their button), so they never change the dialog's length: an in-place
-  list made it scroll when it closed. Each redraw keeps the dialog's scroll and the changed stop's place on screen.
+  list made it scroll when it closed. On a phone the panel ends at the bottom of what the screen shows (the
+  visual viewport, or the Home Screen cut), and while a list is open the dialog can't scroll (`#modal:has(.pick-pop)`):
+  Safari passes a swipe on the panel on to the dialog behind it. Each redraw keeps the dialog's scroll and the changed stop's place on screen.
   A priority shipment is delivered (or left at the stop) before the train changes wagons there, then picked up with
   the wagons it leaves with (`priorityAt` before and after `changeCars` in `arrive`).
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
