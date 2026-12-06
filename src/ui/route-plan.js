@@ -231,21 +231,25 @@ export function routePlan(game, d) {
     gripEl.addEventListener('pointermove', move); gripEl.addEventListener('pointerup', up); gripEl.addEventListener('pointercancel', up);
     return true;
   }
-  // Dragging a wagon of a stop's own (mouse at once; touch after holding it HOLD ms, so a swipe over the train still
-  // scrolls the dialog): a copy follows the pointer, a gold mark shows where it will go in the train; let go, and it is
-  // there. Dragged out of its stop's card, the card turns red, "Release to take off", and it is taken off.
+  // Dragging a wagon of a stop's own: a copy follows the pointer, a gold mark shows where it will go, in its own train
+  // or in that of the stop it is over (which turns gold; a "Same wagons" stop gets wagons of its own: those it showed
+  // plus this one; a stop with a full train takes none). Let go, and it is there. Beyond the edge of the whole list,
+  // its card turns red, "Release to take off", and it is taken off. By mouse at once; by touch, at once when dragged
+  // sideways, after holding it HOLD ms up or down (a vertical swipe over the train scrolls the dialog).
   function dragWagon(e, redraw) {
     const w = e.target.closest('.plan-wagons:not(.same) .train .w');
     if (!w || e.target.closest('.wagon-x')) return false;
-    const cardEl = w.closest('.plan-stop'), k = +cardEl.dataset.k, trainEl = w.closest('.train');
-    const shown = [...trainEl.querySelectorAll('.w')], from = shown.indexOf(w), n = shown.length; // (from the left)
+    const cardEl = w.closest('.plan-stop'), k = +cardEl.dataset.k, listEl = cardEl.closest('.plan-list');
+    const shown = [...w.closest('.train').querySelectorAll('.w')], from = shown.indexOf(w), n = shown.length; // (from the left)
     const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType === 'touch';
-    let started = false, held = !touch, timer = null, at = from, out = false, copyEl = null, slot = null;
+    let started = false, held = !touch, timer = null, at = from, out = false, target = k, copyEl = null, slot = null;
     if (touch) timer = setTimeout(() => { held = true; start(); }, HOLD);
     else e.preventDefault();
+    const cards = () => [...listEl.querySelectorAll(':scope > .plan-stop')];
     function start() {
+      if (started) return;
       started = true; d.dragging = true;
-      w.classList.add('lifted'); cardEl.classList.add('wagon-drag-from');
+      w.classList.add('lifted');
       copyEl = document.createElement('div');
       copyEl.className = 'wagon-drag';
       copyEl.innerHTML = `${w.querySelector('svg').outerHTML}<span class="release">Release to take off</span>`;
@@ -253,43 +257,66 @@ export function routePlan(game, d) {
       document.body.append(copyEl);
       slot = document.createElement('span');
       slot.className = 'wagon-slot';
-      trainEl.append(slot);
     }
     function follow(ev) {
       copyEl.style.left = `${ev.clientX}px`; copyEl.style.top = `${ev.clientY}px`;
-      const c = cardEl.getBoundingClientRect();
-      out = ev.clientX < c.left - 8 || ev.clientX > c.right + 8 || ev.clientY < c.top - 8 || ev.clientY > c.bottom + 8;
+      const l = listEl.getBoundingClientRect();
+      out = ev.clientX < l.left - 8 || ev.clientX > l.right + 8 || ev.clientY < l.top - 8 || ev.clientY > l.bottom + 8;
       cardEl.classList.toggle('wagon-out', out); copyEl.classList.toggle('out', out);
-      const others = shown.filter(o => o !== w), r = o => o.getBoundingClientRect();
+      // the stop it is over: the card the pointer is in, or the nearest
+      const all = cards(), dist = c => { const r = c.getBoundingClientRect(); return ev.clientY < r.top ? r.top - ev.clientY : ev.clientY > r.bottom ? ev.clientY - r.bottom : 0; };
+      const over = out ? null : all.reduce((a, c) => (dist(c) < dist(a) ? c : a), all[0]);
+      target = over ? +over.dataset.k : k;
+      const full = target !== k && (d.plan[target].wagons ?? leavesWith(d.plan, target)).length >= MAX_CARS;
+      all.forEach(c => { c.classList.toggle('wagon-target', c === over && target !== k && !full); c.classList.toggle('wagon-full', c === over && full); });
+      if (!over || full) { slot.remove(); return; }
+      // where in its train: among its wagons (bar this one), by the pointer
+      const trainEl = over.querySelector('.train'), r = o => o.getBoundingClientRect();
+      const others = [...trainEl.querySelectorAll('.w')].filter(o => o !== w);
       at = others.filter(o => r(o).left + r(o).width / 2 < ev.clientX).length;
-      const t = trainEl.getBoundingClientRect(), x = at < others.length ? r(others[at]).left - 1 : r(others.at(-1) ?? w).right + 1;
-      slot.style.left = `${x - t.left}px`; slot.hidden = out;
+      const t = r(trainEl), x = at < others.length ? r(others[at]).left - 1 : others.length ? r(others.at(-1)).right + 1 : t.left;
+      if (slot.parentElement !== trainEl) trainEl.append(slot);
+      slot.style.left = `${x - t.left}px`;
     }
     const move = ev => {
-      if (!held) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) end(); return; } // (a swipe: the dialog scrolls)
-      if (!started) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return; start(); }
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (!held) {
+        if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) { held = true; clearTimeout(timer); } // (sideways: picked up)
+        else if (Math.hypot(dx, dy) > 6) { end(); return; } // (up or down without holding: the dialog scrolls)
+        else return;
+      }
+      if (!started) { if (Math.hypot(dx, dy) < 4) return; start(); }
       ev.preventDefault();
       follow(ev);
     };
     const up = () => {
-      const was = started;
+      const was = started, fullTarget = cardsFull();
       end();
       if (!was) return;
-      const set = d.plan[k].wagons, i = n - 1 - from; // (the set runs from the engine: the leftmost is the last)
-      if (out) set.splice(i, 1);
-      else if (at !== from) {
-        const order = set.slice().reverse(), [it] = order.splice(from, 1); // (as shown, from the left)
+      const own = d.plan[k].wagons, i = n - 1 - from; // (a set runs from the engine: the leftmost is the last)
+      if (out) own.splice(i, 1);
+      else if (target === k) {
+        if (at === from) return void redraw();
+        const order = own.slice().reverse(), [it] = order.splice(from, 1); // (as shown, from the left)
         order.splice(at, 0, it);
         d.plan[k].wagons = order.reverse();
-      } else return void redraw();
+      } else {
+        if (fullTarget) return void redraw();
+        const there = [...(d.plan[target].wagons ?? leavesWith(d.plan, target))].reverse(); // (as shown: before this one leaves)
+        const [it] = own.splice(i, 1);
+        there.splice(at, 0, it);
+        d.plan[target].wagons = there.reverse();
+      }
       d.undo = null;
       redraw();
     };
+    const cardsFull = () => !!listEl.querySelector('.wagon-full');
     function end() {
       clearTimeout(timer); d.dragging = false;
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel);
       copyEl?.remove(); slot?.remove();
-      w.classList.remove('lifted'); cardEl.classList.remove('wagon-drag-from', 'wagon-out');
+      w.classList.remove('lifted');
+      cards().forEach(c => c.classList.remove('wagon-out', 'wagon-target', 'wagon-full'));
     }
     const cancel = () => { if (!started) end(); else up(); };
     addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
@@ -297,7 +324,7 @@ export function routePlan(game, d) {
   }
   return { html, click, input, key, drag, place };
 }
-const OUT = 24, HOLD = 350; // (px beyond the list to drag a stop out; ms to hold a wagon before it moves, by touch)
+const OUT = 24, HOLD = 200; // (px beyond the list to drag a stop out; ms to hold a wagon before it moves, by touch)
 
 // The open list, over the dialog: on a phone (narrow), a card a little above the bottom of what the screen shows (the
 // page may reach further down: in an app that frames it), so its own bottom edge is in sight, at most 72% of it high; wider, a box under the button it belongs to,

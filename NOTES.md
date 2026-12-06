@@ -98,7 +98,12 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   An open list is shaded at its top/foot while choices are out of sight that way (`showMore`); no buttons or counts
   (the borders and shading say enough). Lists look like lists, not dialogs: 4px corners, light shadow; "Remove stop"
   a `btn ghost danger`. No grab handle: the panel can't be dragged. On a phone the list is a card 12px above the
-  visible bottom, its own bottom edge in sight (`GAP` in `place`). Each redraw keeps the dialog's scroll and the changed stop's place on screen.
+  visible bottom, its own bottom edge in sight (`GAP` in `place`).
+  Stops: removed by "Remove last stop" (beside Add stop), "— no station —" in a stop's list, or dragging one out over any
+  side of the list (`OUT` px). Wagons (`dragWagon`): along the train to move, onto another stop's train to move there
+  (a Same wagons stop gets its own: what it showed plus this one; a full train takes none), beyond the list's edge to
+  take off. Touch: sideways at once (`touch-action: pan-y` on wagons), up or down after `HOLD` ms. The train and the
+  row under it start at the grip, drawn as dots so it lines up with what is seen. Each redraw keeps the dialog's scroll and the changed stop's place on screen.
   A priority shipment is delivered (or left at the stop) before the train changes wagons there, then picked up with
   the wagons it leaves with (`priorityAt` before and after `changeCars` in `arrive`).
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
