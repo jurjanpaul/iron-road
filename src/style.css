@@ -623,53 +623,55 @@ a.place:hover { text-decoration-color: currentColor; }
 .priority-note b { font: 700 11px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass-hi); }
 .paper .priority-note b { color: #7a5412; }
 
-/* The route-and-wagons control (train dialog): a row per stop, the wagons it leaves each with. Laid out by its own
-   width: wide, the wagons beside the station; narrow, under it. */
-.plan { margin: 4px 0 0; container-type: inline-size; position: relative; }
+/* The route-and-wagons control (train dialog): a card per stop: the station; the train across the card; then adding a
+   wagon and the speed. The lists open over the dialog: a box beside their button, on a phone a panel from below. */
+.plan { margin: 4px 0 0; position: relative; }
 .plan-list { list-style: none; margin: 6px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
-.plan-stop { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; background: rgba(255, 255, 255, 0.03); padding: 4px 10px 4px 2px; position: relative;
-  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "head wagons" "spop spop" "wpop wpop"; align-items: center; column-gap: 10px; }
-.plan-stop > .stations-pop { grid-area: spop; } .plan-stop > .wagons-pop { grid-area: wpop; }
-.plan-stop .plan-head { grid-area: head; } .plan-stop .plan-wagons { grid-area: wagons; }
-@container (max-width: 640px) {
-  .plan-stop { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "spop" "wagons" "wpop"; }
-  .plan-stop .plan-wagons { margin-left: 34px; }
-  .add-wagon .word, .plan-wagons .same-label { display: none; }
-}
-.plan-list > .plan-stop.dragging { position: relative; z-index: 6; transition: none; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); border-color: var(--brass); background: #232b26; }
+.plan-stop { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; background: rgba(255, 255, 255, 0.03); padding: 6px 12px 8px 2px; position: relative; }
 .plan-list > .plan-stop { transition: transform 0.15s; }
+.plan-list > .plan-stop.dragging { position: relative; z-index: 6; transition: none; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); border-color: var(--brass); background: #232b26; }
 .plan-ghost { position: absolute; left: 0; right: 0; list-style: none; border: 1px dashed var(--brass); border-radius: 10px; background: rgba(201, 162, 74, 0.08); pointer-events: none; box-sizing: border-box; }
-.plan-head { display: flex; align-items: center; gap: 6px; position: relative; }
+.plan-head { display: flex; align-items: center; gap: 6px; }
 .plan-head .grip { width: 26px; height: 34px; display: grid; place-items: center; color: var(--cream-dim); opacity: 0.7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; font-size: 18px; letter-spacing: -2px; }
 .plan-stop.dragging .grip { cursor: grabbing; }
 .plan-head .num { min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font: 700 13px var(--head); font-style: normal; background: var(--brass); color: var(--ink); padding: 0 5px; flex: none; }
-.station-pick { width: 210px; max-width: calc(100cqw - 70px); min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.18); color: var(--cream); font: 600 16px var(--body); text-align: left; }
+.station-pick { flex: 0 1 240px; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.18); color: var(--cream); font: 600 16px var(--body); text-align: left; }
 .station-pick .caret { color: var(--brass); font-size: 12px; }
-.plan-wagons { display: flex; align-items: center; gap: 8px; padding: 4px 0 18px; min-width: 0; position: relative; }
-.plan-wagons .train { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 1px; }
+.plan-wagons { margin: 8px 0 0 32px; min-width: 0; }
+.plan-wagons .train { display: flex; align-items: flex-end; gap: 1px; padding-bottom: 22px; min-width: 0; }
+.plan-wagons.same .train { padding-bottom: 4px; }
 .plan-wagons .w, .plan-wagons .engine { position: relative; display: block; min-width: 0; }
 .plan-wagons .w svg, .plan-wagons .engine svg { display: block; width: 100%; height: auto; }
-.plan-wagons .wagon-x { position: absolute; top: calc(100% - 4px); left: 50%; transform: translateX(-50%); width: 28px; height: 24px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 17px; line-height: 1; cursor: pointer; }
+.plan-wagons .wagon-x { position: absolute; top: calc(100% - 2px); left: 50%; transform: translateX(-50%); width: 28px; height: 24px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 18px; line-height: 1; cursor: pointer; }
 .plan-wagons .wagon-x:hover, .plan-wagons .wagon-x:focus-visible { color: var(--warn); }
-.plan-wagons .speed { flex: none; color: var(--cream-dim); font: italic 14px var(--body); white-space: nowrap; }
-.plan-wagons .alone { flex: 1; color: var(--cream-dim); font: italic 14px var(--body); }
-.add-wagon { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; border: 1px dashed var(--brass); background: none; color: var(--brass-hi); font: 600 14px var(--body); }
-.add-wagon .caret { font-size: 11px; }
-.plan-wagons.same > :not(.change-here) { opacity: 0.55; }
-.plan-wagons .same-label { flex: none; font: italic 14px var(--body); color: var(--cream-dim); }
-.plan-wagons .change-here { flex: none; border: 0; background: none; color: var(--brass); text-decoration: underline; font: 14px var(--body); padding: 4px; }
-.plan .add-stop-row .pick-pop { margin-left: 0; }
+.plan-wagons .alone { margin: 4px 0; color: var(--cream-dim); font: italic 14px var(--body); }
+.plan-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.add-wagon { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 8px; border: 1px dashed var(--brass); background: none; color: var(--brass-hi); font: 600 15px var(--body); }
+.add-wagon .icon { display: block; }
+.plan-wagons .speed { color: var(--cream-dim); font: italic 15px var(--body); white-space: nowrap; }
+.plan-wagons.same .train { opacity: 0.5; }
+.plan-wagons .same-label { font: italic 15px var(--body); color: var(--cream-dim); }
+.plan-wagons .change-here { border: 0; background: none; color: var(--brass); text-decoration: underline; font: 15px var(--body); padding: 4px; }
 .plan .add-stop { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9px; border: 1px dashed rgba(255, 255, 255, 0.25); background: none; color: var(--cream); font: 600 15px var(--body); }
 .plan .route-back, .plan .route-note, .plan > .muted { margin: 6px 0 0 4px; }
 .plan .summary { color: var(--cream-dim); font: italic 14px var(--body); margin: 8px 0 0 4px; }
 .plan .summary b { color: var(--cream); font-style: normal; }
-/* the boxes that open: stations (removing the stop at the top, then a search field), wagons (with pictures) */
-.pick-pop { margin: 4px 0 8px 32px; width: min(360px, calc(100% - 32px)); box-sizing: border-box; max-height: 330px; overflow: auto; background: #202824; border: 1px solid var(--brass); border-radius: 10px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6); padding: 6px; text-align: left; }
-.pick-pop input { width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.25); color: var(--cream); font: 16px var(--body); }
+/* the lists: over the dialog (fixed), never changing its length; behind them a backdrop that takes a tap beside */
+.pick-backdrop { position: fixed; inset: 0; z-index: 48; }
+.pick-pop { position: fixed; z-index: 50; width: 380px; max-width: calc(100vw - 16px); max-height: min(440px, calc(100vh - 16px)); display: flex; flex-direction: column; box-sizing: border-box; background: #202824; border: 1px solid var(--brass); border-radius: 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); padding: 6px; text-align: left; }
+.pick-pop .choices { overflow: auto; overscroll-behavior: contain; min-height: 0; }
+@media (max-width: 600px) {
+  .pick-backdrop { background: rgba(8, 12, 10, 0.5); }
+  .pick-pop { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 72vh; border-radius: 16px 16px 0 0; border-bottom: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .pick-pop::before { content: ""; display: block; flex: none; width: 44px; height: 4px; border-radius: 2px; background: var(--cream-dim); opacity: 0.6; margin: 2px auto 6px; }
+}
+.pick-title { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 6px 8px; font: 600 14px var(--body); color: var(--cream-dim); }
+.pick-x { flex: none; border: 0; background: none; color: var(--cream-dim); font-size: 22px; width: 34px; height: 30px; }
+.pick-pop input { flex: none; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 8px 10px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.25); color: var(--cream); font: 16px var(--body); }
 .pick-pop input:focus { outline: none; border-color: var(--brass); }
 .pick-pop ul { list-style: none; margin: 0; padding: 0; }
 .pick-pop li[hidden] { display: none; }
-.pick-pop li button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: 7px; background: none; color: var(--cream); font: 15px var(--body); text-align: left; }
+.pick-pop li button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: 7px; background: none; color: var(--cream); font: 16px var(--body); text-align: left; }
 .pick-pop li button:hover:not(:disabled), .pick-pop li button:focus-visible { background: rgba(255, 255, 255, 0.07); }
 .pick-pop li button.hl { background: rgba(201, 162, 74, 0.18); }
 .pick-pop li button:disabled { opacity: 0.4; }
@@ -680,7 +682,7 @@ a.place:hover { text-decoration-color: currentColor; }
 .pick-pop .pic svg { display: block; }
 .pick-pop .group { font: 600 11px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); padding: 8px 8px 2px; }
 .pick-pop .full { margin: 4px 8px; color: #e0a060; font: italic 14px var(--body); }
-.pick-pop .remove-stop, .pick-pop .same-choice { display: block; width: 100%; margin: 0 0 6px; padding: 8px 10px; border: 0; border-radius: 7px; text-align: left; font: 600 15px var(--body); }
+.pick-pop .remove-stop, .pick-pop .same-choice { flex: none; display: block; width: 100%; margin: 0 0 6px; padding: 9px 10px; border: 0; border-radius: 7px; text-align: left; font: 600 15px var(--body); }
 .pick-pop .remove-stop { background: rgba(170, 60, 50, 0.22); color: #f1b2a6; }
 .pick-pop .same-choice { background: rgba(255, 255, 255, 0.06); color: var(--cream); }
 .undo-toast { position: sticky; bottom: 8px; margin: 10px auto 0; width: max-content; max-width: 100%; display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 16px; border-radius: 10px; background: #2c3530; border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6); color: var(--cream); font: 15px var(--body); z-index: 7; }

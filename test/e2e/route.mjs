@@ -32,7 +32,7 @@ await p.waitForSelector('.buy');
 assert.match(await p.textContent('#modal .buy'), /2–9 stops/);
 await p.click('#modal [data-add-stop]');
 assert.equal(await p.locator('#modal .pick-pop [data-station-choice]').count(), 10, 'ten stations to choose from');
-await p.click('#modal [data-add-stop]');
+await p.click('#modal [data-pick-close]');
 const ids = await p.evaluate(() => window.__game.game.stations.map(s => s.id));
 await setRoute(p, ids.slice(0, 9));
 assert.equal(await p.locator('#modal [data-add-stop]').count(), 0, 'no tenth stop');
@@ -52,7 +52,7 @@ assert.deepEqual(await route(), [A, B, C, B], 'the route in calling order, B twi
 await p.click('#modal [data-add-stop]');
 assert.match(await p.locator(`#modal [data-station-choice="${B}"]`).textContent(), /stop 2, 4/, "B's choice shows both its places");
 assert.ok(await p.locator(`#modal [data-station-choice="${B}"]`).isDisabled(), 'not B again straight after B');
-await p.click('#modal [data-add-stop]');
+await p.click('#modal [data-pick-close]');
 assert.match(await p.textContent('#modal .route-back'), /then back to/);
 await p.screenshot({ path: 'shots/route-repeat.png' });
 // remove C: B and B side by side, which a route may not have: a note, and no buying
@@ -64,7 +64,7 @@ assert.ok(await p.locator('#modal [data-buy]').isDisabled());
 // the last stop cannot be A, where the route starts (the train goes back there by itself)
 await p.click('#modal [data-pick-station="2"]');
 assert.ok(await p.locator(`#modal [data-station-choice="${A}"]`).isDisabled(), 'not ending where it starts');
-await p.click('#modal [data-pick-station="2"]');
+await p.click('#modal [data-pick-close]');
 // on to C, and the second B becomes A: fine
 await addStop(p, C);
 await p.click('#modal [data-pick-station="2"]');

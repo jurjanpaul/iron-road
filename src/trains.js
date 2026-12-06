@@ -368,6 +368,9 @@ function arrive(g, train) {
   const station = g.stations[stopStation(train, train.stopIdx)];
   if (station.improvements.some(id => IMPROVEMENTS[id].maintains)) train.serviced = true;
   const earned = unloadCars(g, train, station);
+  // a priority shipment it carries is delivered (or left here) before it changes wagons; then picked up with the
+  // wagons it leaves with
+  priorityAt(g, train, station);
   const wanted = wagonsAt(train, train.stopIdx);
   if (wanted && !same(wanted, carTypes(train))) changeCars(g, train, wanted, station); // (after delivering)
   priorityAt(g, train, station);

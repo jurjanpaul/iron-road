@@ -73,9 +73,12 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     const b = e.target.closest('button');
     if (!b || b.disabled) {
       // a tap beside an open box closes it
-      if (d.pick && !e.target.closest('.pick-pop')) { d.pick = null; draw(); }
+      if (d.pick && !e.target.closest('.pick-pop')) { d.pick = null; redraw(); }
       return;
     }
+    // with a list open, a button behind it only closes the list (the backdrop catches taps; this, keys)
+    if (d.pick && !b.closest('.pick-pop') && !b.matches('[data-pick-station], [data-pick-wagon], [data-add-stop]')) { d.pick = null; redraw(); return; }
+    const card = b.closest('.plan-stop')?.dataset.k;
     if ('newEngine' in b.dataset) { d.newEngine = !d.newEngine; if (!d.newEngine) d.loco = existing.loco.id; d.pick = null; }
     else if (b.dataset.loco) { d.loco = b.dataset.loco; d.pick = null; }
     else if (route.click(b)) { /* (drawn again below) */ }
@@ -97,16 +100,32 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       setTool('inspect');
       toast(`${r.train.name} enters service`);
       return;
-    } else if (d.pick && !b.closest('.pick-pop')) { d.pick = null; } // (another button: the box closes)
-    else return;
-    draw();
+    } else return;
+    redraw(card);
     focusSearch();
   };
+  // Drawn again after each change, without moving what is on the screen: the dialog stays scrolled where it was, and
+  // the stop just changed stays where it was on the screen (a list closing above it, a wagon taken off).
+  function redraw(k) {
+    const m = sheet.closest('#modal'), at = m?.scrollTop, card = () => (k != null ? sheet.querySelector(`.plan-stop[data-k="${k}"]`) : null);
+    const was = card()?.getBoundingClientRect().top;
+    draw();
+    if (m) {
+      m.scrollTop = at;
+      const now = card()?.getBoundingClientRect().top;
+      if (was != null && now != null) m.scrollTop += now - was;
+    }
+    route.place(sheet);
+  }
+  // the open list stays beside its button as the dialog scrolls or the window changes
+  const follow = () => { if (!sheet.isConnected) removeEventListener('resize', follow); else if (d.pick) route.place(sheet); };
+  sheet.closest('#modal')?.addEventListener('scroll', follow, { passive: true });
+  addEventListener('resize', follow);
   // typing in a box's search field; Escape closes the box (not the dialog); a stop dragged by its grip
   sheet.addEventListener('input', e => route.input(e));
-  sheet.addEventListener('keydown', e => { if (route.key(e)) draw(); });
-  sheet.addEventListener('pointerdown', e => route.drag(e, draw));
-  d.redraw = () => { if (sheet.isConnected) draw(); };
+  sheet.addEventListener('keydown', e => { if (route.key(e)) redraw(); });
+  sheet.addEventListener('pointerdown', e => route.drag(e, () => redraw()));
+  d.redraw = () => { if (sheet.isConnected) redraw(); };
   // the station box's search field, ready to type in (with a keyboard: on a touch screen it would bring up the keys)
   function focusSearch() {
     if (matchMedia('(pointer: fine)').matches) sheet.querySelector('.pick-pop input[name="find-station"]')?.focus();

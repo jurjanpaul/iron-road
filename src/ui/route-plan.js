@@ -1,8 +1,9 @@
-// The route-and-wagons control (in the train dialog): one row per stop, in calling order. A row: its grip (drag it to
-// move the stop), its number and its station box (the stations to choose from, with a search field; removing the
-// stop at the top); under that, the wagons the train leaves the stop with, as a little train heading right with a ×
-// under each wagon, a wagon picker (with pictures) in front and the speed with them behind; or, at any stop but the
-// first, "Same wagons": as it came. Works on `d.plan` ([{ station, wagons }]: wagons null for "Same wagons"); the
+// The route-and-wagons control (in the train dialog): one card per stop, in calling order. A card: its grip (drag it
+// to move the stop), its number and its station box (the stations to choose from, with a search field; removing the
+// stop at the top); under that, the wagons the train leaves the stop with, as a train heading right across the card
+// with a × under each wagon; then "Add wagon" (a list with pictures) and the speed with those wagons. Or, at any stop
+// but the first, "Same wagons as it came". The lists open over the dialog (on a phone, as a panel from the bottom of
+// the screen), so opening and closing them never changes its length. Works on `d.plan` ([{ station, wagons }]: wagons null for "Same wagons"); the
 // open box is `d.pick` ({ kind: 'station' | 'wagon', k }), a stop just removed `d.undo`.
 // click() takes the control's buttons and says if it took one; drag() starts a drag at a grip.
 import { esc, byName } from './common.js';
@@ -14,7 +15,8 @@ import { carArt, locoBackArt, cropArt } from '../render/carart.js';
 
 // The pictures: the band where wagons are drawn (an engine's chimney rises above it); in a row at most ROW_H pixels
 // high (smaller when the row is narrow), in the picker PICK_H.
-const BAND = [22, 76], ROW_H = 30, PICK_H = 30, K = ROW_H / (BAND[1] - BAND[0]);
+const BAND = [22, 76], ROW_H = 48, PICK_H = 30, K = ROW_H / (BAND[1] - BAND[0]);
+const WAGON_ICON = '<svg class="icon" viewBox="0 0 24 16" width="22" height="15" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7" cy="13" r="2" fill="currentColor"/><circle cx="17" cy="13" r="2" fill="currentColor"/></svg>';
 const art = c => cropArt(carArt(c, false), ...BAND);
 const pickPicture = c => { const a = cropArt(carArt(c, true), ...BAND); return a.replace('<svg ', `<svg width="${Math.round((a.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
 const part = (a, inner, cls) => `<span class="${cls}" style="flex: ${a.w} 1 0; max-width: ${(a.w * K).toFixed(1)}px">${inner}</span>`;
@@ -31,14 +33,14 @@ export function routePlan(game, d) {
       return part(a, `${a}${own ? `<button class="wagon-x" data-off="${k}:${i}" title="Take off this ${label} wagon" aria-label="Take off this ${label} wagon">×</button>` : ''}`, 'w');
     });
     const e = cropArt(locoBackArt(loco), ...BAND);
-    return `<span class="train">${parts.join('')}${part(e, e, 'engine')}</span>`;
+    return `<div class="train">${parts.join('')}${part(e, e, 'engine')}</div>`;
   }
   const speed = (cars, loco) => Math.round(trainSpeed({ loco, wagons: cars }, T.CLEAR) * 25);
   function wagonsRow(k, loco) {
     const own = d.plan[k].wagons;
-    if (!own) return `<div class="plan-wagons same"><span class="same-label">Same wagons</span>${train(k, loco)}<button class="change-here" data-change="${k}">Change here</button></div>`;
-    return `<div class="plan-wagons"><button class="add-wagon" data-pick-wagon="${k}" aria-label="Add a wagon">+ <span class="word">Wagon</span> <span class="caret">▾</span></button>
-      ${own.length ? train(k, loco) : '<span class="alone">No wagons: the engine runs on its own</span>'}<span class="speed">${speed(own, loco)} mph</span></div>
+    if (!own) return `<div class="plan-wagons same">${train(k, loco)}<div class="plan-actions"><span class="same-label">Same wagons as it came</span><button class="change-here" data-change="${k}">Change here</button></div></div>`;
+    return `<div class="plan-wagons">${own.length ? train(k, loco) : '<p class="alone">No wagons: the engine runs on its own</p>'}
+      <div class="plan-actions"><button class="add-wagon" data-pick-wagon="${k}">+ ${WAGON_ICON} Add wagon</button><span class="speed">${speed(own, loco)} mph</span></div></div>
       ${d.pick?.kind === 'wagon' && d.pick.k === k ? wagonBox(k) : ''}`;
   }
   function row(s, k, loco) {
@@ -60,9 +62,11 @@ export function routePlan(game, d) {
       return `<li><button data-station-choice="${s.id}" data-name="${esc(s.name.toLowerCase())}" class="${s.id === ids[k] ? 'hl' : ''}" ${no ? 'disabled' : ''}>${esc(s.name)}${s.owner !== YOU ? ' <small>rate war</small>' : ''}${at.length ? `<span class="tag">stop ${at.join(', ')}</span>` : ''}</button></li>`;
     };
     const all = openStations(game).filter(s => callable(game, s)).sort(byName);
-    return `<div class="pick-pop stations-pop">${k < ids.length ? `<button class="remove-stop" data-unstop="${k}">× Remove stop ${k + 1}</button>` : ''}
+    return `<div class="pick-backdrop"></div><div class="pick-pop stations-pop" data-for="${k < ids.length ? `[data-pick-station='${k}']` : '[data-add-stop]'}">
+      <div class="pick-title">${k < ids.length ? `Stop ${k + 1}: a station` : `Stop ${k + 1}: add a station`}<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
+      ${k < ids.length ? `<button class="remove-stop" data-unstop="${k}">× Remove stop ${k + 1}</button>` : ''}
       <input name="find-station" type="search" placeholder="Find a station…" autocomplete="off" spellcheck="false">
-      <ul>${all.map(choice).join('')}</ul></div>`;
+      <ul class="choices">${all.map(choice).join('')}</ul></div>`;
   }
   // the kinds of wagon, with pictures: those that suit the route first, saying where they load and unload; then the
   // others, saying why not. At any stop but the first, "Same wagons" at the top.
@@ -82,10 +86,12 @@ export function routePlan(game, d) {
     const kinds = economyOf(game.world).cars.slice().sort((a, b) => CARGO[a].name.localeCompare(CARGO[b].name));
     const item = c => `<li class="${fit[c] ? '' : 'off'}"><button data-wagon-choice="${c}" ${full ? 'disabled' : ''}><span class="pic">${pickPicture(c)}</span><span>${CARGO[c].name}${why(c) ? `<small>${why(c)}</small>` : ''}</span></button></li>`;
     const on = kinds.filter(c => fit[c]), off = kinds.filter(c => !fit[c]);
-    return `<div class="pick-pop wagons-pop">${k > 0 ? `<button class="same-choice" data-same="${k}">Same wagons as it came</button>` : ''}
+    return `<div class="pick-backdrop"></div><div class="pick-pop wagons-pop" data-for="[data-pick-wagon='${k}']">
+      <div class="pick-title">Stop ${k + 1}, ${name(d.plan[k].station)}: add a wagon<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
+      <div class="choices">${k > 0 ? `<button class="same-choice" data-same="${k}">Same wagons as it came</button>` : ''}
       ${full ? `<p class="full">A train pulls at most ${MAX_CARS} wagons</p>` : ''}
       ${on.length ? `<div class="group">Suit this route</div><ul>${on.map(item).join('')}</ul>` : ''}
-      ${off.length ? `<div class="group">${on.length ? 'Others' : 'Wagons'}</div><ul>${off.map(item).join('')}</ul>` : ''}</div>`;
+      ${off.length ? `<div class="group">${on.length ? 'Others' : 'Wagons'}</div><ul>${off.map(item).join('')}</ul>` : ''}</div></div>`;
   }
   function html(loco, { owned = null } = {}) {
     const n = d.plan.length, problem = n >= 2 && planProblem(game, d.plan);
@@ -110,7 +116,8 @@ export function routePlan(game, d) {
   const copy = plan => plan.map(s => ({ station: s.station, wagons: s.wagons && [...s.wagons] }));
   function click(b) {
     const ds = b.dataset;
-    if (ds.pickStation != null || 'addStop' in ds) {
+    if ('pickClose' in ds) d.pick = null;
+    else if (ds.pickStation != null || 'addStop' in ds) {
       const k = 'addStop' in ds ? d.plan.length : +ds.pickStation;
       d.pick = d.pick?.kind === 'station' && d.pick.k === k ? null : { kind: 'station', k };
     } else if (ds.pickWagon != null) {
@@ -210,7 +217,21 @@ export function routePlan(game, d) {
     gripEl.addEventListener('pointermove', move); gripEl.addEventListener('pointerup', up); gripEl.addEventListener('pointercancel', up);
     return true;
   }
-  return { html, click, input, key, drag };
+  return { html, click, input, key, drag, place };
+}
+
+// The open list, over the dialog: on a phone (narrow), a panel along the bottom of the screen (its CSS); wider, a box
+// under the button it belongs to, or over it when there is more room above; kept beside it as the dialog scrolls.
+export function place(root) {
+  const pop = root.querySelector('.pick-pop');
+  if (!pop) return;
+  if (matchMedia('(max-width: 600px)').matches) { pop.style.left = pop.style.top = ''; return; }
+  const a = root.querySelector(pop.dataset.for)?.getBoundingClientRect();
+  if (!a) return;
+  const h = pop.offsetHeight, w = pop.offsetWidth, below = innerHeight - a.bottom, above = a.top;
+  const top = below >= h + 8 || below >= above ? Math.min(a.bottom + 4, innerHeight - h - 8) : Math.max(8, a.top - h - 4);
+  pop.style.left = `${Math.max(8, Math.min(a.left, innerWidth - w - 8))}px`;
+  pop.style.top = `${Math.max(8, top)}px`;
 }
 
 function scrollParent(el) {

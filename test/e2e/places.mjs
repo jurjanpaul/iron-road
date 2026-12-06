@@ -80,7 +80,7 @@ await p.keyboard.press('b');
 await p.waitForSelector('#modal [data-add-stop]');
 await p.click('#modal [data-add-stop]');
 const names = await p.locator('#modal .pick-pop [data-station-choice]').evaluateAll(els => els.map(e => e.childNodes[0].textContent.trim()));
-await p.click('#modal [data-add-stop]'); // (closed again)
+await p.click('#modal [data-pick-close]'); // (closed again)
 assert.ok(names.length >= 3);
 assert.deepEqual(names, [...names].sort((x, y) => x.localeCompare(y)), `alphabetical: ${names.join(', ')}`);
 

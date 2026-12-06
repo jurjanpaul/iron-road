@@ -40,7 +40,7 @@ assert.deepEqual(kinds, [...on, ...off], 'those that suit the route first');
 for (const group of [on, off]) assert.deepEqual(group.map(k => k.name), group.map(k => k.name).slice().sort((a, b) => a.localeCompare(b)), 'A to Z');
 for (const k of ['mail', 'passengers']) assert.deepEqual(kinds.find(x => x.add === k), { ...kinds.find(x => x.add === k), fits: true, why: 'every stop' }, k);
 assert.ok(off.every(k => /route/.test(k.why)), 'the others say why not');
-await p.click('#modal [data-pick-wagon="0"]'); // (closed)
+await p.click('#modal [data-pick-close]'); // (closed)
 const wagons = () => p.locator('#modal .plan-stop:first-child .w').count();
 const set = async () => (await planOnPage(p))[0].wagons;
 const had = await wagons();
@@ -62,7 +62,7 @@ const sizes = await p.$$eval('#modal .plan-stop:first-child .wagon-x', xs => xs.
 assert.ok(sizes.every(s => s >= 22), `× not shrunk (${sizes})`);
 await p.click('#modal [data-pick-wagon="0"]');
 assert.ok(await p.locator('#modal [data-wagon-choice="beer"]').isDisabled(), 'no ninth wagon');
-await p.click('#modal [data-pick-wagon="0"]');
+await p.click('#modal [data-pick-close]');
 while (await wagons() > had) await p.click('#modal .plan-stop:first-child .w:first-child .wagon-x');
 await addWagon(p, 0, 'beer');
 await p.screenshot({ path: 'shots/chains-buy-gb.png' });

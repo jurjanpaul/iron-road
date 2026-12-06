@@ -105,3 +105,27 @@ test('the fee of the moment, for the panels', () => {
   offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
   assert.equal(priorityFee(g), Math.round(g.priority.fee));
 });
+
+// Wagons per stop: delivered is delivered, even where the train leaves the wagon it came in; and where it leaves the
+// wagon on the way, the shipment waits there (stocked) for the next train with such a car.
+test('delivered at the destination even if the train leaves the wagon there', () => {
+  const g = line();
+  const t = buyTrain(g, loco(g), null, [{ station: 0, wagons: ['mail'] }, { station: 2, wagons: ['passengers'] }]).train;
+  offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
+  const cash = g.cash;
+  for (let d = 0; d < 400 && g.priority; d++) advance(g, 1);
+  assert.equal(g.priority, null, 'delivered');
+  assert.ok(g.news.some(n => /delivered/.test(n.headline)));
+  assert.ok(g.cash > cash);
+});
+
+test('a train that leaves its wagon on the way leaves the shipment there for others', () => {
+  const g = line();
+  const t = buyTrain(g, loco(g), null, [{ station: 0, wagons: ['mail'] }, { station: 1, wagons: ['passengers'] }, { station: 2 }]).train;
+  const p = offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
+  for (let d = 0; d < 400 && !t.priority; d += 0.25) advance(g, 0.25); // (picked up at the first stop)
+  assert.ok(t.priority, 'picked up');
+  for (let d = 0; d < 400 && !(t.state === 'loading' && t.stopIdx === 1); d += 0.25) advance(g, 0.25);
+  assert.equal(t.priority, false, 'no mail car on from the middle');
+  assert.ok(p.stocked.includes(1), 'it waits in the middle');
+});

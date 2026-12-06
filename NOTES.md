@@ -89,8 +89,12 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   `ownedCars` = its longest set (or more while it still runs with more); a buy or refit pays only for an increase
   (book value and upkeep count owned cars). A station lost in a rate war: `routeWithout` gives its wagons to the next
   stop. Save format 12 (migration 11): the first stop gets the train's wagons (or its pending `newCars`, also put on
-  its next stop). The control: `src/ui/route-plan.js` (rows, station and wagon boxes opening in place, drag by grip,
-  Undo for a removed stop).
+  its next stop). The control: `src/ui/route-plan.js` (a card per stop: station; the train across the card; Add wagon and
+  the speed; drag by grip; Undo for a removed stop). Its lists float over the dialog (fixed; on a phone a panel from
+  the bottom; wider, `place` puts them beside their button), so they never change the dialog's length: an in-place
+  list made it scroll when it closed. Each redraw keeps the dialog's scroll and the changed stop's place on screen.
+  A priority shipment is delivered (or left at the stop) before the train changes wagons there, then picked up with
+  the wagons it leaves with (`priorityAt` before and after `changeCars` in `arrive`).
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
   engine at once; new cars at the stop that names them (at once if the train stands there); a new route takes over from where the train is (`train.at`: a
   station the new route left out, which it leaves from). `changeRoute` is the only way a route changes (refits, rate
