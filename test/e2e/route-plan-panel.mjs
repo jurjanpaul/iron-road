@@ -1,8 +1,8 @@
 // The route-and-wagons lists on a phone, as a panel near the bottom of the screen: a card with a visible bottom edge, a
 // little above the bottom of what the screen shows (also when the page reaches further down, as in an app that frames
 // it, here 47px), so it plainly ends there; a long list
-// scrolls inside it, with "▾ n more" at its foot while some of it is below what shows and "▴ n more" at its top while
-// some is above (a tap scrolls that way), a marked end ("14 stations");
+// scrolls inside it, shaded at its foot while some of it is below what shows and at its top while some is above (no
+// buttons or counts: the borders and the shading say enough); "Remove stop" a proper button;
 // while it is open, the dialog behind it doesn't scroll, whatever is touched. (Safari on an iPhone
 // passes a swipe on the panel on to the dialog behind it, Chrome here doesn't: so the dialog itself must not scroll.)
 import assert from 'node:assert/strict';
@@ -65,46 +65,35 @@ await open('#modal [data-pick-station="1"]');
 const box = await p.evaluate(() => { const e = document.querySelector('#modal .pick-pop'), r = e.getBoundingClientRect(), c = getComputedStyle(e); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, edge: parseFloat(c.borderBottomWidth), round: parseFloat(c.borderBottomLeftRadius) }; });
 const gap = 667 - CUT - box.bottom;
 assert.ok(gap >= 8 && gap <= 16, `the panel ends a little above the bottom of the screen (${gap}px)`);
-assert.ok(box.edge >= 1 && box.round >= 8, 'with a visible, rounded bottom edge');
+assert.ok(box.edge >= 1, 'with a visible bottom edge');
+assert.ok(box.round <= 4, `a list, not a dialog: small corners (${box.round}px)`);
 assert.ok(box.left >= 6 && 375 - box.right >= 6, 'a card, its sides in sight too');
 assert.ok(box.top > 80, 'and leaves the top of the dialog in sight');
 const overflow = () => p.evaluate(() => getComputedStyle(document.getElementById('modal')).overflowY);
 assert.equal(await overflow(), 'hidden', 'while a list is open, the dialog cannot scroll');
 const before = await scrolls();
 assert.ok(await p.evaluate(() => { const l = document.querySelector('#modal .pick-pop .choices'); return l.scrollHeight > l.clientHeight; }), 'a list longer than its panel');
-// no grab handle (the panel can't be dragged); a cue says how many more are below
+// no grab handle (the panel can't be dragged); shaded at the foot, where there is more; no buttons, no count
 assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#modal .pick-pop'), '::before').content), 'none', 'no grab handle');
-const cue = (way = 'down') => p.evaluate(way => { const c = document.querySelector(`#modal .pick-pop .more-cue.${way}`); return c && !c.hidden ? c.textContent.trim() : null; }, way);
-assert.equal(await cue('up'), null, 'at the top: nothing above');
-const more = await cue();
-assert.match(more ?? '', /^▾ \d+ more$/, `a cue: more below (${more})`);
-const hiddenBelow = await p.evaluate(() => { const l = document.querySelector('#modal .pick-pop .choices'), b = l.getBoundingClientRect().bottom; return [...l.querySelectorAll('[data-station-choice]')].filter(e => e.getBoundingClientRect().bottom > b + 1).length; });
-assert.equal(more, `▾ ${hiddenBelow} more`, 'counting those out of sight');
-await p.screenshot({ path: 'shots/route-plan-panel-more.png' });
+const shade = way => p.evaluate(way => { const c = document.querySelector(`#modal .pick-pop .shade.${way}`); return !!c && !c.hidden && getComputedStyle(c).display !== 'none'; }, way);
+assert.deepEqual([await shade('up'), await shade('down')], [false, true], 'at the top: shaded below only');
+assert.equal(await p.locator('#modal .pick-pop button[data-more], #modal .pick-pop .list-end').count(), 0, 'no "more" buttons, no count');
+// Remove stop: a button like the others (outlined, red), not a bar across the list
+const remove = await p.evaluate(() => { const e = document.querySelector('#modal .pick-pop .remove-stop'), l = document.querySelector('#modal .pick-pop').getBoundingClientRect(), r = e.getBoundingClientRect(); return { btn: e.classList.contains('btn'), narrower: r.width < l.width * 0.7 }; });
+assert.deepEqual(remove, { btn: true, narrower: true }, 'Remove stop: a proper button');
 await swipe(190, box.bottom - 100, box.top + 120);
 const after = await scrolls();
 assert.ok(after.list > before.list, `the list scrolled (${before.list} → ${after.list})`);
 assert.equal(after.modal, before.modal, 'the dialog did not');
-// halfway: more above and below
+// halfway: shaded at both ends
 await p.evaluate(() => { const l = document.querySelector('#modal .pick-pop .choices'); l.scrollTop = (l.scrollHeight - l.clientHeight) / 2; });
 await p.waitForTimeout(200);
-assert.ok((await cue('up')) && (await cue('down')), 'halfway: both');
+assert.deepEqual([await shade('up'), await shade('down')], [true, true], 'halfway: both');
 await p.screenshot({ path: 'shots/route-plan-panel-middle.png' });
+// at the end: shaded at the top only
+for (let k = 0; k < 3; k++) await swipe(190, box.bottom - 100, box.top + 60);
+assert.deepEqual([await shade('up'), await shade('down')], [true, false], 'at the end: shaded above only');
 await p.screenshot({ path: 'shots/route-plan-panel.png' });
-// at the end: no cue; the end marked, in sight
-for (let k = 0; k < 3; k++) await swipe(190, box.bottom - 100, box.top + 60);
-assert.equal(await cue(), null, 'at the end: no cue');
-const up = await cue('up');
-const hiddenAbove = await p.evaluate(() => { const l = document.querySelector('#modal .pick-pop .choices'), t = l.getBoundingClientRect().top; return [...l.querySelectorAll('[data-station-choice]')].filter(e => e.getBoundingClientRect().top < t - 1).length; });
-assert.equal(up, `▴ ${hiddenAbove} more`, `above: how many (${up})`);
-// a tap on it scrolls back up
-const at = await p.evaluate(() => document.querySelector('#modal .pick-pop .choices').scrollTop);
-await p.evaluate(() => document.querySelector('#modal .pick-pop .more-cue.up button').click());
-await p.waitForTimeout(600);
-assert.ok(await p.evaluate(() => document.querySelector('#modal .pick-pop .choices').scrollTop) < at, 'tapped: up');
-for (let k = 0; k < 3; k++) await swipe(190, box.bottom - 100, box.top + 60);
-const end = await p.evaluate(() => { const e = document.querySelector('#modal .pick-pop .list-end'), l = document.querySelector('#modal .pick-pop .choices'); return { text: e?.textContent.trim(), inSight: e && e.getBoundingClientRect().bottom <= l.getBoundingClientRect().bottom + 1 }; });
-assert.deepEqual(end, { text: `${await p.evaluate(() => document.querySelectorAll('#modal [data-station-choice]').length)} stations`, inSight: true }, 'the end marked');
 // swiped beyond its end: still not the dialog
 await swipe(190, box.bottom - 40, box.top + 60);
 await swipe(190, box.bottom - 40, box.top + 60);

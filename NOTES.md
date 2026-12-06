@@ -95,9 +95,10 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   list made it scroll when it closed. On a phone the panel ends at the bottom of what the screen shows (the
   visual viewport, or the Home Screen cut), and while a list is open the dialog can't scroll (`#modal:has(.pick-pop)`):
   Safari passes a swipe on the panel on to the dialog behind it.
-  An open list shows "▴ n more" / "▾ n more" (tap: scroll that way) while choices are out of sight above/below,
-  and ends with a line ("13 stations", "15 kinds of wagon") — `showMore`. No grab handle: the panel can't be dragged. On a phone the list is a card 12px above the visible bottom, its
-  own bottom edge in sight (`GAP` in `place`). Each redraw keeps the dialog's scroll and the changed stop's place on screen.
+  An open list is shaded at its top/foot while choices are out of sight that way (`showMore`); no buttons or counts
+  (the borders and shading say enough). Lists look like lists, not dialogs: 4px corners, light shadow; "Remove stop"
+  a `btn ghost danger`. No grab handle: the panel can't be dragged. On a phone the list is a card 12px above the
+  visible bottom, its own bottom edge in sight (`GAP` in `place`). Each redraw keeps the dialog's scroll and the changed stop's place on screen.
   A priority shipment is delivered (or left at the stop) before the train changes wagons there, then picked up with
   the wagons it leaves with (`priorityAt` before and after `changeCars` in `arrive`).
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new

@@ -17,8 +17,8 @@ import { homeScreenCutHere } from './home-screen.js';
 // The pictures: the band where wagons are drawn (an engine's chimney rises above it); in a row at most ROW_H pixels
 // high (smaller when the row is narrow), in the picker PICK_H.
 const BAND = [22, 76], ROW_H = 48, PICK_H = 30, K = ROW_H / (BAND[1] - BAND[0]);
-// at the top and foot of an open list, while some of it is out of sight that way: how many more (tap: on that way)
-const MORE = '<div class="more-cue up" hidden><button data-more>▴ <b></b> more</button></div><div class="more-cue down" hidden><button data-more>▾ <b></b> more</button></div>';
+// at the top and foot of an open list: shading, while some of it is out of sight that way
+const MORE = '<div class="shade up" hidden></div><div class="shade down" hidden></div>';
 const WAGON_ICON = '<svg class="icon" viewBox="0 0 24 16" width="22" height="15" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7" cy="13" r="2" fill="currentColor"/><circle cx="17" cy="13" r="2" fill="currentColor"/></svg>';
 const art = c => cropArt(carArt(c, false), ...BAND);
 const pickPicture = c => { const a = cropArt(carArt(c, true), ...BAND); return a.replace('<svg ', `<svg width="${Math.round((a.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
@@ -67,9 +67,9 @@ export function routePlan(game, d) {
     const all = openStations(game).filter(s => callable(game, s)).sort(byName);
     return `<div class="pick-backdrop"></div><div class="pick-pop stations-pop" data-for="${k < ids.length ? `[data-pick-station='${k}']` : '[data-add-stop]'}">
       <div class="pick-title">${k < ids.length ? `Stop ${k + 1}: a station` : `Stop ${k + 1}: add a station`}<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
-      ${k < ids.length ? `<button class="remove-stop" data-unstop="${k}">× Remove stop ${k + 1}</button>` : ''}
+      ${k < ids.length ? `<p class="remove-row"><button class="btn ghost danger remove-stop" data-unstop="${k}">× Remove stop ${k + 1}</button></p>` : ''}
       <input name="find-station" type="search" placeholder="Find a station…" autocomplete="off" spellcheck="false">
-      <ul class="choices">${all.map(choice).join('')}<li class="list-end" data-of="station"></li></ul>${MORE}</div>`;
+      <ul class="choices">${all.map(choice).join('')}</ul>${MORE}</div>`;
   }
   // the kinds of wagon, with pictures: those that suit the route first, saying where they load and unload; then the
   // others, saying why not. At any stop but the first, "Same wagons" at the top.
@@ -94,8 +94,7 @@ export function routePlan(game, d) {
       <div class="choices">${k > 0 ? `<button class="same-choice" data-same="${k}">Same wagons as it came</button>` : ''}
       ${full ? `<p class="full">A train pulls at most ${MAX_CARS} wagons</p>` : ''}
       ${on.length ? `<div class="group">Suit this route</div><ul>${on.map(item).join('')}</ul>` : ''}
-      ${off.length ? `<div class="group">${on.length ? 'Others' : 'Wagons'}</div><ul>${off.map(item).join('')}</ul>` : ''}
-      <p class="list-end" data-of="kind of wagon">${kinds.length} kind${kinds.length === 1 ? '' : 's'} of wagon</p></div>${MORE}</div>`;
+      ${off.length ? `<div class="group">${on.length ? 'Others' : 'Wagons'}</div><ul>${off.map(item).join('')}</ul>` : ''}</div>${MORE}</div>`;
   }
   function html(loco, { owned = null } = {}) {
     const n = d.plan.length, problem = n >= 2 && planProblem(game, d.plan);
@@ -263,22 +262,16 @@ function scrollParent(el) {
   return null;
 }
 
-// An open list says what is out of sight: "▴ n more" at its top while some of its choices are above what shows,
-// "▾ n more" at its foot while some are below (a tap scrolls that way); at the end, a line says how many stations there
-// are (those found, when searching).
+// An open list is shaded at its top while some of its choices are above what shows, and at its foot while some are
+// below.
 function showMore(pop) {
-  const list = pop.querySelector('.choices'), up = pop.querySelector('.more-cue.up'), down = pop.querySelector('.more-cue.down');
+  const list = pop.querySelector('.choices'), up = pop.querySelector('.shade.up'), down = pop.querySelector('.shade.down');
   if (!list || !up || !down) return;
-  const items = () => [...list.querySelectorAll('li:not([hidden]) > button')];
-  const end = list.querySelector('.list-end[data-of="station"]');
   const update = () => {
-    const l = list.getBoundingClientRect(), p = pop.getBoundingClientRect(), all = items();
-    const above = all.filter(b => b.getBoundingClientRect().top < l.top - 1).length, below = all.filter(b => b.getBoundingClientRect().bottom > l.bottom + 1).length;
-    up.hidden = above === 0; up.querySelector('b').textContent = above; up.style.top = `${l.top - p.top}px`;
-    down.hidden = below === 0; down.querySelector('b').textContent = below; down.style.bottom = `${p.bottom - l.bottom}px`;
-    if (end) end.textContent = `${all.length} station${all.length === 1 ? '' : 's'}`;
+    const l = list.getBoundingClientRect(), p = pop.getBoundingClientRect();
+    up.hidden = list.scrollTop <= 1; up.style.top = `${l.top - p.top}px`;
+    down.hidden = list.scrollTop + list.clientHeight >= list.scrollHeight - 1; down.style.bottom = `${p.bottom - l.bottom}px`;
   };
   list.onscroll = update;
-  for (const [cue, way] of [[up, -1], [down, 1]]) cue.querySelector('button').onclick = e => { e.stopPropagation(); list.scrollBy({ top: way * list.clientHeight * 0.8, behavior: 'smooth' }); };
   update();
 }

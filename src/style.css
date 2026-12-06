@@ -660,26 +660,24 @@ a.place:hover { text-decoration-color: currentColor; }
 /* (while one is open, the dialog behind stays put: a swipe on the list scrolls only the list) */
 #modal:has(.pick-pop) { overflow: hidden; }
 .pick-backdrop { position: fixed; inset: 0; z-index: 48; touch-action: none; }
-.pick-pop { position: fixed; z-index: 50; width: 380px; max-width: calc(100vw - 16px); max-height: min(440px, calc(100vh - 16px)); display: flex; flex-direction: column; box-sizing: border-box; background: #202824; border: 1px solid var(--brass); border-radius: 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); padding: 6px; text-align: left; }
+.pick-pop { position: fixed; z-index: 50; width: 380px; max-width: calc(100vw - 16px); max-height: min(440px, calc(100vh - 16px)); display: flex; flex-direction: column; box-sizing: border-box; background: #202824; border: 1px solid var(--brass); border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); padding: 6px; text-align: left; }
 .pick-pop .choices { overflow: auto; overscroll-behavior: contain; min-height: 0; }
 @media (max-width: 600px) {
   .pick-backdrop { background: rgba(8, 12, 10, 0.5); }
-  .pick-pop { left: 8px; right: 8px; bottom: 12px; top: auto; width: auto; max-width: none; max-height: 72vh; /* (both set as placed) */ border-radius: 16px; padding-bottom: 8px; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.75); }
+  .pick-pop { left: 8px; right: 8px; bottom: 12px; top: auto; width: auto; max-width: none; max-height: 72vh; /* (both set as placed) */ border-radius: 4px; padding-bottom: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
 }
-/* what is out of sight: "▴ n more" / "▾ n more" on a fade at the list's top and foot; the end marked with a line and a count */
-.more-cue { position: absolute; left: 1px; right: 1px; height: 64px; display: flex; justify-content: center; box-sizing: border-box; pointer-events: none; }
-.more-cue.down { align-items: flex-end; padding-bottom: 8px; background: linear-gradient(to bottom, rgba(32, 40, 36, 0), #202824 75%); }
-.more-cue.up { align-items: flex-start; padding-top: 8px; background: linear-gradient(to top, rgba(32, 40, 36, 0), #202824 75%); }
-.more-cue[hidden] { display: none; }
-.more-cue button { pointer-events: auto; border: 1px solid var(--brass); border-radius: 14px; background: #2a332e; color: var(--brass-hi); font: 600 14px var(--body); padding: 4px 14px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
-.pick-pop .list-end { list-style: none; margin: 8px 8px 2px; padding: 8px 0 4px; border-top: 1px solid rgba(255, 255, 255, 0.14); text-align: center; color: var(--cream-dim); font: italic 13px var(--body); }
+/* what is out of sight: shading at the list's top and foot */
+.pick-pop .shade { position: absolute; left: 1px; right: 1px; height: 40px; pointer-events: none; }
+.pick-pop .shade[hidden] { display: none; }
+.pick-pop .shade.down { background: linear-gradient(to bottom, rgba(32, 40, 36, 0), #202824 85%); }
+.pick-pop .shade.up { background: linear-gradient(to top, rgba(32, 40, 36, 0), #202824 85%); }
 .pick-title { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 6px 8px; font: 600 14px var(--body); color: var(--cream-dim); }
 .pick-x { flex: none; border: 0; background: none; color: var(--cream-dim); font-size: 22px; width: 34px; height: 30px; }
-.pick-pop input { flex: none; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 8px 10px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.25); color: var(--cream); font: 16px var(--body); }
+.pick-pop input { flex: none; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 8px 10px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.25); color: var(--cream); font: 16px var(--body); }
 .pick-pop input:focus { outline: none; border-color: var(--brass); }
 .pick-pop ul { list-style: none; margin: 0; padding: 0; }
 .pick-pop li[hidden] { display: none; }
-.pick-pop li button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: 7px; background: none; color: var(--cream); font: 16px var(--body); text-align: left; }
+.pick-pop li button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: 3px; background: none; color: var(--cream); font: 16px var(--body); text-align: left; }
 .pick-pop li button:hover:not(:disabled), .pick-pop li button:focus-visible { background: rgba(255, 255, 255, 0.07); }
 .pick-pop li button.hl { background: rgba(201, 162, 74, 0.18); }
 .pick-pop li button:disabled { opacity: 0.4; }
@@ -690,8 +688,9 @@ a.place:hover { text-decoration-color: currentColor; }
 .pick-pop .pic svg { display: block; }
 .pick-pop .group { font: 600 11px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); padding: 8px 8px 2px; }
 .pick-pop .full { margin: 4px 8px; color: #e0a060; font: italic 14px var(--body); }
-.pick-pop .remove-stop, .pick-pop .same-choice { flex: none; display: block; width: 100%; margin: 0 0 6px; padding: 9px 10px; border: 0; border-radius: 7px; text-align: left; font: 600 15px var(--body); }
-.pick-pop .remove-stop { background: rgba(170, 60, 50, 0.22); color: #f1b2a6; }
+.pick-pop .remove-row { flex: none; margin: 0 0 8px; padding: 0 2px; }
+.pick-pop .remove-row .btn { padding: 4px 14px; font-size: 15px; }
+.pick-pop .same-choice { flex: none; display: block; width: 100%; margin: 0 0 6px; padding: 9px 10px; border: 0; border-radius: 3px; text-align: left; font: 600 15px var(--body); }
 .pick-pop .same-choice { background: rgba(255, 255, 255, 0.06); color: var(--cream); }
 .undo-toast { position: sticky; bottom: 8px; margin: 10px auto 0; width: max-content; max-width: 100%; display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 16px; border-radius: 10px; background: #2c3530; border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6); color: var(--cream); font: 15px var(--body); z-index: 7; }
 .undo-toast button { border: 0; background: none; color: var(--brass); font: 700 15px var(--body); text-transform: uppercase; letter-spacing: 0.06em; }

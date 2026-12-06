@@ -76,6 +76,7 @@ const box = await p.evaluate(() => { const a = document.querySelector('#modal [d
 assert.ok(box.r.top >= 0 && box.r.bottom <= 800 && box.r.right <= 1280, `within the window (${JSON.stringify(box.r)})`);
 assert.ok(Math.abs(box.r.left - box.a.left) < 2 && (box.r.top >= box.a.bottom || box.r.bottom <= box.a.top), `beside its button (${JSON.stringify(box)})`);
 assert.equal((await modal()).length, len, 'the dialog no longer');
+assert.ok(await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#modal .pick-pop')).borderTopLeftRadius)) <= 4, 'a list: small corners');
 await p.screenshot({ path: 'shots/route-plan-desk-wagons.png' });
 
 assert.deepEqual(errors, []);
