@@ -21,6 +21,8 @@ const BAND = [22, 76], ROW_H = 48, PICK_H = 30, K = ROW_H / (BAND[1] - BAND[0]);
 const MORE = '<div class="shade up" hidden></div><div class="shade down" hidden></div>';
 // Add stop: a line with stops on it, the last one open (the stop to add)
 const STOP_ICON = '<svg class="icon" viewBox="0 0 36 20" width="40" height="22" aria-hidden="true"><path d="M4 10h28" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="5" cy="10" r="3.6" fill="currentColor"/><circle cx="18" cy="10" r="3.6" fill="currentColor"/><circle cx="31" cy="10" r="3.6" fill="#1b211e" stroke="currentColor" stroke-width="2"/></svg>';
+// a stop's grip: six dots, the left ones at its left edge (where the train under it starts)
+const GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true">' + [3, 8, 13].map(y => `<circle cx="2" cy="${y}" r="2"/><circle cx="8" cy="${y}" r="2"/>`).join('') + '</svg>';
 const WAGON_ICON = '<svg class="icon" viewBox="0 0 24 16" width="22" height="15" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7" cy="13" r="2" fill="currentColor"/><circle cx="17" cy="13" r="2" fill="currentColor"/></svg>';
 const art = c => cropArt(carArt(c, false), ...BAND);
 const pickPicture = c => { const a = cropArt(carArt(c, true), ...BAND); return a.replace('<svg ', `<svg width="${Math.round((a.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
@@ -51,7 +53,7 @@ export function routePlan(game, d) {
   function row(s, k, loco) {
     const open = d.pick && d.pick.k === k;
     return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons ? s.wagons.join(',') : 'same'}">
-      <div class="plan-head"><span class="grip" data-grip="${k}" title="Drag to move this stop" aria-label="Drag to move this stop">⠿</span><i class="num">${k + 1}</i>
+      <div class="plan-head"><span class="grip" data-grip="${k}" title="Drag to move this stop" aria-label="Drag to move this stop">${GRIP}</span><i class="num">${k + 1}</i>
         <button class="station-pick" data-pick-station="${k}">${name(s.station)}<span class="caret">▾</span></button></div>
       ${open && d.pick.kind === 'station' ? stationBox(k) : ''}
       ${wagonsRow(k, loco)}</li>`;

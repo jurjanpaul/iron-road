@@ -1,6 +1,7 @@
 // The route-and-wagons control on a phone: nothing jumps. Its lists open as a panel from the bottom of the screen,
 // over the dialog, so opening and closing one doesn't change the dialog's length; picking a station or taking a wagon
-// off leaves the dialog scrolled where it was, the stop where it was on the screen. The train spans its card.
+// off leaves the dialog scrolled where it was, the stop where it was on the screen. The train spans its card, from the
+// grip's left edge.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain } from '../browser.mjs';
 
@@ -31,9 +32,14 @@ const tapAt = async sel => {
   await p.waitForTimeout(250);
 };
 
-// the train spans its card (bar the grip's column)
-const widths = await p.evaluate(() => { const c = document.querySelector('#modal .plan-stop'), t = c.querySelector('.train'); return { card: c.getBoundingClientRect().width, train: t.getBoundingClientRect().width }; });
-assert.ok(widths.train > widths.card - 60, `the train across the card (${widths.train} of ${widths.card})`);
+// the train and the row under it start where the grip does: the space under the grip is the train's too
+// (as drawn: the grip's leftmost dots, the rail under the last wagon, Add wagon's border; not boxes, which can be wider)
+const lefts = await p.evaluate(() => {
+  const c = document.querySelector('#modal .plan-stop'), x = e => e.getBoundingClientRect().left;
+  const dots = Math.min(...[...c.querySelectorAll('.grip circle')].map(x));
+  return { dots: Math.round(dots), train: Math.round(x(c.querySelector('.train .w svg'))), add: Math.round(x(c.querySelector('.add-wagon'))) };
+});
+assert.ok(Math.abs(lefts.train - lefts.dots) <= 1 && Math.abs(lefts.add - lefts.dots) <= 1, `the train and Add wagon start where the grip's dots do (${JSON.stringify(lefts)})`);
 assert.match(await p.locator('#modal .add-wagon').first().textContent(), /Add wagon/);
 assert.equal(await p.locator('#modal .add-wagon').first().locator('svg.icon').count(), 1, 'with its icon');
 // Add wagon and Add stop: buttons in the game's own style (outlined), named alike; Add stop the rest of its row (Remove

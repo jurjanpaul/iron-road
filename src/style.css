@@ -627,17 +627,18 @@ a.place:hover { text-decoration-color: currentColor; }
    wagon and the speed. The lists open over the dialog: a box beside their button, on a phone a panel from below. */
 .plan { margin: 4px 0 0; position: relative; }
 .plan-list { list-style: none; margin: 6px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
-.plan-stop { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; background: rgba(255, 255, 255, 0.03); padding: 6px 12px 8px 2px; position: relative; }
+.plan-stop { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; background: rgba(255, 255, 255, 0.03); padding: 6px 12px 8px; position: relative; }
 .plan-list > .plan-stop { transition: transform 0.15s; }
 .plan-list > .plan-stop.dragging { position: relative; z-index: 6; transition: none; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); border-color: var(--brass); background: #232b26; }
 .plan-ghost { position: absolute; left: 0; right: 0; list-style: none; border: 1px dashed var(--brass); border-radius: 10px; background: rgba(201, 162, 74, 0.08); pointer-events: none; box-sizing: border-box; }
 .plan-head { display: flex; align-items: center; gap: 6px; }
-.plan-head .grip { width: 26px; height: 34px; display: grid; place-items: center; color: var(--cream-dim); opacity: 0.7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; font-size: 18px; letter-spacing: -2px; }
+.plan-head .grip { width: 26px; height: 34px; display: flex; align-items: center; justify-content: flex-start; color: var(--cream-dim); opacity: 0.7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.plan-head .grip svg { display: block; fill: currentColor; }
 .plan-stop.dragging .grip { cursor: grabbing; }
 .plan-head .num { min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font: 700 13px var(--head); font-style: normal; background: var(--brass); color: var(--ink); padding: 0 5px; flex: none; }
 .station-pick { flex: 0 1 240px; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.18); color: var(--cream); font: 600 16px var(--body); text-align: left; }
 .station-pick .caret { color: var(--brass); font-size: 12px; }
-.plan-wagons { margin: 8px 0 0 32px; min-width: 0; }
+.plan-wagons { margin: 8px 0 0; min-width: 0; } /* (from the grip's left edge: the space under it is the train's too) */
 .plan-wagons .train { display: flex; align-items: flex-end; gap: 1px; padding-bottom: 22px; min-width: 0; }
 .plan-wagons.same .train { padding-bottom: 4px; }
 .plan-wagons .w, .plan-wagons .engine { position: relative; display: block; min-width: 0; }
