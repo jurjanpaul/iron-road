@@ -37,13 +37,13 @@ assert.ok(widths.train > widths.card - 60, `the train across the card (${widths.
 assert.match(await p.locator('#modal .add-wagon').first().textContent(), /Add wagon/);
 assert.equal(await p.locator('#modal .add-wagon').first().locator('svg.icon').count(), 1, 'with its icon');
 
-// stop 2's station list: a panel along the bottom of the screen; the dialog no longer or shorter for it
+// stop 2's station list: a card near the bottom of the screen; the dialog no longer or shorter for it
 await p.evaluate(() => document.querySelector('#modal .plan-stop[data-k="1"]').scrollIntoView({ block: 'center' }));
 await p.waitForTimeout(150);
 const before = await modal(), top = await cardTop(1);
 await tapAt('#modal [data-pick-station="1"]');
 const pop = await p.evaluate(() => { const r = document.querySelector('#modal .pick-pop').getBoundingClientRect(); return { left: r.left, right: r.right, bottom: r.bottom }; });
-assert.deepEqual([Math.round(pop.left), Math.round(pop.right), Math.round(pop.bottom)], [0, 375, 667], `a panel along the bottom (${JSON.stringify(pop)})`);
+assert.ok(pop.left >= 6 && 375 - pop.right >= 6 && 667 - pop.bottom >= 8 && 667 - pop.bottom <= 16, `a card near the bottom, all its edges in sight (${JSON.stringify(pop)})`);
 assert.deepEqual(await modal(), before, 'opening it moves nothing');
 await p.screenshot({ path: 'shots/route-plan-phone-stations.png' });
 await tapAt('#modal .pick-pop [data-station-choice]:not(:disabled):not(.hl)');

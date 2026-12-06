@@ -664,9 +664,15 @@ a.place:hover { text-decoration-color: currentColor; }
 .pick-pop .choices { overflow: auto; overscroll-behavior: contain; min-height: 0; }
 @media (max-width: 600px) {
   .pick-backdrop { background: rgba(8, 12, 10, 0.5); }
-  .pick-pop { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 72vh; /* (both set as placed) */ border-radius: 16px 16px 0 0; border-bottom: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
-  .pick-pop::before { content: ""; display: block; flex: none; width: 44px; height: 4px; border-radius: 2px; background: var(--cream-dim); opacity: 0.6; margin: 2px auto 6px; }
+  .pick-pop { left: 8px; right: 8px; bottom: 12px; top: auto; width: auto; max-width: none; max-height: 72vh; /* (both set as placed) */ border-radius: 16px; padding-bottom: 8px; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.75); }
 }
+/* what is out of sight: "▴ n more" / "▾ n more" on a fade at the list's top and foot; the end marked with a line and a count */
+.more-cue { position: absolute; left: 1px; right: 1px; height: 64px; display: flex; justify-content: center; box-sizing: border-box; pointer-events: none; }
+.more-cue.down { align-items: flex-end; padding-bottom: 8px; background: linear-gradient(to bottom, rgba(32, 40, 36, 0), #202824 75%); }
+.more-cue.up { align-items: flex-start; padding-top: 8px; background: linear-gradient(to top, rgba(32, 40, 36, 0), #202824 75%); }
+.more-cue[hidden] { display: none; }
+.more-cue button { pointer-events: auto; border: 1px solid var(--brass); border-radius: 14px; background: #2a332e; color: var(--brass-hi); font: 600 14px var(--body); padding: 4px 14px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+.pick-pop .list-end { list-style: none; margin: 8px 8px 2px; padding: 8px 0 4px; border-top: 1px solid rgba(255, 255, 255, 0.14); text-align: center; color: var(--cream-dim); font: italic 13px var(--body); }
 .pick-title { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 6px 8px; font: 600 14px var(--body); color: var(--cream-dim); }
 .pick-x { flex: none; border: 0; background: none; color: var(--cream-dim); font-size: 22px; width: 34px; height: 30px; }
 .pick-pop input { flex: none; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 8px 10px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.25); color: var(--cream); font: 16px var(--body); }
