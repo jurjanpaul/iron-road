@@ -1,4 +1,4 @@
-// Removing stops and arranging wagons in the route-and-wagons control: "Remove last stop" beside "Add stop";
+// Removing stops and arranging wagons in the route-and-wagons control: a small × right of each stop's station box;
 // "— no station —" first in a stop's station list; a stop dragged out over any side of the list is removed (Undo brings
 // it back); a wagon dragged along its train moves there, onto another stop's train moves there, beyond the edge of the
 // whole list is taken off. By mouse or touch, at once, in any direction.
@@ -35,11 +35,20 @@ const card = k => p.locator('#modal .plan-stop').nth(k);
 const centre = async loc => { const r = await loc.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
 const list = async () => p.locator('#modal .plan-list').boundingBox();
 
-// Remove last stop: on the left of Add stop, on its row; it removes the last stop (Undo brings it back)
-const row = await p.evaluate(() => { const r = document.querySelector('#modal [data-remove-last]').getBoundingClientRect(), a = document.querySelector('#modal [data-add-stop]').getBoundingClientRect(); return { left: r.right <= a.left, same: Math.abs(r.top - a.top) < 2, red: document.querySelector('#modal [data-remove-last]').matches('.btn.ghost.danger') }; });
-assert.deepEqual(row, { left: true, same: true, red: true }, 'Remove last stop: red, left of Add stop');
-await p.click('#modal [data-remove-last]');
-assert.deepEqual(await stations(), [A, B, C], 'the last stop removed');
+// a small × right of each stop's station box removes that stop (Undo brings it back); no Remove last stop; Add stop
+// the full width
+const xs = await p.evaluate(() => [...document.querySelectorAll('#modal .plan-stop')].map(c => {
+  const x = c.querySelector('.unstop'), box = c.querySelector('.station-pick');
+  if (!x) return null;
+  const r = x.getBoundingClientRect(), b = box.getBoundingClientRect();
+  return { right: r.left >= b.right - 1, row: Math.abs((r.top + r.bottom) / 2 - (b.top + b.bottom) / 2) < 3, plain: !x.matches('.btn') && x.textContent.trim() === '×' };
+}));
+assert.deepEqual(xs, Array(4).fill({ right: true, row: true, plain: true }), 'a plain × right of every station box');
+assert.equal(await p.locator('#modal [data-remove-last]').count(), 0, 'no Remove last stop');
+const wide = await p.evaluate(() => { const a = document.querySelector('#modal [data-add-stop]').getBoundingClientRect(), l = document.querySelector('#modal .plan-list').getBoundingClientRect(); return Math.abs(a.width - l.width) < 2; });
+assert.ok(wide, 'Add stop: the full width');
+await card(1).locator('.unstop').click();
+assert.deepEqual(await stations(), [A, C, D], 'stop 2 removed');
 await p.click('#modal .undo-toast [data-undo]');
 assert.deepEqual(await stations(), [A, B, C, D], 'undone');
 

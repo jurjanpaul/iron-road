@@ -638,6 +638,9 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan-head .num { min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font: 700 13px var(--head); font-style: normal; background: var(--brass); color: var(--ink); padding: 0 5px; flex: none; }
 .station-pick { flex: 0 1 240px; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.18); color: var(--cream); font: 600 16px var(--body); text-align: left; }
 .station-pick .caret { color: var(--brass); font-size: 12px; }
+/* a stop's ×, right of its station box: removes the stop (plain, as the wagons' ×) */
+.plan-head .unstop { flex: none; width: 30px; height: 34px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 19px; line-height: 1; cursor: pointer; }
+.plan-head .unstop:hover, .plan-head .unstop:focus-visible { color: var(--warn); }
 .plan-wagons { margin: 8px 0 0; min-width: 0; } /* (from the grip's left edge: the space under it is the train's too) */
 .plan-wagons .train { display: flex; align-items: flex-end; gap: 1px; padding-bottom: 22px; min-width: 0; }
 .plan-wagons .w, .plan-wagons .engine { position: relative; display: block; min-width: 0; }
@@ -650,7 +653,6 @@ a.place:hover { text-decoration-color: currentColor; }
 .add-wagon .icon { display: block; }
 .plan-wagons .speed { color: var(--cream-dim); font: italic 15px var(--body); white-space: nowrap; }
 .plan .add-stop-row { display: flex; gap: 8px; }
-.plan .remove-last { flex: none; min-height: 48px; font-size: 15px; padding: 0 12px; white-space: nowrap; }
 .plan .add-stop .icon { width: 32px; height: auto; }
 .plan .add-stop { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; white-space: nowrap; min-height: 48px; font-size: 17px; }
 .plan .add-stop .icon { display: block; }

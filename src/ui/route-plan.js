@@ -54,7 +54,8 @@ export function routePlan(game, d) {
     const open = d.pick && d.pick.k === k;
     return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons.join(',')}">
       <div class="plan-head"><span class="grip" data-grip="${k}" title="Drag to move this stop" aria-label="Drag to move this stop">${GRIP}</span><i class="num">${k + 1}</i>
-        <button class="station-pick" data-pick-station="${k}">${name(s.station)}<span class="caret">▾</span></button></div>
+        <button class="station-pick" data-pick-station="${k}">${name(s.station)}<span class="caret">▾</span></button>
+        <button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove stop ${k + 1}, ${name(s.station)}">×</button></div>
       ${open && d.pick.kind === 'station' ? stationBox(k) : ''}
       ${wagonsRow(k, loco)}</li>`;
   }
@@ -99,8 +100,7 @@ export function routePlan(game, d) {
     const summary = !n ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}: its longest set</p>`
       : `<p class="summary">The train owns ${many(owned)}${more ? ` · its longest set needs ${more} more` : ''}</p>`;
     return `<div class="plan"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco)).join('')}</ol>
-      ${n ? `<div class="add-stop-row">${`<button class="btn ghost danger remove-last" data-remove-last>− Remove last stop</button>`}${n < MAX_STOPS ? `<button class="btn ghost add-stop" data-add-stop>+ ${STOP_ICON} Add stop</button>` : ''}</div>`
-        : `<div class="add-stop-row"><button class="btn ghost add-stop" data-add-stop>+ ${STOP_ICON} Add stop</button></div>`}
+      ${n < MAX_STOPS ? `<div class="add-stop-row"><button class="btn ghost add-stop" data-add-stop>+ ${STOP_ICON} Add stop</button></div>` : ''}
       ${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}
       ${after}${summary}
       ${d.undo ? `<div class="undo-toast">${esc(d.undo.text)} <button data-undo>Undo</button></div>` : ''}</div>`;
@@ -130,8 +130,8 @@ export function routePlan(game, d) {
       if (k === d.plan.length) d.plan.push({ station: id, wagons: [...(k === 0 ? d.firstWagons ?? [] : d.plan[k - 1].wagons)] }); // (a new stop: the wagons of the stop before it)
       else d.plan[k].station = id;
       d.pick = null;
-    } else if (ds.unstop != null || 'removeLast' in ds) {
-      removeStop('removeLast' in ds ? d.plan.length - 1 : +ds.unstop);
+    } else if (ds.unstop != null) {
+      removeStop(+ds.unstop);
       return true;
     } else if ('undo' in ds) {
       if (d.undo) d.plan = d.undo.plan;
