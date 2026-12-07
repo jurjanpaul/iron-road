@@ -1,6 +1,7 @@
 // The route-and-wagons control (in the train dialog), drawn as a route: a gold line down the left through each stop's
 // numbered dot (drag the dot to move the stop); beside it the station's name as large text (tap it: the stations to
-// choose from, with a search field; "— no station —" removes the stop), the speed and the stop's ×; under it the train
+// choose from, with a search field; "— no station —" removes the stop; a long one wraps), the stop's × and its handle;
+// under it the train
 // the stop is left with, heading right, a ghost wagon at its back to add a wagon (a list with pictures). A wagon tapped
 // shows its name, with a × that takes it off. At the end of the line Add stop (an open dot), then back to the first
 // stop. Every stop has wagons of its own: a new one starts with (a copy of) those of the stop before it. The lists
@@ -59,7 +60,10 @@ export function routePlan(game, d) {
     });
     const ghost = full ? '' : part({ w: GW }, GHOST, 'ghost-wagon', ` data-pick-wagon="${k}" title="Add a wagon" aria-label="Add a wagon at stop ${k + 1}"`, 'button');
     const e = cropArt(locoBackArt(loco), ...BAND), room = Math.max(...d.plan.map((_, j) => length(j, loco))) - length(k, loco) + (full ? GW : 0);
-    return `<div class="train">${ghost}${parts.join('')}${part(e, e, 'engine')}${room > 0 ? part({ w: room }, '', 'room') : ''}</div>`;
+    // the engine: tapped (or under the mouse), its name and the train's speed as it leaves this stop
+    const fast = `${speed(own, loco)} mph`, onE = d.tapped?.k === k && d.tapped.i === 'engine';
+    const engine = part(e, `${e}${onE ? `<span class="engine-tag">${esc(loco.name)} <i>${fast}</i></span>` : ''}`, `engine${onE ? ' tapped' : ''}`, ` data-name="${esc(loco.name)}" data-speed="${fast}"`);
+    return `<div class="train">${ghost}${parts.join('')}${engine}${room > 0 ? part({ w: room }, '', 'room') : ''}</div>`;
   }
   const speed = (cars, loco) => Math.round(trainSpeed({ loco, wagons: cars }, T.CLEAR) * 25);
   function row(s, k, loco) {
@@ -67,7 +71,6 @@ export function routePlan(game, d) {
     return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons.join(',')}">
       <span class="num dot" data-grip="${k}" title="Drag to move this stop" aria-label="Stop ${k + 1}: drag to move it">${k + 1}</span>
       <div class="plan-head"><button class="station-pick" data-pick-station="${k}">${name(s.station)}<span class="caret">▾</span></button>
-        <span class="speed">${speed(s.wagons, loco)} mph</span>
         <button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove stop ${k + 1}, ${name(s.station)}">×</button>
         <span class="handle" data-grip="${k}" title="Drag to move this stop" aria-label="Drag to move stop ${k + 1}">${HANDLE}</span></div>
       ${open && d.pick.kind === 'station' ? stationBox(k) : ''}
@@ -334,8 +337,9 @@ export function showName(w, ms = 0) {
   if (w.classList.contains('tapped')) return; // (its name shows already)
   const n = document.createElement('span');
   n.className = 'wagon-name'; n.textContent = w.dataset.name;
+  if (w.dataset.speed) { const i = document.createElement('i'); i.textContent = w.dataset.speed; n.append(' ', i); n.classList.add('of-engine'); }
   const t = w.closest('.train'), r = w.getBoundingClientRect(), tr = t.getBoundingClientRect();
-  n.style.left = `${r.left + r.width / 2 - tr.left}px`;
+  n.style.left = `${(w.dataset.speed ? r.right : r.left + r.width / 2) - tr.left}px`; // (the engine's: ending at its front)
   t.append(n);
   if (ms) nameTimer = setTimeout(hideName, ms);
 }

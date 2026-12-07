@@ -48,15 +48,43 @@ assert.ok(h && h.x > xb.x, 'the handle last on the line, after the ×');
 assert.equal(await p.locator(`${card(0)} .handle[data-grip="0"] svg`).count(), 1, 'drawn');
 assert.ok(h.width >= 28 && h.height >= 28, 'big enough to touch');
 
-// the name as large text; speed and × on its line
-const name = await box(`${card(0)} .station-pick`), speed = await box(`${card(0)} .speed`), x = await box(`${card(0)} .unstop`);
+// the name as large text, × and the handle at the right end of its line; no speed there (it is the engine's: tap it)
+const name = await box(`${card(0)} .station-pick`), x = await box(`${card(0)} .unstop`);
 assert.ok(parseFloat(await p.$eval(`${card(0)} .station-pick`, el => getComputedStyle(el).fontSize)) >= 20, 'the name: large');
 assert.equal(await p.$eval(`${card(0)} .station-pick`, el => getComputedStyle(el).borderTopWidth), '0px', 'as text, not a box');
-for (const o of [speed, x]) assert.ok(Math.abs(o.y + o.height / 2 - (name.y + name.height / 2)) < 6, 'speed and × on the name’s line');
-assert.ok(name.x < speed.x && speed.x < x.x, 'name, speed, ×');
-assert.ok(speed.x - (name.x + name.width) <= 14, `the speed right after the name (${speed.x - (name.x + name.width)}px)`);
+assert.ok(Math.abs(x.y + x.height / 2 - (name.y + name.height / 2)) < 6, '× on the name’s line');
+assert.equal(await p.locator(`${card(0)} .plan-head .speed`).count(), 0, 'no speed on the stop’s line');
 const head = await box(`${card(0)} .plan-head`), hd = await box(`${card(0)} .handle`);
 assert.ok(hd.x + hd.width >= head.x + head.width - 1 && hd.x - (x.x + x.width) <= 12, '× and the handle at the right end');
+
+// a long name wraps (in the same large type), its ▾ with its last word; × and the handle stay at the top right, level
+// with the dot
+await p.evaluate(i => { const g = window.__game.game; g.stations[i].name = 'Edinburgh Crossing Junction'; }, A);
+await p.click(`${card(1)} .station-pick`); // (a redraw: a list opened and closed)
+await p.click('#modal [data-pick-close]');
+{
+  const nm = await box(`${card(0)} .station-pick`), xx = await box(`${card(0)} .unstop`), dot = await box(`${card(0)} .num`), hh = await box(`${card(0)} .handle`);
+  const size = parseFloat(await p.$eval(`${card(0)} .station-pick`, el => getComputedStyle(el).fontSize));
+  assert.match(await p.textContent(`${card(0)} .station-pick`), /Junction/);
+  {
+    assert.ok(nm.height > size * 1.8, `wrapped over lines (${nm.height}px at ${size}px)`);
+    assert.ok(size >= 20, 'still large');
+    assert.ok(nm.x + nm.width <= xx.x + 1, 'never under the ×');
+    assert.ok(Math.abs(xx.y + xx.height / 2 - (dot.y + dot.height / 2)) < 6 && Math.abs(hh.y + hh.height / 2 - (dot.y + dot.height / 2)) < 6, '× and handle level with the dot');
+    const caret = await p.$eval(`${card(0)} .station-pick`, el => { const c = el.querySelector('.caret').getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(el.firstChild); const rs = [...r.getClientRects()]; const last = rs.at(-1); return Math.abs(c.bottom - last.bottom) < 12 && c.left >= last.right - 1; });
+    assert.ok(caret, 'the ▾ after the last word');
+  }
+}
+
+// the engine tapped: its name and the train's speed (as it leaves this stop); a tap elsewhere hides it
+await p.tap(`${card(0)} .train .engine`);
+const etag = p.locator(`${card(0)} .engine-tag`);
+assert.equal(await etag.count(), 1, 'tapped: a tag');
+assert.match(await etag.textContent(), /Locomotion|[A-Z]/);
+assert.match(await p.$eval(`${card(0)} .engine-tag i`, el => el.textContent), /^\d+ mph$/, 'the speed in italics');
+assert.equal(await etag.locator('button').count(), 0, 'no × (an engine stays)');
+await p.tap('#modal .plan .summary');
+assert.equal(await p.locator('#modal .engine-tag').count(), 0, 'a tap elsewhere hides it');
 
 // the train under it, the ghost wagon at its back (left); no Add wagon button, no × under the wagons
 assert.equal(await p.locator('#modal .add-wagon').count(), 0, 'no Add wagon button');
@@ -99,6 +127,8 @@ assert.ok(Math.abs(openDot.x + openDot.width / 2 - lineX) < 1.5, 'Add stop’s d
 assert.ok(Math.abs(add.y + add.height / 2 - (openDot.y + openDot.height / 2)) < 6, 'beside it');
 assert.equal(await p.locator('#modal .route-end .route-back .dot svg').count(), 1, 'its arrow drawn, not a character (an emoji on an iPhone)');
 assert.doesNotMatch(await p.textContent('#modal .route-end .route-back'), /↩/);
+const lineColor = await p.$eval(card(0), el => getComputedStyle(el, '::before').backgroundColor);
+assert.equal(await p.$eval('#modal .route-back .dot', el => getComputedStyle(el).color), lineColor, 'the arrow in the line’s colour');
 assert.match(await p.textContent('#modal .route-end .route-back'), new RegExp(`back to ${await p.evaluate(i => window.__game.game.stations[i].name, A)}`));
 
 // dragged by its handle (touch): stop 3 to the top

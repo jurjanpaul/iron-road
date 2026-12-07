@@ -85,7 +85,11 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     if (!b || b.disabled) {
       // a tap beside an open box closes it; a tap beside a wagon showing its name hides that
       if (d.pick && !e.target.closest('.pick-pop')) { d.pick = null; redraw(); }
-      else if (d.tapped && !e.target.closest('.train .w')) { d.tapped = null; redraw(); }
+      else if (e.target.closest('.plan-wagons .train .engine')) { // (the engine tapped: its name and speed; again, gone)
+        const k = +e.target.closest('.plan-stop').dataset.k;
+        d.tapped = d.tapped?.k === k && d.tapped.i === 'engine' ? null : { k, i: 'engine' };
+        route.hideName(); redraw();
+      } else if (d.tapped && !e.target.closest('.train .w')) { d.tapped = null; redraw(); }
       return;
     }
     // with a list open, a button behind it only closes the list (the backdrop catches taps; this, keys)
@@ -149,8 +153,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   sheet.addEventListener('touchmove', e => { if (d.dragging) e.preventDefault(); }, { passive: false });
   sheet.addEventListener('contextmenu', e => { if (e.target.closest('.train')) e.preventDefault(); });
   // a wagon's name while the mouse is over it
-  sheet.addEventListener('pointerover', e => { const w = e.pointerType === 'mouse' && !d.dragging && e.target.closest('.train .w'); if (w) route.showName(w); });
-  sheet.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && e.target.closest('.train .w') && !e.relatedTarget?.closest?.('.train .w')) route.hideName(); });
+  sheet.addEventListener('pointerover', e => { const w = e.pointerType === 'mouse' && !d.dragging && e.target.closest('.train .w, .train .engine'); if (w) route.showName(w); });
+  sheet.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && e.target.closest('.train .w, .train .engine') && !e.relatedTarget?.closest?.('.train .w, .train .engine')) route.hideName(); });
   d.redraw = () => { if (sheet.isConnected) redraw(); };
   // the station box's search field, ready to type in (with a keyboard: on a touch screen it would bring up the keys)
   function focusSearch() {

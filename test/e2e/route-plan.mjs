@@ -41,7 +41,7 @@ let plan = await planOnPage(p);
 assert.equal(plan.length, 1);
 assert.equal(plan[0].station, C, 'the station in focus first');
 assert.ok(plan[0].wagons.length > 0, 'with wagons');
-assert.match(await p.textContent('#modal .plan-stop .speed'), /\d+ mph/, 'and its speed');
+assert.match(await p.getAttribute('#modal .plan-stop .train .engine', 'data-speed'), /^\d+ mph$/, 'and its speed (on its engine)');
 
 // the station box: a search field; a station already on the route says which stop; not the same one side by side
 await p.click('#modal [data-add-stop]');
