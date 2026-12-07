@@ -1,5 +1,8 @@
-// The gazette, annual reports, the ticker and the news archive; the recap of news held while a dialog was open, and a
-// new engine's advertisement.
+// The news as it comes (process): the gazette, annual reports, the ticker and the news archive; a new engine's
+// advertisement. With a dialog open, urgent news (n.urgent: a rate war you are in, a takeover threat, a priority
+// shipment) comes at once as the Stop press slip over it, the game waiting (st.pressPause): Show me closes the dialog
+// and goes there (n.show), Later lets the game run on. Other news is held (st.held) until the dialog closes
+// (flushHeld): then one page, "While you were busy", or the one item as ever.
 import { $, esc, money } from './common.js';
 import { MONTHS, openStations } from '../game.js';
 import { MOODS } from '../board.js';
@@ -11,7 +14,7 @@ const LOCO_SVG = `<svg class="engraving" viewBox="0 0 220 90"><g fill="none" str
 <path d="M170 62l20 12h-34"/><circle cx="60" cy="68" r="10"/><circle cx="92" cy="68" r="10"/><circle cx="128" cy="72" r="6"/><circle cx="146" cy="72" r="6"/>
 <path d="M60 68h32M44 30c-10-12 4-22 18-18 6-10 24-6 24 4 14-2 18 12 6 16"/></g></svg>`;
 
-export function createNews({ game, openModal, linkPlaces }) {
+export function createNews({ game, openModal, closeModal, toast, linkPlaces }, { st, scene, focusPlace, openFinances, onOver }) {
   // the news archive: every headline so far, newest first, by year
   function openNewsLog() {
     const byYear = new Map();
@@ -80,5 +83,63 @@ export function createNews({ game, openModal, linkPlaces }) {
     setTimeout(() => { item.classList.add('gone'); setTimeout(() => item.remove(), 600); }, 5000);
   }
 
-  return { openNewsLog, gazette, recap, advert, annualReport, addTicker };
+  // the Stop press slip (over a dialog)
+  const press = document.createElement('div');
+  press.id = 'stop-press'; press.hidden = true; press.setAttribute('role', 'alert');
+  document.body.append(press);
+  const answered = () => { press.hidden = true; st.pressPause = false; };
+  function stopPress(n) {
+    st.pressPause = true;
+    press.innerHTML = `<div class="kicker"><span>Stop press</span><span>game paused</span></div><h3>${esc(n.headline)}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ''}
+      <div class="row"><button class="btn brass" data-show-me>Show me</button><button class="btn ghost" data-later>Later</button></div>`;
+    press.hidden = false;
+    press.querySelector('[data-later]').onclick = answered;
+    press.querySelector('[data-show-me]').onclick = () => {
+      answered();
+      st.held = []; // (gone to look: what was held stays in the archive)
+      if (st.modalOpen) closeModal({ quiet: true });
+      go(n.show);
+    };
+  }
+  // Show me: where urgent news points
+  function go(show) {
+    if (show?.station != null) focusPlace(`s:${show.station}`);
+    else if (show?.stocks) { if (st.modalOpen) closeModal({ quiet: true }); openFinances('stocks'); }
+  }
+
+  // news unseen so far, as it comes (each frame)
+  function process() {
+    while (st.seenNews < game.news.length && !st.pressPause) {
+      const n = game.news[st.seenNews++];
+      addTicker(n);
+      if (['rival', 'ratewar', 'takeover'].includes(n.kind)) { scene.redrawTrack(); scene.redrawStations(); st.dirty = true; }
+      if (n.kind === 'over' || !st.modalOpen) show(n);
+      else if (n.urgent) return stopPress(n);
+      else st.held.push(n);
+    }
+  }
+  // what closing a dialog brings: the news held meanwhile (an annual report after the rest, on a page of its own)
+  function flushHeld() {
+    if (!st.held.length) return;
+    const reports = st.held.filter(n => n.kind === 'report'), rest = st.held.filter(n => n.kind !== 'report');
+    st.held = reports;
+    if (rest.length > 1) recap(rest);
+    else if (rest.length) show(rest[0]);
+    else { st.held = []; show(reports[0]); }
+  }
+  // one item: a front page (urgent: the game waiting, with Show me), an advertisement, the annual report, or a short
+  // message at the top
+  const FRONT_PAGE = new Set(['first', 'rival', 'ratewar', 'takeover', 'economy', 'board', 'bankruptcy', 'threat', 'priority']);
+  function show(n) {
+    if (n.kind === 'over') { answered(); onOver(n); }
+    else if (n.urgent) gazette(n, { showMe: () => go(n.show) });
+    else if (n.kind === 'engine') advert(n);
+    else if (n.kind === 'report') annualReport(game.reports.at(-1));
+    else if (FRONT_PAGE.has(n.kind)) gazette(n);
+    else if (n.kind === 'growth') { if (/into a city/.test(n.headline)) gazette(n); else toast(n.headline); }
+    else if (n.kind === 'priority-end') { if (/delivered/.test(n.headline)) gazette(n); else toast(n.headline, 'warn'); }
+    else if (n.kind === 'warning') toast(n.headline, 'warn');
+  }
+
+  return { process, flushHeld, openNewsLog, annualReport };
 }
