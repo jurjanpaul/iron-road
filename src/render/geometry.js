@@ -71,6 +71,15 @@ export function pointAt(poly, s) {
 // they finish the journey in before following it out (folding over if it reverses).
 // `hiddenBefore` marks where the train was born inside a station: wagons further back
 // than that haven't been pulled out yet.
+// A trail cut short at distance `at` along it (where a train on its way took a new way: the new leg goes on from there).
+export function cutTrail(trail, at) {
+  const pts = [], cum = [];
+  trail.pts.forEach((p, i) => { if (trail.cum[i] < at) { pts.push(p); cum.push(trail.cum[i]); } });
+  const end = pointAt(trail, at);
+  pts.push([end.x, end.y]); cum.push(at);
+  return { pts, cum, length: at, legStart: Math.min(trail.legStart, at), hiddenBefore: trail.hiddenBefore };
+}
+
 export function extendTrail(trail, leg, keep = 400) {
   const pts = [];
   let hiddenBefore = 0;

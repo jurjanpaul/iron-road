@@ -84,15 +84,15 @@ test('a new route that still has the stop it is heading for: it carries on there
   assert.equal(stopStation(t, t.nextIdx), 2, 'still heading for Cedar');
 });
 
-test('a new route without the stop it is heading for: it turns for the nearest stop of the new one from where it is', () => {
+test('a new route without the stop it is heading for: on for the stop of the new one it reaches soonest, never turning on open track', () => {
   const g = line(), t = onItsWay(g);
   const at = where(t);
   assert.ok(refitTrain(g, t, { cars: carTypes(t), stops: [1, 0] }).ok);
   assert.equal(t.state, 'moving');
   assert.ok(near(where(t), at), `no jump: from ${at} to ${where(t)}`);
-  assert.equal(stopStation(t, t.nextIdx), 0, 'for Ash, nearer than Birch');
+  assert.equal(stopStation(t, t.nextIdx), 1, 'for Birch, ahead (Ash, behind it, is nearer as the crow flies, but it would have to turn)');
   for (let d = 0; d < 200 && t.state === 'moving'; d += 0.05) advance(g, 0.05);
-  assert.equal(stopStation(t, t.stopIdx), 0, 'at Ash');
+  assert.equal(stopStation(t, t.stopIdx), 1, 'at Birch');
 });
 
 test('a new route without the station it is at: it leaves from there for the nearest stop of the new one', () => {

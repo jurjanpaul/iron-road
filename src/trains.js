@@ -1,7 +1,8 @@
 // Trains: buying, refitting, routing and retiring them; their speed; loading, unloading and running from stop to
 // stop; their upkeep and book value.
 import { cash } from './format.js';
-import { findTrainPath } from './track.js';
+import { findTrainPath, trainPathLength } from './track.js';
+import { DIRS } from './dirs.js';
 import { announce, spend, openStations } from './company.js';
 import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, MAX_CARS, MAX_STOPS, IMPROVEMENTS, GRADE_FACTOR } from './rules.js';
 import { hasImp, capFor, loadDays, deliveryRevenue, credit, callable, convertDelivery } from './stations.js';
@@ -135,7 +136,8 @@ export const carTypes = train => train.wagons.map(w => w.type);
 // The wagons a train owns: those its sets need, or more while it still runs with more (until it calls where it
 // leaves some). As in the original, you pay only when that number goes up.
 export const ownedCars = train => Math.max(train.wagons.length, carsNeeded(train.route));
-// Where a train is in its route, asked only through these (its fields: state, stopIdx, nextIdx, at):
+// Where a train is in its route, asked only through these (its fields: state, stopIdx, nextIdx, at; goTo: the stop it
+// was sent to next while it stood; vanished: put at a station out of sight, after the track under it was torn up):
 // the station it stands at, when not on its way: its shop, a stop, or a station its new route left out;
 export const standsAt = (g, train) => g.stations[train.state === 'shop' ? train.builtAt : train.at ?? stopStation(train, train.stopIdx)];
 // the number of the stop it is at or last left (the route shows it), or -1 at a station its route left out;
@@ -143,13 +145,14 @@ export const stopNow = train => (train.at != null && train.state !== 'moving' ? 
 // the number of the stop it heads for, or will leave for next (null: off its route, for whichever stop is nearest).
 export function stopNext(train) {
   if (train.state === 'moving') return train.nextIdx;
+  if (train.goTo != null) return train.goTo;
   if (train.state === 'shop') return 0;
   return train.at != null ? null : (train.stopIdx + 1) % train.route.length;
 }
 // A refit: a new plan (`route` as stops, or `stops` as station ids with `cars` for the first). Wagons added to the
 // wagons the train owns are paid for now. The train is never moved: a new route takes over from where it is (see
 // reroute), and it changes wagons where a stop says so, after delivering there: at once if it stands at that stop.
-export function refitTrain(g, train, { route, cars, stops }) {
+export function refitTrain(g, train, { route, cars, stops, next = null }) {
   const plan = simplifyPlan(planOf(cars, route ?? stops)), bad = planProblem(g, plan);
   if (bad) return { ok: false, error: bad };
   const added = Math.max(0, carsNeeded(plan) - ownedCars(train));
@@ -157,7 +160,16 @@ export function refitTrain(g, train, { route, cars, stops }) {
   if (!same(plan.map(s => s.station), routeOf(train))) changeRoute(g, train, plan);
   else train.route = plan;
   changeHere(g, train);
+  if (next != null && next >= 0 && next < plan.length) headFor(g, train, next);
   return { ok: true };
+}
+// Sent to stop k next: standing, it leaves for it; on its way, it goes there by the fastest way that reverses only at
+// a station (no way there: it keeps to where it was heading).
+function headFor(g, train, k) {
+  if (train.state !== 'moving') { train.goTo = k; return; }
+  if (k === train.nextIdx) return;
+  const way = wayFrom(g, train, train.route[k].station);
+  if (way) goOn(g, train, way.path, k);
 }
 // A train standing at a stop of its route (or new in its shop, for its first) takes the wagons that stop names now.
 function changeHere(g, train) {
@@ -190,22 +202,62 @@ function reroute(g, train, plan) {
   const cur = moving ? old[train.nextIdx] : train.at ?? old[train.stopIdx];
   const k = stops.indexOf(cur);
   if (k >= 0) { if (moving) { train.nextIdx = k; train.stopIdx = (k - 1 + stops.length) % stops.length; } else { train.stopIdx = k; delete train.at; } return; }
-  if (!moving) { train.at = cur; train.stopIdx = 0; return; } // (departFrom leaves from there)
-  turnFor(g, train, stops, cur);
+  if (!moving) { train.at = cur; train.stopIdx = 0; delete train.goTo; return; } // (departFrom leaves from there)
+  if (!headOn(g, train, stops)) relocate(g, train, nearestByRail(g, train)[0]);
 }
 
-// A train on its way sets off anew from the nearer end of the stretch it is on, by rail: for the first of `first`
-// (stop numbers) it can reach, else the nearest stop. No way from there: it waits, and tries later from the station it
-// was heading for (`was`).
-function turnFor(g, train, stops, was, first = []) {
-  const here = train.segPos / train.lengths[train.seg] < 0.5 ? train.path[train.seg] : train.path[train.seg + 1];
-  const from = { x: here[0], y: here[1] };
+// A train on its way takes up a route anew from where it is: for the first of `first` (stop numbers) it can reach,
+// else the stop it can reach soonest; never reversing on open track (wayFrom). Says if it found a way.
+function headOn(g, train, stops, first = []) {
+  for (const k of first) { const way = wayFrom(g, train, stops[k]); if (way) { goOn(g, train, way.path, k); return true; } }
   let best = null;
-  for (const k of first) { const path = findTrainPath(g.world, from, g.stations[stops[k]], YOU, contestedFor(g)); if (path) { best = { k, path }; break; } }
-  best ??= nearestStop(g, from, stops);
-  if (!best) { train.state = 'stuck'; train.at = was; train.timer = 5; train.path = null; return; }
-  setPath(train, best.path, best.k);
-  train.stopIdx = (best.k - 1 + stops.length) % stops.length; // (the stop it last left, as the route shows it)
+  stops.forEach((id, k) => { const way = wayFrom(g, train, id); if (way && (!best || way.len < best.len)) best = { ...way, k }; });
+  if (best) goOn(g, train, best.path, best.k);
+  return !!best;
+}
+// The way from a train on its way to a station: on to the end of the stretch it is on (the square it is heading
+// into), then by rail, reversing only at a station, one it calls at or passes through. { path, len } (len: from where
+// it is), or null.
+function wayFrom(g, train, id) {
+  const a = train.path[train.seg], b = train.path[train.seg + 1] ?? a;
+  const dir = DIRS.findIndex(([dx, dy]) => dx === b[0] - a[0] && dy === b[1] - a[1]);
+  const tiles = findTrainPath(g.world, { x: b[0], y: b[1], dir: dir < 0 ? undefined : dir }, g.stations[id], YOU, contestedFor(g));
+  if (!tiles) return null;
+  const path = b === a ? tiles : [a, ...tiles];
+  return { path, len: lengthOf(path) - (b === a ? 0 : train.segPos) };
+}
+// on along a new path from where it is (the path starts at the square behind it), for stop k
+function goOn(g, train, path, k) {
+  const at = path.length > 1 && train.path ? train.segPos : 0;
+  setPath(train, path, k);
+  train.segPos = Math.min(at, train.lengths[0] ?? 0);
+  train.stopIdx = (k - 1 + train.route.length) % train.route.length; // (the stop it last left, as the route shows it)
+}
+// Your stations by rail from a train on its way, nearest first (as the track lies now).
+export function nearestByRail(g, train) {
+  const a = train.path[train.seg], b = train.path[train.seg + 1] ?? a, f = train.lengths[train.seg] ? train.segPos / train.lengths[train.seg] : 0;
+  const L = train.lengths[train.seg] ?? 0, mine = openStations(g).filter(s => s.owner === YOU);
+  const far = s => {
+    const d = [[a, f * L], [b, (1 - f) * L]].map(([[x, y], extra]) => { const n = trainPathLength(g.world, { x, y }, s, YOU); return n == null ? Infinity : n + extra; });
+    return Math.min(...d);
+  };
+  return mine.map(s => ({ id: s.id, d: far(s) })).filter(x => x.d < Infinity).sort((p, q) => p.d - q.d).map(x => x.id);
+}
+// Put at a station (the track under it gone, or no way on it may take): out of sight there; from there it sets off
+// as a new train would, if its route takes it anywhere (departFrom), and otherwise waits, out of sight, for one that
+// does. No station at all: it waits where it is, out of sight.
+function relocate(g, train, id) {
+  train.path = null; train.state = 'stuck'; train.timer = 1; train.vanished = true;
+  delete train.goTo;
+  if (id != null) train.at = id;
+}
+// Track torn up (a rate war lost) on a train's way: under it, it is put at the station of yours that was nearest by
+// rail before (`nearest`, as the track lay then); further on, it takes up its route anew from where it is, if it can.
+export function trackLost(g, train, removed, nearest) {
+  const { w } = g.world, gone = ([x, y]) => removed.has(y * w + x);
+  const under = gone(train.path[train.seg]) || gone(train.path[train.seg + 1] ?? train.path[train.seg]);
+  if (!under && headOn(g, train, routeOf(train), [train.nextIdx])) return;
+  relocate(g, train, nearest.find(id => g.stations[id].owner === YOU && g.world.track[g.stations[id].y * w + g.stations[id].x]));
 }
 
 // Of a route's stops, the one nearest by rail from a place: { k, path } or null.
@@ -227,6 +279,7 @@ function setPath(train, path, nextIdx) {
   train.pos = 0; train.seg = 0; train.segPos = 0;
   train.nextIdx = nextIdx;
   train.state = 'moving';
+  delete train.vanished; // (on its way: in sight)
 }
 
 // Whether another railroad's station already serves a town this station serves.
@@ -272,9 +325,13 @@ export function renameTrain(g, train, name) {
 export function changeRoute(g, train, route) {
   const plan = planOf(null, route);
   if (plan.length >= 2) return reroute(g, train, plan);
+  // no route left (fewer than two stops): it waits for a new one; on its way, put at the station nearest by rail, out
+  // of sight (relocate)
+  const nearest = train.state === 'moving' && train.path ? nearestByRail(g, train)[0] : null;
   train.route = plan; train.stopIdx = 0; train.state = 'stuck'; train.timer = 5; train.path = null;
-  delete train.at;
+  delete train.at; delete train.goTo;
   for (const w of train.wagons) w.load = null;
+  if (nearest != null) relocate(g, train, nearest);
 }
 
 // A route without a station (lost in a rate war), as the train would have run it: a dropped stop's wagons go to the
@@ -298,13 +355,6 @@ export function routeWithout(route, id) {
 // Track under a train on its way has gone (a rate war): it finds a way on from where it is, to the stop it was heading
 // for, or else the nearest stop of its route. Standing on track that is gone, it can only be put at the stop of its
 // route nearest as the crow flies, to set off from there.
-export function repath(g, train) {
-  const stops = routeOf(train);
-  if (train.state !== 'moving' || stops.length < 2) return;
-  const [x, y] = train.path[train.seg], d = id => Math.hypot(g.stations[id].x - x, g.stations[id].y - y);
-  const nearest = stops.reduce((a, b) => (d(b) < d(a) ? b : a));
-  turnFor(g, train, stops, nearest, [train.nextIdx]);
-}
 
 // Can a load of `type` picked up at station `from` be delivered somewhere on this train's route?
 const deliverable = (g, train, type, from) => routeOf(train).some(id => id !== from && g.stations[id].demand.has(type));
@@ -393,6 +443,7 @@ function departFrom(g, train) {
     return;
   }
   const here = standsAt(g, train), nextIdx = stopNext(train);
+  delete train.goTo;
   const next = g.stations[stopStation(train, nextIdx)];
   const path = trainRoute(g, here, next);
   if (!path) {

@@ -1,7 +1,7 @@
 // The trains on the map: each drawn as sprites (engine, tender, wagons empty or loaded) strung along the track it
 // has run, puffing smoke when it is steam; a train is only placed in detail while it is in view.
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { routePolyline, pointAt, extendTrail } from './geometry.js';
+import { routePolyline, pointAt, extendTrail, cutTrail } from './geometry.js';
 import { S } from './units.js';
 import { VS, VEHICLE, drawEngine, drawEngineTender, engineLength, tenderLength, drawCar } from './vehicles.js';
 import { standsAt } from '../trains.js';
@@ -68,16 +68,34 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
     }
   }
 
+  // where on a trail, a little behind `s` (up to two squares), it passes `p`: the distance along it, or null
+  function offAt(trail, s, p) {
+    let best = null;
+    for (let at = s; at >= Math.max(0, s - 2 * S); at -= 1) {
+      const q = pointAt(trail, at), d = Math.hypot(q.x - p[0], q.y - p[1]);
+      if (d < S * 0.6 && (!best || d < best.d)) best = { at, d };
+    }
+    return best?.at ?? null;
+  }
+
   function placeTrain(train, dtReal, speedMul, puffEvery) {
     const v = trainView(train);
     let s;
+    if (train.vanished) { // (put at a station, out of sight: it sets off from there afresh, as a new train)
+      const st = standsAt(game, train);
+      v.root.visible = false; v.trail = null; v.legPath = null; v.lastS = null;
+      if (st) v.head = { x: (st.x + 0.5) * S, y: (st.y + 0.5) * S, a: 0 };
+      return;
+    }
     if (train.state === 'moving' && train.path) {
       if (v.legPath !== train.path) {
         const leg = polyFor(train.path);
         const end = v.trail && v.trail.pts.at(-1);
-        // a refitted train sent off from elsewhere starts afresh from its new station
+        // on from where the last leg ended; or, a new way taken on its way (it starts at the square behind the train),
+        // on from that point of the trail; else (a refitted train sent off from elsewhere) afresh from its new station
         const continuous = end && Math.hypot(end[0] - leg.pts[0][0], end[1] - leg.pts[0][1]) < 1;
-        v.trail = extendTrail(continuous ? v.trail : null, leg);
+        const turnedOff = !continuous && v.trail && v.lastS != null && train.seg === 0 && offAt(v.trail, v.lastS, leg.pts[0]);
+        v.trail = extendTrail(continuous ? v.trail : turnedOff != null ? cutTrail(v.trail, turnedOff) : null, leg);
         v.legPath = train.path;
       }
       const total = train.lengths.reduce((a, b) => a + b, 0);
@@ -85,6 +103,7 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
       for (let k = 0; k < train.seg; k++) done += train.lengths[k];
       done += train.segPos;
       s = v.trail.legStart + (done / total) * (v.trail.length - v.trail.legStart);
+      v.lastS = s;
     } else if (v.trail) {
       s = v.trail.length; // standing at the platform, wagons strung out behind
     } else {

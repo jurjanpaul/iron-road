@@ -274,3 +274,15 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   report after the rest). Urgent news with no dialog: its gazette page, pausing, with Show me. A new engine
   (`advertiseEngines` in game.js, at the start of its year) is advertised (`advert`, kind `engine`, `loco`).
   No count of held news on the dialog (nowhere good for it; the recap covers it).
+
+- **Never reversing on open track** (trains.js): a train reverses only at a station (one it calls at or passes
+  through). `findTrainPath(world, { x, y, dir }, …)`: from a train on its way, the square ahead, arriving there `dir`
+  (track.js `search` starts in that state, so it may only turn where turning is allowed: at a station). `wayFrom`:
+  the way from where a train is (the path starts at the square behind it; `goOn` keeps `segPos`, so it does not
+  jump; train-sprites cuts the trail there, `cutTrail`). Used for a refit's `next` (`headFor`; standing: `goTo`, read
+  by `stopNext`/`departFrom`) and for a route changed under a train (`headOn`: the stop it can reach soonest).
+  Track torn up under a train (`trackLost`, from ratewars' tearUpLines with the stations nearest by rail as the track
+  lay before, `nearestByRail`), or no way on at all: `relocate` puts it at that station, `vanished` (not drawn; the
+  trail dropped) until it sets off from there (`setPath` clears it); a route of fewer than two stops: it stays so.
+  The refit dialog: "Heading for X ▾" (`d.next`: the stop object, followed as stops move; applied only if chosen)
+  and the `heading here` mark at that stop (for the first: by the way back).

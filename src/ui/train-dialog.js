@@ -1,6 +1,6 @@
 // Buy a Train, or refit one: locomotive, and route with the wagons for each stop (route-plan.js).
 import { esc, money, fillSheet, dialogNote } from './common.js';
-import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, planProblem, openStations, ownedCars, carsNeeded, simplifyPlan } from '../game.js';
+import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, planProblem, openStations, ownedCars, carsNeeded, simplifyPlan, stopNext } from '../game.js';
 import { routePlan } from './route-plan.js';
 import { pickList, placeList, keepPlaced } from './pick-list.js';
 import { locoArt } from '../render/locoart.js';
@@ -16,6 +16,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   const plan = existing ? existing.route.map(s => ({ station: s.station, wagons: s.wagons && [...s.wagons] }))
     : start != null ? [{ station: start, wagons: [...firstWagons] }] : [];
   const d = { newEngine: false, loco: existing?.loco.id ?? locos.at(-1).id, plan, firstWagons, pick: null, undo: null, name: existing?.name ?? '' };
+  // a refit: the stop the train heads for (the stop itself, so it is followed as stops move), and whether you chose it
+  const k0 = existing ? stopNext(existing) : null;
+  d.next = k0 != null ? plan[k0] ?? null : null; d.nextChosen = false;
   const sheet = openModal('', 'buy', { help: existing ? 'trains/refitting' : 'trains/buying' });
   const route = routePlan(game, d);
   const draw = () => {
@@ -29,7 +32,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           <div class="engine-figs">${figures(loco)}${existing && !d.newEngine ? ` · ${age()}` : ''}</div>
           ${d.pick?.kind === 'engine' ? engineBox() : ''}</section>
         <section><h4>Route and wagons <small>2–${MAX_STOPS} stops · the wagons it leaves each stop with</small></h4>
-          ${route.html(loco, { owned: existing ? ownedCars(existing) : null })}
+          ${existing ? nextLine() : ''}
+          ${route.html(loco, { owned: existing ? ownedCars(existing) : null, heading: d.plan.indexOf(d.next) })}
           ${builtAt()}
         </section>
       </div>
@@ -44,6 +48,13 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     const item = l => `<li><button data-loco="${l.id}" class="${(!existing || d.newEngine) && l.id === d.loco ? 'hl' : ''}"><span class="pic">${locoArt(l)}</span><span><span class="name">${esc(l.name)}</span><small>${figures(l)}</small></span><b class="eprice">${money(l.price)}</b></button></li>`;
     return pickList({ cls: 'engines-pop', opener: '[data-pick-engine]', under: '.engine-figs', title: existing ? 'Fit a new engine' : 'Locomotive',
       body: `<div class="choices"><ul>${keep}${locos.map(item).join('')}</ul></div>` });
+  }
+  // a refit: where the train heads next ("Heading for Birch ▾"), and the list of its stops to send it to instead
+  function nextLine() {
+    const k = d.plan.indexOf(d.next), label = k >= 0 ? esc(game.stations[d.next.station].name) : 'the nearest stop';
+    const item = (s, j) => `<li><button data-next-choice="${j}" class="${j === k ? 'hl' : ''}"><span class="stop-no">${j + 1}</span> ${esc(game.stations[s.station].name)}</button></li>`;
+    return `<div class="next-line">Heading for <button class="next-pick" data-pick-next data-opens-list>${label}<span class="caret">▾</span></button></div>
+      ${d.pick?.kind === 'next' ? pickList({ cls: 'next-pop', opener: '[data-pick-next]', title: 'Head for', body: `<div class="choices"><ul>${d.plan.map(item).join('')}</ul></div>` }) : ''}`;
   }
   // the price, and the button (or why not): redrawn by itself when the cash changes
   const footer = () => {
@@ -91,7 +102,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     // with a list open, a button behind it only closes the list (the backdrop catches taps; this, keys)
     if (d.pick && !b.closest('.pick-pop') && !('opensList' in b.dataset)) { d.pick = null; redraw(); return; }
     const card = b.closest('.plan-stop')?.dataset.k;
-    if ('pickEngine' in b.dataset) { d.pick = d.pick?.kind === 'engine' ? null : { kind: 'engine' }; d.tapped = null; }
+    if ('pickNext' in b.dataset) { d.pick = d.pick?.kind === 'next' ? null : { kind: 'next' }; d.tapped = null; }
+    else if (b.dataset.nextChoice != null) { d.next = d.plan[+b.dataset.nextChoice]; d.nextChosen = true; d.pick = null; }
+    else if ('pickEngine' in b.dataset) { d.pick = d.pick?.kind === 'engine' ? null : { kind: 'engine' }; d.tapped = null; }
     else if ('keepEngine' in b.dataset) { d.newEngine = false; d.loco = existing.loco.id; d.pick = null; }
     else if (b.dataset.loco) { d.loco = b.dataset.loco; d.newEngine = !!existing; d.pick = null; }
     else if (route.click(b)) { /* (drawn again below) */ }
@@ -100,7 +113,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
         if (refitCost() > 0 && game.cash < refitCost()) return dialogNote(`Not enough cash: this costs ${money(refitCost())}, you have ${money(game.cash)}`, 'warn');
         if (d.newEngine) { const e = replaceEngine(game, existing, d.loco); if (!e.ok) return dialogNote(e.error, 'warn'); }
         const was = existing.name;
-        const r = refitTrain(game, existing, { route: d.plan });
+        // (where it heads: only if you chose it; as the route is saved, simplified)
+        const k = d.nextChosen ? simplifyPlan(d.plan).indexOf(d.next) : -1;
+        const r = refitTrain(game, existing, { route: d.plan, next: k >= 0 ? k : null });
         if (!r.ok) return dialogNote(r.error, 'warn');
         renameTrain(game, existing, d.name);
         closeModal(); toast(existing.name === was ? `${was} refitted` : `${was} refitted, now ${existing.name}`);

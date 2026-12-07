@@ -8,7 +8,7 @@ import { createGame, advance, placeStation, buyTrain, availableLocos, layTrack, 
 import { findBuildPath } from '../src/track.js';
 
 const EXPECTED = {
-  'snap-a': '4771950d9106f5ef', // the generated test map (news: urgent ones marked, engines advertised)
+  'snap-a': '73023b84ab7ccd8f', // the generated test map (its train put at a station, out of sight, on losing its route)
   'snap-b': '441cb0c07272714b', // Great Britain (from 1828, with Locomotion No. 1)
 };
 

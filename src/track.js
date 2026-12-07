@@ -47,7 +47,7 @@ const octile = (ax, ay, bx, by) => {
 // the cost of moving from (x,y) in direction d (having arrived going dirIn), or Infinity.
 function search(world, from, to, step, hScale, startOk = () => true, endOk = () => true, pivot = () => false) {
   const { w } = world;
-  const start = (from.y * w + from.x) * 9 + NO_DIR;
+  const start = (from.y * w + from.x) * 9 + (from.dir ?? NO_DIR); // (from.dir: arriving there that way, as a train on its way)
   const goal = to.y * w + to.x;
   const g = new Map([[start, 0]]);
   const prev = new Map();
@@ -260,6 +260,8 @@ export function trainPathLength(world, from, to, owner = YOU) {
   return res ? res.cost : null;
 }
 
+// `from` may say the way a train arrives at it (`dir`): from a train on its way, which keeps on that way, reversing only
+// at a station (one it calls at or passes through), the square it is heading into.
 export function findTrainPath(world, from, to, owner = YOU, also = null) {
   const ok = i => world.trackOwner[i] === owner || !!also?.has(i);
   const res = search(world, from, to,

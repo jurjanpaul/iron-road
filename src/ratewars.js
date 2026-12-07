@@ -1,6 +1,6 @@
 // Rate wars: a railroad that lays track into a competitor's station fights it for the town for a year; the better-served
 // side takes the station, and the loser's line into it is torn up. Also what changing hands means for your trains.
-import { changeRoute, repath, routeOf, routeWithout, announce, rivalOf, stationsOf, MONTHS } from './game.js';
+import { changeRoute, trackLost, nearestByRail, routeOf, routeWithout, announce, rivalOf, stationsOf, MONTHS } from './game.js';
 import { companyName } from './stocks.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
 import { NO_OWNER, YOU } from './world.js';
@@ -42,6 +42,9 @@ export function tearUpLines(g, station, loser) {
   const { world } = g, { w } = world;
   const idx = (x, y) => y * w + x;
   const removed = new Set(), cuts = [];
+  // (for your trains on their way, your stations nearest by rail as the track lies before: one whose track goes from
+  // under it is put at the nearest left)
+  const nearest = new Map(loser === YOU ? g.trains.filter(t => t.state === 'moving').map(t => [t.id, nearestByRail(g, t)]) : []);
   const unlink = (x, y, d) => { // cut the link from (x,y) in direction d, both sides
     world.track[idx(x, y)] &= ~(1 << d);
     world.track[idx(x + DIRS[d][0], y + DIRS[d][1])] &= ~(1 << opposite(d));
@@ -79,8 +82,8 @@ export function tearUpLines(g, station, loser) {
     }
   }
   for (const i of clearUp(g, loser, cuts)) removed.add(i);
-  // the loser's own trains on their way over it find another way, from where they are
-  if (loser === YOU && removed.size) for (const t of g.trains) if (t.state === 'moving' && t.path?.some(([x, y]) => removed.has(idx(x, y)))) repath(g, t);
+  // the loser's own trains on their way over it: on another way from where they are, or put at the station nearest
+  if (loser === YOU && removed.size) for (const t of g.trains) if (t.state === 'moving' && t.path?.some(([x, y]) => removed.has(idx(x, y)))) trackLost(g, t, removed, nearest.get(t.id) ?? []);
   g.trackVersion++;
   return removed.size;
 }

@@ -68,9 +68,11 @@ export function routePlan(game, d) {
     return `<div class="train">${ghost}${parts.join('')}${engine}${room > 0 ? part({ w: room }, '', 'room') : ''}</div>`;
   }
   const speed = (cars, loco) => Math.round(trainSpeed({ loco, wagons: cars }, T.CLEAR) * 25);
-  function row(s, k, loco) {
+  // (a refit: the mark at the stop the train heads for, in the gap above its dot; for the first stop, by the way back)
+  const MARK = '<span class="heading-mark">heading here</span>';
+  function row(s, k, loco, heading) {
     const open = d.pick && d.pick.k === k;
-    return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons.join(',')}">
+    return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons.join(',')}">${k === heading ? MARK : ''}
       <span class="num dot" data-grip="${k}" title="Drag to move this stop" aria-label="Stop ${k + 1}: drag to move it">${k + 1}</span>
       <div class="plan-head"><button class="station-pick" data-pick-station="${k}" data-opens-list>${name(s.station)}<span class="caret">▾</span></button>
         <button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove stop ${k + 1}, ${name(s.station)}">×</button>
@@ -109,11 +111,13 @@ export function routePlan(game, d) {
       body: `<div class="choices">${full ? `<p class="full">A train pulls at most ${MAX_CARS} wagons</p>` : ''}<ul>${kinds.map(item).join('')}</ul></div>`,
     });
   }
-  function html(loco, { owned = null } = {}) {
+  // owned: a refit's train's wagons; heading: the number of the stop it heads for (a refit), or -1
+  function html(loco, { owned = null, heading = -1 } = {}) {
     // (judged, and its wagons counted, as it will be saved: simplified)
     const n = d.plan.length, saved = simplifyPlan(d.plan), problem = n >= 2 && planProblem(game, saved);
     // the end of the line: Add stop (an open dot), then back to the first stop (or what is wrong, or what to do)
-    const back = n >= 2 && !problem ? `<div class="route-back"><span class="dot back-dot" aria-hidden="true">${BACK}</span>back to ${name(d.plan[0].station)}</div>` : '';
+    const backMarked = heading === 0 && n >= 2 && !problem;
+    const back = n >= 2 && !problem ? `<div class="route-back${backMarked ? ' marked' : ''}">${backMarked ? MARK : ''}<span class="dot back-dot" aria-hidden="true">${BACK}</span>back to ${name(d.plan[0].station)}</div>` : '';
     const note = problem ? `<p class="route-note warn-note">${esc(problem)}</p>`
       : n < 2 ? `<p class="muted">${n ? 'Add the next stop.' : 'Add the stations in the order the train should call; a station may come more than once.'}</p>` : '';
     // what the train owns (new: will own): of each kind of wagon the most any stop's set has (said by kind when there
@@ -124,7 +128,7 @@ export function routePlan(game, d) {
     const byKind = kinds.length > 1 ? `: ${kinds.join(', ')}` : '';
     const summary = !n ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}${byKind}</p>`
       : `<p class="summary">The train owns ${many(owned)}${more ? ` · its stops need ${more} more${byKind}` : ''}</p>`;
-    return `<div class="plan"><div class="route-line${n ? '' : ' empty'}"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco)).join('')}</ol>
+    return `<div class="plan"><div class="route-line${n ? '' : ' empty'}"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco, backMarked ? -1 : heading)).join('')}</ol>
       <div class="route-end">${n < MAX_STOPS ? `<div class="add-stop-row"><span class="dot open" aria-hidden="true"></span><button class="add-stop" data-add-stop data-opens-list>Add stop</button></div>` : ''}${back}</div></div>
       ${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}
       ${note}${summary}
