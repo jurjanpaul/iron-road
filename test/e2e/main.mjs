@@ -1,6 +1,6 @@
 // End-to-end: drive the built page through real clicks and key presses, take screenshots.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors, clickTile as clickOn, tileOnScreen, setRoute, addWagon, closeModals } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, clickTile as clickOn, tileOnScreen, setRoute, addWagon, closeModals, clickPast } from '../browser.mjs';
 
 const browser = await launch(['--ignore-gpu-blocklist']);
 const width = +(process.env.W ?? 1440), height = +(process.env.H ?? 900);
@@ -98,13 +98,18 @@ await page.screenshot({ path: 'shots/04-buy.png' });
 await page.click('[data-buy]');
 assert.equal(await page.evaluate(() => window.__game.game.trains.length), 1, 'train bought');
 
-// a closer look at the line while the train runs
-await page.click('#speed [data-speed="2"]');
+// a closer look at the line while the train runs (news may come over the speed buttons: answered first)
+await clickPast(page, '#speed [data-speed="2"]');
 await page.evaluate(() => { const { scene, game } = window.__game; const s = game.stations[0]; scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 2.2); });
 await page.waitForTimeout(1500);
 await page.screenshot({ path: 'shots/05-close.png' });
 
-await page.waitForFunction(() => window.__game.game.revenueTotal > 0, null, { timeout: 60000 });
+// (urgent news meanwhile, a priority shipment say, waits to be read with the game paused: closed)
+for (let t = 0; t < 120 && !(await page.evaluate(() => window.__game.game.revenueTotal > 0)); t++) {
+  if (await page.locator('#modal:not([hidden]) [data-show-me]').count()) await page.click('#modal [data-close]', { noWaitAfter: true });
+  await page.waitForTimeout(500);
+}
+assert.ok(await page.evaluate(() => window.__game.game.revenueTotal > 0), 'the first train earns');
 await page.waitForSelector('.paper', { timeout: 20000 });
 await page.screenshot({ path: 'shots/06-gazette.png' });
 await page.click('[data-close]');
@@ -126,7 +131,7 @@ await dismiss();
 await page.screenshot({ path: 'shots/08-follow.png' });
 // the train panel shows how full the wagons are, per type
 const loadText = await page.textContent('#context');
-assert.match(loadText, /Load\s+\d+ of 4 wagons full · \d+%/, 'total load');
+assert.match(loadText, /Load\s+\d+ of 4 wagons full · \d+%/, `total load (${loadText.replace(/\s+/g, ' ').slice(0, 300)})`);
 for (const type of ['Mail', 'Passengers']) assert.match(loadText, new RegExp(`${type}\\s*\\d+/\\d+ · \\d+%`), `${type} load`);
 // station improvements through the panel
 await dismiss();

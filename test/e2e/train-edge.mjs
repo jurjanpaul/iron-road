@@ -1,7 +1,7 @@
 // A train is drawn while any part of it is in view: an engine running off the edge of the screen leaves its wagons
 // in view; a train wholly out of view is not drawn (that saves the work).
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, clickPast } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 900, height: 700 } });
@@ -9,10 +9,10 @@ const errors = collectErrors(p);
 await p.goto(PAGE);
 await startGame(p, { pause: false });
 const line = await buildLine(p, { ranges: [[7, 10], [10, 16]], cars: ['mail', 'passengers', 'passengers', 'passengers', 'mail', 'passengers'], zoom: 2.2 });
-await p.click('#speed [data-speed="1"]');
+await clickPast(p, '#speed [data-speed="1"]'); // (news may come over the speed buttons: answered first)
 // under way, every vehicle out of the station
 await p.waitForFunction(id => { const { game, scene } = window.__game; const t = game.trains.find(t => t.id === id); const vs = scene.vehicles(id); return t.state === 'moving' && vs.length && vs.every(v => v.visible); }, line.train, { timeout: 60000 });
-await p.click('#speed [data-speed="0"]');
+await clickPast(p, '#speed [data-speed="0"]');
 
 // the camera moved along the train's heading until its engine is just out of view (beyond the margin)
 const placed = await p.evaluate(id => {
