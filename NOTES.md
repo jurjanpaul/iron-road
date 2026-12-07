@@ -58,9 +58,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   `train-sprites.js`, `effects.js`, `sharp-layer.js`; drawing helpers in `vehicles.js`, `buildings.js`, `paths.js`,
   `text.js`, `textures.js`, `locoart.js`, `carart.js`, `industryart.js`; `units.js` has `S` (pixels a square).
   Destroy removed drawings with `{ children: true, context: true }`, or GPU memory leaks.
-- `src/ui.js`: the frame round the map (toolbar, focus, keys, clicks, news, the tick); `src/ui/`: `panel.js`,
+- `src/ui.js`: the frame round the map (toolbar, focus, keys, clicks, the tick); `src/ui/`: `panel.js`,
   `map-tools.js`, `places.js` (links to stations, towns, railroads), `trains.js`, `game-menu.js`, `finances.js`,
-  `train-dialog.js`, `news.js`, `minimap.js`, `bottom-sheet.js`, `help.js`, `common.js`. `src/title.js` and
+  `train-dialog.js` (with `route-plan.js` and `pick-list.js`: the lists over it), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`, `common.js`. `src/title.js` and
   `src/saves-ui.js`: the title screen (the map is generated only after Begin).
 - A new game reuses the page: `createUI` clears what a game leaves on it (ticker, message, panel scroll and classes;
   the button icons go in once) and everything that listens is tied to the UI's abort signal (observers included).
@@ -99,18 +99,18 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   on an iPhone). Undo for a removed stop. The engine (`train-dialog.js`) is one line the same way: its name opens
   a list of engines (`d.pick.kind === 'engine'`, a `.pick-pop` like the others, hanging under the engine's line on a phone too: `data-under`); in a refit "Keep the old engine"
   first. The dialog is one column (680px wide). Its lists float over the dialog (fixed; on a phone a panel from
-  the bottom; wider, `place` puts them beside their button), so they never change the dialog's length: an in-place
+  the bottom; wider, `placeList` in `pick-list.js` puts them beside their button), so they never change the dialog's length: an in-place
   list made it scroll when it closed. On a phone the panel ends at the bottom of what the screen shows (the
   visual viewport, or the Home Screen cut), and while a list is open the dialog can't scroll (`#modal:has(.pick-pop)`):
   Safari passes a swipe on the panel on to the dialog behind it.
-  An open list is shaded at its top/foot while choices are out of sight that way (`showMore`); no buttons or counts
+  An open list is shaded at its top/foot while choices are out of sight that way (`shades`); no buttons or counts
   (the borders and shading say enough). Lists look like lists, not dialogs: 4px corners, light shadow.
   No grab handle: the panel can't be dragged. On a phone the list is a card 12px above the
   visible bottom, its own bottom edge in sight (`GAP` in `place`).
   Stops: removed by the × on a stop's line, "— no station —" in its list, or dragging one out over any
   side of the list (`OUT` px). Wagons (`dragWagon`): along the train to move, onto another stop's train to move there
   (a full train takes none), beyond the list's edge to take off; by mouse or touch at once (`touch-action: none` on
-  wagons: a drag on a wagon is never a scroll). Hovering shows a wagon's name (`showName`). Every stop's train
+  wagons: a drag on a wagon is never a scroll). Hovering shows a wagon's name (`hover`/`showName`: one `nameTag` maker for all the name labels). Every stop's train
   at the scale of the longest (a shorter one followed by room). Each redraw keeps the dialog's scroll and the changed stop's place on screen.
   A priority shipment is delivered (or left at the stop) before the train changes wagons there, then picked up with
   the wagons it leaves with (`priorityAt` before and after `changeCars` in `arrive`), and again as it leaves a stop
@@ -261,7 +261,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - One ban covering all rate wars, rather than one per station.
 - A different map sprite for each engine.
 
-- **News over dialogs** (`ui.js` processNews): `announce(g, …, kind, extra)`; `extra.urgent` (a rate war you are in,
+- **News over dialogs** (`news.js` process): `announce(g, …, kind, extra)`; `extra.urgent` (a rate war you are in,
   a takeover threat, a priority shipment) with `extra.show` ({ station } | { stocks: true }). With a dialog open,
   urgent news is the Stop press slip (`#stop-press`, fixed, over the dialog; the game waits: `st.pressPause`; Show me
   closes the dialog quietly and goes there, dropping held news, which stays in the archive; Later resumes). Other

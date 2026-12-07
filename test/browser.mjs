@@ -56,6 +56,26 @@ export async function clickPast(page, selector, tries = 6, how = 'click') {
 // (the same, by touch)
 export const tapPast = (page, selector, tries = 6) => clickPast(page, selector, tries, 'tap');
 
+// A network of n stations of yours, laid directly (not through the UI): one at the first town, then each next town
+// (more than 5 squares away) joined to the nearest one already served; the map drawn again. Plenty of cash. Their ids.
+export function buildStations(page, n) {
+  return page.evaluate(n => {
+    const { game, api } = window.__game;
+    game.cash = 1e8;
+    const towns = game.world.cities, served = [towns[0]];
+    api.placeStation(game, towns[0].x, towns[0].y);
+    while (game.stations.length < n) {
+      let best = null;
+      for (const a of served) for (const c of towns) if (!served.includes(c)) { const d = Math.hypot(c.x - a.x, c.y - a.y); if (d > 5 && (!best || d < best.d)) best = { a, c, d }; }
+      served.push(best.c);
+      const path = api.findBuildPath(game.world, best.a, best.c);
+      if (path && api.layTrack(game, path).ok) api.placeStation(game, best.c.x, best.c.y);
+    }
+    window.__game.scene.redrawTrack(); window.__game.scene.redrawStations();
+    return game.stations.map(s => s.id);
+  }, n);
+}
+
 // A working line laid directly (not through the UI): two towns `ranges` squares apart (the first range
 // with a buildable pair wins), a station in each, track between and a train between them.
 // With `zoom`, the map is centred on the first town. Returns both towns and the train's id.

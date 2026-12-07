@@ -4,7 +4,7 @@
 // name with a × that takes it off; a tap elsewhere hides it. At the end of the line Add stop (an open dot), then "back to"
 // the first stop.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, addStop, planOnPage } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, addStop, planOnPage, buildStations } from '../browser.mjs';
 
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
@@ -12,20 +12,7 @@ const p = await ctx.newPage();
 const errors = collectErrors(p);
 await p.goto(PAGE);
 await startGame(p);
-const ids = await p.evaluate(() => {
-  const { game, api } = window.__game;
-  game.cash = 1e8;
-  const towns = game.world.cities, served = [towns[0]];
-  api.placeStation(game, towns[0].x, towns[0].y);
-  while (game.stations.length < 3) {
-    let best = null;
-    for (const a of served) for (const c of towns) if (!served.includes(c)) { const d = Math.hypot(c.x - a.x, c.y - a.y); if (d > 5 && (!best || d < best.d)) best = { a, c, d }; }
-    served.push(best.c);
-    const path = api.findBuildPath(game.world, best.a, best.c);
-    if (path && api.layTrack(game, path).ok) api.placeStation(game, best.c.x, best.c.y);
-  }
-  return game.stations.map(s => s.id);
-});
+const ids = await buildStations(p, 3);
 const [A, B, C] = ids;
 await closeModals(p);
 await p.keyboard.press('b');

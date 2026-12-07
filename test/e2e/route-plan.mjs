@@ -3,7 +3,7 @@
 // with those wagons; stops added through a station box with a search field, removed from the top of it (with Undo),
 // and moved by dragging their grip, by mouse or by touch. Buy train with your station in focus starts there.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, clickTile, addStop, addWagon, takeOff, planOnPage } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, clickTile, addStop, addWagon, takeOff, planOnPage, buildStations } from '../browser.mjs';
 
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
@@ -12,21 +12,7 @@ const errors = collectErrors(p);
 await p.goto(PAGE);
 await startGame(p);
 // four stations on one network
-const ids = await p.evaluate(() => {
-  const { game, api } = window.__game;
-  game.cash = 1e8;
-  const towns = game.world.cities, served = [towns[0]];
-  api.placeStation(game, towns[0].x, towns[0].y);
-  while (game.stations.length < 4) {
-    let best = null;
-    for (const a of served) for (const c of towns) if (!served.includes(c)) { const d = Math.hypot(c.x - a.x, c.y - a.y); if (d > 5 && (!best || d < best.d)) best = { a, c, d }; }
-    served.push(best.c);
-    const path = api.findBuildPath(game.world, best.a, best.c);
-    if (path && api.layTrack(game, path).ok) api.placeStation(game, best.c.x, best.c.y);
-  }
-  window.__game.scene.redrawTrack(); window.__game.scene.redrawStations();
-  return game.stations.map(s => s.id);
-});
+const ids = await buildStations(p, 4);
 const [A, B, C, D] = ids;
 await closeModals(p);
 

@@ -2,7 +2,7 @@
 // more than once, but not twice in a row, nor last when it is first (the train goes back there by itself): the
 // station box offers neither, and a stop removed that leaves the same station side by side gets a note.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, setRoute, addStop, planOnPage } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, setRoute, addStop, planOnPage, buildStations } from '../browser.mjs';
 
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
@@ -10,21 +10,7 @@ const errors = collectErrors(p);
 await p.goto(PAGE);
 await startGame(p);
 // ten stations on one network: each town joined to the nearest one already served
-const n = await p.evaluate(() => {
-  const { game, api } = window.__game;
-  game.cash = 1e8;
-  const towns = game.world.cities, served = [towns[0]];
-  api.placeStation(game, towns[0].x, towns[0].y);
-  while (game.stations.length < 10) {
-    let best = null;
-    for (const a of served) for (const c of towns) if (!served.includes(c)) { const d = Math.hypot(c.x - a.x, c.y - a.y); if (d > 5 && (!best || d < best.d)) best = { a, c, d }; }
-    served.push(best.c);
-    const path = api.findBuildPath(game.world, best.a, best.c);
-    if (path && api.layTrack(game, path).ok) api.placeStation(game, best.c.x, best.c.y);
-  }
-  window.__game.scene.redrawTrack(); window.__game.scene.redrawStations();
-  return game.stations.length;
-});
+const n = (await buildStations(p, 10)).length;
 assert.equal(n, 10);
 await closeModals(p);
 await p.keyboard.press('b');

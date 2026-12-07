@@ -3,7 +3,7 @@
 // it back); a wagon dragged along its train moves there, onto another stop's train moves there, beyond the edge of the
 // whole list is taken off. By mouse or touch, at once, in any direction.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, setRoute, addWagon, planOnPage, takeOff } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, setRoute, addWagon, planOnPage, takeOff, buildStations } from '../browser.mjs';
 
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
@@ -11,20 +11,8 @@ const p = await ctx.newPage();
 const errors = collectErrors(p);
 await p.goto(PAGE);
 await startGame(p);
-const ids = await p.evaluate(() => {
-  const { game, api } = window.__game;
-  game.cash = 1e8; game.speed = 0;
-  const towns = game.world.cities, served = [towns[0]];
-  api.placeStation(game, towns[0].x, towns[0].y);
-  while (game.stations.length < 5) {
-    let best = null;
-    for (const a of served) for (const c of towns) if (!served.includes(c)) { const d = Math.hypot(c.x - a.x, c.y - a.y); if (d > 5 && (!best || d < best.d)) best = { a, c, d }; }
-    served.push(best.c);
-    const path = api.findBuildPath(game.world, best.a, best.c);
-    if (path && api.layTrack(game, path).ok) api.placeStation(game, best.c.x, best.c.y);
-  }
-  return game.stations.map(s => s.id);
-});
+const ids = await buildStations(p, 5);
+await p.evaluate(() => { window.__game.game.speed = 0; });
 const [A, B, C, D] = ids;
 await closeModals(p);
 await p.keyboard.press('b');
