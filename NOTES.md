@@ -112,7 +112,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   wagons: a drag on a wagon is never a scroll). Hovering shows a wagon's name (`showName`). Every stop's train
   at the scale of the longest (a shorter one followed by room). Each redraw keeps the dialog's scroll and the changed stop's place on screen.
   A priority shipment is delivered (or left at the stop) before the train changes wagons there, then picked up with
-  the wagons it leaves with (`priorityAt` before and after `changeCars` in `arrive`).
+  the wagons it leaves with (`priorityAt` before and after `changeCars` in `arrive`), and again as it leaves a stop
+  (`stepTrain`, after `loadCars`): a new train built where a shipment waits never arrives there first, and a shipment
+  may be offered (or a car fitted) while a train stands at its source.
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
   engine at once; new cars at the stop that names them (at once if the train stands there); a new route takes over from where the train is (`train.at`: a
   station the new route left out, which it leaves from). `changeRoute` is the only way a route changes (refits, rate

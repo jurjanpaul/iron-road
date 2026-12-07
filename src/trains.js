@@ -410,7 +410,9 @@ export function stepTrain(g, train, dt) {
   if (train.state === 'loading' || train.state === 'stuck' || train.state === 'shop') {
     train.timer -= dt;
     if (train.timer > 0) return;
-    if (train.state === 'loading') loadCars(g, train, standsAt(g, train));
+    // loaded as it leaves; a priority shipment too (also one it did not find on arriving: a new train built where it
+    // waits, a shipment offered while it stood there, a car fitted there)
+    if (train.state === 'loading') { const here = standsAt(g, train); loadCars(g, train, here); priorityAt(g, train, here); }
     departFrom(g, train);
     return;
   }

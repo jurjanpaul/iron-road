@@ -129,3 +129,23 @@ test('a train that leaves its wagon on the way leaves the shipment there for oth
   assert.equal(t.priority, false, 'no mail car on from the middle');
   assert.ok(p.stocked.includes(1), 'it waits in the middle');
 });
+
+test('a new train built at the station where it waits picks it up as it first leaves', () => {
+  const g = line();
+  offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
+  const t = buyTrain(g, loco(g), ['mail'], [0, 2]).train;
+  assert.equal(t.builtAt, 0, '(built where it waits)');
+  for (let d = 0; d < 30 && t.state !== 'moving'; d += 0.25) advance(g, 0.25);
+  assert.equal(t.state, 'moving', '(left)');
+  assert.equal(t.priority, true, 'with the shipment');
+});
+
+test('a train standing at the station when the shipment is offered picks it up as it leaves', () => {
+  const g = line();
+  const t = buyTrain(g, loco(g), ['mail'], [0, 2]).train;
+  for (let d = 0; d < 400 && !(d > 10 && t.state === 'loading' && t.stopIdx === 0 && t.timer > 0.5); d += 0.25) advance(g, 0.25); // (back at the source)
+  assert.equal(t.state, 'loading'); assert.equal(t.stopIdx, 0, '(standing at the source)');
+  offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
+  for (let d = 0; d < 30 && t.state !== 'moving'; d += 0.25) advance(g, 0.25);
+  assert.equal(t.priority, true, 'with the shipment');
+});
