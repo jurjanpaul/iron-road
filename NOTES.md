@@ -90,11 +90,14 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   (book value and upkeep count owned cars). A station lost in a rate war: `routeWithout` gives its wagons to the next
   stop. Save format 12 (migration 11): the first stop gets the train's wagons (or its pending `newCars`, also put on
   its next stop). The control: `src/ui/route-plan.js`, drawn as a route line (no boxes): a gold line down the left through
-  each stop's numbered dot (drag the dot to move the stop; the line is drawn in pieces between dots, so no dot needs a
+  each stop's numbered dot (drag the dot, or the ≡ handle at the end of its line, to move the stop; the line is drawn in pieces between dots, so no dot needs a
   background over the dialog's gradient); the station's name as large text, the speed and × on its line; the train
   under it with a ghost wagon (`GHOST`: a wagon drawn in pale outline, + in its body) at its back to add a wagon (none
   when full; the trains keep their scale). A wagon tapped (`d.tapped`) shows its name with a × to take it off; a tap
-  elsewhere hides it. At the end of the line Add stop (an open dot), then "back to" the first stop. Undo for a removed stop. Its lists float over the dialog (fixed; on a phone a panel from
+  elsewhere hides it. At the end of the line Add stop (an open dot), then "back to" the first stop (its arrow an SVG: ↩ is an emoji
+  on an iPhone). Undo for a removed stop. The engine (`train-dialog.js`) is one line the same way: its name opens
+  a list of engines (`d.pick.kind === 'engine'`, a `.pick-pop` like the others); in a refit "Keep the old engine"
+  first. The dialog is one column (680px wide). Its lists float over the dialog (fixed; on a phone a panel from
   the bottom; wider, `place` puts them beside their button), so they never change the dialog's length: an in-place
   list made it scroll when it closed. On a phone the panel ends at the bottom of what the screen shows (the
   visual viewport, or the Home Screen cut), and while a list is open the dialog can't scroll (`#modal:has(.pick-pop)`):

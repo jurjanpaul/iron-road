@@ -99,7 +99,7 @@ await p.click('#modal .undo-toast [data-undo]');
 assert.deepEqual((await planOnPage(p)).map(s => s.station), [C, A, B], 'undone');
 
 // drag the last stop to the top by its dot (mouse): it becomes the first, and so names wagons
-const grip = k => p.locator('#modal .plan-stop').nth(k).locator('[data-grip]');
+const grip = k => p.locator('#modal .plan-stop').nth(k).locator('.handle');
 const box = async k => (await p.locator('#modal .plan-stop').nth(k).boundingBox());
 let g = await grip(2).boundingBox(), top = await box(0);
 await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2);

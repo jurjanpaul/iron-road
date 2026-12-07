@@ -105,7 +105,9 @@ console.log(`S 3 at Play: ${moved.toFixed(2)} squares a second`);
 // the engines of 1900 in the Buy Train dialog
 await p.keyboard.press('b');
 await p.waitForSelector('.buy');
-const engines = await p.$$eval('.buy [data-loco] b', els => els.map(e => e.textContent));
+await p.click('.buy [data-pick-engine]');
+const engines = await p.$$eval('.engines-pop [data-loco] .name', els => els.map(e => e.textContent));
+await p.click('#modal [data-pick-close]');
 assert.deepEqual(engines, ['S 3', 'de Glehn Atlantic']);
 await closeModals(p);
 

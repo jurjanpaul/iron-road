@@ -21,6 +21,11 @@ import { homeScreenCutHere } from './home-screen.js';
 const BAND = [22, 76], ROW_H = 48, PICK_H = 30, K = ROW_H / (BAND[1] - BAND[0]);
 // at the top and foot of an open list: shading, while some of it is out of sight that way
 const MORE = '<div class="shade up" hidden></div><div class="shade down" hidden></div>';
+// a stop's handle, last on its line (drag it, or the stop's dot, to move the stop): three bars, as reorderable lists
+// have them; and the arrow at the end of the line, back to the first stop: down from the line, round and up, in the
+// line's gold (drawn: as a character it is an emoji on an iPhone)
+const HANDLE = '<svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><path d="M1 1h16M1 5h16M1 9h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const BACK = '<svg viewBox="0 0 29 33" width="29" height="33" aria-hidden="true"><path d="M14.5 0V19a6.5 6.5 0 0 0 13 0V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22.5 12L27.5 6l5 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // The ghost wagon, at the back of a train, to add a wagon: drawn as the wagons are (carart.js: the same rail, roof, body
 // with its band, frame with buffers, wheels with their hubs), only in pale gold outline, with a + in its body.
 const GW = 64, GL = 'rgba(236,208,138,0.75)', GF = 'rgba(201,162,74,0.08)';
@@ -63,7 +68,8 @@ export function routePlan(game, d) {
       <span class="num dot" data-grip="${k}" title="Drag to move this stop" aria-label="Stop ${k + 1}: drag to move it">${k + 1}</span>
       <div class="plan-head"><button class="station-pick" data-pick-station="${k}">${name(s.station)}<span class="caret">▾</span></button>
         <span class="speed">${speed(s.wagons, loco)} mph</span>
-        <button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove stop ${k + 1}, ${name(s.station)}">×</button></div>
+        <button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove stop ${k + 1}, ${name(s.station)}">×</button>
+        <span class="handle" data-grip="${k}" title="Drag to move this stop" aria-label="Drag to move stop ${k + 1}">${HANDLE}</span></div>
       ${open && d.pick.kind === 'station' ? stationBox(k) : ''}
       <div class="plan-wagons">${train(k, loco)}${s.wagons.length ? '' : '<p class="alone">No wagons: the engine runs on its own</p>'}</div>
       ${d.pick?.kind === 'wagon' && d.pick.k === k ? wagonBox(k) : ''}</li>`;
@@ -102,7 +108,7 @@ export function routePlan(game, d) {
   function html(loco, { owned = null } = {}) {
     const n = d.plan.length, problem = n >= 2 && planProblem(game, d.plan);
     // the end of the line: Add stop (an open dot), then back to the first stop (or what is wrong, or what to do)
-    const back = n >= 2 && !problem ? `<div class="route-back"><span class="dot back-dot" aria-hidden="true">↩</span>back to ${name(d.plan[0].station)}</div>` : '';
+    const back = n >= 2 && !problem ? `<div class="route-back"><span class="dot back-dot" aria-hidden="true">${BACK}</span>back to ${name(d.plan[0].station)}</div>` : '';
     const note = problem ? `<p class="route-note warn-note">${esc(problem)}</p>`
       : n < 2 ? `<p class="muted">${n ? 'Add the next stop.' : 'Add the stations in the order the train should call; a station may come more than once.'}</p>` : '';
     const most = longestSet(d.plan), more = owned == null ? 0 : Math.max(0, most - owned), many = k => `<b>${k} wagon${k === 1 ? '' : 's'}</b>`;

@@ -16,7 +16,9 @@ await p.keyboard.press('b');
 await p.waitForSelector('.buy');
 await setRoute(p, [0, 1]);
 // only engines that can be had now are shown (in 1830: the Grasshopper alone)
-const offered = await p.evaluate(() => [...document.querySelectorAll('.loco-card')].map(c => c.dataset.loco));
+await p.click('.buy [data-pick-engine]');
+const offered = await p.evaluate(() => [...document.querySelectorAll('.engines-pop [data-loco]')].map(c => c.dataset.loco));
+await p.click('#modal [data-pick-close]');
 const available = await p.evaluate(() => window.__game.api.availableLocos(window.__game.game).map(l => l.id));
 assert.deepEqual(offered, available, 'engines on offer');
 assert.doesNotMatch(await p.textContent('.buy'), /from 18\d\d/, 'no engines of the future');
@@ -41,10 +43,11 @@ await p.screenshot({ path: 'shots/costs-2-panel.png' });
 // 3. a new engine for it: paid for, and the wear is gone
 await p.click(`[data-edit="${line.train}"]`);
 await p.waitForSelector('.buy');
-assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.loco-card')].map(c => c.dataset.loco)), ['grasshopper'], 'its own engine only, until a new one is wanted');
-await p.click('[data-new-engine]');
-assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.loco-card')].map(c => c.dataset.loco)),
-  await p.evaluate(() => window.__game.api.availableLocos(window.__game.game).map(l => l.id)), 'then what can be had now');
+assert.match(await p.textContent('.buy .engine-pick'), /Grasshopper/, 'its own engine');
+await p.click('.buy [data-pick-engine]');
+assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.engines-pop [data-loco]')].map(c => c.dataset.loco)),
+  await p.evaluate(() => window.__game.api.availableLocos(window.__game.game).map(l => l.id)), 'a new one: what can be had now');
+await p.click('.engines-pop [data-loco="grasshopper"]');
 assert.match(await p.textContent('.buy footer'), /a new [A-Z][a-z]+: \$[\d,]+/);
 const before = await cash();
 await p.click('.buy [data-buy]');

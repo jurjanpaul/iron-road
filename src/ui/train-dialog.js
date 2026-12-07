@@ -23,10 +23,10 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       ${existing ? `<label class="train-name-field"><span>Name</span><input name="train-name" type="text" maxlength="${TRAIN_NAME_MAX}" value="${esc(d.name)}" autocomplete="off" spellcheck="false"></label>
         <p class="retire-row"><button class="btn danger" data-retire="${existing.id}">Retire this train</button></p>` : ''}
       <div class="cols">
-        <section><h4>Locomotive${existing ? ` <small>${esc(existing.loco.name)}, ${game.date.year - existing.built} years old</small>` : ''}</h4>
-          ${existing ? `<button class="chip new-engine ${d.newEngine ? 'on' : ''}" data-new-engine>${d.newEngine ? 'Keep the old engine' : 'Fit a new engine'}</button>` : ''}
-          <div class="locos">${(existing && !d.newEngine ? [existing.loco] : locos).map(l => `<button class="loco-card ${l.id === d.loco ? 'on' : ''}" data-loco="${l.id}">
-            <i class="art">${locoArt(l)}</i><b>${l.name}</b><small>${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed</small><span>${money(l.price)}</span></button>`).join('')}</div></section>
+        <section class="engine-sec"><h4>Locomotive</h4>
+          <div class="engine-line"><button class="engine-pick" data-pick-engine>${esc(loco.name)}<span class="caret">▾</span></button><b class="price">${!existing || d.newEngine ? money(loco.price) : ''}</b></div>
+          <div class="engine-figs">${figures(loco)}${existing && !d.newEngine ? ` · ${age()}` : ''}</div>
+          ${d.pick?.kind === 'engine' ? engineBox() : ''}</section>
         <section><h4>Route and wagons <small>2–${MAX_STOPS} stops · the wagons it leaves each stop with</small></h4>
           ${route.html(loco, { owned: existing ? ownedCars(existing) : null })}
           ${builtAt()}
@@ -34,6 +34,17 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       </div>
       ${(shown = footer())}`);
   };
+  // an engine's figures; the old engine's age; the list of engines (over the dialog, as the station list): those to be
+  // had, with pictures; in a refit first "Keep the old engine"
+  const figures = l => `${l.wheels} · ${l.mph} mph · pulls ${l.power} at speed`;
+  const age = () => { const n = game.date.year - existing.built; return `${n} year${n === 1 ? '' : 's'} old`; };
+  function engineBox() {
+    const keep = existing ? `<li><button data-keep-engine class="keep${d.newEngine ? '' : ' hl'}"><span class="pic">${locoArt(existing.loco)}</span><span><span class="name">Keep the old engine</span><small>${esc(existing.loco.name)}, ${age()}</small></span></button></li>` : '';
+    const item = l => `<li><button data-loco="${l.id}" class="${(!existing || d.newEngine) && l.id === d.loco ? 'hl' : ''}"><span class="pic">${locoArt(l)}</span><span><span class="name">${esc(l.name)}</span><small>${figures(l)}</small></span><b class="eprice">${money(l.price)}</b></button></li>`;
+    return `<div class="pick-backdrop"></div><div class="pick-pop engines-pop" data-for="[data-pick-engine]">
+      <div class="pick-title">${existing ? 'Fit a new engine' : 'Locomotive'}<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
+      <div class="choices"><ul>${keep}${locos.map(item).join('')}</ul></div><div class="shade up" hidden></div><div class="shade down" hidden></div></div>`;
+  }
   // the price, and the button (or why not): redrawn by itself when the cash changes
   const footer = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
@@ -78,10 +89,11 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       return;
     }
     // with a list open, a button behind it only closes the list (the backdrop catches taps; this, keys)
-    if (d.pick && !b.closest('.pick-pop') && !b.matches('[data-pick-station], [data-pick-wagon], [data-add-stop]')) { d.pick = null; redraw(); return; }
+    if (d.pick && !b.closest('.pick-pop') && !b.matches('[data-pick-station], [data-pick-wagon], [data-add-stop], [data-pick-engine]')) { d.pick = null; redraw(); return; }
     const card = b.closest('.plan-stop')?.dataset.k;
-    if ('newEngine' in b.dataset) { d.newEngine = !d.newEngine; if (!d.newEngine) d.loco = existing.loco.id; d.pick = null; }
-    else if (b.dataset.loco) { d.loco = b.dataset.loco; d.pick = null; }
+    if ('pickEngine' in b.dataset) { d.pick = d.pick?.kind === 'engine' ? null : { kind: 'engine' }; d.tapped = null; }
+    else if ('keepEngine' in b.dataset) { d.newEngine = false; d.loco = existing.loco.id; d.pick = null; }
+    else if (b.dataset.loco) { d.loco = b.dataset.loco; d.newEngine = !!existing; d.pick = null; }
     else if (route.click(b)) { /* (drawn again below) */ }
     else if ('buy' in b.dataset) {
       if (existing) {

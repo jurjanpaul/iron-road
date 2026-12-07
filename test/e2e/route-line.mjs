@@ -42,7 +42,11 @@ const dots = await Promise.all([0, 1, 2].map(k => box(`${card(k)} .num`)));
 const lineX = await p.$eval(card(0), (el, l) => el.getBoundingClientRect().left + l, line.left) + line.w / 2;
 for (const d of dots) assert.ok(Math.abs(d.x + d.width / 2 - lineX) < 1.5, `each dot on the line (${d.x + d.width / 2} vs ${lineX})`);
 assert.equal(await p.locator(`${card(1)} .num[data-grip]`).count(), 1, 'the dot is what you drag');
-assert.equal(await p.locator('#modal .plan-stop svg[viewBox="0 0 10 16"]').count(), 0, 'no separate grip');
+// and a ≡ handle at the end of its line, drawn (not a character), that drags it too
+const h = await box(`${card(0)} .handle`), xb = await box(`${card(0)} .unstop`);
+assert.ok(h && h.x > xb.x, 'the handle last on the line, after the ×');
+assert.equal(await p.locator(`${card(0)} .handle[data-grip="0"] svg`).count(), 1, 'drawn');
+assert.ok(h.width >= 28 && h.height >= 28, 'big enough to touch');
 
 // the name as large text; speed and × on its line
 const name = await box(`${card(0)} .station-pick`), speed = await box(`${card(0)} .speed`), x = await box(`${card(0)} .unstop`);
@@ -90,7 +94,21 @@ assert.equal((await planOnPage(p))[1].wagons.length, n0 - 1, 'its × takes it of
 const add = await box('#modal .route-end [data-add-stop]'), openDot = await box('#modal .route-end .dot.open');
 assert.ok(Math.abs(openDot.x + openDot.width / 2 - lineX) < 1.5, 'Add stop’s dot on the line');
 assert.ok(Math.abs(add.y + add.height / 2 - (openDot.y + openDot.height / 2)) < 6, 'beside it');
+assert.equal(await p.locator('#modal .route-end .route-back .dot svg').count(), 1, 'its arrow drawn, not a character (an emoji on an iPhone)');
+assert.doesNotMatch(await p.textContent('#modal .route-end .route-back'), /↩/);
 assert.match(await p.textContent('#modal .route-end .route-back'), new RegExp(`back to ${await p.evaluate(i => window.__game.game.stations[i].name, A)}`));
+
+// dragged by its handle (touch): stop 3 to the top
+{
+  const before = (await planOnPage(p)).map(s => s.station);
+  const g = await box(`${card(2)} .handle`), top = await box(card(0));
+  const cdp = await ctx.newCDPSession(p), x0 = g.x + g.width / 2, y0 = g.y + g.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0, id: 1 }] });
+  for (let s = 1; s <= 10; s++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0, y: y0 + ((top.y + 5 - y0) * s) / 10, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await p.waitForTimeout(200);
+  assert.deepEqual((await planOnPage(p)).map(s => s.station), [before[2], before[0], before[1]], 'moved by its handle');
+}
 
 assert.deepEqual(errors, []);
 await b.close();

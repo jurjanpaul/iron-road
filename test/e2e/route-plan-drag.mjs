@@ -60,7 +60,7 @@ assert.deepEqual(await stations(), [A, B, C, D]);
 
 // a stop dragged out over each side of the list (mouse): red while outside, "Release to remove"; removed
 async function dragOut(k, to) {
-  const g = await centre(card(k).locator('[data-grip]')), l = await list();
+  const g = await centre(card(k).locator('.handle')), l = await list();
   const end = { left: { x: l.x - 40, y: g.y }, right: { x: l.x + l.width + 40, y: g.y }, top: { x: g.x, y: l.y - 50 }, bottom: { x: g.x, y: l.y + l.height + 50 } }[to];
   await p.mouse.move(g.x, g.y);
   await p.mouse.down();
@@ -81,7 +81,7 @@ for (const side of ['left', 'right', 'top', 'bottom']) {
 }
 // dragged a little way and back: not removed
 {
-  const g = await centre(card(1).locator('[data-grip]'));
+  const g = await centre(card(1).locator('.handle'));
   await p.mouse.move(g.x, g.y); await p.mouse.down();
   await p.mouse.move(g.x + 30, g.y + 10, { steps: 4 }); await p.mouse.move(g.x, g.y, { steps: 4 });
   await p.mouse.up();
@@ -157,7 +157,7 @@ const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type,
 }
 // a stop dragged out by touch (its grip needs no holding)
 {
-  const g = await centre(card(3).locator('[data-grip]')), l = await list();
+  const g = await centre(card(3).locator('.handle')), l = await list();
   await touch('touchStart', g.x, g.y);
   for (let s = 1; s <= 10; s++) await touch('touchMove', g.x + ((l.x + l.width + 40 - g.x) * s) / 10, g.y);
   await touch('touchEnd');
