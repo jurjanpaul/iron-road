@@ -37,6 +37,8 @@ const GHOST = `<svg viewBox="0 ${BAND[0]} ${GW} ${BAND[1] - BAND[0]}" overflow="
   + `<circle cx="10" cy="64.5" r="5.5" fill="${GF}"/><circle cx="${GW - 10}" cy="64.5" r="5.5" fill="${GF}"/></g>`
   + `<circle cx="10" cy="64.5" r="1.6" fill="${GL}"/><circle cx="${GW - 10}" cy="64.5" r="1.6" fill="${GL}"/>`
   + `<path d="M${GW / 2} 37.5v11M${GW / 2 - 5.5} 43h11" stroke="#ecd08a" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+// a name as the station search compares it: without accents, in lower case ("ko" finds Königsberg)
+const plain = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const art = c => cropArt(carArt(c, false), ...BAND);
 const pickPicture = c => { const a = cropArt(carArt(c, true), ...BAND); return a.replace('<svg ', `<svg width="${Math.round((a.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
 // a name over a wagon or the engine (and the train's speed for the engine): tapped, with a × for a wagon (`off`); under
@@ -84,7 +86,7 @@ export function routePlan(game, d) {
     const ids = stops();
     const choice = s => {
       const at = ids.flatMap((id, j) => (id === s.id ? [j + 1] : []));
-      return `<li><button data-station-choice="${s.id}" data-name="${esc(s.name.toLowerCase())}" class="${s.id === ids[k] ? 'hl' : ''}">${esc(s.name)}${s.owner !== YOU ? ' <small>rate war</small>' : ''}${at.length ? `<span class="tag">stop ${at.join(', ')}</span>` : ''}</button></li>`;
+      return `<li><button data-station-choice="${s.id}" data-name="${esc(plain(s.name))}" class="${s.id === ids[k] ? 'hl' : ''}">${esc(s.name)}${s.owner !== YOU ? ' <small>rate war</small>' : ''}${at.length ? `<span class="tag">stop ${at.join(', ')}</span>` : ''}</button></li>`;
     };
     const all = openStations(game).filter(s => callable(game, s)).sort(byName);
     return pickList({
@@ -174,7 +176,7 @@ export function routePlan(game, d) {
   // The search field narrows the list of stations as you type; Enter takes the first left.
   function input(e) {
     if (e.target.name !== 'find-station') return false;
-    const q = e.target.value.trim().toLowerCase();
+    const q = plain(e.target.value.trim());
     for (const bt of e.target.closest('.pick-pop').querySelectorAll('[data-station-choice]')) bt.parentElement.hidden = q && !bt.dataset.name.includes(q);
     shades(e.target.closest('.pick-pop'));
     return true;

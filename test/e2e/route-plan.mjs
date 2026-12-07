@@ -39,6 +39,15 @@ const nameOf = id => p.evaluate(i => window.__game.game.stations[i].name, id);
 await p.fill('#modal .pick-pop input[name="find-station"]', (await nameOf(A)).slice(0, 4));
 const shown = await p.locator('#modal .pick-pop [data-station-choice]:visible').evaluateAll(bs => bs.map(b => +b.dataset.stationChoice));
 assert.ok(shown.includes(A) && shown.length < 4, `the search narrows the list (${shown})`);
+// accents don't count: "ko" finds Königsberg, "kö" too, and "ZÜR" Zürich
+await p.evaluate(([b, d]) => { const g = window.__game.game; g.stations[b].name = 'Königsberg'; g.stations[d].name = 'Zürich'; }, [B, D]);
+await p.click('#modal [data-pick-close]'); await p.click('#modal [data-add-stop]');
+const find = async q => { await p.fill('#modal .pick-pop input[name="find-station"]', q); return p.locator('#modal .pick-pop [data-station-choice]:visible').evaluateAll(bs => bs.map(b => +b.dataset.stationChoice)); };
+assert.deepEqual(await find('ko'), [B], 'ko: Königsberg');
+assert.deepEqual(await find('kö'), [B], 'kö: Königsberg');
+assert.deepEqual(await find('ZUR'), [D], 'ZUR: Zürich');
+assert.deepEqual(await find('zür'), [D], 'zür: Zürich');
+await find((await nameOf(A)).slice(0, 4));
 await p.click(`#modal [data-station-choice="${A}"]`);
 await addStop(p, B);
 plan = await planOnPage(p);
