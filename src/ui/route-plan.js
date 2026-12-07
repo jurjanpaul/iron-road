@@ -355,6 +355,8 @@ export function place(root) {
   try { placeList(pop, root); } finally { showMore(pop); }
 }
 function placeList(pop, root) {
+  // (a list with data-under hangs under that, the line it belongs to: on a phone too, when there is room under it)
+  const under = pop.dataset.under && root.querySelector(pop.dataset.under);
   if (matchMedia('(max-width: 600px)').matches) {
     // (what the screen shows: the page less what lies below it, out of sight or under the keyboard, which on an iPhone
     // covers the page without shortening it; with the keyboard up, the list may take nearly all that is left)
@@ -362,12 +364,16 @@ function placeList(pop, root) {
     const hidden = Math.max(0, Math.round(below), homeScreenCutHere()), keyboard = below > homeScreenCutHere() + 80;
     const shown = innerHeight - hidden - (vv?.offsetTop ?? 0);
     pop.style.left = pop.style.top = '';
+    if (under) {
+      const top = under.getBoundingClientRect().bottom + 6, room = (vv?.offsetTop ?? 0) + shown - GAP - top;
+      if (room >= 180) { pop.style.top = `${top}px`; pop.style.bottom = 'auto'; pop.style.maxHeight = `${Math.round(room)}px`; return; }
+    }
     pop.style.bottom = `calc(${hidden + GAP}px + ${keyboard ? '0px' : 'env(safe-area-inset-bottom)'})`;
     pop.style.maxHeight = `${Math.round(keyboard ? shown - 2 * GAP : (shown - GAP) * 0.72)}px`;
     return;
   }
   pop.style.bottom = pop.style.maxHeight = '';
-  const a = root.querySelector(pop.dataset.for)?.getBoundingClientRect();
+  const a = (under || root.querySelector(pop.dataset.for))?.getBoundingClientRect();
   if (!a) return;
   const w = pop.offsetWidth, below = innerHeight - a.bottom, above = a.top;
   // (no room for all of it on either side: as much as fits on the roomier side, the rest scrolls)

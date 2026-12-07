@@ -41,7 +41,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   function engineBox() {
     const keep = existing ? `<li><button data-keep-engine class="keep${d.newEngine ? '' : ' hl'}"><span class="pic">${locoArt(existing.loco)}</span><span><span class="name">Keep the old engine</span><small>${esc(existing.loco.name)}, ${age()}</small></span></button></li>` : '';
     const item = l => `<li><button data-loco="${l.id}" class="${(!existing || d.newEngine) && l.id === d.loco ? 'hl' : ''}"><span class="pic">${locoArt(l)}</span><span><span class="name">${esc(l.name)}</span><small>${figures(l)}</small></span><b class="eprice">${money(l.price)}</b></button></li>`;
-    return `<div class="pick-backdrop"></div><div class="pick-pop engines-pop" data-for="[data-pick-engine]">
+    return `<div class="pick-backdrop"></div><div class="pick-pop engines-pop" data-for="[data-pick-engine]" data-under=".engine-figs">
       <div class="pick-title">${existing ? 'Fit a new engine' : 'Locomotive'}<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
       <div class="choices"><ul>${keep}${locos.map(item).join('')}</ul></div><div class="shade up" hidden></div><div class="shade down" hidden></div></div>`;
   }

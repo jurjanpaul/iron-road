@@ -96,7 +96,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   when full; the trains keep their scale). A wagon tapped (`d.tapped`) shows its name with a × to take it off; a tap
   elsewhere hides it. At the end of the line Add stop (an open dot), then "back to" the first stop (its arrow an SVG: ↩ is an emoji
   on an iPhone). Undo for a removed stop. The engine (`train-dialog.js`) is one line the same way: its name opens
-  a list of engines (`d.pick.kind === 'engine'`, a `.pick-pop` like the others); in a refit "Keep the old engine"
+  a list of engines (`d.pick.kind === 'engine'`, a `.pick-pop` like the others, hanging under the engine's line on a phone too: `data-under`); in a refit "Keep the old engine"
   first. The dialog is one column (680px wide). Its lists float over the dialog (fixed; on a phone a panel from
   the bottom; wider, `place` puts them beside their button), so they never change the dialog's length: an in-place
   list made it scroll when it closed. On a phone the panel ends at the bottom of what the screen shows (the

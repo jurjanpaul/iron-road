@@ -67,6 +67,29 @@ await p.click('#modal .engines-pop [data-keep-engine]');
 assert.equal((await p.textContent('.buy .engine-pick')).replace('▾', '').trim(), own.name, 'kept again');
 assert.doesNotMatch(await p.textContent('.buy footer'), /a new /);
 
+// on a phone: the list hangs from the engine's line (there is room under it), across the screen
+{
+  const ph = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const q = await ph.newPage();
+  const errs = collectErrors(q);
+  await q.goto(PAGE);
+  await startGame(q);
+  await buildLine(q);
+  await q.evaluate(() => { const { game } = window.__game; game.cash = 1e8; game.date.year = 1850; });
+  await closeModals(q);
+  await q.keyboard.press('b');
+  await q.waitForSelector('.buy .engine-pick');
+  await q.tap('.buy .engine-pick');
+  await q.waitForSelector('#modal .engines-pop');
+  const line = await q.locator('.buy .engine-figs').boundingBox(), pop = await q.locator('#modal .engines-pop').boundingBox();
+  assert.ok(pop.y >= line.y + line.height - 2 && pop.y - (line.y + line.height) <= 12, `hanging from the engine's line (${pop.y} under ${line.y + line.height})`);
+  assert.ok(pop.x >= 6 && 390 - (pop.x + pop.width) >= 6 && pop.width > 360, 'across the screen');
+  assert.ok(pop.y + pop.height <= 844 - 8, 'all of it in sight');
+  await q.screenshot({ path: 'shots/engine-list-phone.png' });
+  assert.deepEqual(errs, []);
+  await ph.close();
+}
+
 assert.deepEqual(errors, []);
 await b.close();
 console.log('engine-line ok');
