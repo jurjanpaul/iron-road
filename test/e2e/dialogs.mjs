@@ -1,6 +1,6 @@
 // Every pop-up dialog can be closed both ways: the × at its top right, and a text button at its bottom.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute, PRESS } from '../browser.mjs';
 
 const browser = await launch();
 for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]) {
@@ -129,7 +129,8 @@ await p.click('#game-btn'); await check('game menu', 'x');
 // the annual report
 await api(() => { const { game, advance } = window.__game; advance(game, 360 - (game.day % 360) + 1); });
 for (let i = 0; i < 30 && !(await p.locator('#modal:not([hidden]) table.report').count()); i++) {
-  if (await p.locator('#modal:not([hidden]) [data-close]').count()) await p.click('#modal .close-x', { noWaitAfter: true });
+  if (await p.locator(PRESS).count()) await p.click(PRESS, { noWaitAfter: true }); // (urgent news over it: later)
+  else if (await p.locator('#modal:not([hidden]) [data-close]').count()) await p.click('#modal .close-x', { noWaitAfter: true });
   await p.waitForTimeout(150);
 }
 await check('annual report', 'bottom');

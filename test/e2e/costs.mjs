@@ -1,7 +1,7 @@
 // Running costs in the UI: cars priced in the Buy dialog, a train's earnings against its maintenance,
 // a new engine for an old train, the economic climate, and the annual report's expense lines.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute, PRESS } from '../browser.mjs';
 
 const browser = await launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -69,7 +69,8 @@ await closeModals(p);
 await p.evaluate(() => { const { game, advance } = window.__game; game.economy.state = 'normal'; advance(game, 360 - (game.day % 360) + 1); });
 // (other news of the year may come first)
 for (let i = 0; i < 30 && !(await p.locator('#modal:not([hidden]) table.report').count()); i++) {
-  if (await p.locator('#modal:not([hidden]) [data-close]').count()) await p.click('#modal [data-close]', { noWaitAfter: true });
+  if (await p.locator(PRESS).count()) await p.click(PRESS, { noWaitAfter: true }); // (urgent news over it: later)
+  else if (await p.locator('#modal:not([hidden]) [data-close]').count()) await p.click('#modal [data-close]', { noWaitAfter: true });
   await p.waitForTimeout(200);
 }
 const report = await p.textContent('#modal');

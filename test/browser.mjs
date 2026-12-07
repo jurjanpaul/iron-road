@@ -35,9 +35,12 @@ export async function startGame(page, { map = 'small', pause = true, vary = 'e2e
 }
 
 // Closes up to `max` dialogs (news, reports...) one after another, waiting `wait` ms between them.
+// (a Stop press slip over a dialog is let be: Later)
+export const PRESS = '#stop-press:not([hidden]) [data-later]';
 export async function closeModals(page, { max = 80, wait = 30, selector = '#modal:not([hidden]) [data-close]' } = {}) {
-  for (let i = 0; i < max && await page.locator(selector).count(); i++) {
-    await page.click('#modal [data-close]', { noWaitAfter: true });
+  for (let i = 0; i < max && (await page.locator(selector).count() || await page.locator(PRESS).count()); i++) {
+    if (await page.locator(PRESS).count()) await page.click(PRESS, { noWaitAfter: true });
+    else await page.click('#modal [data-close]', { noWaitAfter: true });
     await page.waitForTimeout(wait);
   }
 }
