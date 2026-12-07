@@ -57,7 +57,7 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
     sheet.querySelector('[data-begin]').onclick = () => {
       close();
       // each new game varies its map a little: town sizes and industry (see maps/real.js)
-      onBegin({ map: choice.map, vary: Math.random().toString(36).slice(2, 8), company: choice.company ?? suggested[choice.map] });
+      onBegin({ map: choice.map, vary: window.__vary ?? Math.random().toString(36).slice(2, 8), company: choice.company ?? suggested[choice.map] }); // (__vary: a test's fixed map)
     };
     wireSaves(sheet, { onLoad: g => { close(); onLoad(g); }, warn });
   }

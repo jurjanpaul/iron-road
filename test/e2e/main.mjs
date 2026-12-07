@@ -10,6 +10,9 @@ await page.goto(PAGE);
 await page.waitForSelector('.intro', { timeout: 60000 });
 await page.waitForTimeout(800);
 await page.screenshot({ path: 'shots/01-intro.png' });
+// one map variation, every run (on some, there is no room for the branch or the site beside an industry tried below)
+const VARY = process.env.VARY ?? 'main01';
+await page.evaluate(v => { window.__vary = v; }, VARY);
 await page.click('text=Begin');
 await ready(page);
 await page.waitForTimeout(400);
@@ -131,7 +134,9 @@ await dismiss();
 await page.screenshot({ path: 'shots/08-follow.png' });
 // the train panel shows how full the wagons are, per type
 const loadText = await page.textContent('#context');
-assert.match(loadText, /Load\s+\d+ of 4 wagons full · \d+%/, `total load (${loadText.replace(/\s+/g, ' ').slice(0, 300)})`);
+// (of the wagons it runs with now: four out of the first stop, three out of the second, which keeps the first set)
+const running = await page.evaluate(() => window.__game.game.trains[0].wagons.length);
+assert.match(loadText, new RegExp(`Load\\s+\\d+ of ${running} wagons full · \\d+%`), `total load (${loadText.replace(/\s+/g, ' ').slice(0, 300)})`);
 for (const type of ['Mail', 'Passengers']) assert.match(loadText, new RegExp(`${type}\\s*\\d+/\\d+ · \\d+%`), `${type} load`);
 // station improvements through the panel
 await dismiss();
