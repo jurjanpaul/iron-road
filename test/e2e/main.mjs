@@ -1,6 +1,6 @@
 // End-to-end: drive the built page through real clicks and key presses, take screenshots.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors, clickTile as clickOn, tileOnScreen, setRoute, addWagon } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, clickTile as clickOn, tileOnScreen, setRoute, addWagon, closeModals } from '../browser.mjs';
 
 const browser = await launch(['--ignore-gpu-blocklist']);
 const width = +(process.env.W ?? 1440), height = +(process.env.H ?? 900);
@@ -111,7 +111,7 @@ await page.click('[data-close]');
 await page.evaluate(() => { const { scene, game } = window.__game; scene.centerOn(((game.stations[0].x + game.stations[1].x) / 2) * 32, ((game.stations[0].y + game.stations[1].y) / 2) * 32, 1.2); });
 await page.waitForTimeout(1200);
 await page.screenshot({ path: 'shots/07-running.png' });
-const dismissFn = async () => { while (await page.locator('#modal:not([hidden]) [data-close]').count()) { await page.click('#modal [data-close]'); await page.waitForTimeout(100); } };
+const dismissFn = () => closeModals(page, { wait: 100 }); // (and a Stop press slip: Later)
 const dismiss = dismissFn;
 const safeClick = async sel => { for (let i = 0; i < 10; i++) { await dismiss(); try { await page.click(sel, { timeout: 8000, noWaitAfter: true }); return; } catch {} } await page.screenshot({ path: "shots/fail.png" }); throw new Error(`could not click ${sel}`); };
 await safeClick('#speed [data-speed="1"]');

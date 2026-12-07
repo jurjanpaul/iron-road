@@ -1,13 +1,13 @@
 // Saving and loading through the UI, with real localStorage.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors, buildLine } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, buildLine, closeModals } from '../browser.mjs';
 
 const b = await launch(['--allow-file-access-from-files']);
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const p = await ctx.newPage();
 const errors = collectErrors(p);
 const url = PAGE;
-const dismiss = async () => { while (await p.locator('#modal:not([hidden]) .paper:not(.game-menu) [data-close]').count()) { await p.click('#modal [data-close]', { noWaitAfter: true }); await p.waitForTimeout(100); } };
+const dismiss = () => closeModals(p, { wait: 100, selector: '#modal:not([hidden]) .paper:not(.game-menu) [data-close]' }); // (and a Stop press slip: Later)
 await p.goto(url);
 await p.waitForSelector('.intro', { timeout: 60000 });
 await p.evaluate(() => localStorage.clear());

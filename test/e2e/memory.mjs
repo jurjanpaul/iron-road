@@ -75,7 +75,7 @@ await p.evaluate(() => {
 await closeModals(p, { max: 40, wait: 20 });
 await p.evaluate(() => { const { scene, game } = window.__game; const s = game.stations.find(x => x.owner === 0); scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1); });
 await p.click('#speed [data-speed="2"]');
-const dismissAll = async () => { for (let i = 0; i < 10 && await p.locator('#modal:not([hidden]) [data-close]').count(); i++) await p.click('#modal [data-close]', { noWaitAfter: true }).catch(() => {}); };
+const dismissAll = () => closeModals(p, { max: 10, wait: 0 }); // (and a Stop press slip: Later)
 for (let t = 0; t < 8; t++) { await p.waitForTimeout(1000); await dismissAll(); }
 const t0 = await stats(), th0 = await heap();
 for (let t = 0; t < 20; t++) { await p.waitForTimeout(1000); await dismissAll(); }

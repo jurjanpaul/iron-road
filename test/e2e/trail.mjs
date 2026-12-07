@@ -1,7 +1,7 @@
 // Watches a train being bought, pulled out of the station and reversing at the far end:
 // no visible wagon may ever stand off the track. Saves a filmstrip for inspection.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals } from '../browser.mjs';
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 900, height: 700 } });
 const errors = collectErrors(p);
@@ -44,7 +44,7 @@ assert.ok(sawEmerging, 'saw a partly emerged train');
 // 2) the far end: arrive, reverse, fold over
 await p.evaluate(([x, y]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 2.2), info.c);
 await p.waitForFunction(id => { const t = window.__game.game.trains[id]; return t.stopIdx === 1 && t.state === 'loading'; }, info.id, { timeout: 60000 });
-const dismiss = async () => { while (await p.locator('#modal:not([hidden]) [data-close]').count()) { await p.click('#modal [data-close]', { noWaitAfter: true }); await p.waitForTimeout(100); } };
+const dismiss = () => closeModals(p, { wait: 100 }); // (and a Stop press slip: Later)
 for (let k = 0; k < 24; k++) {
   await dismiss();
   await p.waitForTimeout(120);
