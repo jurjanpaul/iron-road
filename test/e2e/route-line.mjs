@@ -54,6 +54,9 @@ assert.ok(parseFloat(await p.$eval(`${card(0)} .station-pick`, el => getComputed
 assert.equal(await p.$eval(`${card(0)} .station-pick`, el => getComputedStyle(el).borderTopWidth), '0px', 'as text, not a box');
 for (const o of [speed, x]) assert.ok(Math.abs(o.y + o.height / 2 - (name.y + name.height / 2)) < 6, 'speed and × on the name’s line');
 assert.ok(name.x < speed.x && speed.x < x.x, 'name, speed, ×');
+assert.ok(speed.x - (name.x + name.width) <= 14, `the speed right after the name (${speed.x - (name.x + name.width)}px)`);
+const head = await box(`${card(0)} .plan-head`), hd = await box(`${card(0)} .handle`);
+assert.ok(hd.x + hd.width >= head.x + head.width - 1 && hd.x - (x.x + x.width) <= 12, '× and the handle at the right end');
 
 // the train under it, the ghost wagon at its back (left); no Add wagon button, no × under the wagons
 assert.equal(await p.locator('#modal .add-wagon').count(), 0, 'no Add wagon button');

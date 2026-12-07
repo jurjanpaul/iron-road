@@ -639,11 +639,11 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan-head { display: flex; align-items: center; gap: 10px; min-height: 33px; }
 .station-pick { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: baseline; gap: 8px; padding: 0; border: 0; background: none; color: var(--cream); font: 600 23px var(--head); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .station-pick .caret { color: var(--brass); font-size: 13px; }
-.plan-head .speed { margin-left: auto; flex: none; color: var(--cream-dim); font: italic 15px var(--body); white-space: nowrap; }
+.plan-head .speed { flex: none; color: var(--cream-dim); font: italic 15px var(--body); white-space: nowrap; }
 .plan-head .handle { flex: none; width: 34px; height: 34px; margin-right: -8px; display: grid; place-items: center; color: var(--cream-dim); opacity: 0.75; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .plan-head .handle svg { display: block; }
 .plan-stop.dragging .handle { cursor: grabbing; }
-.plan-head .unstop { flex: none; width: 30px; height: 34px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 20px; line-height: 1; cursor: pointer; }
+.plan-head .unstop { flex: none; margin-left: auto; width: 30px; height: 34px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 20px; line-height: 1; cursor: pointer; }
 .plan-head .unstop:hover, .plan-head .unstop:focus-visible { color: var(--warn); }
 .plan-wagons { margin: 8px 0 0; min-width: 0; }
 .plan-wagons .train { display: flex; align-items: flex-end; gap: 1px; min-width: 0; position: relative; }
