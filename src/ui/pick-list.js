@@ -14,7 +14,10 @@ export function pickList({ cls, opener, under = null, title, body }) {
 
 // The open list, over the dialog: on a phone (narrow), a card a little above the bottom of what the screen shows (the
 // page may reach further down: in an app that frames it), so its own bottom edge is in sight, at most 72% of it high;
-// wider, a box under the button it belongs to, or over it when there is more room above.
+// while you type in its search field, a card at the top of the screen instead, growing down, so the matches left sit
+// near the top, clear of the keyboard (also where the browser does not report the keyboard, or not its bar of
+// suggestions: then it takes the upper half). Wider, a box under the button it belongs to, or over it when there is
+// more room above.
 const GAP = 12; // (px between a phone's list card and the bottom of the screen)
 export function placeList(root) {
   const pop = root.querySelector('.pick-pop');
@@ -30,6 +33,12 @@ function place(pop, root) {
     const hidden = Math.max(0, Math.round(below), homeScreenCutHere()), keyboard = below > homeScreenCutHere() + 80;
     const shown = innerHeight - hidden - (vv?.offsetTop ?? 0);
     pop.style.left = pop.style.top = '';
+    if (pop.contains(document.activeElement) && document.activeElement.matches('input')) {
+      const room = keyboard ? shown - 2 * GAP : Math.min(shown, innerHeight / 2) - 2 * GAP;
+      pop.style.top = `calc(${(vv?.offsetTop ?? 0) + GAP}px + env(safe-area-inset-top))`; pop.style.bottom = 'auto';
+      pop.style.maxHeight = `${Math.round(room)}px`;
+      return;
+    }
     if (under) {
       const top = under.getBoundingClientRect().bottom + 6, room = (vv?.offsetTop ?? 0) + shown - GAP - top;
       if (room >= 180) { pop.style.top = `${top}px`; pop.style.bottom = 'auto'; pop.style.maxHeight = `${Math.round(room)}px`; return; }
@@ -51,7 +60,8 @@ function place(pop, root) {
 }
 
 // The open list stays placed as the dialog scrolls or the window changes (and above the keyboard: on an iPhone it
-// shrinks only what the screen shows, the visual viewport); until `root` is gone.
+// shrinks only what the screen shows, the visual viewport), and as its search field gains or loses focus; until
+// `root` is gone.
 export function keepPlaced(root, isOpen) {
   const vv = window.visualViewport;
   const follow = () => {
@@ -59,6 +69,8 @@ export function keepPlaced(root, isOpen) {
     else if (isOpen()) placeList(root);
   };
   root.closest('#modal')?.addEventListener('scroll', follow, { passive: true });
+  root.addEventListener('focusin', follow);
+  root.addEventListener('focusout', () => requestAnimationFrame(follow)); // (once the focus has gone)
   addEventListener('resize', follow);
   vv?.addEventListener('resize', follow);
   vv?.addEventListener('scroll', follow);

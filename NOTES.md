@@ -103,6 +103,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   list made it scroll when it closed. On a phone the panel ends at the bottom of what the screen shows (the
   visual viewport, or the Home Screen cut), and while a list is open the dialog can't scroll (`#modal:has(.pick-pop)`):
   Safari passes a swipe on the panel on to the dialog behind it.
+  While its search field has focus (typing), a phone's list is a card at the top of the screen instead, growing
+  down: the matches left sit near the top, clear of the keyboard, whatever the browser reports of it (an app's web
+  view may report no keyboard at all, or not its bar of suggestions: then the list takes the upper half).
   An open list is shaded at its top/foot while choices are out of sight that way (`shades`); no buttons or counts
   (the borders and shading say enough). Lists look like lists, not dialogs: 4px corners, light shadow.
   No grab handle: the panel can't be dragged. On a phone the list is a card 12px above the
