@@ -134,8 +134,8 @@ function warnOfRaiders(g) {
     const level = WARN_AT.filter(f => n >= s.shares * f).length;
     if (level > (warned[who] ?? 0)) {
       const name = companyName(g, who), pct = Math.round((n / s.shares) * 100);
-      if (level === 1) announce(g, `${name} buys into ${g.company}`, `It now holds ${pct}% of your shares. With more than half it would take your railroad over, and you would no longer be its president: the game would be over. Buying back your own stock keeps it out of their hands.`, 'threat');
-      else announce(g, 'Takeover threat!', `${name} holds ${pct}% of ${g.company}'s shares. A little more and it takes your railroad over, and with it your presidency. Buy back your own stock now.`, 'threat');
+      if (level === 1) announce(g, `${name} buys into ${g.company}`, `It now holds ${pct}% of your shares. With more than half it would take your railroad over, and you would no longer be its president: the game would be over. Buying back your own stock keeps it out of their hands.`, 'threat', { urgent: true, show: { stocks: true } });
+      else announce(g, 'Takeover threat!', `${name} holds ${pct}% of ${g.company}'s shares. A little more and it takes your railroad over, and with it your presidency. Buy back your own stock now.`, 'threat', { urgent: true, show: { stocks: true } });
     }
     warned[who] = level ? Math.max(level, warned[who] ?? 0) : 0;
   }

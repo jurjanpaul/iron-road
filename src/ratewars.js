@@ -29,7 +29,8 @@ export function startRateWar(g, station, challenger) {
   const w = { city: city.id, stations: [(near ?? station).id, station.id], owners: [challenger, station.owner], score: [0, 0], months: 0 };
   g.rateWars.push(w);
   announce(g, `Rate war in ${city.name}!`,
-    `${companyName(g, challenger)} has built into ${companyName(g, station.owner)}’s ${station.name}. In a year the better-served railroad takes it; the loser’s line into it is torn up.`, 'ratewar');
+    `${companyName(g, challenger)} has built into ${companyName(g, station.owner)}’s ${station.name}. In a year the better-served railroad takes it; the loser’s line into it is torn up.`, 'ratewar',
+    w.owners.includes(YOU) ? { urgent: true, show: { station: station.id } } : {});
   return w;
 }
 

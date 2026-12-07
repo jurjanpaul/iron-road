@@ -1,8 +1,10 @@
-// The gazette, annual reports, the ticker and the news archive.
+// The gazette, annual reports, the ticker and the news archive; the recap of news held while a dialog was open, and a
+// new engine's advertisement.
 import { $, esc, money } from './common.js';
 import { MONTHS, openStations } from '../game.js';
 import { MOODS } from '../board.js';
 import { YOU } from '../world.js';
+import { locoArt } from '../render/locoart.js';
 
 const LOCO_SVG = `<svg class="engraving" viewBox="0 0 220 90"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
 <path d="M18 62h150M40 62V40h60V30h-8v-6h26v6h-8v10h28l14 10v12M150 40h22v22M58 40V26h-6v-6h14v6h-6v14"/>
@@ -31,9 +33,27 @@ export function createNews({ game, openModal, linkPlaces }) {
       <button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news' });
   }
 
-  function gazette(item) {
-    openModal(`<div class="masthead"><span>Est. ${game.startYear ?? 1830}</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(item.date)}</span></div>
-      <div class="rule"></div>${LOCO_SVG}<h2 class="headline">${linkPlaces(item.headline, { preferCity: item.kind === 'growth' })}</h2><p class="dek">${linkPlaces(item.body)}</p>
+  const masthead = date => `<div class="masthead"><span>Est. ${game.startYear ?? 1830}</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(date)}</span></div><div class="rule"></div>`;
+  // a news item. Urgent (showMe given): the game waits while it is open, and Show me goes there
+  function gazette(item, { showMe } = {}) {
+    openModal(`${masthead(item.date)}${LOCO_SVG}<h2 class="headline">${linkPlaces(item.headline, { preferCity: item.kind === 'growth' })}</h2><p class="dek">${linkPlaces(item.body)}</p>
+      ${showMe ? '<button class="btn brass" data-show-me>Show me</button> ' : ''}<button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news', pause: !!showMe });
+    if (showMe) $('#modal [data-show-me]').onclick = showMe;
+  }
+  // the news that came while a dialog was open: one page
+  function recap(items) {
+    openModal(`<div class="recap">${masthead(items.at(-1).date)}<h2 class="headline">While you were busy</h2>
+      <div class="news-log">${items.map(n => `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b></div>`).join('')}</div>
+      <button class="btn ghost" data-close>Close</button></div>`, 'paper', { help: 'news' });
+  }
+  // a new engine on the market: an advertisement of the day
+  function advert(item) {
+    const l = game.scenario.locos.find(x => x.id === item.loco);
+    if (!l) return gazette(item);
+    openModal(`<div class="advert"><div class="ad-kicker">Advertisement</div><div class="ad-maker">Now to be had: a locomotive of the newest pattern</div>
+      <div class="ad-name">The ${esc(l.name)}</div><div class="ad-pic">${locoArt(l, { rail: true })}</div>
+      <div class="ad-figs">${esc(l.wheels)} · ${l.mph} miles an hour · draws ${l.power} carriages at speed</div>
+      <div class="ad-price">${money(l.price)}</div><div class="ad-where">At any engine shop of your railroad.</div></div>
       <button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news' });
   }
 
@@ -60,5 +80,5 @@ export function createNews({ game, openModal, linkPlaces }) {
     setTimeout(() => { item.classList.add('gone'); setTimeout(() => item.remove(), 600); }, 5000);
   }
 
-  return { openNewsLog, gazette, annualReport, addTicker };
+  return { openNewsLog, gazette, recap, advert, annualReport, addTicker };
 }

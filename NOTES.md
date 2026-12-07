@@ -260,3 +260,12 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - A pop-up for a station's improvements; count badges on the Trains/News buttons.
 - One ban covering all rate wars, rather than one per station.
 - A different map sprite for each engine.
+
+- **News over dialogs** (`ui.js` processNews): `announce(g, …, kind, extra)`; `extra.urgent` (a rate war you are in,
+  a takeover threat, a priority shipment) with `extra.show` ({ station } | { stocks: true }). With a dialog open,
+  urgent news is the Stop press slip (`#stop-press`, fixed, over the dialog; the game waits: `st.pressPause`; Show me
+  closes the dialog quietly and goes there, dropping held news, which stays in the archive; Later resumes). Other
+  news is held (`st.held`) until the dialog closes: then one page (`recap`), or the one item as before (an annual
+  report after the rest). Urgent news with no dialog: its gazette page, pausing, with Show me. A new engine
+  (`advertiseEngines` in game.js, at the start of its year) is advertised (`advert`, kind `engine`, `loco`).
+  No count of held news on the dialog (nowhere good for it; the recap covers it).

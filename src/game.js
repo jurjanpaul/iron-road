@@ -18,6 +18,7 @@ import { growIndustries, growCities, openIndustries } from './growth.js';
 import { DAYS_PER_MONTH, SCENARIOS, WEAR, OVERDRAFT_RATE, BOND_SIZE, DEFAULT_COMPANY } from './rules.js';
 import { stationsMonthly, refreshStation } from './stations.js';
 import { stepTrain, trainMaintenance } from './trains.js';
+import { cash } from './format.js';
 
 // The map for a game. A real map when a map is named without a seed, its town sizes and industries shifted by `vary`
 // (a seed for the game; none: always the same); with a seed and no map, the small generated map, for tests.
@@ -92,12 +93,20 @@ function yearly(g) {
   g.ledger = newLedger();
 }
 
+// A new engine on the market, at the start of its year: an advertisement in the news (not urgent).
+function advertiseEngines(g) {
+  for (const l of g.scenario.locos.filter(l => l.year === g.date.year)) {
+    announce(g, `Now available: the ${l.name}`,
+      `A ${l.wheels} of ${l.mph} miles an hour that draws ${l.power} carriages at speed, to be had at any engine shop of your railroad for ${cash(g, l.price)}.`,
+      'engine', { loco: l.id });
+  }
+}
 function tickCalendar(g, before) {
   const d0 = Math.floor(before), d1 = Math.floor(g.day);
   for (let d = d0 + 1; d <= d1; d++) {
     if (d % DAYS_PER_MONTH !== 0) continue;
     monthly(g);
-    if (g.date.month === 11) { yearly(g); g.date.month = 0; g.date.year++; openIndustries(g); }
+    if (g.date.month === 11) { yearly(g); g.date.month = 0; g.date.year++; openIndustries(g); advertiseEngines(g); }
     else g.date.month++;
   }
   g.date.day = 1 + (d1 % DAYS_PER_MONTH);

@@ -51,7 +51,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   setCurrency(game.scenario.currency);
   const ac = new AbortController();
   const sig = { signal: ac.signal };
-  const st = { tool: 'inspect', railhead: null, pending: null, speedIdx: 1, selected: null, modalOpen: false, lastTile: null, seenNews: game.news.length, refresh: 0, dirty: true };
+  const st = { tool: 'inspect', railhead: null, pending: null, speedIdx: 1, selected: null, modalOpen: false, lastTile: null, seenNews: game.news.length, held: [], pressPause: false, refresh: 0, dirty: true };
   // ---------- the parts ----------
   const places = createPlaces(game);
   const { linkPlaces } = places;
@@ -65,7 +65,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const cancel = tools.cancel;
   // what the dialogs in ./ui/ need from the panel (all function declarations, so usable from here on)
   const ui = { game, openModal, closeModal, toast, renderLedger, select, setTool, linkPlaces };
-  const { openNewsLog, gazette, annualReport, addTicker } = createNews(ui);
+  const { openNewsLog, gazette, recap, advert, annualReport, addTicker } = createNews(ui);
   const openFinances = tab => showFinances(ui, tab);
   // (a new train starts at your station in focus)
   const openTrainDialog = existing => showTrainDialog(ui, existing, { first: !existing && st.selected?.kind === 'station' ? st.selected.id : null });
@@ -264,7 +264,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     fillSheet(body, html);
     return body;
   }
-  function closeModal() { modal.hidden = true; modal.innerHTML = ''; st.modalOpen = false; st.modalPauses = false; }
+  function closeModal({ quiet = false } = {}) {
+    modal.hidden = true; modal.innerHTML = ''; st.modalOpen = false; st.modalPauses = false;
+    if (!quiet && st.held.length) flushHeld();
+  }
   modal.addEventListener('click', e => {
     if (e.target === modal && !modal.querySelector('.intro')) closeModal();
     if (e.target.closest('[data-close]')) closeModal();
@@ -274,19 +277,61 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const help = topic => openHelp(topic, { onOpen: () => (st.helpOpen = true), onClose: () => (st.helpOpen = false) });
 
 
+  // News. With a dialog open, urgent news (n.urgent) comes at once as the Stop press slip over it, the game waiting
+  // (st.pressPause); other news is held (st.held) until the dialog closes: then one page, or the one item as ever.
+  const press = document.createElement('div');
+  press.id = 'stop-press'; press.hidden = true; press.setAttribute('role', 'alert');
+  document.body.append(press);
+  function go(show) { // (Show me: where urgent news points)
+    if (show?.station != null) focusPlace(`s:${show.station}`);
+    else if (show?.stocks) { if (st.modalOpen) closeModal({ quiet: true }); openFinances('stocks'); }
+  }
+  function stopPress(n) {
+    st.pressPause = true;
+    press.innerHTML = `<div class="kicker"><span>Stop press</span><span>game paused</span></div><h3>${esc(n.headline)}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ''}
+      <div class="row"><button class="btn brass" data-show-me>Show me</button><button class="btn ghost" data-later>Later</button></div>`;
+    press.hidden = false;
+    press.querySelector('[data-later]').onclick = () => { press.hidden = true; st.pressPause = false; };
+    press.querySelector('[data-show-me]').onclick = () => {
+      press.hidden = true; st.pressPause = false;
+      st.held = []; // (gone to look: what was held stays in the archive)
+      if (st.modalOpen) closeModal({ quiet: true });
+      go(n.show);
+    };
+  }
+  // what closing a dialog brings: the news held meanwhile (an annual report after the rest, on a page of its own)
+  function flushHeld() {
+    const reports = st.held.filter(n => n.kind === 'report'), rest = st.held.filter(n => n.kind !== 'report');
+    st.held = reports;
+    if (rest.length > 1) recap(rest);
+    else if (rest.length) show(rest[0]);
+    else if (reports.length) { st.held = []; show(reports[0]); }
+  }
   function processNews() {
-    while (st.seenNews < game.news.length && !st.modalOpen) {
+    while (st.seenNews < game.news.length && !st.pressPause) {
       const n = game.news[st.seenNews++];
       addTicker(n);
-      if (n.kind === 'first') gazette(n);
+      if (['rival', 'ratewar', 'takeover'].includes(n.kind)) { scene.redrawTrack(); scene.redrawStations(); st.dirty = true; }
+      if (n.kind === 'over') { show(n); continue; }
+      if (st.modalOpen) {
+        if (n.urgent) { stopPress(n); return; }
+        st.held.push(n);
+        continue;
+      }
+      show(n);
+    }
+  }
+  function show(n) {
+      if (n.urgent) gazette(n, { showMe: () => go(n.show) });
+      else if (n.kind === 'engine') advert(n);
+      else if (n.kind === 'first') gazette(n);
       else if (n.kind === 'report') annualReport(game.reports.at(-1));
       else if (n.kind === 'warning') toast(n.headline, 'warn');
       else if (n.kind === 'growth') { if (/into a city/.test(n.headline)) gazette(n); else toast(n.headline); }
-      else if (n.kind === 'rival' || n.kind === 'ratewar' || n.kind === 'takeover') { gazette(n); scene.redrawTrack(); scene.redrawStations(); st.dirty = true; }
+      else if (n.kind === 'rival' || n.kind === 'ratewar' || n.kind === 'takeover') gazette(n);
       else if (n.kind === 'economy' || n.kind === 'board' || n.kind === 'bankruptcy' || n.kind === 'threat' || n.kind === 'priority') gazette(n);
       else if (n.kind === 'priority-end') { if (/delivered/.test(n.headline)) gazette(n); else toast(n.headline, 'warn'); }
-      else if (n.kind === 'over') { gameOver(n); overBanner(n); if (STORE) deleteSave(STORE, 'auto'); } // (nothing left to continue)
-    }
+      else if (n.kind === 'over') { press.hidden = true; st.pressPause = false; gameOver(n); overBanner(n); if (STORE) deleteSave(STORE, 'auto'); } // (nothing left to continue)
   }
   $('#game-btn').onclick = () => openGameMenu();
   $('#help-btn').onclick = () => help('introduction');
@@ -313,10 +358,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   function tick(dtReal) {
     autosaveIn -= dtReal;
     if (autosaveIn <= 0) { autosaveIn = autosaveEvery(); autosave(); }
-    const days = st.modalPauses || st.helpOpen || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
+    const days = st.modalPauses || st.helpOpen || st.pressPause || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
     const earnedBefore = game.trains.map(t => t.lastEarned);
     if (days) advance(game, Math.min(days, 5));
-    scene.frame(dtReal, st.modalPauses || st.helpOpen ? 0 : daysPerSecond(game.scenario, st.speedIdx));
+    scene.frame(dtReal, st.modalPauses || st.helpOpen || st.pressPause ? 0 : daysPerSecond(game.scenario, st.speedIdx));
     // what can be paid for shows at once when the cash changes: the route surveyed, a station's site, a dialog's button
     if (game.cash !== st.cashSeen) { st.cashSeen = game.cash; tools.cashChanged(); modal.querySelector('.sheet-body')?.live?.(); }
     game.trains.forEach((t, k) => {

@@ -41,7 +41,7 @@ export function offerPriority(g, spec = null) {
   const fee = Math.min(MAX_START_FEE, Math.max(MIN_START_FEE, Math.round((km * PER_KM) / 1000) * 1000));
   g.priority = { cargo: spec.cargo, from: spec.from, to: spec.to, fee, stocked: [spec.from], since: g.day };
   announce(g, `Priority shipment: ${CARGO[spec.cargo].name} for ${b.name}`,
-    `A consignment of ${cargoName(spec.cargo)} waits at ${a.name}, to be rushed to ${b.name}. Any train of yours with a ${cargoName(spec.cargo)} car that calls at ${a.name} picks it up. Delivered now it pays ${cash(g, fee)}; the fee falls every month, and at ${cash(g, PRIORITY_MIN_FEE)} the shipment is cancelled.`, 'priority');
+    `A consignment of ${cargoName(spec.cargo)} waits at ${a.name}, to be rushed to ${b.name}. Any train of yours with a ${cargoName(spec.cargo)} car that calls at ${a.name} picks it up. Delivered now it pays ${cash(g, fee)}; the fee falls every month, and at ${cash(g, PRIORITY_MIN_FEE)} the shipment is cancelled.`, 'priority', { urgent: true, show: { station: spec.from } });
   return g.priority;
 }
 

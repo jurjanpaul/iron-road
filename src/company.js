@@ -8,8 +8,10 @@ export function newLedger() {
 }
 
 export const fmtDate = g => `${MONTHS[g.date.month]} ${g.date.year}`;
-export function announce(g, headline, body = '', kind = 'news') {
-  g.news.push({ id: ++g.newsSeq, date: fmtDate(g), headline, body, kind });
+// News. `extra`: { urgent: true } for news that asks something of you now (shown at once, over any dialog, the game
+// waiting), with `show` where to look: { station } or { stocks: true }; { loco } for a new engine's advertisement.
+export function announce(g, headline, body = '', kind = 'news', extra = {}) {
+  g.news.push({ id: ++g.newsSeq, date: fmtDate(g), headline, body, kind, ...extra });
 }
 
 // Companies are numbered: YOU (0) is your railroad, rivals are 1… (g.rivals[owner - 1]).
