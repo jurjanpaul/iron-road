@@ -10,7 +10,7 @@
 // 'wagon', k }), a stop just removed `d.undo`, a wagon tapped `d.tapped` ({ k, i }).
 // click() takes the control's buttons and says if it took one; drag() starts a drag at a dot or a wagon.
 import { esc, byName } from './common.js';
-import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed } from '../game.js';
+import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed, carsNeeded, wagonsNeeded } from '../game.js';
 import { stopCargo } from '../trains.js';
 import { CARGO, economyOf } from '../economy.js';
 import { T, YOU } from '../world.js';
@@ -42,7 +42,6 @@ const GHOST = `<svg viewBox="0 ${BAND[0]} ${GW} ${BAND[1] - BAND[0]}" overflow="
 const art = c => cropArt(carArt(c, false), ...BAND);
 const pickPicture = c => { const a = cropArt(carArt(c, true), ...BAND); return a.replace('<svg ', `<svg width="${Math.round((a.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
 const part = (a, inner, cls, attrs = '', tag = 'span') => `<${tag} class="${cls}"${attrs} style="flex: ${a.w} 1 0; max-width: ${(a.w * K).toFixed(1)}px">${inner}</${tag}>`;
-export const longestSet = plan => Math.max(0, ...plan.map(s => s.wagons?.length ?? 0));
 
 export function routePlan(game, d) {
   const name = id => esc(game.stations[id].name);
@@ -114,10 +113,14 @@ export function routePlan(game, d) {
     const back = n >= 2 && !problem ? `<div class="route-back"><span class="dot back-dot" aria-hidden="true">${BACK}</span>back to ${name(d.plan[0].station)}</div>` : '';
     const note = problem ? `<p class="route-note warn-note">${esc(problem)}</p>`
       : n < 2 ? `<p class="muted">${n ? 'Add the next stop.' : 'Add the stations in the order the train should call; a station may come more than once.'}</p>` : '';
-    const most = longestSet(d.plan), more = owned == null ? 0 : Math.max(0, most - owned), many = k => `<b>${k} wagon${k === 1 ? '' : 's'}</b>`;
-    // what the train owns (new: will own): as many wagons as its longest set; a refit buys only those it lacks
-    const summary = !n ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}: its longest set</p>`
-      : `<p class="summary">The train owns ${many(owned)}${more ? ` · its longest set needs ${more} more` : ''}</p>`;
+    // what the train owns (new: will own): of each kind of wagon the most any stop's set has (said by kind when there
+    // are more kinds than one); a refit buys only those it lacks
+    const need = wagonsNeeded(d.plan), most = carsNeeded(d.plan), more = owned == null ? 0 : Math.max(0, most - owned);
+    const many = k => `<b>${k} wagon${k === 1 ? '' : 's'}</b>`;
+    const kinds = Object.entries(need).sort(([a, x], [b, y]) => y - x || CARGO[a].name.localeCompare(CARGO[b].name)).map(([c, k]) => `${k} ${CARGO[c].name.toLowerCase()}`);
+    const byKind = kinds.length > 1 ? `: ${kinds.join(', ')}` : '';
+    const summary = !n ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}${byKind}</p>`
+      : `<p class="summary">The train owns ${many(owned)}${more ? ` · its stops need ${more} more${byKind}` : ''}</p>`;
     return `<div class="plan"><div class="route-line${n ? '' : ' empty'}"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco)).join('')}</ol>
       <div class="route-end">${n < MAX_STOPS ? `<div class="add-stop-row"><span class="dot open" aria-hidden="true"></span><button class="add-stop" data-add-stop>Add stop</button></div>` : ''}${back}</div></div>
       ${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}

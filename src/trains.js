@@ -56,7 +56,7 @@ export function planProblem(g, plan) {
 }
 
 // A train is bought with its plan: `stops` as stops ({ station, wagons }), or as station ids with `cars` the wagons
-// it leaves the first with (planOf). It owns as many wagons as its longest set, all paid for now.
+// it leaves the first with (planOf). It owns the wagons its sets need (carsNeeded), all paid for now.
 export function buyTrain(g, locoId, cars, stops) {
   const loco = availableLocos(g).find(l => l.id === locoId);
   if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
@@ -64,7 +64,7 @@ export function buyTrain(g, locoId, cars, stops) {
   if (bad) return { ok: false, error: bad };
   const shop = engineShopFor(g, g.stations[plan[0].station]);
   if (!shop) return { ok: false, error: `No engine shop is connected to ${g.stations[plan[0].station].name}: build one on its line` };
-  if (!spend(g, loco.price + longestSet(plan) * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash' };
+  if (!spend(g, loco.price + carsNeeded(plan) * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash' };
   // numbers are never reused, even after a train is retired
   const id = Math.max(g.trainSeq ?? 0, ...g.trains.map(t => t.id + 1));
   g.trainSeq = id + 1;
@@ -104,13 +104,24 @@ export function planOf(cars, stops) {
     return { station, wagons: before ? [...before] : null };
   });
 }
-const longestSet = route => Math.max(0, ...route.map(s => s.wagons?.length ?? 0));
+// The wagons a route's sets need: of each kind, as many as the most any one set has; added up. (A train leaving
+// two mail at one stop and two coal at another needs four.) wagonsNeeded: by kind.
+export function wagonsNeeded(route) {
+  const most = {};
+  for (const s of route) {
+    const here = {};
+    for (const c of s.wagons ?? []) here[c] = (here[c] ?? 0) + 1;
+    for (const [c, n] of Object.entries(here)) most[c] = Math.max(most[c] ?? 0, n);
+  }
+  return most;
+}
+export const carsNeeded = route => Object.values(wagonsNeeded(route)).reduce((a, b) => a + b, 0);
 // A train's wagons: one list, each wagon its type and its load (null, or { type, from, loadedDay }).
 export const wagonsOf = types => types.map(type => ({ type, load: null }));
 export const carTypes = train => train.wagons.map(w => w.type);
-// The wagons a train owns: those of its longest set, or more while it still runs with more (until it calls where
-// it leaves some). As in the original, you pay only when that number goes up.
-export const ownedCars = train => Math.max(train.wagons.length, longestSet(train.route));
+// The wagons a train owns: those its sets need, or more while it still runs with more (until it calls where it
+// leaves some). As in the original, you pay only when that number goes up.
+export const ownedCars = train => Math.max(train.wagons.length, carsNeeded(train.route));
 // Where a train is in its route, asked only through these (its fields: state, stopIdx, nextIdx, at):
 // the station it stands at, when not on its way: its shop, a stop, or a station its new route left out;
 export const standsAt = (g, train) => g.stations[train.state === 'shop' ? train.builtAt : train.at ?? stopStation(train, train.stopIdx)];
@@ -123,12 +134,12 @@ export function stopNext(train) {
   return train.at != null ? null : (train.stopIdx + 1) % train.route.length;
 }
 // A refit: a new plan (`route` as stops, or `stops` as station ids with `cars` for the first). Wagons added to the
-// most the train owns are paid for now. The train is never moved: a new route takes over from where it is (see
+// wagons the train owns are paid for now. The train is never moved: a new route takes over from where it is (see
 // reroute), and it changes wagons where a stop says so, after delivering there: at once if it stands at that stop.
 export function refitTrain(g, train, { route, cars, stops }) {
   const plan = planOf(cars, route ?? stops), bad = planProblem(g, plan);
   if (bad) return { ok: false, error: bad };
-  const added = Math.max(0, longestSet(plan) - ownedCars(train));
+  const added = Math.max(0, carsNeeded(plan) - ownedCars(train));
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
   if (!same(plan.map(s => s.station), routeOf(train))) changeRoute(g, train, plan);
   else train.route = plan;

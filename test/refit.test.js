@@ -53,7 +53,7 @@ test('new wagons for the stop it heads for: paid for now, put on there after it 
   t.wagons[0].load = { type: 'mail', from: 0, loadedDay: g.day }; t.wagons[1].load = { type: 'passengers', from: 0, loadedDay: g.day };
   const cash = g.cash, at = where(t);
   assert.ok(refitTrain(g, t, { route: [{ station: 0, wagons: ['mail', 'passengers'] }, { station: 2, wagons: ['passengers', 'coal', 'coal'] }] }).ok);
-  assert.equal(cash - g.cash, CAR_PRICE, 'one car more: paid for now');
+  assert.equal(cash - g.cash, 2 * CAR_PRICE, 'two coal besides its mail and passengers: two more, paid for now');
   assert.deepEqual(carTypes(t), ['mail', 'passengers'], 'still its old wagons on the way');
   assert.deepEqual(where(t), at);
   const delivered = t.delivered;

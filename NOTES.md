@@ -86,7 +86,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - Wagons per stop, as in the original: a route stop is `{ station, wagons }` (wagons: the types the train leaves it
   with; every stop names them since save format 13, a new stop starting as a copy of the one before: `planOf`). On arrival, after delivering, a stop's wagons go on
   (`changeCars`: loads in cars of a kind kept stay, the rest go back on the platform). A train owns
-  `ownedCars` = its longest set (or more while it still runs with more); a buy or refit pays only for an increase
+  `ownedCars` = `carsNeeded(route)`: of each kind the most any one set has, added up (`wagonsNeeded`: by kind;
+  two mail at one stop and two coal at another is four), or more while it still runs with more; a buy or refit pays only for an increase
   (book value and upkeep count owned cars). A station lost in a rate war: `routeWithout` gives its wagons to the next
   stop. Save format 12 (migration 11): the first stop gets the train's wagons (or its pending `newCars`, also put on
   its next stop). The control: `src/ui/route-plan.js`, drawn as a route line (no boxes): a gold line down the left through

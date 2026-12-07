@@ -1,7 +1,7 @@
 // Buy a Train, or refit one: locomotive, and route with the wagons for each stop (route-plan.js).
 import { esc, money, fillSheet, dialogNote } from './common.js';
-import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, planProblem, openStations, ownedCars } from '../game.js';
-import { routePlan, longestSet } from './route-plan.js';
+import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, planProblem, openStations, ownedCars, carsNeeded } from '../game.js';
+import { routePlan } from './route-plan.js';
 import { locoArt } from '../render/locoart.js';
 import { YOU } from '../world.js';
 
@@ -49,7 +49,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   const footer = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
     // too little cash: say so, and don't offer the button (a refit that costs nothing is fine, even in the red)
-    const cars = longestSet(d.plan), cost = existing ? refitCost() : loco.price + cars * CAR_PRICE;
+    const cars = carsNeeded(d.plan), cost = existing ? refitCost() : loco.price + cars * CAR_PRICE;
     const short = cost > 0 && cost > game.cash;
     const ready = d.plan.length >= 2 && !planProblem(game, d.plan) && (existing || shopFor()) && !short // (no wagons is fine: an engine alone)
       && (!existing || d.name.trim()); // (and a refitted train keeps a name)
@@ -64,8 +64,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     const html = footer(), now = sheet.querySelector('footer');
     if (now && html !== shown) { now.outerHTML = html; shown = html; }
   };
-  // only cars beyond the most the train owns are paid for
-  const added = () => Math.max(0, longestSet(d.plan) - ownedCars(existing));
+  // only cars beyond those the train owns are paid for
+  const added = () => Math.max(0, carsNeeded(d.plan) - ownedCars(existing));
   const refitCost = () => added() * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);
   function refitNote() {
     const n = added();

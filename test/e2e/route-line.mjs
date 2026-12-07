@@ -131,6 +131,19 @@ const lineColor = await p.$eval(card(0), el => getComputedStyle(el, '::before').
 assert.equal(await p.$eval('#modal .route-back .dot', el => getComputedStyle(el).color), lineColor, 'the arrow in the line’s colour');
 assert.match(await p.textContent('#modal .route-end .route-back'), new RegExp(`back to ${await p.evaluate(i => window.__game.game.stations[i].name, A)}`));
 
+// the wagons the train needs: of each kind the most any stop has, added up (said by kind); the price counts those
+{
+  await p.click(`${card(2)} .ghost-wagon`); await p.click('#modal [data-wagon-choice="mail"]');
+  const plan = await planOnPage(p), most = {};
+  for (const st of plan) { const here = {}; for (const c of st.wagons) here[c] = (here[c] ?? 0) + 1; for (const [c, n] of Object.entries(here)) most[c] = Math.max(most[c] ?? 0, n); }
+  const need = Object.values(most).reduce((a, b) => a + b, 0), longest = Math.max(...plan.map(st => st.wagons.length));
+  assert.ok(need > longest, `(a plan where that differs from the longest set: ${need} vs ${longest})`);
+  const text = await p.textContent('#modal .plan .summary');
+  assert.match(text, new RegExp(`needs ${need} wagons: `), `the summary (${text})`);
+  assert.match(text, /\d+ mail/, 'by kind');
+  assert.match(await p.textContent('#modal footer'), new RegExp(`\\+ ${need} cars at`), 'the price counts them');
+}
+
 // dragged by its handle (touch): stop 3 to the top
 {
   const before = (await planOnPage(p)).map(s => s.station);

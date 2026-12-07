@@ -1,11 +1,11 @@
 // Wagons per stop, as in the original: each stop of a route may name the wagons the train leaves it with (the first
-// always does); elsewhere it keeps what it came with. A train owns as many wagons as its longest set, and you pay
-// only when that number goes up.
+// always does); elsewhere it keeps what it came with. A train owns, of each kind of wagon, as many as the most any of
+// its sets has: the number of its wagons is the sum of those. You pay only when that number goes up.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, advance, CAR_PRICE, carTypes, stopStation, planProblem, ownedCars, trainBookValue, routeWithout, leavesWith } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, advance, CAR_PRICE, carTypes, stopStation, planProblem, ownedCars, carsNeeded, trainBookValue, routeWithout, leavesWith } from '../src/game.js';
 import { MIGRATIONS } from '../src/save.js';
 
 // Ash, Birch and Cedar in a row, joined by one line; Ash has the free engine shop
@@ -44,7 +44,17 @@ test('the first stop must name its wagons; no set longer than a train pulls', ()
   assert.equal(buyTrain(g, loco(g), null, plan([0], [2, ['mail']])).ok, false);
 });
 
-test('a new train is paid for with its longest set, and leaves its first stop with that stop\'s wagons', () => {
+test('the wagons a train needs: of each kind the most any set has, added up', () => {
+  const g = line(), cash = g.cash;
+  const { train: t, ok } = buyTrain(g, loco(g), null, plan([0, ['mail', 'mail']], [1, ['coal', 'coal']], [2, ['mail', 'coal']]));
+  assert.ok(ok);
+  assert.equal(ownedCars(t), 4, 'two mail and two coal, not the longest set (2)');
+  assert.equal(cash - g.cash, t.loco.price + 4 * CAR_PRICE, 'all paid for');
+  assert.equal(carsNeeded(plan([0, ['mail', 'coal', 'coal']], [1, ['coal', 'coal', 'coal', 'mail', 'mail']])), 5, 'three coal, two mail');
+  assert.equal(carsNeeded(plan([0, []], [1])), 0, 'an engine alone');
+});
+
+test('a new train is paid for with what its sets need, and leaves its first stop with that stop\'s wagons', () => {
   const g = line(), cash = g.cash;
   const { train: t, ok } = buyTrain(g, loco(g), null, plan([0, ['mail']], [1, ['mail', 'coal', 'coal']], [2]));
   assert.ok(ok);
@@ -82,14 +92,18 @@ test('a loaded wagon of a kind it keeps stays aboard when it changes; the others
   assert.ok((g.stations[1].waiting.goods ?? 0) >= Math.min(goods + 1, 1), 'the goods left at Birch');
 });
 
-test('a refit pays only for wagons beyond the most the train owns', () => {
+test('a refit pays only for wagons beyond what the train owns', () => {
   const g = line();
   const { train: t } = buyTrain(g, loco(g), null, plan([0, ['mail', 'mail']], [2]));
   let cash = g.cash;
+  assert.ok(refitTrain(g, t, { route: plan([0, ['mail']], [2, ['mail', 'mail']]) }).ok);
+  assert.equal(g.cash, cash, 'two mail at most: no more than it owns');
   assert.ok(refitTrain(g, t, { route: plan([0, ['mail', 'mail']], [2, ['coal', 'coal']]) }).ok);
-  assert.equal(g.cash, cash, 'two at Cedar: no more than it owns');
+  assert.equal(cash - g.cash, 2 * CAR_PRICE, 'two coal besides its two mail: two more');
+  assert.equal(ownedCars(t), 4);
+  cash = g.cash;
   assert.ok(refitTrain(g, t, { route: plan([0, ['mail', 'mail']], [2, ['coal', 'coal', 'coal']]) }).ok);
-  assert.equal(cash - g.cash, CAR_PRICE, 'three: one more');
+  assert.equal(cash - g.cash, CAR_PRICE, 'a third coal: one more');
   cash = g.cash;
   assert.ok(refitTrain(g, t, { route: plan([0, ['mail']], [2]) }).ok);
   assert.equal(g.cash, cash, 'fewer costs nothing');
