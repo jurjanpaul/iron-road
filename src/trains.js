@@ -45,6 +45,19 @@ export function routeProblem(g, stops) {
   return null;
 }
 
+// A plan as it is saved: each run of one station in a row becomes one stop, with the wagons of the last of the run in
+// the order the train calls; from the last stop back to the first too (there, the first's: it comes after). While a
+// route is built, a station may follow itself; the train never calls twice in a row.
+export function simplifyPlan(plan) {
+  const out = [];
+  for (const s of plan) {
+    if (out.length && out.at(-1).station === s.station) out[out.length - 1] = s;
+    else out.push(s);
+  }
+  while (out.length > 1 && out.at(-1).station === out[0].station) out.pop();
+  return out;
+}
+
 // What is wrong with a plan (a route whose stops name the wagons the train leaves them with), if anything: its
 // stations as for any route (routeProblem); the first stop names its wagons; no set longer than a train pulls.
 export function planProblem(g, plan) {
@@ -60,7 +73,7 @@ export function planProblem(g, plan) {
 export function buyTrain(g, locoId, cars, stops) {
   const loco = availableLocos(g).find(l => l.id === locoId);
   if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
-  const plan = planOf(cars, stops), bad = planProblem(g, plan);
+  const plan = simplifyPlan(planOf(cars, stops)), bad = planProblem(g, plan);
   if (bad) return { ok: false, error: bad };
   const shop = engineShopFor(g, g.stations[plan[0].station]);
   if (!shop) return { ok: false, error: `No engine shop is connected to ${g.stations[plan[0].station].name}: build one on its line` };
@@ -137,7 +150,7 @@ export function stopNext(train) {
 // wagons the train owns are paid for now. The train is never moved: a new route takes over from where it is (see
 // reroute), and it changes wagons where a stop says so, after delivering there: at once if it stands at that stop.
 export function refitTrain(g, train, { route, cars, stops }) {
-  const plan = planOf(cars, route ?? stops), bad = planProblem(g, plan);
+  const plan = simplifyPlan(planOf(cars, route ?? stops)), bad = planProblem(g, plan);
   if (bad) return { ok: false, error: bad };
   const added = Math.max(0, carsNeeded(plan) - ownedCars(train));
   if (added && !spend(g, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };

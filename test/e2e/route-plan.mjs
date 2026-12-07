@@ -3,7 +3,7 @@
 // with those wagons; stops added through a station box with a search field, removed from the top of it (with Undo),
 // and moved by dragging their grip, by mouse or by touch. Buy train with your station in focus starts there.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, clickTile, addStop, addWagon, takeOff, planOnPage, buildStations } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, clickTile, addStop, addWagon, takeOff, planOnPage, buildStations, setRoute } from '../browser.mjs';
 
 const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
@@ -34,7 +34,7 @@ await p.click('#modal [data-add-stop]');
 await p.waitForSelector('#modal .pick-pop input[name="find-station"]');
 assert.equal(await p.locator('#modal .pick-pop .no-station').count(), 0, 'a new stop: no "— no station —"');
 assert.match(await p.locator(`#modal [data-station-choice="${C}"]`).textContent(), /stop 1/);
-assert.ok(await p.locator(`#modal [data-station-choice="${C}"]`).isDisabled(), 'not C straight after C');
+assert.equal(await p.locator(`#modal [data-station-choice="${C}"]`).isDisabled(), false, 'C straight after C may be chosen (simplified when saved)');
 const nameOf = id => p.evaluate(i => window.__game.game.stations[i].name, id);
 await p.fill('#modal .pick-pop input[name="find-station"]', (await nameOf(A)).slice(0, 4));
 const shown = await p.locator('#modal .pick-pop [data-station-choice]:visible').evaluateAll(bs => bs.map(b => +b.dataset.stationChoice));
@@ -115,6 +115,24 @@ const t = await p.evaluate(() => window.__game.game.trains.at(-1).route);
 assert.deepEqual(t.map(s => s.station), [C, A, B, D]);
 assert.ok(t.every(s => Array.isArray(s.wagons)), 'every stop names its wagons');
 assert.deepEqual(t[3].wagons, t[2].wagons, 'D, added last: those of the stop before it');
+
+// any station may follow any (the same one too): no station in the list is barred; a route with repeats is saved
+// simplified (each run of one station one call; the end matching the start: the start)
+{
+  await closeModals(p);
+  await p.keyboard.press('b');
+  await p.waitForSelector('#modal .plan');
+  await setRoute(p, [ids[0], ids[1], ids[1], ids[0]]);
+  await p.click('#modal [data-add-stop]');
+  assert.equal(await p.locator('#modal .pick-pop [data-station-choice]:disabled').count(), 0, 'none barred');
+  await p.click('#modal [data-pick-close]');
+  assert.equal(await p.locator('#modal [data-buy]:disabled').count(), 0, 'such a route may be bought');
+  assert.doesNotMatch(await p.textContent('#modal .plan'), /twice in a row|No need to end/);
+  const before = await p.evaluate(() => window.__game.game.trains.length);
+  await p.click('#modal [data-buy]');
+  const route = await p.evaluate(n => window.__game.game.trains[n].route.map(s => s.station), before);
+  assert.deepEqual(route, [ids[0], ids[1]], 'saved simplified');
+}
 
 assert.deepEqual(errors, []);
 await b.close();

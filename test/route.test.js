@@ -68,17 +68,19 @@ test('a route may call at a station more than once: A, B, C, B (and back to A)',
   assert.deepEqual(seen.slice(0, 8), [a, b, c, b, a, b, c, b], 'A B C B, and round again');
 });
 
-test('never the same station twice in a row, nor ending where it starts (it goes back there by itself)', () => {
+test('the same station twice in a row, or the end where it starts: simplified to one call (it goes back there by itself)', () => {
   const g = tenStations();
   const [a, b, c] = g.stations.map(s => s.id);
-  for (const stops of [[a, a, b], [a, b, b, c], [a, b, c, a]]) {
+  for (const [stops, saved] of [[[a, a, b], [a, b]], [[a, b, b, c], [a, b, c]], [[a, b, c, a], [a, b, c]]]) {
     const r = buyTrain(g, engine(g), ['mail'], stops);
-    assert.equal(r.ok, false, `${stops}`);
-    assert.match(r.error, /twice in a row|back to/, r.error);
+    assert.ok(r.ok, `${stops}: ${r.error}`);
+    assert.deepEqual(r.train.route.map(s => s.station), saved, `${stops}`);
   }
-  assert.ok(buyTrain(g, engine(g), ['mail'], [a, b, a, c]).ok, 'A B A C is fine');
+  assert.deepEqual(buyTrain(g, engine(g), ['mail'], [a, b, a, c]).train.route.map(s => s.station), [a, b, a, c], 'A B A C stays');
+  assert.equal(buyTrain(g, engine(g), ['mail'], [a, a]).ok, false, 'one station: too few stops');
   const t = g.trains[0];
-  assert.equal(refitTrain(g, t, { cars: ['mail'], stops: [b, c, c] }).ok, false);
+  assert.ok(refitTrain(g, t, { cars: ['mail'], stops: [b, c, c] }).ok);
+  assert.deepEqual(t.route.map(s => s.station), [b, c]);
 });
 
 test('a station dropped from a route: stops left side by side and the same are merged', () => {

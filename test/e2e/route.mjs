@@ -37,19 +37,19 @@ await setRoute(p, [A, B, C, B]);
 assert.deepEqual(await route(), [A, B, C, B], 'the route in calling order, B twice');
 await p.click('#modal [data-add-stop]');
 assert.match(await p.locator(`#modal [data-station-choice="${B}"]`).textContent(), /stop 2, 4/, "B's choice shows both its places");
-assert.ok(await p.locator(`#modal [data-station-choice="${B}"]`).isDisabled(), 'not B again straight after B');
+assert.equal(await p.locator(`#modal [data-station-choice="${B}"]`).isDisabled(), false, 'B again straight after B may be chosen');
 await p.click('#modal [data-pick-close]');
 assert.match(await p.textContent('#modal .route-back'), /back to/);
 await p.screenshot({ path: 'shots/route-repeat.png' });
-// remove C: B and B side by side, which a route may not have: a note, and no buying
+// remove C: B and B side by side, which is fine while the route is built (saved as one call), and so is ending at A,
+// where the route starts (the train goes back there by itself)
 await p.click('#modal [data-pick-station="2"]');
 await p.click('#modal .pick-pop .no-station');
 assert.deepEqual(await route(), [A, B, B]);
-assert.match(await p.textContent('#modal .route-note'), /twice in a row/);
-assert.ok(await p.locator('#modal [data-buy]').isDisabled());
-// the last stop cannot be A, where the route starts (the train goes back there by itself)
+assert.equal(await p.locator('#modal .route-note').count(), 0, 'no complaint');
+assert.ok(await p.locator('#modal [data-buy]').isEnabled());
 await p.click('#modal [data-pick-station="2"]');
-assert.ok(await p.locator(`#modal [data-station-choice="${A}"]`).isDisabled(), 'not ending where it starts');
+assert.equal(await p.locator(`#modal [data-station-choice="${A}"]`).isDisabled(), false, 'A may end it');
 await p.click('#modal [data-pick-close]');
 // on to C, and the second B becomes A: fine
 await addStop(p, C);

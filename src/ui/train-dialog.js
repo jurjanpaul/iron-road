@@ -1,6 +1,6 @@
 // Buy a Train, or refit one: locomotive, and route with the wagons for each stop (route-plan.js).
 import { esc, money, fillSheet, dialogNote } from './common.js';
-import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, planProblem, openStations, ownedCars, carsNeeded } from '../game.js';
+import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, planProblem, openStations, ownedCars, carsNeeded, simplifyPlan } from '../game.js';
 import { routePlan } from './route-plan.js';
 import { pickList, placeList, keepPlaced } from './pick-list.js';
 import { locoArt } from '../render/locoart.js';
@@ -49,9 +49,9 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   const footer = () => {
     const loco = LOCOS.find(l => l.id === d.loco);
     // too little cash: say so, and don't offer the button (a refit that costs nothing is fine, even in the red)
-    const cars = carsNeeded(d.plan), cost = existing ? refitCost() : loco.price + cars * CAR_PRICE;
+    const cars = carsNeeded(simplifyPlan(d.plan)), cost = existing ? refitCost() : loco.price + cars * CAR_PRICE;
     const short = cost > 0 && cost > game.cash;
-    const ready = d.plan.length >= 2 && !planProblem(game, d.plan) && (existing || shopFor()) && !short // (no wagons is fine: an engine alone)
+    const ready = d.plan.length >= 2 && !planProblem(game, simplifyPlan(d.plan)) && (existing || shopFor()) && !short // (no wagons is fine: an engine alone)
       && (!existing || d.name.trim()); // (and a refitted train keeps a name)
     return `<footer><span>${existing ? refitNote() : `Price <b>${money(cost)}</b> <small>engine ${money(loco.price)} + ${cars} car${cars === 1 ? '' : 's'} at ${money(CAR_PRICE)}</small>`}
           ${short ? `<small class="warn-note">Not enough cash: you have ${money(game.cash)}</small>` : ''}</span>
@@ -65,7 +65,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     if (now && html !== shown) { now.outerHTML = html; shown = html; }
   };
   // only cars beyond those the train owns are paid for
-  const added = () => Math.max(0, carsNeeded(d.plan) - ownedCars(existing));
+  const added = () => Math.max(0, carsNeeded(simplifyPlan(d.plan)) - ownedCars(existing)); // (as it will be saved)
   const refitCost = () => added() * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);
   function refitNote() {
     const n = added();

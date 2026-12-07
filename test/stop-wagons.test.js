@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, advance, CAR_PRICE, carTypes, stopStation, planProblem, ownedCars, carsNeeded, trainBookValue, routeWithout, leavesWith } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, advance, CAR_PRICE, carTypes, stopStation, planProblem, ownedCars, carsNeeded, simplifyPlan, trainBookValue, routeWithout, leavesWith } from '../src/game.js';
 import { MIGRATIONS } from '../src/save.js';
 
 // Ash, Birch and Cedar in a row, joined by one line; Ash has the free engine shop
@@ -164,4 +164,27 @@ test('every stop of a bought or refitted train names its wagons: those of the st
 test('saves with "same" stops (format 12): each gets the wagons of the stop before it', () => {
   const state = { trains: [{ id: 0, wagons: [], route: plan([3, ['mail']], [4], [5, ['coal']], [6]) }] };
   assert.deepEqual(MIGRATIONS[12](state).trains[0].route, plan([3, ['mail']], [4, ['mail']], [5, ['coal']], [6, ['coal']]));
+});
+
+// A route may name the same station twice in a row (and end where it began) while it is built: on saving, each run of
+// one station becomes one stop, with the wagons of the last of the run in the order the train calls (from the last
+// stop back to the first: the first's).
+test('a plan simplified: repeats in a row become one stop, the last one’s wagons kept; the end matching the start too', () => {
+  const s = (station, wagons) => ({ station, wagons });
+  assert.deepEqual(simplifyPlan([s(0, ['mail']), s(0, ['coal']), s(1, ['mail'])]), [s(0, ['coal']), s(1, ['mail'])]);
+  assert.deepEqual(simplifyPlan([s(0, ['mail']), s(1, []), s(1, ['coal']), s(1, ['grain']), s(2, [])]), [s(0, ['mail']), s(1, ['grain']), s(2, [])]);
+  assert.deepEqual(simplifyPlan([s(0, ['mail']), s(1, []), s(0, ['coal'])]), [s(0, ['mail']), s(1, [])], 'the end matching the start: the start’s');
+  assert.deepEqual(simplifyPlan([s(0, ['a']), s(0, ['b']), s(1, []), s(0, ['c']), s(0, ['d'])]), [s(0, ['b']), s(1, [])], 'both at once');
+  assert.deepEqual(simplifyPlan([s(0, ['a']), s(0, ['b'])]), [s(0, ['b'])], 'one station: one stop (too few to run)');
+  assert.deepEqual(simplifyPlan([s(0, ['a']), s(1, []), s(2, [])]), [s(0, ['a']), s(1, []), s(2, [])], 'nothing to do');
+});
+
+test('a train bought or refitted with repeats in its route: saved simplified', () => {
+  const g = line();
+  const { train: t, ok } = buyTrain(g, loco(g), null, plan([0, ['mail']], [0, ['mail', 'mail']], [2, ['coal']], [0, ['grain']]));
+  assert.ok(ok);
+  assert.deepEqual(t.route.map(s => [s.station, s.wagons]), [[0, ['mail', 'mail']], [2, ['coal']]]);
+  assert.equal(ownedCars(t), 3, 'paid for what the simplified route needs');
+  assert.ok(refitTrain(g, t, { route: plan([0, ['mail']], [2, []], [2, ['mail']], [1, []]) }).ok);
+  assert.deepEqual(t.route.map(s => [s.station, s.wagons]), [[0, ['mail']], [2, ['mail']], [1, []]]);
 });

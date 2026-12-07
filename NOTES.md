@@ -141,7 +141,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - **Track and trains:** no signals, no collisions; diagonals allowed, no sharp corners. Suggested routes
   (`findBuildPath`) weigh length, bends and crossings, run nearly straight, and reuse your own track with smooth
   forks. Trains reverse at any station on their way. Routes: 2–9 stops (`MAX_STOPS`; the original four), a station
-  may come again but not twice in a row nor last when first (`routeProblem`). Touch steering: taps add waypoints
+  may come again but not twice in a row nor last when first (`routeProblem`); a plan with such repeats (the dialog
+  allows them while a route is built) is saved simplified (`simplifyPlan`: each run of one station one stop, with
+  the wagons of its last in calling order; the end matching the start: the start's). Touch steering: taps add waypoints
   (`routeVia`), tapping the route cuts it back (`st.fixed`), tapping the end builds.
 - **Stations:** start as depots and are upgraded; never turn once built (except a first one on bare ground, once).
   Engine shops: the first station's free; a new train is built at the shop nearest along the track to its first stop.

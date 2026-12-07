@@ -10,7 +10,7 @@
 // click() takes the control's buttons and says if it took one; tap() a tap beside them; drag() starts a drag at a
 // stop's dot or handle, or at a wagon; hover() and unhover() show a name under the mouse.
 import { esc, byName } from './common.js';
-import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed, carsNeeded, wagonsNeeded } from '../game.js';
+import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed, carsNeeded, wagonsNeeded, simplifyPlan } from '../game.js';
 import { stopCargo } from '../trains.js';
 import { CARGO, economyOf } from '../economy.js';
 import { T, YOU } from '../world.js';
@@ -78,15 +78,13 @@ export function routePlan(game, d) {
       ${d.pick?.kind === 'wagon' && d.pick.k === k ? wagonBox(k) : ''}</li>`;
   }
   // the stations to choose from for stop k (k = the number of stops: a new one), A to Z; each says where it already
-  // is on the route; not the station of a stop next to it (the last stop's next is the first). For a stop already
-  // there, first "— no station —": removes it.
+  // is on the route. Any may follow any, the same one too (the route is simplified when saved: simplifyPlan). For a
+  // stop already there, first "— no station —": removes it.
   function stationBox(k) {
-    const ids = stops(), n = ids.length + (k === ids.length ? 1 : 0);
-    const neighbours = n < 2 ? [] : [ids[(k - 1 + n) % n], k + 1 < n ? ids[k + 1] : ids[0]];
+    const ids = stops();
     const choice = s => {
       const at = ids.flatMap((id, j) => (id === s.id ? [j + 1] : []));
-      const no = s.id !== ids[k] && neighbours.includes(s.id);
-      return `<li><button data-station-choice="${s.id}" data-name="${esc(s.name.toLowerCase())}" class="${s.id === ids[k] ? 'hl' : ''}" ${no ? 'disabled' : ''}>${esc(s.name)}${s.owner !== YOU ? ' <small>rate war</small>' : ''}${at.length ? `<span class="tag">stop ${at.join(', ')}</span>` : ''}</button></li>`;
+      return `<li><button data-station-choice="${s.id}" data-name="${esc(s.name.toLowerCase())}" class="${s.id === ids[k] ? 'hl' : ''}">${esc(s.name)}${s.owner !== YOU ? ' <small>rate war</small>' : ''}${at.length ? `<span class="tag">stop ${at.join(', ')}</span>` : ''}</button></li>`;
     };
     const all = openStations(game).filter(s => callable(game, s)).sort(byName);
     return pickList({
@@ -110,14 +108,15 @@ export function routePlan(game, d) {
     });
   }
   function html(loco, { owned = null } = {}) {
-    const n = d.plan.length, problem = n >= 2 && planProblem(game, d.plan);
+    // (judged, and its wagons counted, as it will be saved: simplified)
+    const n = d.plan.length, saved = simplifyPlan(d.plan), problem = n >= 2 && planProblem(game, saved);
     // the end of the line: Add stop (an open dot), then back to the first stop (or what is wrong, or what to do)
     const back = n >= 2 && !problem ? `<div class="route-back"><span class="dot back-dot" aria-hidden="true">${BACK}</span>back to ${name(d.plan[0].station)}</div>` : '';
     const note = problem ? `<p class="route-note warn-note">${esc(problem)}</p>`
       : n < 2 ? `<p class="muted">${n ? 'Add the next stop.' : 'Add the stations in the order the train should call; a station may come more than once.'}</p>` : '';
     // what the train owns (new: will own): of each kind of wagon the most any stop's set has (said by kind when there
     // are more kinds than one); a refit buys only those it lacks
-    const need = wagonsNeeded(d.plan), most = carsNeeded(d.plan), more = owned == null ? 0 : Math.max(0, most - owned);
+    const need = wagonsNeeded(saved), most = carsNeeded(saved), more = owned == null ? 0 : Math.max(0, most - owned);
     const many = k => `<b>${k} wagon${k === 1 ? '' : 's'}</b>`;
     const kinds = Object.entries(need).sort(([a, x], [b, y]) => y - x || CARGO[a].name.localeCompare(CARGO[b].name)).map(([c, k]) => `${k} ${CARGO[c].name.toLowerCase()}`);
     const byKind = kinds.length > 1 ? `: ${kinds.join(', ')}` : '';
