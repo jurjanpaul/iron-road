@@ -1,27 +1,25 @@
 // The route-and-wagons control (in the train dialog), drawn as a route: a gold line down the left through each stop's
 // numbered dot (drag the dot to move the stop); beside it the station's name as large text (tap it: the stations to
 // choose from, with a search field; "— no station —" removes the stop; a long one wraps), the stop's × and its handle;
-// under it the train
-// the stop is left with, heading right, a ghost wagon at its back to add a wagon (a list with pictures). A wagon tapped
-// shows its name, with a × that takes it off. At the end of the line Add stop (an open dot), then back to the first
-// stop. Every stop has wagons of its own: a new one starts with (a copy of) those of the stop before it. The lists
-// open over the dialog (on a phone, as a card near the bottom of the screen), so opening and closing them never
-// changes its length. Works on `d.plan` ([{ station, wagons }]); the open list is `d.pick` ({ kind: 'station' |
-// 'wagon', k }), a stop just removed `d.undo`, a wagon tapped `d.tapped` ({ k, i }).
-// click() takes the control's buttons and says if it took one; drag() starts a drag at a dot or a wagon.
+// under it the train the stop is left with, heading right, a ghost wagon at its back to add a wagon (a list with
+// pictures). A wagon tapped shows its name, with a × that takes it off; the engine tapped, its name and the train's
+// speed. At the end of the line Add stop (an open dot), then back to the first stop. Every stop has wagons of its own:
+// a new one starts with (a copy of) those of the stop before it. The lists open over the dialog (pick-list.js).
+// Works on `d.plan` ([{ station, wagons }]); the open list is `d.pick` ({ kind: 'station' | 'wagon', k }), a stop
+// just removed `d.undo`, what is tapped `d.tapped` ({ k, i }: i a wagon's place in its set, or 'engine').
+// click() takes the control's buttons and says if it took one; tap() a tap beside them; drag() starts a drag at a
+// stop's dot or handle, or at a wagon; hover() and unhover() show a name under the mouse.
 import { esc, byName } from './common.js';
 import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed, carsNeeded, wagonsNeeded } from '../game.js';
 import { stopCargo } from '../trains.js';
 import { CARGO, economyOf } from '../economy.js';
 import { T, YOU } from '../world.js';
 import { carArt, locoBackArt, cropArt } from '../render/carart.js';
-import { homeScreenCutHere } from './home-screen.js';
+import { pickList, shades } from './pick-list.js';
 
 // The pictures: the band where wagons are drawn (an engine's chimney rises above it); in a row at most ROW_H pixels
 // high (smaller when the row is narrow), in the picker PICK_H.
 const BAND = [22, 76], ROW_H = 48, PICK_H = 30, K = ROW_H / (BAND[1] - BAND[0]);
-// at the top and foot of an open list: shading, while some of it is out of sight that way
-const MORE = '<div class="shade up" hidden></div><div class="shade down" hidden></div>';
 // a stop's handle, last on its line (drag it, or the stop's dot, to move the stop): three bars, as reorderable lists
 // have them; and the arrow at the end of the line, back to the first stop: down from the line, round and up, in the
 // line's gold (drawn: as a character it is an emoji on an iPhone)
@@ -41,6 +39,9 @@ const GHOST = `<svg viewBox="0 ${BAND[0]} ${GW} ${BAND[1] - BAND[0]}" overflow="
   + `<path d="M${GW / 2} 37.5v11M${GW / 2 - 5.5} 43h11" stroke="#ecd08a" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const art = c => cropArt(carArt(c, false), ...BAND);
 const pickPicture = c => { const a = cropArt(carArt(c, true), ...BAND); return a.replace('<svg ', `<svg width="${Math.round((a.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
+// a name over a wagon or the engine (and the train's speed for the engine): tapped, with a × for a wagon (`off`); under
+// the mouse, `hover`
+const nameTag = ({ name, speed = null, off = null, label = '', cls = '' }) => `<span class="name-tag ${cls}">${esc(name)}${speed ? ` <i>${speed}</i>` : ''}${off ? `<button class="wagon-x" data-off="${off}" title="Take off this ${label} wagon" aria-label="Take off this ${label} wagon">×</button>` : ''}</span>`;
 const part = (a, inner, cls, attrs = '', tag = 'span') => `<${tag} class="${cls}"${attrs} style="flex: ${a.w} 1 0; max-width: ${(a.w * K).toFixed(1)}px">${inner}</${tag}>`;
 
 export function routePlan(game, d) {
@@ -53,15 +54,15 @@ export function routePlan(game, d) {
   function train(k, loco) {
     const own = d.plan[k].wagons, full = own.length >= MAX_CARS;
     const parts = own.map((c, i) => [c, i]).reverse().map(([c, i]) => {
-      const a = art(c), name = CARGO[c].name, label = name.toLowerCase(), tapped = d.tapped?.k === k && d.tapped.i === i;
-      const tag = tapped ? `<span class="wagon-tag">${esc(name)}<button class="wagon-x" data-off="${k}:${i}" title="Take off this ${label} wagon" aria-label="Take off this ${label} wagon">×</button></span>` : '';
+      const a = art(c), name = CARGO[c].name, tapped = d.tapped?.k === k && d.tapped.i === i;
+      const tag = tapped ? nameTag({ name, off: `${k}:${i}`, label: name.toLowerCase(), cls: 'wagon-tag' }) : '';
       return part(a, `${a}${tag}`, `w${tapped ? ' tapped' : ''}`, ` data-name="${esc(name)}" data-i="${i}"`);
     });
-    const ghost = full ? '' : part({ w: GW }, GHOST, 'ghost-wagon', ` data-pick-wagon="${k}" title="Add a wagon" aria-label="Add a wagon at stop ${k + 1}"`, 'button');
+    const ghost = full ? '' : part({ w: GW }, GHOST, 'ghost-wagon', ` data-pick-wagon="${k}" data-opens-list title="Add a wagon" aria-label="Add a wagon at stop ${k + 1}"`, 'button');
     const e = cropArt(locoBackArt(loco), ...BAND), room = Math.max(...d.plan.map((_, j) => length(j, loco))) - length(k, loco) + (full ? GW : 0);
     // the engine: tapped (or under the mouse), its name and the train's speed as it leaves this stop
     const fast = `${speed(own, loco)} mph`, onE = d.tapped?.k === k && d.tapped.i === 'engine';
-    const engine = part(e, `${e}${onE ? `<span class="engine-tag">${esc(loco.name)} <i>${fast}</i></span>` : ''}`, `engine${onE ? ' tapped' : ''}`, ` data-name="${esc(loco.name)}" data-speed="${fast}"`);
+    const engine = part(e, `${e}${onE ? nameTag({ name: loco.name, speed: fast, cls: 'engine-tag' }) : ''}`, `engine${onE ? ' tapped' : ''}`, ` data-name="${esc(loco.name)}" data-speed="${fast}"`);
     return `<div class="train">${ghost}${parts.join('')}${engine}${room > 0 ? part({ w: room }, '', 'room') : ''}</div>`;
   }
   const speed = (cars, loco) => Math.round(trainSpeed({ loco, wagons: cars }, T.CLEAR) * 25);
@@ -69,7 +70,7 @@ export function routePlan(game, d) {
     const open = d.pick && d.pick.k === k;
     return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons.join(',')}">
       <span class="num dot" data-grip="${k}" title="Drag to move this stop" aria-label="Stop ${k + 1}: drag to move it">${k + 1}</span>
-      <div class="plan-head"><button class="station-pick" data-pick-station="${k}">${name(s.station)}<span class="caret">▾</span></button>
+      <div class="plan-head"><button class="station-pick" data-pick-station="${k}" data-opens-list>${name(s.station)}<span class="caret">▾</span></button>
         <button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove stop ${k + 1}, ${name(s.station)}">×</button>
         <span class="handle" data-grip="${k}" title="Drag to move this stop" aria-label="Drag to move stop ${k + 1}">${HANDLE}</span></div>
       ${open && d.pick.kind === 'station' ? stationBox(k) : ''}
@@ -88,24 +89,25 @@ export function routePlan(game, d) {
       return `<li><button data-station-choice="${s.id}" data-name="${esc(s.name.toLowerCase())}" class="${s.id === ids[k] ? 'hl' : ''}" ${no ? 'disabled' : ''}>${esc(s.name)}${s.owner !== YOU ? ' <small>rate war</small>' : ''}${at.length ? `<span class="tag">stop ${at.join(', ')}</span>` : ''}</button></li>`;
     };
     const all = openStations(game).filter(s => callable(game, s)).sort(byName);
-    return `<div class="pick-backdrop"></div><div class="pick-pop stations-pop" data-for="${k < ids.length ? `[data-pick-station='${k}']` : '[data-add-stop]'}">
-      <div class="pick-title">${k < ids.length ? `Stop ${k + 1}: a station` : `Stop ${k + 1}: add a station`}<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
-      <input name="find-station" type="search" placeholder="Find a station…" autocomplete="off" spellcheck="false">
-      <ul class="choices">${k < ids.length ? `<li><button class="no-station" data-unstop="${k}">— no station —</button></li>` : ''}${all.map(choice).join('')}</ul>${MORE}</div>`;
+    return pickList({
+      cls: 'stations-pop', opener: k < ids.length ? `[data-pick-station='${k}']` : '[data-add-stop]',
+      title: k < ids.length ? `Stop ${k + 1}: a station` : `Stop ${k + 1}: add a station`,
+      body: `<input name="find-station" type="search" placeholder="Find a station…" autocomplete="off" spellcheck="false">
+        <ul class="choices">${k < ids.length ? `<li><button class="no-station" data-unstop="${k}">— no station —</button></li>` : ''}${all.map(choice).join('')}</ul>`,
+    });
   }
   // the kinds of wagon, with pictures, in one list A to Z; those that suit this stop's wagons (stopCargo: what the
-  // train can load while it runs with them, for another stop) marked, saying where they go. At any stop but the
+  // train can load while it runs with them, for another stop) marked, saying where they go
   function wagonBox(k) {
     const fit = stopCargo(game, d.plan, k);
     const why = c => { const p = fit[c]; return p.slice(0, 2).map(q => `${name(q.from)} → ${name(q.to)}`).join(', ') + (p.length > 2 ? ` and ${p.length - 2} more` : ''); };
     const full = d.plan[k].wagons.length >= MAX_CARS;
     const kinds = economyOf(game.world).cars.slice().sort((a, b) => CARGO[a].name.localeCompare(CARGO[b].name));
     const item = c => `<li class="${fit[c] ? 'fits' : ''}"><button data-wagon-choice="${c}" ${full ? 'disabled' : ''}><span class="pic">${pickPicture(c)}</span><span><span class="name">${CARGO[c].name}</span>${fit[c] ? `<small>${why(c)}</small>` : ''}</span></button></li>`;
-    return `<div class="pick-backdrop"></div><div class="pick-pop wagons-pop" data-for="[data-pick-wagon='${k}']">
-      <div class="pick-title">Stop ${k + 1}, ${name(d.plan[k].station)}: add a wagon<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
-      <div class="choices">
-      ${full ? `<p class="full">A train pulls at most ${MAX_CARS} wagons</p>` : ''}
-      <ul>${kinds.map(item).join('')}</ul></div>${MORE}</div>`;
+    return pickList({
+      cls: 'wagons-pop', opener: `[data-pick-wagon='${k}']`, title: `Stop ${k + 1}, ${name(d.plan[k].station)}: add a wagon`,
+      body: `<div class="choices">${full ? `<p class="full">A train pulls at most ${MAX_CARS} wagons</p>` : ''}<ul>${kinds.map(item).join('')}</ul></div>`,
+    });
   }
   function html(loco, { owned = null } = {}) {
     const n = d.plan.length, problem = n >= 2 && planProblem(game, d.plan);
@@ -122,7 +124,7 @@ export function routePlan(game, d) {
     const summary = !n ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}${byKind}</p>`
       : `<p class="summary">The train owns ${many(owned)}${more ? ` · its stops need ${more} more${byKind}` : ''}</p>`;
     return `<div class="plan"><div class="route-line${n ? '' : ' empty'}"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco)).join('')}</ol>
-      <div class="route-end">${n < MAX_STOPS ? `<div class="add-stop-row"><span class="dot open" aria-hidden="true"></span><button class="add-stop" data-add-stop>Add stop</button></div>` : ''}${back}</div></div>
+      <div class="route-end">${n < MAX_STOPS ? `<div class="add-stop-row"><span class="dot open" aria-hidden="true"></span><button class="add-stop" data-add-stop data-opens-list>Add stop</button></div>` : ''}${back}</div></div>
       ${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}
       ${note}${summary}
       ${d.undo ? `<div class="undo-toast">${esc(d.undo.text)} <button data-undo>Undo</button></div>` : ''}</div>`;
@@ -175,7 +177,7 @@ export function routePlan(game, d) {
     if (e.target.name !== 'find-station') return false;
     const q = e.target.value.trim().toLowerCase();
     for (const bt of e.target.closest('.pick-pop').querySelectorAll('[data-station-choice]')) bt.parentElement.hidden = q && !bt.dataset.name.includes(q);
-    showMore(e.target.closest('.pick-pop'));
+    shades(e.target.closest('.pick-pop'));
     return true;
   }
   function key(e) {
@@ -188,16 +190,39 @@ export function routePlan(game, d) {
     return false;
   }
 
-  // Dragging a stop by its grip (mouse, pen or touch): the row follows the pointer, the others make room, a dashed
+  // A tap beside the buttons: on the engine, its name and speed (tapped again, gone); anywhere else, what was tapped
+  // goes. (A wagon tapped: dragWagon, which has the pointer.) Says if there is something to redraw.
+  function tap(e) {
+    const engine = e.target.closest('.plan-wagons .train .engine');
+    if (engine) {
+      const k = +engine.closest('.plan-stop').dataset.k;
+      d.tapped = d.tapped?.k === k && d.tapped.i === 'engine' ? null : { k, i: 'engine' };
+      hideName();
+      return true;
+    }
+    if (d.tapped && !e.target.closest('.train .w')) { d.tapped = null; return true; }
+    return false;
+  }
+  // a name under the mouse (not while dragging, nor over what is tapped: its name shows already)
+  const NAMED = '.train .w, .train .engine';
+  function hover(e) {
+    const w = e.pointerType === 'mouse' && !d.dragging && e.target.closest(NAMED);
+    if (w && !w.classList.contains('tapped')) showName(w);
+  }
+  function unhover(e) {
+    if (e.pointerType === 'mouse' && e.target.closest(NAMED) && !e.relatedTarget?.closest?.(NAMED)) hideName();
+  }
+
+  // Dragging a stop by its dot or handle (mouse, pen or touch): the row follows the pointer, the others make room, a dashed
   // slot shows where it lands; let go, and the stop is there. Dragged out over any side of the list (OUT px beyond it),
   // it turns red, "Release to remove", and is removed when let go. Near the top or bottom of a scrolling dialog, it
   // scrolls. (A wagon: dragWagon.)
   function drag(e, redraw) {
     if (dragWagon(e, redraw)) return true;
-    const gripEl = e.target.closest('[data-grip]');
-    if (!gripEl) return false;
+    const handle = e.target.closest('[data-grip]');
+    if (!handle) return false;
     e.preventDefault();
-    const list = gripEl.closest('.plan-list'), rows = [...list.children], from = +gripEl.dataset.grip, el = rows[from];
+    const list = handle.closest('.plan-list'), rows = [...list.children], from = +handle.dataset.grip, el = rows[from];
     const scroller = scrollParent(list), sy = () => scroller?.scrollTop ?? 0;
     const tops = rows.map(r => r.getBoundingClientRect().top + sy()), hs = rows.map(r => r.offsetHeight);
     const gap = rows.length > 1 ? tops[1] - tops[0] - hs[0] : 6, step = hs[from] + gap, y0 = e.clientY + sy();
@@ -206,7 +231,7 @@ export function routePlan(game, d) {
     const ghost = document.createElement('li'), x0 = e.clientX, release = document.createElement('span');
     ghost.className = 'plan-ghost'; ghost.style.height = `${hs[from]}px`;
     release.className = 'release'; release.textContent = 'Release to remove';
-    gripEl.setPointerCapture?.(e.pointerId);
+    handle.setPointerCapture?.(e.pointerId);
     const move = ev => {
       const y = ev.clientY + sy(), dy = y - y0, dx = ev.clientX - x0;
       if (!moved && Math.hypot(dx, dy) < 4) return;
@@ -228,7 +253,7 @@ export function routePlan(game, d) {
       }
     };
     const up = () => {
-      gripEl.removeEventListener('pointermove', move); gripEl.removeEventListener('pointerup', up); gripEl.removeEventListener('pointercancel', up);
+      handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
       if (!moved) return;
       if (out) { removeStop(from); redraw(); return; }
       if (to !== from) {
@@ -239,7 +264,7 @@ export function routePlan(game, d) {
       d.pick = null;
       redraw();
     };
-    gripEl.addEventListener('pointermove', move); gripEl.addEventListener('pointerup', up); gripEl.addEventListener('pointercancel', up);
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
     return true;
   }
   // Dragging a wagon (mouse or touch, at once, in any direction: a drag on a wagon is never a scroll of the dialog): a
@@ -330,66 +355,19 @@ export function routePlan(game, d) {
     addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
     return true;
   }
-  return { html, click, input, key, drag, place, showName, hideName };
+  return { html, click, tap, input, key, drag, hover, unhover };
 }
 
-// A wagon's name, over it: while the mouse is over it, or for a while after a tap. One at a time.
-let nameTimer = null;
-export function showName(w, ms = 0) {
+// A wagon's (or the engine's) name over its train while the mouse is over it; one at a time. (Over the train's top,
+// not the wagon's: all at one height. The engine's ends at its front.)
+function showName(w) {
   hideName();
-  if (w.classList.contains('tapped')) return; // (its name shows already)
-  const n = document.createElement('span');
-  n.className = 'wagon-name'; n.textContent = w.dataset.name;
-  if (w.dataset.speed) { const i = document.createElement('i'); i.textContent = w.dataset.speed; n.append(' ', i); n.classList.add('of-engine'); }
   const t = w.closest('.train'), r = w.getBoundingClientRect(), tr = t.getBoundingClientRect();
-  n.style.left = `${(w.dataset.speed ? r.right : r.left + r.width / 2) - tr.left}px`; // (the engine's: ending at its front)
-  t.append(n);
-  if (ms) nameTimer = setTimeout(hideName, ms);
+  t.insertAdjacentHTML('beforeend', nameTag({ name: w.dataset.name, speed: w.dataset.speed, cls: `wagon-name${w.dataset.speed ? ' of-engine' : ''}` }));
+  t.lastElementChild.style.left = `${(w.dataset.speed ? r.right : r.left + r.width / 2) - tr.left}px`;
 }
-export function hideName() {
-  clearTimeout(nameTimer);
-  document.querySelectorAll('.wagon-name').forEach(n => n.remove());
-}
+function hideName() { document.querySelectorAll('.wagon-name').forEach(n => n.remove()); }
 const OUT = 24; // (px beyond the list to drag a stop out)
-
-// The open list, over the dialog: on a phone (narrow), a card a little above the bottom of what the screen shows (the
-// page may reach further down: in an app that frames it), so its own bottom edge is in sight, at most 72% of it high; wider, a box under the button it belongs to,
-// or over it when there is more room above; kept beside it as the dialog scrolls.
-const GAP = 12; // (px between a phone's list card and the bottom of the screen)
-export function place(root) {
-  const pop = root.querySelector('.pick-pop');
-  if (!pop) return;
-  try { placeList(pop, root); } finally { showMore(pop); }
-}
-function placeList(pop, root) {
-  // (a list with data-under hangs under that, the line it belongs to: on a phone too, when there is room under it)
-  const under = pop.dataset.under && root.querySelector(pop.dataset.under);
-  if (matchMedia('(max-width: 600px)').matches) {
-    // (what the screen shows: the page less what lies below it, out of sight or under the keyboard, which on an iPhone
-    // covers the page without shortening it; with the keyboard up, the list may take nearly all that is left)
-    const vv = window.visualViewport, below = vv ? innerHeight - vv.height - vv.offsetTop : 0;
-    const hidden = Math.max(0, Math.round(below), homeScreenCutHere()), keyboard = below > homeScreenCutHere() + 80;
-    const shown = innerHeight - hidden - (vv?.offsetTop ?? 0);
-    pop.style.left = pop.style.top = '';
-    if (under) {
-      const top = under.getBoundingClientRect().bottom + 6, room = (vv?.offsetTop ?? 0) + shown - GAP - top;
-      if (room >= 180) { pop.style.top = `${top}px`; pop.style.bottom = 'auto'; pop.style.maxHeight = `${Math.round(room)}px`; return; }
-    }
-    pop.style.bottom = `calc(${hidden + GAP}px + ${keyboard ? '0px' : 'env(safe-area-inset-bottom)'})`;
-    pop.style.maxHeight = `${Math.round(keyboard ? shown - 2 * GAP : (shown - GAP) * 0.72)}px`;
-    return;
-  }
-  pop.style.bottom = pop.style.maxHeight = '';
-  const a = (under || root.querySelector(pop.dataset.for))?.getBoundingClientRect();
-  if (!a) return;
-  const w = pop.offsetWidth, below = innerHeight - a.bottom, above = a.top;
-  // (no room for all of it on either side: as much as fits on the roomier side, the rest scrolls)
-  if (pop.offsetHeight > Math.max(below, above) - 12) pop.style.maxHeight = `${Math.max(below, above) - 12}px`;
-  const h = pop.offsetHeight;
-  const top = below >= h + 8 || below >= above ? a.bottom + 4 : a.top - h - 4;
-  pop.style.left = `${Math.max(8, Math.min(a.left, innerWidth - w - 8))}px`;
-  pop.style.top = `${Math.max(8, top)}px`;
-}
 
 function scrollParent(el) {
   for (let n = el.parentElement; n; n = n.parentElement) {
@@ -397,18 +375,4 @@ function scrollParent(el) {
     if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n;
   }
   return null;
-}
-
-// An open list is shaded at its top while some of its choices are above what shows, and at its foot while some are
-// below.
-function showMore(pop) {
-  const list = pop.querySelector('.choices'), up = pop.querySelector('.shade.up'), down = pop.querySelector('.shade.down');
-  if (!list || !up || !down) return;
-  const update = () => {
-    const l = list.getBoundingClientRect(), p = pop.getBoundingClientRect();
-    up.hidden = list.scrollTop <= 1; up.style.top = `${l.top - p.top}px`;
-    down.hidden = list.scrollTop + list.clientHeight >= list.scrollHeight - 1; down.style.bottom = `${p.bottom - l.bottom}px`;
-  };
-  list.onscroll = update;
-  update();
 }

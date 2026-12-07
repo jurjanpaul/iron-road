@@ -653,12 +653,16 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan-wagons .ghost-wagon:hover svg, .plan-wagons .ghost-wagon:focus-visible svg { filter: drop-shadow(0 0 3px rgba(236, 208, 138, 0.7)); }
 /* a wagon tapped: glowing, its name over it with a × */
 .plan-wagons .w.tapped svg { filter: drop-shadow(0 0 4px rgba(236, 208, 138, 0.9)); }
-.engine-tag { position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 4; white-space: nowrap; padding: 4px 10px; border: 1px solid var(--brass); border-radius: 3px; background: #2a332e; color: var(--cream); font: 600 14px var(--body); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
-.wagon-name.of-engine { transform: translateX(-100%); }
-.engine-tag i, .wagon-name i { font-weight: 400; color: var(--cream-dim); }
+/* a name over a wagon or the engine (the engine's with the train's speed): tapped (a wagon's with a × to take it off),
+   or under the mouse (smaller, over the train's top) */
+.name-tag { position: absolute; z-index: 4; white-space: nowrap; border: 1px solid var(--brass); border-radius: 3px; background: #2a332e; color: var(--cream); font: 600 14px var(--body); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
+.name-tag i { font-weight: 400; color: var(--cream-dim); }
+.name-tag.wagon-tag { bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 0 0 0 10px; }
+.name-tag.engine-tag { bottom: calc(100% + 6px); right: 0; padding: 4px 10px; }
+.name-tag.wagon-name { bottom: calc(100% + 2px); transform: translateX(-50%); z-index: 3; padding: 2px 8px; font-size: 13px; pointer-events: none; }
+.name-tag.wagon-name.of-engine { transform: translateX(-100%); }
 .plan-wagons .engine { cursor: pointer; }
 .plan-wagons .engine.tapped svg { filter: drop-shadow(0 0 4px rgba(236, 208, 138, 0.9)); }
-.wagon-tag { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 4; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 0 0 0 10px; border: 1px solid var(--brass); border-radius: 3px; background: #2a332e; color: var(--cream); font: 600 14px var(--body); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
 .wagon-tag .wagon-x { width: 32px; height: 30px; padding: 0; border: 0; background: none; color: var(--warn); font-size: 19px; line-height: 1; cursor: pointer; }
 /* the end of the line */
 .route-end { position: relative; padding-left: var(--indent); }
@@ -731,7 +735,6 @@ a.place:hover { text-decoration-color: currentColor; }
 /* (a drag on a wagon moves the wagon, by touch too: never a scroll of the dialog) */
 .plan-wagons .train .w { touch-action: none; }
 .pick-pop .no-station { font-style: italic; color: var(--cream-dim); }
-.wagon-name { position: absolute; bottom: calc(100% + 2px); transform: translateX(-50%); z-index: 3; padding: 2px 8px; border: 1px solid var(--brass); border-radius: 3px; background: #2a332e; color: var(--cream); font: 600 13px var(--body); white-space: nowrap; pointer-events: none; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
 
 /* Stop press: urgent news over a dialog, the game waiting (a slip of the newspaper's paper, across the top) */
 #stop-press { position: fixed; top: 0; left: 0; right: 0; z-index: 60; padding: calc(10px + env(safe-area-inset-top)) 16px 12px; background: var(--paper); color: var(--ink); border-bottom: 3px double #7a5a2a; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); animation: fade 0.25s; }

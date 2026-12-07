@@ -2,6 +2,7 @@
 import { esc, money, fillSheet, dialogNote } from './common.js';
 import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, planProblem, openStations, ownedCars, carsNeeded } from '../game.js';
 import { routePlan } from './route-plan.js';
+import { pickList, placeList, keepPlaced } from './pick-list.js';
 import { locoArt } from '../render/locoart.js';
 import { YOU } from '../world.js';
 
@@ -24,7 +25,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
         <p class="retire-row"><button class="btn danger" data-retire="${existing.id}">Retire this train</button></p>` : ''}
       <div class="cols">
         <section class="engine-sec"><h4>Locomotive</h4>
-          <div class="engine-line"><button class="engine-pick" data-pick-engine>${esc(loco.name)}<span class="caret">▾</span></button><b class="price">${!existing || d.newEngine ? money(loco.price) : ''}</b></div>
+          <div class="engine-line"><button class="engine-pick" data-pick-engine data-opens-list>${esc(loco.name)}<span class="caret">▾</span></button><b class="price">${!existing || d.newEngine ? money(loco.price) : ''}</b></div>
           <div class="engine-figs">${figures(loco)}${existing && !d.newEngine ? ` · ${age()}` : ''}</div>
           ${d.pick?.kind === 'engine' ? engineBox() : ''}</section>
         <section><h4>Route and wagons <small>2–${MAX_STOPS} stops · the wagons it leaves each stop with</small></h4>
@@ -41,9 +42,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   function engineBox() {
     const keep = existing ? `<li><button data-keep-engine class="keep${d.newEngine ? '' : ' hl'}"><span class="pic">${locoArt(existing.loco)}</span><span><span class="name">Keep the old engine</span><small>${esc(existing.loco.name)}, ${age()}</small></span></button></li>` : '';
     const item = l => `<li><button data-loco="${l.id}" class="${(!existing || d.newEngine) && l.id === d.loco ? 'hl' : ''}"><span class="pic">${locoArt(l)}</span><span><span class="name">${esc(l.name)}</span><small>${figures(l)}</small></span><b class="eprice">${money(l.price)}</b></button></li>`;
-    return `<div class="pick-backdrop"></div><div class="pick-pop engines-pop" data-for="[data-pick-engine]" data-under=".engine-figs">
-      <div class="pick-title">${existing ? 'Fit a new engine' : 'Locomotive'}<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
-      <div class="choices"><ul>${keep}${locos.map(item).join('')}</ul></div><div class="shade up" hidden></div><div class="shade down" hidden></div></div>`;
+    return pickList({ cls: 'engines-pop', opener: '[data-pick-engine]', under: '.engine-figs', title: existing ? 'Fit a new engine' : 'Locomotive',
+      body: `<div class="choices"><ul>${keep}${locos.map(item).join('')}</ul></div>` });
   }
   // the price, and the button (or why not): redrawn by itself when the cash changes
   const footer = () => {
@@ -83,17 +83,13 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   sheet.onclick = e => {
     const b = e.target.closest('button');
     if (!b || b.disabled) {
-      // a tap beside an open box closes it; a tap beside a wagon showing its name hides that
+      // a tap beside an open list closes it; beside the buttons, the route's (an engine's name, or what was tapped gone)
       if (d.pick && !e.target.closest('.pick-pop')) { d.pick = null; redraw(); }
-      else if (e.target.closest('.plan-wagons .train .engine')) { // (the engine tapped: its name and speed; again, gone)
-        const k = +e.target.closest('.plan-stop').dataset.k;
-        d.tapped = d.tapped?.k === k && d.tapped.i === 'engine' ? null : { k, i: 'engine' };
-        route.hideName(); redraw();
-      } else if (d.tapped && !e.target.closest('.train .w')) { d.tapped = null; redraw(); }
+      else if (route.tap(e)) redraw();
       return;
     }
     // with a list open, a button behind it only closes the list (the backdrop catches taps; this, keys)
-    if (d.pick && !b.closest('.pick-pop') && !b.matches('[data-pick-station], [data-pick-wagon], [data-add-stop], [data-pick-engine]')) { d.pick = null; redraw(); return; }
+    if (d.pick && !b.closest('.pick-pop') && !('opensList' in b.dataset)) { d.pick = null; redraw(); return; }
     const card = b.closest('.plan-stop')?.dataset.k;
     if ('pickEngine' in b.dataset) { d.pick = d.pick?.kind === 'engine' ? null : { kind: 'engine' }; d.tapped = null; }
     else if ('keepEngine' in b.dataset) { d.newEngine = false; d.loco = existing.loco.id; d.pick = null; }
@@ -132,29 +128,19 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       const now = card()?.getBoundingClientRect().top;
       if (was != null && now != null) m.scrollTop += now - was;
     }
-    route.place(sheet);
+    placeList(sheet);
   }
-  // the open list stays beside its button as the dialog scrolls or the window changes
-  // (and above the keyboard: on an iPhone it shrinks only what the screen shows, the visual viewport)
-  const vv = window.visualViewport;
-  const follow = () => {
-    if (!sheet.isConnected) { removeEventListener('resize', follow); vv?.removeEventListener('resize', follow); vv?.removeEventListener('scroll', follow); }
-    else if (d.pick) route.place(sheet);
-  };
-  sheet.closest('#modal')?.addEventListener('scroll', follow, { passive: true });
-  addEventListener('resize', follow);
-  vv?.addEventListener('resize', follow);
-  vv?.addEventListener('scroll', follow);
-  // typing in a box's search field; Escape closes the box (not the dialog); a stop dragged by its grip
+  keepPlaced(sheet, () => d.pick);
+  // typing in a list's search field; Escape closes the list (not the dialog); a stop or a wagon dragged
   sheet.addEventListener('input', e => route.input(e));
   sheet.addEventListener('keydown', e => { if (route.key(e)) redraw(); });
   sheet.addEventListener('pointerdown', e => route.drag(e, () => redraw()));
   // (a wagon held and dragged by touch: the dialog doesn't scroll meanwhile, nor does a long press bring up a menu)
   sheet.addEventListener('touchmove', e => { if (d.dragging) e.preventDefault(); }, { passive: false });
   sheet.addEventListener('contextmenu', e => { if (e.target.closest('.train')) e.preventDefault(); });
-  // a wagon's name while the mouse is over it
-  sheet.addEventListener('pointerover', e => { const w = e.pointerType === 'mouse' && !d.dragging && e.target.closest('.train .w, .train .engine'); if (w) route.showName(w); });
-  sheet.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && e.target.closest('.train .w, .train .engine') && !e.relatedTarget?.closest?.('.train .w, .train .engine')) route.hideName(); });
+  // a wagon's (or the engine's) name while the mouse is over it
+  sheet.addEventListener('pointerover', route.hover);
+  sheet.addEventListener('pointerout', route.unhover);
   d.redraw = () => { if (sheet.isConnected) redraw(); };
   // the station box's search field, ready to type in (with a keyboard: on a touch screen it would bring up the keys)
   function focusSearch() {
