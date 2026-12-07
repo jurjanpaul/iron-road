@@ -69,7 +69,7 @@ const pop = await p.evaluate(() => { const r = document.querySelector('#modal .p
 assert.ok(pop.left >= 6 && 375 - pop.right >= 6 && 667 - pop.bottom >= 8 && 667 - pop.bottom <= 16, `a card near the bottom, all its edges in sight (${JSON.stringify(pop)})`);
 assert.deepEqual(await modal(), before, 'opening it moves nothing');
 await p.screenshot({ path: 'shots/route-plan-phone-stations.png' });
-await tapAt('#modal .pick-pop [data-station-choice]:not(:disabled):not(.hl)');
+await tapAt('#modal .pick-pop [data-station-choice]:not(:disabled):not(.hl):not(:has(.tag))'); // (one not on the route yet)
 assert.deepEqual(await modal(), before, 'picking a station moves nothing');
 assert.equal(await cardTop(1), top, 'the stop where it was');
 
