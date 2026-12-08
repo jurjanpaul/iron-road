@@ -286,3 +286,15 @@ test('a raided rival does not tender its way past 90% of itself either', () => {
   assert.equal(r.stock.holders[0], 45000, 'your shares stay yours');
   assert.equal(r.stock.holders[r.id], 50000);
 });
+
+test('taking over a rival that holds your stock: what would take your treasury past 90% goes back to the public', () => {
+  const g = game();
+  g.cash = 1e8;
+  const r = addRival(g);
+  r.stock.holders = { 0: 60000 };
+  g.stock.holders = { 0: 80000, [r.id]: 20000 };
+  assert.ok(takeOver(g, r.id).ok);
+  assert.equal(g.stock.holders[0], 90000, 'up to 90% treasury');
+  assert.equal(g.stock.holders[r.id], undefined, 'theirs no longer');
+  assert.equal(floatOf(g.stock), 10000, 'the rest is the public’s');
+});

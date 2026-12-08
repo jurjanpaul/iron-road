@@ -172,7 +172,9 @@ export function takeOver(g, owner) {
     const n = c.stock.holders[owner];
     if (!n || c.owner === owner) continue;
     delete c.stock.holders[owner];
-    c.stock.holders[0] = (c.stock.holders[0] ?? 0) + n;
+    // (your own stock, into your treasury: no further than its limit; the rest goes back to the public)
+    const room = c.owner === YOU ? Math.max(0, c.stock.shares * TREASURY_MAX - (c.stock.holders[0] ?? 0)) : n;
+    c.stock.holders[0] = (c.stock.holders[0] ?? 0) + Math.min(n, room);
   }
   r.cash = 0; r.bonds = 0; r.active = false;
   g.rivalGone = g.day; // (a new rival may be chartered in time)

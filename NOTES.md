@@ -198,7 +198,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   give someone a majority use a share of `stock.shares`, never a fixed count: shares split.
 - **Treasury limit:** at least 10% of a railroad's shares stays outside its treasury (`TREASURY_MAX`, `treasuryRoom`):
   buying its own stock and tendering for holders of it are refused beyond that; the Stock market tab greys the
-  buttons out and says why.
+  buttons out and says why. Your stock that a rival you take over held fills your treasury up to the limit; the
+  rest goes back to the public.
 - **Being taken over** (stocks.js `warnOfRaiders`, `threatened`): a rival holding a quarter of your shares is news,
   again at 40% ('threat' gazettes; `g.stock.warned` remembers, reset when it sells below a quarter); meanwhile a red dot
   on the Finances button. Game over (taken over or thrown out, `g.over = { reason, short }`): the extra edition says
