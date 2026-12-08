@@ -7,6 +7,7 @@ import { S } from './render/scene.js';
 import { $, esc, money, setCurrency, fillSheet, patchSheet } from './ui/common.js';
 import { createModal } from './ui/modal.js';
 import { createAutosave } from './ui/autosave.js';
+import { createTownOffer } from './ui/town-offer.js';
 import { openHelp, closeHelp } from './ui/help.js';
 import { bottomSheet } from './ui/bottom-sheet.js';
 import { createMinimap } from './ui/minimap.js';
@@ -62,7 +63,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const autosave = createAutosave({ game, scene, st, signal: ac.signal });
   const places = createPlaces(game);
   const { linkPlaces } = places;
-  const tools = createMapTools({ game, scene, st, toast, select, setTool, openStation, openFocus });
+  const { showOffer } = createTownOffer({ game, openModal, closeModal, toast });
+  const tools = createMapTools({ game, scene, st, toast, select, setTool, openStation, openFocus, showOffer });
   const { renderContext, trainStatus, focusHTML } = createPanel({ game, st, places, toolHTML: tools.toolHTML });
   const { openTrainList, confirmRetire } = createTrains({ game, st, openModal, closeModal, toast, places, trainStatus });
   const { openGameMenu, gameOver, overBanner } = createGameMenu({ game, scene, st, openModal, closeModal, onNewMap, onLoad });

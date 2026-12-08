@@ -2,7 +2,7 @@
 // (with the area they would serve), removing track; and Survey, which brings what is tapped into focus.
 import { routeVia, routeStart, hasTrack, TERRAIN_COST, BRIDGE_COST } from '../track.js';
 import { catchment } from '../economy.js';
-import { placeStation, layTrack, layStep, tearUp, STATION_TYPES, stationProblem, trackCost, openStations } from '../game.js';
+import { placeStation, layTrack, layStep, tearUp, STATION_TYPES, stationProblem, trackCost, openStations, townOffer } from '../game.js';
 import { T, YOU } from '../world.js';
 import { pickAt } from '../pick.js';
 import { S } from '../render/scene.js';
@@ -11,7 +11,7 @@ import { money, currency, chips, fmtRate } from './common.js';
 const NUMPAD = { Numpad8: 0, Numpad9: 1, Numpad6: 2, Numpad3: 3, Numpad2: 4, Numpad1: 5, Numpad4: 6, Numpad7: 7 };
 const thousands = n => `${currency()}${n / 1000}k`;
 
-export function createMapTools({ game, scene, st, toast, select, setTool, openStation, openFocus }) {
+export function createMapTools({ game, scene, st, toast, select, setTool, openStation, openFocus, showOffer }) {
   let lastInspect = null; // (Survey: the last click, for a double click)
   const sameTile = (a, b) => a && b && a.x === b.x && a.y === b.y;
 
@@ -141,6 +141,9 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
       if (first) { setTool('track'); st.railhead = t; scene.setRailhead(t); toast('Now lay track from your new station to the next town'); }
       else setTool('inspect');
       st.pending = null;
+      // a town newly on your railway: its council may offer to buy new shares
+      const offer = townOffer(game, r.station, window.__townOfferRoll ?? null); // (tests may decide the chance)
+      if (offer) showOffer(offer);
       return;
     }
     if (st.tool === 'remove') {
