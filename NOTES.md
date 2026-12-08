@@ -201,7 +201,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   buttons out and says why. Your stock that a rival you take over held fills your treasury up to the limit; the
   rest goes back to the public.
 - **A town buying shares** (`town-offers.js`; the dialog `ui/town-offer.js`, from map-tools after you build a station):
-  your first station serving a town gives the biggest such town its one chance (`g.townsAsked`): `OFFER_CHANCE` by
+  your first station serving a town gives the biggest such town its one chance (`g.townsAsked`), from the second
+  annual report on (`OFFERS_FROM`): `OFFER_CHANCE` by
   size, and only if 10,000 × the price fits its `TOWN_BUDGET`. Accepting adds 10,000 shares to the public and the money
   to your cash. Tests decide the chance with `window.__townOfferRoll`.
 - **Being taken over** (stocks.js `warnOfRaiders`, `threatened`): a rival holding a quarter of your shares is news,

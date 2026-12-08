@@ -2,7 +2,8 @@
 // offer to buy 10,000 new shares" at the market price when you build into a new city, and you may accept or not. How
 // often, and what a town can afford, it doesn't say: here a village offers 1 time in 5, a town 1 in 3, a city 1 in 2,
 // and only while the shares cost no more than its budget (so as your price climbs, villages stop offering first,
-// then towns; cities can always afford them, a split keeping the price under about 100).
+// then towns; cities can always afford them, a split keeping the price under about 100). And not before the
+// railroad's second annual report: a new railroad has no name yet, and a new player enough to think about.
 import { servesTown } from './rival-network.js';
 import { openStations } from './company.js';
 import { BLOCK } from './rules.js';
@@ -11,12 +12,14 @@ import { YOU } from './world.js';
 
 export const OFFER_CHANCE = [0, 0.2, 1 / 3, 0.5]; // by town size: village, town, city
 export const TOWN_BUDGET = [0, 100000, 300000, 1000000];
+export const OFFERS_FROM = 2; // annual reports: not before the second (towns reached sooner make no offer)
 
 // After your station s is built: an offer from the biggest town it newly brings onto your railway, or null.
 // { city, name, shares, price, amount }. Each town has its one chance, when your railway first reaches it.
 // (roll: the chance, decided; by default the game's own dice)
 export function townOffer(g, s, roll = null) {
   if (s.owner !== YOU) return null;
+  if ((g.reports?.length ?? 0) < OFFERS_FROM) return null; // a new railroad: no name yet that a council would buy into
   const asked = new Set(g.townsAsked ?? []);
   const yours = openStations(g).filter(o => o !== s && o.owner === YOU);
   const towns = g.world.cities.filter(c => !asked.has(c.id) && servesTown(g, s, c.id) && !yours.some(o => servesTown(g, o, c.id)));

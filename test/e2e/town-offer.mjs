@@ -11,6 +11,7 @@ await startGame(p);
 const [a, c] = await p.evaluate(() => {
   const { game, scene } = window.__game;
   window.__townOfferRoll = 0; // (every town offers, if it can afford to)
+  game.reports.push({}, {}); // (and the railroad has had its two annual reports)
   game.cash = 1e7;
   const [a, c] = game.world.cities.slice().sort((p, q) => q.size - p.size || q.tiles.length - p.tiles.length);
   scene.centerOn((a.x + 0.5) * 32, (a.y + 0.5) * 32, 1.3);
@@ -22,7 +23,7 @@ await p.waitForSelector('#modal:not([hidden]) .town-offer');
 const text = await p.textContent('#modal .sheet-body');
 assert.match(text, new RegExp(`The council of ${a.name}`));
 assert.match(text, /offers to buy 10,000 new shares .* at today’s price of \$5\.00: \$50,000/);
-assert.match(text, /110,000 shares in all/);
+assert.match(text, /The new shares would go to the public\.\s*Accept/, "(nothing more)");
 await p.screenshot({ path: 'shots/town-offer.png' });
 const cash = await p.evaluate(() => window.__game.game.cash);
 await p.click('[data-accept-offer]');
