@@ -285,4 +285,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   lay before, `nearestByRail`), or no way on at all: `relocate` puts it at that station, `vanished` (not drawn; the
   trail dropped) until it sets off from there (`setPath` clears it); a route of fewer than two stops: it stays so.
   The refit dialog: "Heading for X ▾" under the route (`d.next`: the stop object, followed as stops move; applied
-  only if chosen) and the `heading here` mark just above that stop's dot (above the first too: room made for it).
+  only if chosen; kept up to date with the train by `sheet.live` until you choose, not while a list is open or a
+  drag is on). On the line: a cream ring round that stop's dot (`.marked`) and `TRIANGLE` midway on the line into it
+  (drawn in the row of the stop before; for the first stop halfway down the arrow back, made `STEM` longer). The
+  triangle's flat point is the line's 3px, placed from the line's own left, so they meet pixel for pixel (a 14px
+  triangle centred on its own did not: they snapped to pixels differently).
