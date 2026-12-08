@@ -206,7 +206,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   Six names a map, then "New …"; the first free of three colours. Their names link to their main station
   (`mainStation`: the one that earned most).
   - **Rate wars:** start by laying track into a competitor's station; a year later the better-served side wins; the
-    loser's line is torn up back to the next station or junction (`clearUp` takes stubs too) and it waits 18 months
+    loser's line is torn up back to the next station or junction (`pruneTrack` in track.js takes stubs too) and it waits 18 months
     for that station. Early ends are always announced with the reason (`endWar`).
   - **Failing:** months below 5 a share are counted after a rival's first two years (`GRACE_DAYS`); after 24
     (`LOW_MONTHS`), at a year end, even odds it is dissolved (not one you control): its stations become `gone` (they
