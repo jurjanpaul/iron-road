@@ -17,7 +17,7 @@ export const AREAS = {
   'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback', 'panel-layout'],
   'src/ui/news.js': ['stop-press', 'news', 'places', 'dialogs', 'europe'],
   'src/ui/train-dialog.js': ['heading', 'engine-line', 'gb', 'europe', 'costs', 'cash', 'dialogs', 'trail', 'main', 'feedback', 'route', 'chains', 'refit-running', 'train-edit'],
-  'src/ui/route-plan.js': ['heading', 'route-line', 'engine-line', 'route-plan', 'route-plan-drag', 'route-plan-phone', 'route-plan-panel', 'route', 'costs', 'chains', 'train-edit', 'refit-running', 'refit-in-red', 'engine-alone', 'dialogs'],
+  'src/ui/route-drag.js': ['route-plan', 'route-plan-drag', 'route-line'], 'src/ui/route-plan.js': ['heading', 'route-line', 'engine-line', 'route-plan', 'route-plan-drag', 'route-plan-phone', 'route-plan-panel', 'route', 'costs', 'chains', 'train-edit', 'refit-running', 'refit-in-red', 'engine-alone', 'dialogs'],
   'src/ui/pick-list.js': ['route-line', 'engine-line', 'route-plan', 'route-plan-phone', 'route-plan-panel', 'route', 'dialogs'],
   'src/ui/bottom-sheet.js': ['phone-panel', 'mobile', 'focus-scroll', 'title-phone', 'panel-layout', 'hidden-bottom', 'home-screen', 'new-game'],
   'src/ui/home-screen.js': ['home-screen', 'hidden-bottom', 'phone-panel'],
