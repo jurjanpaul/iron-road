@@ -33,7 +33,7 @@ test('with a station and a line: only on your track, and the same verdicts', () 
   const s = placeStation(g, a.x, a.y, 0).station;
   layTrack(g, findBuildPath(g.world, s, b, 0), 0);
   let yes = 0;
-  for (const p of sample(g, 2)) {
+  for (const p of sample(g, 3)) {
     const why = stationProblem(g, p.x, p.y, 0);
     const r = placeStation(clone(g), p.x, p.y, 0);
     assert.equal(r.ok, !why, `(${p.x},${p.y}): check says ${why}, placing says ${r.error}`);

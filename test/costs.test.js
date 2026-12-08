@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, CAR_PRICE, carTypes, routeOf } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, availableLocos, CAR_PRICE } from '../src/game.js';
 
 // Ash and Birch, joined by a line; Ash has the free engine shop
 function line() {
@@ -32,23 +32,6 @@ test('no train without the cash for its cars too', () => {
   g.cash = grasshopper(g).price + 5000; // engine and one car
   assert.match(buyTrain(g, 'grasshopper', ['mail', 'mail'], [0, 1]).error, /cash/i);
   assert.ok(buyTrain(g, 'grasshopper', ['mail'], [0, 1]).ok);
-});
-
-test('a refit charges only for cars added; dropping cars or changing their type is free', () => {
-  const g = line();
-  const { train } = buyTrain(g, 'grasshopper', ['mail', 'passengers'], [0, 1]);
-  let cash = g.cash;
-  assert.ok(refitTrain(g, train, { cars: ['passengers', 'passengers'], stops: [1, 0] }).ok);
-  assert.equal(g.cash, cash, 'same number of cars');
-  assert.deepEqual(routeOf(train), [1, 0]);
-  assert.ok(refitTrain(g, train, { cars: ['passengers', 'passengers', 'mail', 'mail'], stops: [0, 1] }).ok);
-  assert.equal(cash - g.cash, 2 * 5000, 'two cars added');
-  cash = g.cash;
-  assert.ok(refitTrain(g, train, { cars: ['mail'], stops: [0, 1] }).ok);
-  assert.equal(g.cash, cash, 'cars dropped');
-  g.cash = 0;
-  assert.match(refitTrain(g, train, { cars: ['mail', 'mail'], stops: [0, 1] }).error, /cash/i);
-  assert.deepEqual(carTypes(train), ['mail'], 'nothing changed');
 });
 
 import { advance, trainMaintenance, replaceEngine, buyImprovement, IMPROVEMENTS, CAR_UPKEEP } from '../src/game.js';

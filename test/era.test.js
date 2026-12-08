@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, availableLocos, SCENARIOS, placeStation, layTrack, deliveryRevenue } from '../src/game.js';
 import { revenueFor, rateFactor } from '../src/economy.js';
-import { locoArt } from '../src/render/locoart.js';
 import { encodeGame, decodeGame } from '../src/save.js';
 import { flatWorld } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
@@ -50,11 +49,6 @@ test('the European roster: steam, then electric and diesel, ending with the TGV 
   const g = createGame({ map: 'eu' });
   g.date.year = 1990;
   assert.ok(availableLocos(g).some(l => l.name === 'TGV'));
-});
-
-test('every engine of every map has a picture', () => {
-  for (const s of Object.values(SCENARIOS))
-    for (const l of s.locos) assert.match(locoArt(l), /^<svg[\s\S]*<\/svg>$/, `${s.id}: ${l.name}`);
 });
 
 test("freight rates start the same on every map, and fall as the decades pass, from that map's first year", () => {

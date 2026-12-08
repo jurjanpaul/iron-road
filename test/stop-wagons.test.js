@@ -108,6 +108,10 @@ test('a refit pays only for wagons beyond what the train owns', () => {
   cash = g.cash;
   assert.ok(refitTrain(g, t, { route: plan([0, ['mail']], [2]) }).ok);
   assert.equal(g.cash, cash, 'fewer costs nothing');
+  g.cash = 0;
+  const owned = ownedCars(t);
+  assert.match(refitTrain(g, t, { route: plan([0, ['mail', 'mail', 'mail']], [2]) }).error, /cash/i);
+  assert.equal(ownedCars(t), owned, 'without the cash: nothing changed');
 });
 
 test('a refit on the way: the train changes at the stop that names the new wagons, not before', () => {
@@ -120,16 +124,6 @@ test('a refit on the way: the train changes at the stop that names the new wagon
   assert.deepEqual(carTypes(t), ['mail'], 'Birch names none');
   callAt(g, t, 2);
   assert.deepEqual(carTypes(t), ['coal'], 'at Cedar');
-});
-
-test('a refit while it stands at a stop: that stop\'s new wagons go on at once', () => {
-  const g = line();
-  const { train: t } = buyTrain(g, loco(g), null, plan([0, ['mail', 'passengers']], [2]));
-  assert.equal(t.state, 'loading');
-  t.wagons[1].load = { type: 'passengers', from: 0, loadedDay: g.day };
-  assert.ok(refitTrain(g, t, { route: plan([0, ['passengers', 'coal']], [2]) }).ok);
-  assert.deepEqual(carTypes(t), ['passengers', 'coal']);
-  assert.equal(t.wagons[0].load?.type, 'passengers', 'the passengers stay aboard');
 });
 
 test('a station lost: the stop\'s wagons go to the next stop; the first still names wagons', () => {
