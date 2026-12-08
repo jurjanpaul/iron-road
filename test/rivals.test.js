@@ -4,7 +4,8 @@ import { flatWorld, addCity, NO_OWNER } from '../src/world.js';
 import { findBuildPath, findTrainPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, callable, bookValue, STATION_TYPES, CAR_PRICE, routeOf } from '../src/game.js';
 import { takeOver, holdingsValue } from '../src/stocks.js';
-import { addRival, servesTown } from '../src/rivals.js';
+import { addRival } from '../src/rivals.js';
+import { servesTown } from '../src/rival-network.js';
 
 // One shared game on a generated map, played for several years without the player doing anything.
 const g = createGame({ seed: 'rivalry', w: 110, h: 72 });

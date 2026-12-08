@@ -4,7 +4,7 @@ import { MONTHS, bookValue, rivalOf, stationsOf, companyName, companies, stockOf
 import { MOODS, JUDGED_FROM, safeFromBoard } from '../board.js';
 import { BLOCK, controller, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, operateTargets } from '../operate.js';
-import { servesTown } from '../rivals.js';
+import { servesTown } from '../rival-network.js';
 import { shareChartHTML, wireShareChart } from '../sharechart.js';
 import { climate } from '../climate.js';
 import { YOU } from '../world.js';

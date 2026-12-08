@@ -4,7 +4,7 @@ import { trackCost, layTrack } from './construction.js';
 import { placeStation } from './stations.js';
 import { announce, rivalOf, stationsOf, openStations } from './company.js';
 import { controlledBy } from './stocks.js';
-import { servesTown, siteIn, network } from './rivals.js';
+import { servesTown, siteIn, network } from './rival-network.js';
 import { isLive, warAt, warBan } from './ratewars.js';
 import { findBuildPath } from './track.js';
 import { YOU } from './world.js';
