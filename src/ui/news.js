@@ -129,7 +129,7 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
   }
   // one item: a front page (urgent: the game waiting, with Show me), an advertisement, the annual report, or a short
   // message at the top
-  const FRONT_PAGE = new Set(['first', 'rival', 'ratewar', 'takeover', 'economy', 'board', 'bankruptcy', 'threat', 'priority']);
+  const FRONT_PAGE = new Set(['first', 'rival', 'ratewar', 'takeover', 'economy', 'board', 'bankruptcy', 'threat', 'priority', 'split']);
   function show(n) {
     if (n.kind === 'over') { answered(); onOver(n); }
     else if (n.urgent) gazette(n, { showMe: () => go(n.show) });

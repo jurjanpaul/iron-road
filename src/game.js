@@ -8,7 +8,7 @@ import { generateUS } from './maps/us.js';
 import { generateNL } from './maps/nl.js';
 import { rivalsMonthly, rivalsYearly } from './rivals.js';
 import { seedState } from './rng.js';
-import { monthlyMarket, newStock } from './stocks.js';
+import { monthlyMarket, newStock, splitStocks } from './stocks.js';
 import { generateWorld } from './world.js';
 import { newLedger, announce, openStations } from './company.js';
 import { annualCosts } from './finance.js';
@@ -89,6 +89,7 @@ function yearly(g) {
   judgeStockholders(g);
   if (g.board.prices.length >= JUDGED_FROM) report.mood = g.board.mood;
   rivalsYearly(g);
+  splitStocks(g); // (the new year's stock: after the stockholders have judged the old one's)
   for (const t of g.trains) t.revenueYear = 0;
   g.ledger = newLedger();
 }

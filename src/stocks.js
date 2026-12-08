@@ -74,6 +74,7 @@ export function monthlyMarket(g) {
   for (const c of companies(g)) {
     c.stock.prev = c.stock.price; // last month's price, to show the trend
     c.stock.price = nextPrice(c.stock.price, fundamentalValue(g, c.owner), nextRandom(g));
+    c.stock.peak = Math.max(c.stock.peak ?? 0, c.stock.price); // the year's highest, for a split at its end
     // the price history for the share-value chart, kept compact for saves: each month's change in
     // half-percent steps of the log price (small, repetitive numbers that compress very well)
     const h = (c.stock.hist ??= { from: month, steps: [], at: 0 });
@@ -86,6 +87,27 @@ export function monthlyMarket(g) {
   if (boss && boss !== '0' && !g.over) {
     g.over = { reason: `${companyName(g, boss)} has bought a majority of ${g.company}'s stock and taken it over.`, short: `Taken over by ${companyName(g, boss)}` };
     announce(g, `${g.company} taken over!`, g.over.reason, 'over');
+  }
+}
+
+// Stock splits, as in the original: a railroad whose share price reached SPLIT_AT in the year splits its stock two for
+// one at the year's end: twice the shares, every holder's too, each at half the price. What the railroad is worth is
+// unchanged; the chart's history and the stockholders' year-end prices are halved with it, so the split is no fall.
+export const SPLIT_AT = 100;
+const HALF = Math.round(Math.log(2) * 200); // (a halving, in the chart history's half-percent steps of the log price)
+export function splitStocks(g) {
+  for (const c of companies(g)) {
+    const s = c.stock, split = (s.peak ?? 0) >= SPLIT_AT;
+    s.peak = 0;
+    if (!split) continue;
+    s.shares *= 2;
+    for (const k of Object.keys(s.holders)) s.holders[k] *= 2;
+    s.price /= 2;
+    if (s.prev != null) s.prev /= 2;
+    if (s.hist) { if (s.hist.steps.length) s.hist.steps[0] -= HALF; s.hist.at -= HALF; }
+    if (c.owner === YOU && g.board) g.board.prices = g.board.prices.map(p => p / 2);
+    announce(g, `${c.name} stock splits two for one`,
+      `Its share price having passed ${SPLIT_AT} this year, each share is now two: ${s.shares.toLocaleString('en-US')} shares at half the price. Every holding is doubled; nothing is lost or gained.`, c.owner === YOU ? 'split' : 'stock'); // (yours on the front page)
   }
 }
 
