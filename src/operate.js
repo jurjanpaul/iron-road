@@ -1,6 +1,8 @@
 // Operate Railroad: a railroad you control by majority, run at arm's length: money in and out of its treasury, its
 // bonds, and lines built on your orders.
-import { trackCost, placeStation, layTrack, announce, rivalOf, stationsOf, openStations } from './game.js';
+import { trackCost, layTrack } from './construction.js';
+import { placeStation } from './stations.js';
+import { announce, rivalOf, stationsOf, openStations } from './company.js';
 import { controlledBy } from './stocks.js';
 import { servesTown, siteIn, network } from './rivals.js';
 import { isLive, warAt, warBan } from './ratewars.js';

@@ -1,7 +1,8 @@
 // The stock market, as in the original: railroads buy and sell stock with their own cash.
 // A railroad may hold its own stock (treasury stock) and other railroads' stock.
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
-import { rivalOf, stationsOf, announce, annualCosts, bookValue, openStations } from './game.js';
+import { rivalOf, stationsOf, announce, openStations } from './company.js';
+import { annualCosts, bookValue } from './finance.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
 import { YOU } from './world.js';
