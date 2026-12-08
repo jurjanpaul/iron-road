@@ -89,6 +89,9 @@ function unwind(prev, s, cost, w) {
 }
 
 export const linked = (world, x, y, d) => (world.track[y * world.w + x] & (1 << d)) !== 0;
+// A square's track as directions (each bit of world.track[i] a link to the next square that way), and that square.
+export const linksAt = (world, i) => [...Array(8).keys()].filter(d => world.track[i] & (1 << d));
+export const stepFrom = (world, i, d) => i + DIRS[d][1] * world.w + DIRS[d][0];
 
 // May new track leave (x,y) in direction d? Stations allow anything (trains
 // reverse there); elsewhere a train arriving on existing rails must be able
@@ -269,4 +272,43 @@ export function findTrainPath(world, from, to, owner = YOU, also = null) {
     (x, y, d) => (linked(world, x, y, d) && ok(nextIndex(world, x, y, d)) ? (isDiagonal(d) ? 1.414 : 1) : Infinity), 1,
     undefined, undefined, atStation(world));
   return res ? res.tiles : null;
+}
+
+// What a cut leaves behind goes too: stubs that now lead nowhere (followed back to where the line has somewhere to
+// go), and any of the owner's track no longer joined to one of its stations (`stations`). Returns the squares cleared.
+export function pruneTrack(world, owner, cuts, stations) {
+  const removed = [], todo = [...cuts];
+  const remove = i => { // its neighbours may be left as stubs in turn
+    for (const d of linksAt(world, i)) { const j = stepFrom(world, i, d); world.track[j] &= ~(1 << opposite(d)); todo.push(j); }
+    world.track[i] = 0; world.trackOwner[i] = NO_OWNER; removed.push(i);
+  };
+  const plain = i => world.trackOwner[i] === owner && world.stationAt[i] < 0 && world.track[i];
+  const stubs = () => { while (todo.length) { const i = todo.pop(); if (plain(i) && linksAt(world, i).length <= 1) remove(i); } };
+  stubs(); // from the cuts back
+  // track cut off from all the owner's stations
+  const reached = new Set();
+  const stack = stations.map(s => s.y * world.w + s.x);
+  stack.forEach(i => reached.add(i));
+  while (stack.length) {
+    const i = stack.pop();
+    for (const d of linksAt(world, i)) { const j = stepFrom(world, i, d); if (!reached.has(j) && world.trackOwner[j] === owner) { reached.add(j); stack.push(j); } }
+  }
+  for (let i = 0; i < world.track.length; i++) if (plain(i) && !reached.has(i)) remove(i);
+  stubs();
+  return removed;
+}
+
+// All of a railroad's track taken up (a dissolved railroad's); returns, for each other railroad, its squares that
+// were joined to it: owner -> squares.
+export function removeOwnersTrack(world, owner) {
+  const touched = new Map();
+  for (let i = 0; i < world.track.length; i++) if (world.trackOwner[i] === owner) {
+    for (const d of linksAt(world, i)) {
+      const j = stepFrom(world, i, d), o = world.trackOwner[j];
+      if (o !== owner && o !== NO_OWNER) touched.set(o, [...(touched.get(o) ?? []), j]);
+    }
+    removeTrackAt(world, i % world.w, Math.floor(i / world.w));
+    world.trackOwner[i] = NO_OWNER;
+  }
+  return touched;
 }

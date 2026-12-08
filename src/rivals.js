@@ -6,15 +6,14 @@ import { trackCost, layTrack, trackSegments } from './construction.js';
 import { stationUpkeep, placeStation, upgradeStation, canPlaceStation } from './stations.js';
 import { TRACK_UPKEEP } from './rules.js';
 import { announce, stationsOf, openStations, companies, companyName } from './company.js';
-import { isLive, warAt, warBan, endWar, scoreRateWars, clearUp } from './ratewars.js';
-import { findBuildPath, trainPathLength, removeTrackAt } from './track.js';
-import { YOU, NO_OWNER } from './world.js';
+import { isLive, warAt, warBan, endWar, scoreRateWars } from './ratewars.js';
+import { findBuildPath, trainPathLength, pruneTrack, removeOwnersTrack } from './track.js';
+import { YOU } from './world.js';
 import { revenueFor } from './economy.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
 import { cash } from './format.js';
 import { distance, nearest } from './grid.js';
-import { DIRS } from './dirs.js';
 
 // Fictional companies and presidents for each map.
 const RIVALS = {
@@ -348,17 +347,9 @@ export function dissolveRival(g, r, why = 'After years of a falling share price,
   g.rateWars = g.rateWars.filter(x => !x.done);
   // its stations and track vanish (another railroad's line that ran into one of its stations now stops short of it)
   for (const s of g.stations) if (s.owner === r.id && !s.gone) { s.gone = true; world.stationAt[s.y * w + s.x] = -1; }
-  const touched = new Map(); // other railroads' squares joined to its track: owner -> squares
-  for (let i = 0; i < world.track.length; i++) if (world.trackOwner[i] === r.id) {
-    for (let d = 0; d < 8; d++) if (world.track[i] & (1 << d)) {
-      const j = i + DIRS[d][1] * w + DIRS[d][0], o = world.trackOwner[j];
-      if (o !== r.id && o !== NO_OWNER) touched.set(o, [...(touched.get(o) ?? []), j]);
-    }
-    removeTrackAt(world, i % w, Math.floor(i / w));
-    world.trackOwner[i] = NO_OWNER;
-  }
+  const touched = removeOwnersTrack(world, r.id); // other railroads' squares that were joined to it
   // other rivals' lines into it that now lead nowhere go too (they never leave a line unfinished); yours stay as built
-  for (const [o, cuts] of touched) if (o !== YOU) clearUp(g, o, cuts);
+  for (const [o, cuts] of touched) if (o !== YOU) pruneTrack(world, o, cuts, stationsOf(g, o));
   for (const c of companies(g)) delete c.stock.holders[r.id];
   r.active = false; r.dissolved = true; r.cash = 0; r.bonds = 0;
   g.rivalGone = g.day;

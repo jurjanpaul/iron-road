@@ -2,6 +2,7 @@
 // side takes the station, and the loser's line into it is torn up. Also what changing hands means for your trains.
 import { changeRoute } from './trains.js';
 import { trackLost, nearestByRail } from './ways.js';
+import { pruneTrack } from './track.js';
 import { routeOf, routeWithout } from './plans.js';
 import { announce, rivalOf, stationsOf, companyName } from './company.js';
 import { MONTHS } from './rules.js';
@@ -84,38 +85,11 @@ export function tearUpLines(g, station, loser) {
       px = x; py = y; came = onward[0];
     }
   }
-  for (const i of clearUp(g, loser, cuts)) removed.add(i);
+  for (const i of pruneTrack(world, loser, cuts, stationsOf(g, loser))) removed.add(i);
   // the loser's own trains on their way over it: on another way from where they are, or put at the station nearest
   if (loser === YOU && removed.size) for (const t of g.trains) if (t.state === 'moving' && t.path?.some(([x, y]) => removed.has(idx(x, y)))) trackLost(g, t, removed, nearest.get(t.id) ?? []);
   g.trackVersion++;
   return removed.size;
-}
-
-// What a cut leaves behind goes too: stubs that now lead nowhere (followed back to where the line has
-// somewhere to go), and any of the owner's track no longer joined to one of its stations.
-export function clearUp(g, owner, cuts) {
-  const { world } = g, { w } = world;
-  const links = i => [...Array(8).keys()].filter(d => world.track[i] & (1 << d));
-  const next = (i, d) => i + DIRS[d][1] * w + DIRS[d][0];
-  const removed = [], todo = [...cuts];
-  const remove = i => { // its neighbours may be left as stubs in turn
-    for (const d of links(i)) { const j = next(i, d); world.track[j] &= ~(1 << opposite(d)); todo.push(j); }
-    world.track[i] = 0; world.trackOwner[i] = NO_OWNER; removed.push(i);
-  };
-  const plain = i => world.trackOwner[i] === owner && world.stationAt[i] < 0 && world.track[i];
-  const stubs = () => { while (todo.length) { const i = todo.pop(); if (plain(i) && links(i).length <= 1) remove(i); } };
-  stubs(); // from the cuts back
-  // track cut off from all the owner's stations
-  const reached = new Set();
-  const stack = stationsOf(g, owner).map(s => s.y * w + s.x);
-  stack.forEach(i => reached.add(i));
-  while (stack.length) {
-    const i = stack.pop();
-    for (const d of links(i)) { const j = next(i, d); if (!reached.has(j) && world.trackOwner[j] === owner) { reached.add(j); stack.push(j); } }
-  }
-  for (let i = 0; i < world.track.length; i++) if (plain(i) && !reached.has(i)) remove(i);
-  stubs();
-  return removed;
 }
 
 function transfer(g, station, owner) {
