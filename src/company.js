@@ -22,6 +22,17 @@ export const openStations = g => g.stations.filter(s => !s.gone);
 // a company's stations
 export const stationsOf = (g, owner) => openStations(g).filter(s => s.owner === owner);
 export const rivalOf = (g, owner) => g.rivals?.[owner - 1];
+// Your railroad's own things are the game's (g.company, g.cash, g.stock); a rival's are its own: these go by owner.
+export const companyName = (g, owner) => (+owner === YOU ? g.company : rivalOf(g, +owner)?.name);
+export const stockOf = (g, owner) => (owner === YOU ? g.stock : rivalOf(g, owner)?.stock);
+export const cashOf = (g, owner) => (owner === YOU ? g.cash : rivalOf(g, owner).cash);
+export function addCash(g, owner, amount) {
+  if (owner === YOU) g.cash += amount; else rivalOf(g, owner).cash += amount;
+}
+// All railroads still trading: [{ owner, name, stock }]
+export function companies(g) {
+  return [{ owner: YOU, name: g.company, stock: g.stock }, ...g.rivals.filter(r => r.active).map(r => ({ owner: r.id, name: r.name, stock: r.stock }))];
+}
 
 export function spend(g, amount, category, owner = YOU) {
   if (owner !== YOU) {

@@ -1,11 +1,11 @@
 // Rival railroads: companies with visible track and stations whose trains run unseen.
 // Their earnings are simulated from the network they own, and their presidents trade shares. (Rate wars between
 // railroads: ratewars.js; a railroad you control: operate.js.)
-import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, controlledBy, companies, BLOCK, BROKER_FEE, companyName } from './stocks.js';
+import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, controlledBy, BLOCK, BROKER_FEE } from './stocks.js';
 import { trackCost, layTrack, trackSegments } from './construction.js';
 import { stationUpkeep, placeStation, upgradeStation, canPlaceStation } from './stations.js';
 import { TRACK_UPKEEP } from './rules.js';
-import { announce, stationsOf, openStations } from './company.js';
+import { announce, stationsOf, openStations, companies, companyName } from './company.js';
 import { isLive, warAt, warBan, endWar, scoreRateWars, clearUp } from './ratewars.js';
 import { findBuildPath, trainPathLength, removeTrackAt } from './track.js';
 import { YOU, NO_OWNER } from './world.js';

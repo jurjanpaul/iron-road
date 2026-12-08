@@ -1,8 +1,8 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
 import { esc, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor } from './common.js';
-import { MONTHS, bookValue, rivalOf, stationsOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
+import { MONTHS, bookValue, rivalOf, stationsOf, companyName, companies, stockOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
 import { MOODS, JUDGED_FROM, safeFromBoard } from '../board.js';
-import { BLOCK, companies, controller, companyName, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
+import { BLOCK, controller, buyShares, sellShares, takeOver, holdingsValue, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { operate, operateLimits, operateTargets } from '../operate.js';
 import { servesTown } from '../rivals.js';
 import { shareChartHTML, wireShareChart } from '../sharechart.js';
@@ -126,7 +126,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   // taking over is big and cannot be undone: first show what it brings and ask again
   const takeoverHTML = owner => {
     const t = takeoverSummary(game, owner);
-    const pctOf = (c, n) => `${Math.round((100 * n) / (c === 0 ? game.stock : rivalOf(game, c).stock).shares)}%`;
+    const pctOf = (c, n) => `${Math.round((100 * n) / stockOf(game, c).shares)}%`;
     const others = t.holdings.filter(h => h.owner !== YOU).map(h => `${pctOf(h.owner, h.shares)} of ${esc(h.name)}`).join(', ');
     const yours = t.holdings.find(h => h.owner === YOU);
     return `<div class="masthead"><span>Exchange</span><h1>Take over?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>

@@ -15,7 +15,7 @@ import { createGame, issueBond, nextBondRate, placeStation, layTrack, advance, B
 import { canIssueBond, declareBankruptcy, bankruptcyPlan, BOND_RATE_LIMIT, trackBanned } from '../src/finance.js';
 import { judgeStockholders, MOODS } from '../src/board.js';
 import { addRival, dissolveRival, LOW_PRICE, LOW_MONTHS } from '../src/rivals.js';
-import { companies } from '../src/stocks.js';
+import { companies } from '../src/company.js';
 import { shareChartHTML } from '../src/sharechart.js';
 
 const fresh = (state = 'normal') => { const g = createGame({ world: flatWorld(40, 30) }); g.economy.state = state; return g; };

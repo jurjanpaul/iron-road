@@ -4,10 +4,10 @@ import { CARGO, INDUSTRY, LEVEL_OUTPUT, millCapacity, economyOf, townBuys, isMil
 import { YOU } from '../world.js';
 import { andOr } from '../format.js';
 
-import { STATION_TYPES, nextStationType, loadByType, rivalOf, IMPROVEMENTS, trainMaintenance, trainById, standsAt, stopNext, routeOf, stopStation } from '../game.js';
+import { STATION_TYPES, nextStationType, loadByType, rivalOf, companyName, IMPROVEMENTS, trainMaintenance, trainById, standsAt, stopNext, routeOf, stopStation } from '../game.js';
 import { T } from '../world.js';
 import { warBan, banEnds } from '../ratewars.js';
-import { controller, companyName } from '../stocks.js';
+import { controller } from '../stocks.js';
 import { $, hex, money, esc, companyLink, companyColor, chips, fmtRate } from './common.js';
 // "a", "a and b", "a, b and c"
 const capital = s => s[0].toUpperCase() + s.slice(1);

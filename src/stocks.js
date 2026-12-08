@@ -1,7 +1,7 @@
 // The stock market, as in the original: railroads buy and sell stock with their own cash.
 // A railroad may hold its own stock (treasury stock) and other railroads' stock.
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
-import { rivalOf, stationsOf, announce, openStations } from './company.js';
+import { rivalOf, stationsOf, announce, openStations, stockOf, companyName, companies, cashOf, addCash } from './company.js';
 import { annualCosts, bookValue } from './finance.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
@@ -14,22 +14,11 @@ export const buyCost = s => Math.round(BLOCK * s.price * (1 + BROKER_FEE));
 export const sellProceeds = s => Math.round(BLOCK * s.price * (1 - BROKER_FEE));
 export const newStock = () => ({ shares: 100000, price: 5, holders: {}, months: [] });
 
-export const stockOf = (g, owner) => (owner === YOU ? g.stock : rivalOf(g, owner)?.stock);
 export const floatOf = s => s.shares - Object.values(s.holders).reduce((a, b) => a + b, 0);
 // whether you control that railroad by a majority of its stock
 export const controlledBy = (g, owner) => owner !== YOU && !!rivalOf(g, owner)?.active && controller(rivalOf(g, owner).stock) === String(YOU);
 export const controller = s => Object.entries(s.holders).find(([, n]) => n > s.shares / 2)?.[0] ?? null;
-export const companyName = (g, owner) => (+owner === YOU ? g.company : rivalOf(g, +owner)?.name);
 
-// All railroads still trading: [{ owner, name, stock }]
-export function companies(g) {
-  return [{ owner: 0, name: g.company, stock: g.stock }, ...g.rivals.filter(r => r.active).map(r => ({ owner: r.id, name: r.name, stock: r.stock }))];
-}
-
-export const cashOf = (g, owner) => (owner === YOU ? g.cash : rivalOf(g, owner).cash);
-function addCash(g, owner, amount) {
-  if (owner === YOU) g.cash += amount; else rivalOf(g, owner).cash += amount;
-}
 
 // `buyer` railroad buys a block of `target` railroad's stock (its own: treasury stock).
 export function buyShares(g, buyer, target) {

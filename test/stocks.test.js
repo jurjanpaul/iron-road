@@ -4,7 +4,8 @@ import { flatWorld, YOU } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, advance, buyTrain, availableLocos } from '../src/game.js';
 import { climate } from '../src/climate.js';
-import { BLOCK, stockOf, floatOf, buyShares, buyCost, sellProceeds, sellShares, controller, takeOver, nextPrice, holdingsValue, fundamentalValue, threatened } from '../src/stocks.js';
+import { BLOCK, floatOf, buyShares, buyCost, sellProceeds, sellShares, controller, takeOver, nextPrice, holdingsValue, fundamentalValue, threatened } from '../src/stocks.js';
+import { stockOf } from '../src/company.js';
 import { addRival } from '../src/rivals.js';
 
 // As in the original: railroads buy and sell stock with their own cash; there is no personal fortune.

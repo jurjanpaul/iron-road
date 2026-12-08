@@ -5,7 +5,7 @@ import { startRateWar, warAt, warBan, banEnds, WAR_BAN_MONTHS } from './ratewars
 import { controlledBy } from './stocks.js';
 import { hasTrack, buildPath, segmentCost, removeTrackAt, canLeave, linked, segmentSlot, crossesCompetitor } from './track.js';
 import { NO_OWNER, YOU } from './world.js';
-import { rivalOf, spend } from './company.js';
+import { spend, companyName } from './company.js';
 import { settleStations } from './stations.js';
 import { trackBanned } from './finance.js';
 
@@ -38,10 +38,10 @@ export function layTrack(g, path, owner = YOU) {
     if (war && war.owners[0] === owner) target = 'joined';
     else if (war) return { ok: false, error: `There is already a rate war over ${target.name}` };
     const ban = target !== 'joined' && warBan(g, target, owner);
-    if (ban) return { ok: false, error: `Having lost the rate war over ${target.name}, ${owner === YOU ? 'you' : rivalOf(g, owner).name} may try again only after ${WAR_BAN_MONTHS} months: from ${banEnds(ban)}` };
+    if (ban) return { ok: false, error: `Having lost the rate war over ${target.name}, ${owner === YOU ? 'you' : companyName(g, owner)} may try again only after ${WAR_BAN_MONTHS} months: from ${banEnds(ban)}` };
     // no rate war between you and a railroad you control
-    if (target !== 'joined' && owner === YOU && controlledBy(g, target.owner)) return { ok: false, error: `You control ${rivalOf(g, target.owner).name}: no rate war against yourself` };
-    if (target !== 'joined' && target.owner === YOU && controlledBy(g, owner)) return { ok: false, error: `${rivalOf(g, owner).name} is under your control` };
+    if (target !== 'joined' && owner === YOU && controlledBy(g, target.owner)) return { ok: false, error: `You control ${companyName(g, target.owner)}: no rate war against yourself` };
+    if (target !== 'joined' && target.owner === YOU && controlledBy(g, owner)) return { ok: false, error: `${companyName(g, owner)} is under your control` };
   }
   if (!spend(g, trackCost(g, path), 'track', owner)) return { ok: false, error: 'Not enough cash' };
   // on the books: each new stretch at what it cost (stretches already there cost nothing)
