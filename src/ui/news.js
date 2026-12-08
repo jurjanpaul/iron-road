@@ -43,21 +43,26 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
       ${showMe ? '<button class="btn brass" data-show-me>Show me</button> ' : ''}<button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news', pause: !!showMe });
     if (showMe) $('#modal [data-show-me]').onclick = showMe;
   }
-  // the news that came while a dialog was open: one page
+  // the news that came while a dialog was open: one page (a new engine's line unfolds into its advertisement)
   function recap(items) {
+    const line = n => {
+      const head = `<time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b>`, l = adLoco(n);
+      return l ? `<details class="news-ad"><summary class="news-item">${head}<p>See the advertisement</p></summary>${adHtml(l)}</details>` : `<div class="news-item">${head}</div>`;
+    };
     openModal(`<div class="recap">${masthead(items.at(-1).date)}<h2 class="headline">While you were busy</h2>
-      <div class="news-log">${items.map(n => `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b></div>`).join('')}</div>
+      <div class="news-log">${items.map(line).join('')}</div>
       <button class="btn ghost" data-close>Close</button></div>`, 'paper', { help: 'news' });
   }
   // a new engine on the market: an advertisement of the day
-  function advert(item) {
-    const l = game.scenario.locos.find(x => x.id === item.loco);
-    if (!l) return gazette(item);
-    openModal(`<div class="advert"><div class="ad-kicker">Advertisement</div><div class="ad-maker">Now to be had: a locomotive of the newest pattern</div>
+  const adLoco = item => (item.kind === 'engine' && game.scenario.locos.find(x => x.id === item.loco)) || null;
+  const adHtml = l => `<div class="advert"><div class="ad-kicker">Advertisement</div><div class="ad-maker">Now to be had: a locomotive of the newest pattern</div>
       <div class="ad-name">The ${esc(l.name)}</div><div class="ad-pic">${locoArt(l, { rail: true })}</div>
       <div class="ad-figs">${esc(l.wheels)} · ${l.mph} miles an hour · draws ${l.power} carriages at speed</div>
-      <div class="ad-price">${money(l.price)}</div><div class="ad-where">At any engine shop of your railroad.</div></div>
-      <button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news' });
+      <div class="ad-price">${money(l.price)}</div><div class="ad-where">At any engine shop of your railroad.</div></div>`;
+  function advert(item) {
+    const l = adLoco(item);
+    if (!l) return gazette(item);
+    openModal(`${adHtml(l)}<button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news' });
   }
 
   function annualReport(r, { back } = {}) {

@@ -47,6 +47,7 @@ assert.ok((await day()) > d0, 'the game runs on');
 // other news waits until the dialog closes: then one page, "While you were busy"
 await news('Ashton grows into a town!');
 await news('Coal mine near Ashton expands');
+await p.evaluate(() => { const g = window.__game.game, l = g.scenario.locos.at(-1); g.news.push({ id: ++g.newsSeq, date: 'Jan 1840', headline: `Now available: the ${l.name}`, body: '', kind: 'engine', loco: l.id }); });
 await p.waitForTimeout(300);
 assert.equal(await p.locator(slip).count(), 0, 'no slip for news that can wait');
 assert.equal(await p.locator('#modal .plan').count(), 1, 'nor a page over the dialog');
@@ -55,7 +56,17 @@ await p.waitForSelector('#modal:not([hidden]) .recap');
 const recap = await p.textContent('#modal .recap');
 assert.match(recap, /While you were busy/);
 assert.match(recap, /grows into a town/); assert.match(recap, /expands/);
-await p.click('#modal [data-close]');
+// a new engine's line unfolds into its advertisement, and folds away again
+const ad = '#modal .recap .news-ad';
+assert.match(await p.textContent(`${ad} > summary`), /Now available: the .*See the advertisement/);
+assert.ok(!(await p.isVisible(`${ad} .advert`)), 'folded');
+await p.click(`${ad} > summary`);
+assert.ok(await p.isVisible(`${ad} .advert .ad-pic svg`), 'unfolded: the advertisement, with its picture');
+assert.ok((await p.textContent(`${ad} .advert`)).includes(await p.evaluate(() => window.__game.game.scenario.locos.at(-1).name)));
+await p.screenshot({ path: 'shots/stop-press-recap-ad.png' });
+await p.click(`${ad} > summary`);
+assert.ok(!(await p.isVisible(`${ad} .advert`)), 'folded again');
+await p.click('#modal .recap > [data-close]');
 assert.equal(await p.locator('#modal:not([hidden])').count(), 0, 'one page, then done');
 
 // Show me: the dialog closes, the station in focus

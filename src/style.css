@@ -448,6 +448,14 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .op-build select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(60, 40, 20, .35); background: #fbf5e6; max-width: 100%; }
 button.news-item { width: 100%; background: none; border: 0; border-bottom: 1px dotted rgba(60, 40, 20, .25); font: inherit; color: inherit; cursor: pointer; }
 button.news-item:hover b { text-decoration: underline; }
+/* (in the While you were busy page: a new engine's line, unfolding into its advertisement) */
+.news-ad > summary { list-style: none; cursor: pointer; }
+.news-ad > summary::-webkit-details-marker { display: none; }
+.news-ad > summary p { color: #8a6a2a; font-style: italic; }
+.news-ad > summary p::after { content: ' ▾'; font-style: normal; }
+.news-ad[open] > summary p::after { content: ' ▴'; }
+.news-ad > summary:hover b { text-decoration: underline; }
+.news-ad > .advert { margin: 10px 0 12px; }
 button.news-item p { color: #8a6a2a; font-style: italic; }
 
 /* the share-value chart */
