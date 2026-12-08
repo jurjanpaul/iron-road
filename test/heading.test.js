@@ -11,6 +11,7 @@ import { findBuildPath } from '../src/track.js';
 import { DIRS, opposite } from '../src/dirs.js';
 import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, advance, standsAt, stopStation, stopNext, routeOf } from '../src/game.js';
 import { addRival } from '../src/rivals.js';
+import { runWhile, runFor } from './run.js';
 
 // your Ash, Birch, Cedar along one line (x 10, 30, 50); a rival's Dale beyond. A train calling at all three.
 function stage() {
@@ -26,7 +27,7 @@ function stage() {
   return { g, st, train };
 }
 const where = t => { const [x0, y0] = t.path[t.seg], [x1, y1] = t.path[t.seg + 1] ?? t.path[t.seg], f = t.lengths[t.seg] ? t.segPos / t.lengths[t.seg] : 0; return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]; };
-const run = (g, t, until, days = 300) => { for (let d = 0; d < days && !until(); d += 0.05) advance(g, 0.05); };
+const run = (g, t, until, days = 300) => runWhile(g, () => !until(), days);
 const plan = t => t.route.map(s => ({ station: s.station, wagons: [...s.wagons] }));
 // where a path turns back on itself: only at a station
 function reversals(g, path) {
@@ -118,11 +119,11 @@ test('track torn up under a train whose route then goes nowhere: out of sight un
   const { g, st: [ash, birch, cedar], train: t } = tornUnder();
   refitTrain(g, t, { route: [{ station: birch.id, wagons: ['passengers'] }, { station: cedar.id, wagons: ['passengers'] }] });
   run(g, t, () => t.state === 'moving' && where(t)[0] > 42);
-  for (let d = 0; d < 32; d += 0.05) advance(g, 0.05);
+  runFor(g, 32);
   assert.notEqual(cedar.owner, YOU);
   assert.equal(routeOf(t).length, 1, 'Birch alone left');
   assert.equal(t.vanished, true);
-  for (let d = 0; d < 20; d += 0.05) advance(g, 0.05);
+  runFor(g, 20);
   assert.equal(t.vanished, true, 'still out of sight');
   assert.ok(refitTrain(g, t, { route: [{ station: ash.id, wagons: ['passengers'] }, { station: birch.id, wagons: ['passengers'] }] }).ok);
   run(g, t, () => t.state === 'moving', 30);

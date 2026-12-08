@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
-import { createGame, placeStation, layTrack, buyTrain, refitTrain, replaceEngine, availableLocos, advance, CAR_PRICE, carTypes, routeOf, stopStation } from '../src/game.js';
+import { createGame, placeStation, layTrack, buyTrain, refitTrain, replaceEngine, availableLocos, CAR_PRICE, carTypes, routeOf, stopStation } from '../src/game.js';
+import { runWhile, runFor } from './run.js';
 
 // Ash, Birch and Cedar in a row, joined by one line; Ash has the free engine shop
 function line() {
@@ -23,7 +24,7 @@ const loco = g => availableLocos(g)[0].id;
 // a train from Ash to Cedar, on its way, a few squares past Ash (towards Birch)
 function onItsWay(g, cars = ['mail', 'passengers']) {
   const { train } = buyTrain(g, loco(g), cars, [0, 2]);
-  for (let d = 0; d < 200 && !(train.state === 'moving' && stopStation(train, train.nextIdx) === 2 && train.seg >= 4); d += 0.05) advance(g, 0.05);
+  runWhile(g, () => !(train.state === 'moving' && stopStation(train, train.nextIdx) === 2 && train.seg >= 4), 200);
   assert.equal(train.state, 'moving');
   return train;
 }
@@ -57,7 +58,7 @@ test('new wagons for the stop it heads for: paid for now, put on there after it 
   assert.deepEqual(carTypes(t), ['mail', 'passengers'], 'still its old wagons on the way');
   assert.deepEqual(where(t), at);
   const delivered = t.delivered;
-  for (let d = 0; d < 200 && t.state === 'moving'; d += 0.05) advance(g, 0.05);
+  runWhile(g, () => t.state === 'moving', 200);
   assert.equal(stopStation(t, t.stopIdx), 2, 'at Cedar');
   assert.equal(t.delivered - delivered, 2, 'the mail too was delivered, from the wagon that goes');
   assert.deepEqual(carTypes(t), ['passengers', 'coal', 'coal'], 'the new wagons on');
@@ -91,7 +92,7 @@ test('a new route without the stop it is heading for: on for the stop of the new
   assert.equal(t.state, 'moving');
   assert.ok(near(where(t), at), `no jump: from ${at} to ${where(t)}`);
   assert.equal(stopStation(t, t.nextIdx), 1, 'for Birch, ahead (Ash, behind it, is nearer as the crow flies, but it would have to turn)');
-  for (let d = 0; d < 200 && t.state === 'moving'; d += 0.05) advance(g, 0.05);
+  runWhile(g, () => t.state === 'moving', 200);
   assert.equal(stopStation(t, t.stopIdx), 1, 'at Birch');
 });
 
@@ -101,7 +102,7 @@ test('a new route without the station it is at: it leaves from there for the nea
   assert.equal(t.state, 'loading');
   assert.ok(refitTrain(g, t, { cars: carTypes(t), stops: [2, 1] }).ok);
   assert.equal(t.state, 'loading', 'still at Ash');
-  for (let d = 0; d < 30 && t.state !== 'moving'; d += 0.05) advance(g, 0.05);
+  runWhile(g, () => t.state !== 'moving', 30);
   assert.equal(t.state, 'moving');
   assert.ok(near(where(t), [10, 10], 2), 'leaving from Ash');
   assert.equal(stopStation(t, t.nextIdx), 1, 'for Birch, the nearer');
@@ -110,10 +111,10 @@ test('a new route without the station it is at: it leaves from there for the nea
 test('a new route while just leaving a stop of it: it turns there and calls at once (no way of a single square)', () => {
   const g = line();
   const { train: t } = buyTrain(g, loco(g), ['mail'], [0, 2]);
-  for (let d = 0; d < 30 && !(t.state === 'moving' && t.seg === 0); d += 0.01) advance(g, 0.01);
+  runWhile(g, () => !(t.state === 'moving' && t.seg === 0), 30, 0.01);
   assert.equal(t.state, 'moving'); assert.equal(t.seg, 0, 'just out of Ash');
   assert.ok(refitTrain(g, t, { cars: carTypes(t), stops: [1, 0] }).ok);
-  for (let d = 0; d < 5; d += 0.05) advance(g, 0.05); // (it used to stop the game here)
+  runFor(g, 5); // (it used to stop the game here)
   assert.ok(['loading', 'moving'].includes(t.state));
 });
 
@@ -122,7 +123,7 @@ test('where a train is in its route: the stop it is at or last left, and the one
   const g = line();
   const { train: t } = buyTrain(g, loco(g), ['mail'], [0, 1, 2]);
   assert.deepEqual([t.state, stopNow(t), stopNext(t)], ['loading', 0, 1], 'at Ash, for Birch next');
-  for (let d = 0; d < 30 && t.state !== 'moving'; d += 0.05) advance(g, 0.05);
+  runWhile(g, () => t.state !== 'moving', 30);
   assert.deepEqual([stopNow(t), stopNext(t)], [0, 1], 'left Ash, for Birch');
   const h = buyTrain(g, loco(g), ['mail'], [0, 2]).train; // (standing at Ash, given a route without it)
   refitTrain(g, h, { cars: carTypes(h), stops: [1, 2] });

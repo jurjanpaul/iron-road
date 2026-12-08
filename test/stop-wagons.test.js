@@ -7,6 +7,7 @@ import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, advance, CAR_PRICE, carTypes, stopStation, planProblem, ownedCars, carsNeeded, simplifyPlan, trainBookValue, routeWithout, leavesWith } from '../src/game.js';
 import { MIGRATIONS } from '../src/save.js';
+import { runWhile } from './run.js';
 
 // Ash, Birch and Cedar in a row, joined by one line; Ash has the free engine shop
 function line() {
@@ -32,7 +33,7 @@ function callAt(g, t, id) {
 }
 // on its way to a station
 function headFor(g, t, id) {
-  for (let d = 0; d < 300 && !(t.state === 'moving' && stopStation(t, t.nextIdx) === id && t.seg >= 2); d += 0.05) advance(g, 0.05);
+  runWhile(g, () => !(t.state === 'moving' && stopStation(t, t.nextIdx) === id && t.seg >= 2));
   assert.equal(t.state, 'moving');
 }
 
