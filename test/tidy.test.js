@@ -35,7 +35,7 @@ test('no exports that nothing uses', () => {
 test('going through all stations: only the ones still standing (openStations)', () => {
   const allowed = [
     'src/company.js', // (openStations itself)
-    'src/render/scene.js', // (takes a gone station off the map)
+    'src/render/places.js', // (takes a gone station off the map)
     'src/rivals.js: dissolveRival', // (makes them gone)
     'src/ui.js: sig', // (a change check)
   ];
