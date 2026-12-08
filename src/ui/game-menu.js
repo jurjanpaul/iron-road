@@ -2,7 +2,7 @@
 import { MONTHS } from '../game.js';
 import { saveGame } from '../save.js';
 import { STORE, savesHTML, wireSaves as wireSaveList } from '../saves-ui.js';
-import { $, esc, dialogNote } from './common.js';
+import { $, esc, dialogNote, rememberView } from './common.js';
 
 export function createGameMenu({ game, scene, st, openModal, closeModal, onNewMap, onLoad }) {
   // The game over (taken over, or thrown out by the stockholders): an extra edition that says so plainly.
@@ -27,8 +27,7 @@ export function createGameMenu({ game, scene, st, openModal, closeModal, onNewMa
       <div class="fin-actions"><button class="btn ghost" data-new>New game…</button><button class="btn ghost" data-close>Close</button></div>`, 'paper game-menu', { pause: true, help: 'saving' });
     $('#company', sheet).addEventListener('input', e => (game.company = e.target.value.trim() || game.company));
     sheet.querySelector('[data-save]').onclick = async () => {
-      const v = scene.viewport();
-      game.view = { cx: v.x + v.w / 2, cy: v.y + v.h / 2, z: scene.view.z, speed: st.speedIdx };
+      rememberView(game, scene, st);
       const r = await saveGame(STORE, game);
       if (!r.ok) return dialogNote(r.error, 'warn');
       sheet.querySelector('.saves-slot').innerHTML = savesHTML();

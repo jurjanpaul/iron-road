@@ -1,10 +1,12 @@
 // The game screen around the map: toolbar and speed, the panel with what is in focus, following a train, keys and
-// clicks, pop-ups, news as it happens, and the tick that runs it all. The parts live in ./ui/.
+// clicks, and the tick that runs it all. The parts (dialogs, news, the panel, the automatic save…) live in ./ui/.
 import { threatened } from './stocks.js';
 import { MONTHS, advance, upgradeStation, buyImprovement, IMPROVEMENTS, STATION_TYPES, trainById, daysPerSecond, GAME_SPEEDS, mainStation } from './game.js';
 import { focusOf } from './focus.js';
 import { S } from './render/scene.js';
 import { $, esc, money, setCurrency, fillSheet, patchSheet } from './ui/common.js';
+import { createModal } from './ui/modal.js';
+import { createAutosave } from './ui/autosave.js';
 import { openHelp, closeHelp } from './ui/help.js';
 import { bottomSheet } from './ui/bottom-sheet.js';
 import { createMinimap } from './ui/minimap.js';
@@ -16,7 +18,7 @@ import { createPanel } from './ui/panel.js';
 import { createMapTools } from './ui/map-tools.js';
 import { createTrains } from './ui/trains.js';
 import { createGameMenu } from './ui/game-menu.js';
-import { saveGame, deleteSave } from './save.js';
+import { deleteSave } from './save.js';
 import { STORE } from './saves-ui.js';
 
 // drawn, not typed: iOS shows the ❚❚ and ▶ characters as emoji
@@ -53,6 +55,11 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const sig = { signal: ac.signal };
   const st = { tool: 'inspect', railhead: null, pending: null, speedIdx: 1, selected: null, modalOpen: false, lastTile: null, seenNews: game.news.length, held: [], pressPause: false, refresh: 0, dirty: true };
   // ---------- the parts ----------
+  // the help: the game waits while it is open; closing it goes back to where it was (a dialog stays open under it)
+  const help = topic => openHelp(topic, { onOpen: () => (st.helpOpen = true), onClose: () => (st.helpOpen = false) });
+  // dialogs (closing one lets news held meanwhile through)
+  const { openModal, closeModal, openBody } = createModal({ st, help, onClose: () => news.flushHeld(), signal: ac.signal });
+  const autosave = createAutosave({ game, scene, st, signal: ac.signal });
   const places = createPlaces(game);
   const { linkPlaces } = places;
   const tools = createMapTools({ game, scene, st, toast, select, setTool, openStation, openFocus });
@@ -253,65 +260,18 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const { render: renderMini } = createMinimap({ game, scene, terrain, signal: ac.signal });
 
 
-  // ---------- modals ----------
-  const modal = $('#modal');
-  // Every dialog: a head (its heading, with the ? and the × at the top right) over a body, ending in a button that
-  // closes it; a long one scrolls as a whole page, all of it together. Callers redraw the returned body with fillSheet. The game goes on
-  // meanwhile, unless the dialog pauses it (the Game menu); body.live, if a dialog sets it, is called when the cash
-  // changes (what can be paid for).
-  // Its ? opens the help at the dialog's chapter (`help`; or body.helpTopic, a function, where it depends on the view).
-  function openModal(html, cls = '', { pause = false, help = 'introduction' } = {}) {
-    modal.innerHTML = `<div class="sheet ${cls}"><div class="sheet-head"><div class="head-content"></div><button class="help-x" data-help-here aria-label="Help" title="Help">?</button><button class="close-x" data-close aria-label="Close" title="Close">×</button></div><div class="sheet-body"></div></div>`;
-    modal.hidden = false; modal.scrollTop = 0; st.modalOpen = true; st.modalPauses = pause; // (each dialog from its top)
-    const body = modal.querySelector('.sheet-body');
-    body.helpDefault = help;
-    fillSheet(body, html);
-    return body;
-  }
-  function closeModal({ quiet = false } = {}) {
-    modal.hidden = true; modal.innerHTML = ''; st.modalOpen = false; st.modalPauses = false;
-    if (!quiet) news.flushHeld();
-  }
-  modal.addEventListener('click', e => {
-    if (e.target === modal && !modal.querySelector('.intro')) closeModal();
-    if (e.target.closest('[data-close]')) closeModal();
-    if (e.target.closest('[data-help-here]')) { const b = modal.querySelector('.sheet-body'); help(b.helpTopic?.() ?? b.helpDefault); }
-  }, sig);
-  // the help: the game waits while it is open; closing it goes back to where it was (a dialog stays open under it)
-  const help = topic => openHelp(topic, { onOpen: () => (st.helpOpen = true), onClose: () => (st.helpOpen = false) });
-
-
   $('#game-btn').onclick = () => openGameMenu();
   $('#help-btn').onclick = () => help('introduction');
 
   // ---------- main tick ----------
-  // ---------- the automatic save: every few minutes of play, and when the page goes out of sight ----------
-  // (one slot, replaced each time: where to continue after a crash; saves made by hand are kept apart)
-  const autosaveEvery = () => window.__ironHorseAutosaveSeconds ?? 180;
-  let autosaveIn = autosaveEvery(), autosaving = false, autosaved = null;
-  async function autosave() {
-    if (!STORE || game.over || autosaving) return;
-    const sig = `${game.day}/${game.cash}/${game.trackVersion}/${game.trains.length}/${game.stations.length}/${game.company}`;
-    if (sig === autosaved) return; // nothing new since
-    autosaving = true;
-    const v = scene.viewport();
-    game.view = { cx: v.x + v.w / 2, cy: v.y + v.h / 2, z: scene.view.z, speed: st.speedIdx };
-    const r = await saveGame(STORE, game, Date.now(), { auto: true });
-    autosaving = false;
-    if (r.ok) autosaved = sig;
-  }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosave(); }, sig);
-  window.addEventListener('pagehide', () => autosave(), sig);
-
   function tick(dtReal) {
-    autosaveIn -= dtReal;
-    if (autosaveIn <= 0) { autosaveIn = autosaveEvery(); autosave(); }
+    autosave.step(dtReal);
     const days = st.modalPauses || st.helpOpen || st.pressPause || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
     const earnedBefore = game.trains.map(t => t.lastEarned);
     if (days) advance(game, Math.min(days, 5));
     scene.frame(dtReal, st.modalPauses || st.helpOpen || st.pressPause ? 0 : daysPerSecond(game.scenario, st.speedIdx));
     // what can be paid for shows at once when the cash changes: the route surveyed, a station's site, a dialog's button
-    if (game.cash !== st.cashSeen) { st.cashSeen = game.cash; tools.cashChanged(); modal.querySelector('.sheet-body')?.live?.(); }
+    if (game.cash !== st.cashSeen) { st.cashSeen = game.cash; tools.cashChanged(); openBody()?.live?.(); }
     game.trains.forEach((t, k) => {
       if (t.lastEarned && t.lastEarned !== earnedBefore[k]) {
         const h = scene.trainHead(t.id);
@@ -334,7 +294,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (st.refresh <= 0 || st.dirty) {
       st.refresh = 0.5; st.dirty = false;
       renderLedger(); renderContext(); renderMini();
-      modal.querySelector('.sheet-body')?.live?.(); // (a dialog kept up to date as the game goes on)
+      openBody()?.live?.(); // (a dialog kept up to date as the game goes on)
     }
   }
 

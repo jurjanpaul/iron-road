@@ -79,4 +79,9 @@ export const companyLink = (g, owner, name) => (owner !== YOU && mainStation(g, 
 // cargo chips (Passengers 5.3, or just the name), and a rate to one decimal
 export const chips = (obj, unit = '') => Object.entries(obj).map(([k, v]) =>
   `<span class="chip" style="--c:${hex(CARGO[k].color)}">${CARGO[k].name}${v != null ? ` <b>${v}${unit}</b>` : ''}</span>`).join('') || '<span class="muted">nothing</span>';
+// Where the player was looking and at what speed, kept with the game for when a save is loaded.
+export function rememberView(game, scene, st) {
+  const v = scene.viewport();
+  game.view = { cx: v.x + v.w / 2, cy: v.y + v.h / 2, z: scene.view.z, speed: st.speedIdx };
+}
 export const fmtRate = v => (Math.round(v * 10) / 10).toFixed(1);
