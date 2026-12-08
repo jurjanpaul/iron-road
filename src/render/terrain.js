@@ -4,7 +4,7 @@
 import { T, isWater } from '../world.js';
 import { makeRng, tileRng } from '../rng.js';
 import { chunkLayout } from './chunks.js';
-import { paintIndustry } from './industryart.js';
+import { paintIndustries } from './industryart.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -282,62 +282,6 @@ function paintTrees(ctx, world, S, r) {
   trees.sort((a, b) => a.y - b.y || a.x - b.x).forEach(t => tree(ctx, t.x, t.y, t.r, t.conifer, t.shade));
 }
 
-export const ROOFS = ['#a4472f', '#8c3b2e', '#6e4a3c', '#5b6470', '#9a5a36'];
-
-export function house(ctx, x, y, hw, hh, roof, horizontal) {
-  ctx.fillStyle = 'rgba(30,25,15,0.35)';
-  ctx.fillRect(x - hw / 2 + 2, y - hh / 2 + 2, hw, hh);
-  ctx.fillStyle = roof;
-  ctx.fillRect(x - hw / 2, y - hh / 2, hw, hh);
-  ctx.fillStyle = 'rgba(255,240,220,0.22)';
-  if (horizontal) ctx.fillRect(x - hw / 2, y - hh / 2, hw, hh / 2);
-  else ctx.fillRect(x - hw / 2, y - hh / 2, hw / 2, hh);
-  ctx.strokeStyle = 'rgba(40,20,10,0.5)'; ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  if (horizontal) { ctx.moveTo(x - hw / 2, y); ctx.lineTo(x + hw / 2, y); } else { ctx.moveTo(x, y - hh / 2); ctx.lineTo(x, y + hh / 2); }
-  ctx.stroke();
-}
-
-// (exported for the help's pictures: scripts/cargo-pictures.mjs)
-export function paintIndustries(ctx, world, S, near) {
-  for (const ind of world.industries) {
-    if (!near(ind.x, ind.y) || world.industryAt[ind.y * world.w + ind.x] !== ind.id) continue; // (not yet open: see openIndustries)
-    const rng = tileRng(world.seed, ind.x, ind.y, 3);
-    const cx = (ind.x + 0.5) * S, cy = (ind.y + 0.5) * S;
-    if (ind.type === 'cattlefarm') {
-      const crops = ['#d9c56c', '#a9b85e', '#b9985e', '#c9b46a', '#8fa957'];
-      for (let k = 0; k < 4; k++) {
-        const ox = (k % 2 ? 0.25 : -0.25) * S, oy = (k < 2 ? -0.25 : 0.25) * S;
-        ctx.save(); ctx.translate(cx + ox, cy + oy); ctx.rotate((rng() - 0.5) * 0.2);
-        ctx.fillStyle = crops[Math.floor(rng() * crops.length)];
-        ctx.fillRect(-S * 0.22, -S * 0.22, S * 0.44, S * 0.44);
-        ctx.strokeStyle = 'rgba(90,70,40,0.25)'; ctx.lineWidth = 0.7;
-        for (let r = -0.18; r <= 0.18; r += 0.06) { ctx.beginPath(); ctx.moveTo(-S * 0.2, r * S); ctx.lineTo(S * 0.2, r * S); ctx.stroke(); }
-        ctx.restore();
-      }
-      house(ctx, cx - S * 0.06, cy + S * 0.02, S * 0.24, S * 0.16, '#9b2f25', true);
-      ctx.fillStyle = '#c9c6bf'; ctx.beginPath(); ctx.arc(cx + S * 0.13, cy - S * 0.04, S * 0.06, 0, Math.PI * 2); ctx.fill();
-    } else if (ind.type === 'coalmine') {
-      const grd = ctx.createRadialGradient(cx + 2, cy + 2, 1, cx + 2, cy + 2, S * 0.42);
-      grd.addColorStop(0, '#2a2622'); grd.addColorStop(1, 'rgba(40,36,32,0)');
-      ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(cx + 2, cy + 2, S * 0.42, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1e1b18'; ctx.beginPath(); ctx.ellipse(cx + S * 0.12, cy + S * 0.12, S * 0.2, S * 0.14, 0.4, 0, Math.PI * 2); ctx.fill();
-      house(ctx, cx - S * 0.18, cy + S * 0.05, S * 0.2, S * 0.14, '#5a4a3c', true);
-      ctx.strokeStyle = '#7a5532'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(cx - S * 0.12, cy - S * 0.05); ctx.lineTo(cx, cy - S * 0.3); ctx.lineTo(cx + S * 0.12, cy - S * 0.05); ctx.stroke();
-      ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.arc(cx, cy - S * 0.3, 2.4, 0, Math.PI * 2); ctx.fill();
-    } else if (ind.type === 'steelmill') {
-      ctx.fillStyle = 'rgba(60,55,50,0.45)'; ctx.fillRect(cx - S * 0.45, cy - S * 0.4, S * 0.9, S * 0.8);
-      house(ctx, cx - S * 0.08, cy + S * 0.05, S * 0.62, S * 0.3, '#7d3b2b', true);
-      house(ctx, cx + S * 0.2, cy - S * 0.22, S * 0.3, S * 0.16, '#5c5f63', true);
-      for (const ox of [-0.28, -0.08, 0.12]) {
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(cx + ox * S + 2, cy - S * 0.2 + 2, 3.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#4a3a32'; ctx.beginPath(); ctx.arc(cx + ox * S, cy - S * 0.2, 3.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#1b1715'; ctx.beginPath(); ctx.arc(cx + ox * S, cy - S * 0.2, 1.8, 0, Math.PI * 2); ctx.fill();
-      }
-    } else paintIndustry(ctx, ind, cx, cy, S, rng);
-  }
-}
 
 const nextTick = () => new Promise(res => setTimeout(res, 0));
 const nearRect = r => (x, y) => x >= r.tx - 1 && x < r.tx + r.tw + 1 && y >= r.ty - 1 && y < r.ty + r.th + 1;

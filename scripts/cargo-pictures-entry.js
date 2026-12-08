@@ -1,6 +1,6 @@
 // The help's pictures of every cargo's wagon (loaded) and every industry's square, as painted on the map; see
 // cargo-pictures.mjs.
-import { paintIndustries } from '../src/render/terrain.js';
+import { paintIndustries } from '../src/render/industryart.js';
 import { carArt } from '../src/render/carart.js';
 import { CARGO_TYPES, INDUSTRY } from '../src/economy.js';
 

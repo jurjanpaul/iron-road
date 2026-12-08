@@ -1,8 +1,9 @@
 // The industries of each region as painted on the landscape, from above, one square each (coal mines, farms and steel
-// mills: terrain.js): forests and sheep pastures, hop gardens with their oast house, salt pans, grain under a mill,
+// mills too: paintIndustries): forests and sheep pastures, hop gardens with their oast house, salt pans, grain under a mill,
 // dairy pasture, peat cuttings, vineyards, oil derricks; and the mills that make one thing of another, each with its
 // own shape: the long many-windowed textile mill, the brewery's kiln, the copper still, the refinery's tanks.
-import { house } from './terrain.js';
+import { house } from './house.js';
+import { tileRng } from '../rng.js';
 
 const shadow = (ctx, x, y, w, h) => { ctx.fillStyle = 'rgba(30,25,15,0.3)'; ctx.fillRect(x - w / 2 + 2, y - h / 2 + 2, w, h); };
 function chimney(ctx, x, y, r = 2.4) {
@@ -236,3 +237,45 @@ export const CHIMNEYS = {
   refinery: [[0.34, 0.02]], brewery: [[-0.3, -0.24]], distillery: [[0.34, 0.3]], saltworks: [[0.28, -0.3]],
   fertiliserworks: [[-0.34, -0.3]],
 };
+
+// Every industry in view (`near`), coal mines, farms and steel mills as here, the rest as paintIndustry paints them.
+// (exported for the help's pictures: scripts/cargo-pictures.mjs)
+export function paintIndustries(ctx, world, S, near) {
+  for (const ind of world.industries) {
+    if (!near(ind.x, ind.y) || world.industryAt[ind.y * world.w + ind.x] !== ind.id) continue; // (not yet open: see openIndustries)
+    const rng = tileRng(world.seed, ind.x, ind.y, 3);
+    const cx = (ind.x + 0.5) * S, cy = (ind.y + 0.5) * S;
+    if (ind.type === 'cattlefarm') {
+      const crops = ['#d9c56c', '#a9b85e', '#b9985e', '#c9b46a', '#8fa957'];
+      for (let k = 0; k < 4; k++) {
+        const ox = (k % 2 ? 0.25 : -0.25) * S, oy = (k < 2 ? -0.25 : 0.25) * S;
+        ctx.save(); ctx.translate(cx + ox, cy + oy); ctx.rotate((rng() - 0.5) * 0.2);
+        ctx.fillStyle = crops[Math.floor(rng() * crops.length)];
+        ctx.fillRect(-S * 0.22, -S * 0.22, S * 0.44, S * 0.44);
+        ctx.strokeStyle = 'rgba(90,70,40,0.25)'; ctx.lineWidth = 0.7;
+        for (let r = -0.18; r <= 0.18; r += 0.06) { ctx.beginPath(); ctx.moveTo(-S * 0.2, r * S); ctx.lineTo(S * 0.2, r * S); ctx.stroke(); }
+        ctx.restore();
+      }
+      house(ctx, cx - S * 0.06, cy + S * 0.02, S * 0.24, S * 0.16, '#9b2f25', true);
+      ctx.fillStyle = '#c9c6bf'; ctx.beginPath(); ctx.arc(cx + S * 0.13, cy - S * 0.04, S * 0.06, 0, Math.PI * 2); ctx.fill();
+    } else if (ind.type === 'coalmine') {
+      const grd = ctx.createRadialGradient(cx + 2, cy + 2, 1, cx + 2, cy + 2, S * 0.42);
+      grd.addColorStop(0, '#2a2622'); grd.addColorStop(1, 'rgba(40,36,32,0)');
+      ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(cx + 2, cy + 2, S * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e1b18'; ctx.beginPath(); ctx.ellipse(cx + S * 0.12, cy + S * 0.12, S * 0.2, S * 0.14, 0.4, 0, Math.PI * 2); ctx.fill();
+      house(ctx, cx - S * 0.18, cy + S * 0.05, S * 0.2, S * 0.14, '#5a4a3c', true);
+      ctx.strokeStyle = '#7a5532'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - S * 0.12, cy - S * 0.05); ctx.lineTo(cx, cy - S * 0.3); ctx.lineTo(cx + S * 0.12, cy - S * 0.05); ctx.stroke();
+      ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.arc(cx, cy - S * 0.3, 2.4, 0, Math.PI * 2); ctx.fill();
+    } else if (ind.type === 'steelmill') {
+      ctx.fillStyle = 'rgba(60,55,50,0.45)'; ctx.fillRect(cx - S * 0.45, cy - S * 0.4, S * 0.9, S * 0.8);
+      house(ctx, cx - S * 0.08, cy + S * 0.05, S * 0.62, S * 0.3, '#7d3b2b', true);
+      house(ctx, cx + S * 0.2, cy - S * 0.22, S * 0.3, S * 0.16, '#5c5f63', true);
+      for (const ox of [-0.28, -0.08, 0.12]) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(cx + ox * S + 2, cy - S * 0.2 + 2, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4a3a32'; ctx.beginPath(); ctx.arc(cx + ox * S, cy - S * 0.2, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1b1715'; ctx.beginPath(); ctx.arc(cx + ox * S, cy - S * 0.2, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+    } else paintIndustry(ctx, ind, cx, cy, S, rng);
+  }
+}

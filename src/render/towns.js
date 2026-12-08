@@ -4,7 +4,7 @@
 // trodden ground, with streets as lines to the next squares. A town that grows is simply built again (`build`).
 import { Container, Graphics, Sprite, Texture, CanvasSource, Rectangle } from 'pixi.js';
 import { makeRng, tileRng } from '../rng.js';
-import { house, ROOFS } from './terrain.js';
+import { house, ROOFS } from './house.js';
 import { S } from './units.js';
 
 const VARIANTS = 16, CENTRES = 3, RES = 3, CELL = 40; // CELL: a square's picture, with room for houses near its edge
