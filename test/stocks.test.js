@@ -4,7 +4,8 @@ import { flatWorld, YOU } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, advance, buyTrain, availableLocos } from '../src/game.js';
 import { climate } from '../src/climate.js';
-import { BLOCK, floatOf, buyShares, buyCost, sellProceeds, sellShares, controller, takeOver, nextPrice, holdingsValue, fundamentalValue, threatened } from '../src/stocks.js';
+import { BLOCK, floatOf, buyShares, buyCost, sellProceeds, sellShares, controller, takeOver, nextPrice, threatened } from '../src/stocks.js';
+import { holdingsValue, fundamentalValue, liquidationValue } from '../src/valuation.js';
 import { stockOf } from '../src/company.js';
 import { addRival } from '../src/rivals.js';
 
@@ -97,7 +98,7 @@ test('with a majority of a rival you can take it over: its railway becomes yours
 });
 
 import { bookValue } from '../src/game.js';
-import { liquidationValue, tenderCost, tender, marketHistory } from '../src/stocks.js';
+import { tenderCost, tender, marketHistory } from '../src/stocks.js';
 
 test("book value counts the stock a railroad holds in other railroads, at what selling it would fetch", () => {
   const g = game();

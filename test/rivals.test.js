@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { flatWorld, addCity, NO_OWNER } from '../src/world.js';
 import { findBuildPath, findTrainPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, callable, bookValue, STATION_TYPES, CAR_PRICE, routeOf } from '../src/game.js';
-import { takeOver, holdingsValue } from '../src/stocks.js';
+import { takeOver } from '../src/stocks.js';
+import { holdingsValue } from '../src/valuation.js';
 import { addRival } from '../src/rivals.js';
 import { servesTown } from '../src/rival-network.js';
 

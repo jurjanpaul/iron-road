@@ -2,14 +2,13 @@
 // A railroad may hold its own stock (treasury stock) and other railroads' stock.
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
 import { rivalOf, stationsOf, announce, openStations, stockOf, companyName, companies, cashOf, addCash } from './company.js';
-import { annualCosts, bookValue } from './finance.js';
+import { BLOCK, BROKER_FEE } from './rules.js';
+import { fundamentalValue, liquidationValue } from './valuation.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
 import { YOU } from './world.js';
 
-export const BLOCK = 10000; // stock is traded in blocks
-// As in the original, the broker buys 10% above the quoted price and sells 10% below it.
-export const BROKER_FEE = 0.1;
+export { BLOCK, BROKER_FEE }; // (the market's rules: rules.js)
 export const buyCost = s => Math.round(BLOCK * s.price * (1 + BROKER_FEE));
 export const sellProceeds = s => Math.round(BLOCK * s.price * (1 - BROKER_FEE));
 export const newStock = () => ({ shares: 100000, price: 5, holders: {}, months: [] });
@@ -43,18 +42,6 @@ export function sellShares(g, seller, target) {
   return { ok: true, proceeds };
 }
 
-// What `shares` of a stock would fetch if sold now, block by block: each sale pays 10% below
-// the quote and pushes the price down, so it is less than shares × price (as in the original's books).
-export function liquidationValue(s, shares) {
-  let p = s.price, total = 0;
-  for (let n = shares; n >= BLOCK; n -= BLOCK) { total += Math.round(BLOCK * p * (1 - BROKER_FEE)); p = Math.max(0.5, p * 0.96); }
-  return total;
-}
-
-// What a railroad's holdings of other railroads' stock would fetch (its own treasury stock is no asset).
-export const holdingsValue = (g, owner) =>
-  companies(g).reduce((n, c) => n + (c.owner !== owner ? liquidationValue(c.stock, c.stock.holders[owner] ?? 0) : 0), 0);
-
 // A tender offer, as in the original: once the public holds none of a railroad's stock, the rest
 // can only be bought by tendering for all of one holder's shares at twice the market price.
 export const tenderCost = (s, holder) => Math.round((s.holders[holder] ?? 0) * s.price * 2);
@@ -77,18 +64,6 @@ export function tender(g, buyer, target, holder) {
 export const nextPrice = (price, fundamental, noise) =>
   Math.max(0.5, price + (fundamental - price) * 0.2) * (1 + (noise - 0.5) * 0.06);
 
-// What a share is worth: the railroad's book value plus four years of profit.
-export function fundamentalValue(g, owner) {
-  const s = stockOf(g, owner);
-  const months = s.months.reduce((a, b) => a + b, 0);
-  let profit = months;
-  if (owner === YOU) {
-    const { upkeep, interest } = annualCosts(g);
-    profit -= (upkeep + interest) * Math.min(1, s.months.length / 12);
-  }
-  // and the market's mood: it pays more in good times, less in bad
-  return (Math.max(0, bookValue(g, owner) + 4 * profit) * climate(g).shares) / s.shares;
-}
 
 export function monthlyMarket(g) {
   const s = g.stock;

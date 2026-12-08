@@ -90,7 +90,7 @@ test('share prices follow the mood of the market', () => {
   assert.ok(low < 1 && high > 1);
 });
 
-import { fundamentalValue } from '../src/stocks.js';
+import { fundamentalValue } from '../src/valuation.js';
 
 test('…so the same railroad is worth more in a boom than in a panic', () => {
   const g = line();

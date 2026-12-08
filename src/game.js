@@ -133,4 +133,5 @@ export { trackLost, nearestByRail } from './ways.js';
 export { ownedCars, availableLocos, trainSpeed, engineShopFor, buyTrain, refitTrain, trainById, retireTrain, renameTrain, TRAIN_NAME_MAX, replaceEngine, changeRoute, trainMaintenance, trainBookValue, loadByType, standsAt, stopNow, stopNext, carTypes, wagonsOf } from './trains.js';
 export { trackCost, trackSegments, layTrack, layStep, tearUp } from './construction.js';
 export { offerPriority, priorityFee } from './priority.js';
-export { annualCosts, bookValue, nextBondRate, issueBond, repayBond, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_RATE_LIMIT } from './finance.js';
+export { bookValue } from './valuation.js';
+export { annualCosts, nextBondRate, issueBond, repayBond, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_RATE_LIMIT } from './finance.js';

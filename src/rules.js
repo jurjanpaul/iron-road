@@ -94,3 +94,8 @@ export const DEFAULT_COMPANY = { us: 'Atlantic & Western Railroad', gb: 'Albion 
 const SPEEDS = [0, 3, 7];
 export const GAME_SPEEDS = SPEEDS.length;
 export const daysPerSecond = (scenario, i) => SPEEDS[i] * (scenario?.clock ?? 1);
+
+// The stock market: stock is traded in blocks; as in the original, the broker buys 10% above the quoted price and
+// sells 10% below it.
+export const BLOCK = 10000;
+export const BROKER_FEE = 0.1;

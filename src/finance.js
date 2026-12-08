@@ -1,12 +1,10 @@
-// The books: yearly costs, book value (with write-offs), and bonds.
+// The books: yearly costs, bonds and bankruptcy. (What a railroad is worth: valuation.js.)
 import { climate } from './climate.js';
-import { holdingsValue } from './stocks.js';
-import { trackBookValue } from './track.js';
-import { rivalOf, stationsOf, announce, openStations } from './company.js';
+import { stationsOf, announce } from './company.js';
 import { trackSegments } from './construction.js';
 import { TRACK_UPKEEP, BOND_SIZE } from './rules.js';
 import { stationUpkeep } from './stations.js';
-import { trainMaintenance, trainBookValue } from './trains.js';
+import { trainMaintenance } from './trains.js';
 import { YOU } from './world.js';
 
 // What the railway costs to run for a year: trains, track and stations, and bond interest.
@@ -16,14 +14,6 @@ export function annualCosts(g) {
   const stationMaint = stationsOf(g, YOU).reduce((n, s) => n + stationUpkeep(s), 0);
   const interest = Math.round(g.bondList.reduce((t, b) => t + b.amount * b.rate, 0));
   return { trainMaint, trackMaint, stationMaint, interest, upkeep: trainMaint + trackMaint + stationMaint };
-}
-
-export function bookValue(g, owner = YOU) {
-  const r = owner === YOU ? null : rivalOf(g, owner);
-  const money = r ? r.cash - r.bonds : g.cash - g.bonds;
-  const stations = openStations(g).reduce((n, s) => n + (s.owner === owner ? s.cost ?? 0 : 0), 0);
-  const trains = owner === YOU ? g.trains.reduce((n, t) => n + trainBookValue(t), 0) : 0; // rivals' trains are not modelled
-  return money + stations + trains + trackBookValue(g.world, owner) + holdingsValue(g, owner);
 }
 
 // As in the original: the climate's rate (2% in a boom to 6% in a panic), plus 1% for each bond outstanding,

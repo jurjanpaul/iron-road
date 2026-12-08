@@ -1,11 +1,12 @@
 // Rival railroads: companies with visible track and stations whose trains run unseen. They are chartered, build
 // out to new towns, link up their stations, trade shares, and may fold. (Their network and what it earns:
 // rival-network.js; rate wars between railroads: ratewars.js; a railroad you control: operate.js.)
-import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, fundamentalValue, controller, controlledBy, BLOCK, BROKER_FEE } from './stocks.js';
+import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, controller, controlledBy, BLOCK, BROKER_FEE } from './stocks.js';
 import { trackCost, layTrack } from './construction.js';
 import { placeStation, upgradeStation } from './stations.js';
 import { announce, stationsOf, openStations, companies, companyName } from './company.js';
 import { isLive, warAt, warBan, endWar, scoreRateWars } from './ratewars.js';
+import { fundamentalValue } from './valuation.js';
 import { servesTown, servedBy, ownStations, siteIn, earnings, planLink } from './rival-network.js';
 import { findBuildPath, pruneTrack, removeOwnersTrack } from './track.js';
 import { YOU } from './world.js';
