@@ -284,5 +284,5 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   Track torn up under a train (`trackLost`, from ratewars' tearUpLines with the stations nearest by rail as the track
   lay before, `nearestByRail`), or no way on at all: `relocate` puts it at that station, `vanished` (not drawn; the
   trail dropped) until it sets off from there (`setPath` clears it); a route of fewer than two stops: it stays so.
-  The refit dialog: "Heading for X ▾" (`d.next`: the stop object, followed as stops move; applied only if chosen)
-  and the `heading here` mark at that stop (for the first: by the way back).
+  The refit dialog: "Heading for X ▾" under the route (`d.next`: the stop object, followed as stops move; applied
+  only if chosen) and the `heading here` mark just above that stop's dot (above the first too: room made for it).

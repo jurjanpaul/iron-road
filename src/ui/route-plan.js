@@ -24,7 +24,11 @@ const BAND = [22, 76], ROW_H = 48, PICK_H = 30, K = ROW_H / (BAND[1] - BAND[0]);
 // have them; and the arrow at the end of the line, back to the first stop: down from the line, round and up, in the
 // line's gold (drawn: as a character it is an emoji on an iPhone)
 const HANDLE = '<svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><path d="M1 1h16M1 5h16M1 9h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-const BACK = '<svg viewBox="0 0 29 33" width="29" height="33" aria-hidden="true"><path d="M14.5 0V19a6.5 6.5 0 0 0 13 0V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22.5 12L27.5 6l5 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const back = (stem = 0) => `<svg viewBox="0 0 29 ${33 + stem}" width="29" height="${33 + stem}" aria-hidden="true"><path d="M14.5 0V${19 + stem}a6.5 6.5 0 0 0 13 0V${7 + stem}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22.5 ${12 + stem}L27.5 ${6 + stem}l5 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// A refit: where the train heads next. A ring round that stop's dot (CSS: .marked), and a triangle on the line into it,
+// midway (in the row of the stop before; for the first stop, halfway down the arrow back, made STEM longer for it):
+// its flat point as wide as the line, placed from the line's own left, so the two meet pixel for pixel.
+const TRIANGLE = '<svg class="heading-tri" viewBox="0 0 15 10" width="15" height="10" aria-hidden="true"><path d="M0 0H15L9 10H6Z"/></svg>', STEM = 16;
 // The ghost wagon, at the back of a train, to add a wagon: drawn as the wagons are (carart.js: the same rail, roof, body
 // with its band, frame with buffers, wheels with their hubs), only in pale gold outline, with a + in its body.
 const GW = 64, GL = 'rgba(236,208,138,0.75)', GF = 'rgba(201,162,74,0.08)';
@@ -68,11 +72,9 @@ export function routePlan(game, d) {
     return `<div class="train">${ghost}${parts.join('')}${engine}${room > 0 ? part({ w: room }, '', 'room') : ''}</div>`;
   }
   const speed = (cars, loco) => Math.round(trainSpeed({ loco, wagons: cars }, T.CLEAR) * 25);
-  // (a refit: the mark at the stop the train heads for, in the gap above its dot; for the first stop, by the way back)
-  const MARK = '<span class="heading-mark">heading here</span>';
   function row(s, k, loco, heading) {
     const open = d.pick && d.pick.k === k;
-    return `<li class="plan-stop${open ? ' open' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons.join(',')}">${k === heading ? MARK : ''}
+    return `<li class="plan-stop${open ? ' open' : ''}${k === heading ? ' marked' : ''}" data-k="${k}" data-station="${s.station}" data-wagons="${s.wagons.join(',')}">${heading > 0 && k === heading - 1 ? TRIANGLE : ''}
       <span class="num dot" data-grip="${k}" title="Drag to move this stop" aria-label="Stop ${k + 1}: drag to move it">${k + 1}</span>
       <div class="plan-head"><button class="station-pick" data-pick-station="${k}" data-opens-list>${name(s.station)}<span class="caret">▾</span></button>
         <button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove stop ${k + 1}, ${name(s.station)}">×</button>
@@ -116,8 +118,8 @@ export function routePlan(game, d) {
     // (judged, and its wagons counted, as it will be saved: simplified)
     const n = d.plan.length, saved = simplifyPlan(d.plan), problem = n >= 2 && planProblem(game, saved);
     // the end of the line: Add stop (an open dot), then back to the first stop (or what is wrong, or what to do)
-    const backMarked = heading === 0 && n >= 2 && !problem;
-    const back = n >= 2 && !problem ? `<div class="route-back${backMarked ? ' marked' : ''}">${backMarked ? MARK : ''}<span class="dot back-dot" aria-hidden="true">${BACK}</span>back to ${name(d.plan[0].station)}</div>` : '';
+    const toFirst = heading === 0;
+    const backRow = n >= 2 && !problem ? `<div class="route-back${toFirst ? ' marked' : ''}">${toFirst ? TRIANGLE : ''}<span class="dot back-dot" aria-hidden="true">${back(toFirst ? STEM : 0)}</span>back to ${name(d.plan[0].station)}</div>` : '';
     const note = problem ? `<p class="route-note warn-note">${esc(problem)}</p>`
       : n < 2 ? `<p class="muted">${n ? 'Add the next stop.' : 'Add the stations in the order the train should call; a station may come more than once.'}</p>` : '';
     // what the train owns (new: will own): of each kind of wagon the most any stop's set has (said by kind when there
@@ -128,8 +130,8 @@ export function routePlan(game, d) {
     const byKind = kinds.length > 1 ? `: ${kinds.join(', ')}` : '';
     const summary = !n ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}${byKind}</p>`
       : `<p class="summary">The train owns ${many(owned)}${more ? ` · its stops need ${more} more${byKind}` : ''}</p>`;
-    return `<div class="plan"><div class="route-line${n ? '' : ' empty'}"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco, backMarked ? -1 : heading)).join('')}</ol>
-      <div class="route-end">${n < MAX_STOPS ? `<div class="add-stop-row"><span class="dot open" aria-hidden="true"></span><button class="add-stop" data-add-stop data-opens-list>Add stop</button></div>` : ''}${back}</div></div>
+    return `<div class="plan"><div class="route-line${n ? '' : ' empty'}"><ol class="plan-list">${d.plan.map((s, k) => row(s, k, loco, heading)).join('')}</ol>
+      <div class="route-end">${n < MAX_STOPS ? `<div class="add-stop-row"><span class="dot open" aria-hidden="true"></span><button class="add-stop" data-add-stop data-opens-list>Add stop</button></div>` : ''}${backRow}</div></div>
       ${d.pick?.kind === 'station' && d.pick.k === n ? stationBox(n) : ''}
       ${note}${summary}
       ${d.undo ? `<div class="undo-toast">${esc(d.undo.text)} <button data-undo>Undo</button></div>` : ''}</div>`;

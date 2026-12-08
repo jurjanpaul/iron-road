@@ -32,8 +32,8 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           <div class="engine-figs">${figures(loco)}${existing && !d.newEngine ? ` · ${age()}` : ''}</div>
           ${d.pick?.kind === 'engine' ? engineBox() : ''}</section>
         <section><h4>Route and wagons <small>2–${MAX_STOPS} stops · the wagons it leaves each stop with</small></h4>
-          ${existing ? nextLine() : ''}
           ${route.html(loco, { owned: existing ? ownedCars(existing) : null, heading: d.plan.indexOf(d.next) })}
+          ${existing ? nextLine() : ''}
           ${builtAt()}
         </section>
       </div>
@@ -49,7 +49,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     return pickList({ cls: 'engines-pop', opener: '[data-pick-engine]', under: '.engine-figs', title: existing ? 'Fit a new engine' : 'Locomotive',
       body: `<div class="choices"><ul>${keep}${locos.map(item).join('')}</ul></div>` });
   }
-  // a refit: where the train heads next ("Heading for Birch ▾"), and the list of its stops to send it to instead
+  // a refit: where the train heads next ("Heading for Birch ▾", under the route), and the list of its stops to send it to instead
   function nextLine() {
     const k = d.plan.indexOf(d.next), label = k >= 0 ? esc(game.stations[d.next.station].name) : 'the nearest stop';
     const item = (s, j) => `<li><button data-next-choice="${j}" class="${j === k ? 'hl' : ''}"><span class="stop-no">${j + 1}</span> ${esc(game.stations[s.station].name)}</button></li>`;
@@ -74,7 +74,16 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   sheet.live = () => {
     const html = footer(), now = sheet.querySelector('footer');
     if (now && html !== shown) { now.outerHTML = html; shown = html; }
+    followHeading();
   };
+  // a refit: where the train heads, kept up to date as it goes on (unless you chose a stop); not while a list is open
+  // or something is dragged (it would go from under you), but as soon as that is done
+  function followHeading() {
+    if (!existing || d.nextChosen || d.pick || d.dragging) return;
+    const k = stopNext(existing), station = k != null ? existing.route[k]?.station : null;
+    const next = station == null ? null : d.plan[k]?.station === station ? d.plan[k] : d.plan.find(s => s.station === station) ?? null;
+    if (next !== d.next) { d.next = next; redraw(); }
+  }
   // only cars beyond those the train owns are paid for
   const added = () => Math.max(0, carsNeeded(simplifyPlan(d.plan)) - ownedCars(existing)); // (as it will be saved)
   const refitCost = () => added() * CAR_PRICE + (d.newEngine ? LOCOS.find(l => l.id === d.loco).price : 0);

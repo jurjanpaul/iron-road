@@ -756,13 +756,15 @@ a.place:hover { text-decoration-color: currentColor; }
 .advert .ad-figs { font: 600 16px var(--body); }
 .advert .ad-price { margin-top: 10px; font: 700 24px var(--head); }
 .advert .ad-where { margin-top: 4px; font: italic 14px var(--body); }
-/* a refit: where the train heads next, above the route; the mark at that stop, in the gap above its dot */
-.next-line { margin: 0 0 12px; color: var(--cream-dim); font: italic 16px var(--body); }
+/* a refit: where the train heads next, under the route; on the route line a cream ring round that stop's dot and a
+   triangle midway on the line into it (its flat point the line's width, placed from the line's own left) */
+.next-line { margin: 14px 0 0; color: var(--cream-dim); font: italic 16px var(--body); }
 .next-pick { display: inline; padding: 0; border: 0; background: none; color: var(--brass-hi); font: 600 18px var(--head); font-style: normal; cursor: pointer; }
 .next-pick .caret { margin-left: 6px; color: var(--brass); font-size: 12px; }
 .next-pop .stop-no { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--brass); color: var(--ink); font: 700 13px var(--head); }
-.heading-mark { position: absolute; left: calc(var(--dot) / 2 + 10px); top: -17px; color: var(--brass-hi); font: italic 13px var(--body); white-space: nowrap; pointer-events: none; }
-.heading-mark::before { content: ""; display: inline-block; width: 0; height: 0; margin-right: 6px; vertical-align: 1px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--brass-hi); }
-.plan .route-back.marked { margin-top: 14px; }
-.route-back .heading-mark { left: calc(var(--dot) / 2 + 10px - var(--indent)); top: -18px; line-height: 1; }
-.plan-stop > .heading-mark { line-height: 1; }
+.plan-stop.marked .num { box-shadow: 0 0 0 3px #1f2622, 0 0 0 5px var(--cream); }
+.heading-tri { position: absolute; left: calc(var(--dot) / 2 - 1.5px - 6px); z-index: 2; display: block; fill: var(--brass-hi); pointer-events: none; }
+.plan-stop > .heading-tri { top: calc(50% + (var(--dot) + 8px) / 2 - 5px); } /* (midway from this stop's dot to the next's) */
+.route-back > .heading-tri { left: calc(var(--dot) / 2 - 1.5px - 6px - var(--indent)); top: 3.5px; } /* (halfway from the open dot to the curl) */
+.plan .route-back.marked { padding-top: 16px; }
+.plan .route-back.marked .dot { height: 49px; }
