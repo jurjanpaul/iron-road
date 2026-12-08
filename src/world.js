@@ -2,6 +2,7 @@ import { createNoise2D } from 'simplex-noise';
 import { makeRng } from './rng.js';
 import { DIRS } from './dirs.js';
 import { industryName } from './economy.js';
+import { inBounds } from './grid.js';
 
 export const T = { OCEAN: 0, LAKE: 1, CLEAR: 2, WOODS: 3, HILLS: 4, MOUNTAINS: 5 };
 export const isWater = t => t === T.OCEAN || t === T.LAKE;
@@ -37,7 +38,6 @@ export function emptyWorld(w, h) {
 
 export const flatWorld = (w, h) => emptyWorld(w, h);
 
-export const inBounds = (world, x, y) => x >= 0 && y >= 0 && x < world.w && y < world.h;
 export const idx = (world, x, y) => y * world.w + x;
 
 export function fbm(noise, x, y, octaves = 4) {

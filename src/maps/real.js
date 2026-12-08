@@ -13,8 +13,8 @@
 //   cities              [name, lat, lon, size (1 village, 2 town, 3 city)]
 //   coal, iron          [[lat, lon]…]; farms: how many
 import { createNoise2D } from 'simplex-noise';
-import { T, isWater, emptyWorld, fbm, growCity, computeShore, addCity, addIndustry, inBounds } from '../world.js';
-import { aroundFirst } from '../grid.js';
+import { T, isWater, emptyWorld, fbm, growCity, computeShore, addCity, addIndustry } from '../world.js';
+import { aroundFirst, inBounds } from '../grid.js';
 import { makeRng } from '../rng.js';
 import { DIRS } from '../dirs.js';
 import { ECONOMIES, INDUSTRY, yieldsOf } from '../economy.js';

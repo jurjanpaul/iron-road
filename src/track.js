@@ -1,5 +1,6 @@
 import { DIRS, opposite, isDiagonal, turnOk } from './dirs.js';
-import { T, isWater, inBounds, NO_OWNER, YOU } from './world.js';
+import { T, isWater, NO_OWNER, YOU } from './world.js';
+import { inBounds } from './grid.js';
 import { MinHeap } from './heap.js';
 
 export const TERRAIN_COST = { [T.CLEAR]: 4000, [T.WOODS]: 6000, [T.HILLS]: 12000, [T.MOUNTAINS]: 25000 };

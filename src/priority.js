@@ -8,7 +8,7 @@
 import { announce, stationsOf } from './company.js';
 import { cash } from './format.js';
 import { CARGO, economyOf } from './economy.js';
-import { milesBetween } from './operate.js';
+import { milesBetween } from './miles.js';
 import { tileRng } from './rng.js';
 import { YOU } from './world.js';
 

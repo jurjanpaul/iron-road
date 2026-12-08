@@ -1,4 +1,4 @@
-import { inBounds } from './world.js';
+import { inBounds } from './grid.js';
 
 // Every kind of cargo; each map carries only those of its economy (ECONOMIES).
 export const CARGO = {

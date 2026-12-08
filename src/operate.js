@@ -10,15 +10,9 @@ import { findBuildPath } from './track.js';
 import { YOU } from './world.js';
 import { cash } from './format.js';
 import { distance, nearest } from './grid.js';
-import { GB } from './maps/gb.js';
-import { US } from './maps/us.js';
-import { EU } from './maps/eu.js';
-import { NL } from './maps/nl.js';
+import { milesBetween } from './miles.js';
 
 // ---------- Operate Railroad: a railroad you control by majority, run at arm's length ----------
-// Distances in miles, by each map's scale (the generated map: about 10 miles a square).
-const KM_A_SQUARE = { gb: GB.km, us: US.km, eu: EU.km, nl: NL.km };
-export const milesBetween = (world, a, b) => Math.round((distance(a, b) * (KM_A_SQUARE[world.region] ?? 16)) / 1.609);
 
 // Where a railroad you control can be ordered to build from one of its towns (not into yours): the fourteen
 // nearest towns (`near`), and further off, the towns and cities (not villages) within about 600 km (`far`).

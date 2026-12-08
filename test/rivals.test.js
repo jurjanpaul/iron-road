@@ -775,7 +775,8 @@ test('your own diagonal track you may still cross', () => {
 });
 
 // ---------- Operate: where it can be ordered to build ----------
-import { operateTargets, milesBetween } from '../src/operate.js';
+import { operateTargets } from '../src/operate.js';
+import { milesBetween } from '../src/miles.js';
 
 test('Operate offers the nearest towns, and the bigger towns and cities further off: Barcelona from Madrid', () => {
   const game = createGame({ map: 'eu' });
