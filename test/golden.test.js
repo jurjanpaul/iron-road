@@ -9,7 +9,7 @@ import { findBuildPath } from '../src/track.js';
 
 const EXPECTED = {
   'snap-a': '73023b84ab7ccd8f', // the generated test map (its train put at a station, out of sight, on losing its route)
-  'snap-b': '441cb0c07272714b', // Great Britain (from 1828, with Locomotion No. 1)
+  'snap-b': 'ee6e2ca38029dbc0', // Great Britain (from 1828, with Locomotion No. 1; a rival dissolved in 1835 forfeits its three rate wars)
 };
 
 function tenYears(seed, map) {

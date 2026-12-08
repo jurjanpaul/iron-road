@@ -123,6 +123,20 @@ export function endWar(g, w, why) {
   announce(g, `The rate war in ${g.world.cities[w.city].name} is over`, why, 'ratewar');
 }
 
+// A railroad dissolved in the middle of its rate wars forfeits them (called before its stations vanish): the other
+// side wins at once, taking the station from it, or keeping its own. `why`: the news's reason.
+export function forfeitWars(g, owner, why) {
+  for (const w of g.rateWars.filter(x => !x.done && x.owners.includes(owner))) {
+    const b = g.stations[w.stations[1]], winner = w.owners[0] === owner ? w.owners[1] : w.owners[0];
+    const taken = b.owner === owner;
+    if (taken) transfer(g, b, winner);
+    w.done = true;
+    announce(g, `${companyName(g, winner)} wins the rate war in ${g.world.cities[w.city].name}`,
+      `${why} ${taken ? `${b.name} passes to ${companyName(g, winner)}.` : `${companyName(g, winner)} keeps ${b.name}.`}`, 'ratewar');
+  }
+  g.rateWars = g.rateWars.filter(w => !w.done);
+}
+
 export function scoreRateWars(g) {
   const lost = []; // (railroads that lost a station this month)
   for (const w of g.rateWars) {

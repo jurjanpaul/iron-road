@@ -2,9 +2,10 @@
 // taking over another railroad: your side of it is your railroad, from whichever of its stations is nearest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, advance, placeStation, layTrack, callable, buyTrain, availableLocos, routeOf } from '../src/game.js';
+import { createGame, advance, placeStation, layTrack, callable, buyTrain, availableLocos, routeOf, bookValue, standsAt } from '../src/game.js';
 import { findBuildPath } from '../src/track.js';
 import { takeOver } from '../src/stocks.js';
+import { dissolveRival } from '../src/rivals.js';
 
 // a rival's station in Maastricht with its line to Aken, your station at Sittard, and your track laid into theirs
 function stage() {
@@ -82,4 +83,48 @@ test('taking over the railroad you are fighting ends the war, with the news, and
   assert.equal(war(g, maas), undefined);
   assert.equal(maas.owner, 0);
   assert.ok(news.some(n => /rate war in Maastricht is over/i.test(n)), news.join(' | '));
+});
+
+// A rival dissolved in the middle of a rate war forfeits it: the other side wins at once, taking or keeping the station.
+test('a rival dissolved while you challenge its station: you win, the station is yours and your trains go on calling there', () => {
+  const { g, x, maas, sittard } = stage();
+  const t = buyTrain(g, availableLocos(g)[0].id, ['passengers'], [sittard.id, maas.id]);
+  assert.ok(t.ok, t.error);
+  advance(g, 5);
+  const before = bookValue(g), seen = g.news.length;
+  dissolveRival(g, x);
+  const news = g.news.slice(seen).map(n => n.headline + ' ' + n.body);
+  assert.equal(war(g, maas), undefined, 'the war is over');
+  assert.equal(maas.owner, 0, 'Maastricht is yours');
+  assert.ok(!maas.gone, 'still on the map');
+  assert.equal(g.world.stationAt[maas.y * g.world.w + maas.x], maas.id);
+  assert.equal(bookValue(g) - before, maas.cost, 'on your books at what it cost');
+  assert.ok(news.some(n => new RegExp(`${g.company} wins the rate war in Maastricht`).test(n) && new RegExp(`${x.name} has been dissolved`).test(n)), news.join(' | '));
+  assert.ok(!news.some(n => /rate war in Maastricht is over/i.test(n)), 'one word on it: the win');
+  assert.deepEqual(routeOf(t.train), [sittard.id, maas.id]);
+  let called = false;
+  for (let d = 0; d < 60; d += 0.5) { advance(g, 0.5); if (t.train.state !== 'moving' && standsAt(g, t.train)?.id === maas.id) called = true; }
+  assert.notEqual(t.train.state, 'stuck', 'running');
+  assert.ok(called, 'calling at Maastricht');
+});
+
+test('a rival dissolved while it challenges your station: you keep it, its line into it gone', () => {
+  const { g, x, sittard, st } = stage();
+  g.rateWars = [];
+  // theirs: a station in a town near Sittard, with a line laid into Sittard
+  const near = g.world.cities.filter(c => c.name !== 'Maastricht' && c.name !== 'Sittard').sort((a, b) => Math.hypot(a.x - sittard.x, a.y - sittard.y) - Math.hypot(b.x - sittard.x, b.y - sittard.y));
+  let laid = null;
+  for (const c of near.slice(0, 6)) {
+    let theirs; try { theirs = st(c, x.id); } catch { continue; }
+    const path = findBuildPath(g.world, theirs, sittard, x.id);
+    if (path && (laid = layTrack(g, path, x.id)).ok) break;
+  }
+  assert.ok(laid.rateWar, 'they challenge Sittard');
+  const seen = g.news.length;
+  dissolveRival(g, x);
+  const news = g.news.slice(seen).map(n => n.headline + ' ' + n.body);
+  assert.equal(war(g, sittard), undefined);
+  assert.equal(sittard.owner, 0, 'Sittard stays yours');
+  assert.ok(news.some(n => new RegExp(`${g.company} wins the rate war in Sittard`).test(n) && new RegExp(`${x.name} has been dissolved`).test(n)), news.join(' | '));
+  assert.ok(!g.world.trackOwner.includes(x.id), 'nothing of theirs left');
 });

@@ -212,7 +212,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
     (`LOW_MONTHS`), at a year end, even odds it is dissolved (not one you control): its stations become `gone` (they
     keep their place in `g.stations`, since a station's id is its place; code going through all stations uses
     `openStations`, which `test/tidy.test.js` checks), its track and other rivals' stubs into it go (yours stays), its
-    rate wars end, its holdings go back to the public.
+    rate wars are forfeit (`forfeitWars`: the other side wins at once, taking its station, which stays on the map, or
+    keeping its own), its holdings go back to the public.
   - **Control:** with a majority you operate it at arm's length (it builds only on your orders, never fights you) or
     take it over (its cash, bonds, stations and track become yours).
 - **Maps and eras:** eastern United States 1830, Great Britain 1828 (with Locomotion No. 1), Europe 1900, the

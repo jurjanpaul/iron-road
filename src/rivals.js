@@ -5,7 +5,7 @@ import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, controlle
 import { trackCost, layTrack } from './construction.js';
 import { placeStation, upgradeStation } from './stations.js';
 import { announce, stationsOf, openStations, companies, companyName } from './company.js';
-import { isLive, warAt, warBan, endWar, scoreRateWars } from './ratewars.js';
+import { isLive, warAt, warBan, endWar, scoreRateWars, forfeitWars } from './ratewars.js';
 import { fundamentalValue } from './valuation.js';
 import { servesTown, servedBy, ownStations, siteIn, earnings, planLink } from './rival-network.js';
 import { findBuildPath, pruneTrack, removeOwnersTrack } from './track.js';
@@ -215,12 +215,8 @@ export const GRACE_DAYS = 720;
 
 export function dissolveRival(g, r, why = 'After years of a falling share price, ' + r.president.name + '’s railroad has folded.') {
   const { world } = g, { w } = world;
-  // its rate wars end, without a winner
-  for (const war of g.rateWars.filter(x => x.owners.includes(r.id))) {
-    war.done = true;
-    announce(g, `The rate war in ${world.cities[war.city].name} is over`, `${r.name} has been dissolved.`, 'ratewar');
-  }
-  g.rateWars = g.rateWars.filter(x => !x.done);
+  // its rate wars are lost: the other side takes or keeps the station (which stays on the map)
+  forfeitWars(g, r.id, `${r.name} has been dissolved.`);
   // its stations and track vanish (another railroad's line that ran into one of its stations now stops short of it)
   for (const s of g.stations) if (s.owner === r.id && !s.gone) { s.gone = true; world.stationAt[s.y * w + s.x] = -1; }
   const touched = removeOwnersTrack(world, r.id); // other railroads' squares that were joined to it
