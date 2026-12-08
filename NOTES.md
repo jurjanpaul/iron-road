@@ -41,29 +41,42 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 
 ## Layout
 
-- `src/game.js`: the one entry point the rest of the code and the tests import from: `createGame`, `advance` (each
-  day the trains run; each month and year the economy, rivals, towns and books move on), re-exporting the others.
-  - `rules.js` (tables: stations, engines per era, scenarios, costs, limits, clock), `company.js` (owners: `YOU` 0,
-    rivals 1…, `NO_OWNER` 255; `rivalOf`, `stationsOf`, `openStations`, `spend`, `announce`), `stations.js`,
-    `trains.js` (buying, refits, running stop to stop, cargo), `plans.js` (route plans: what is wrong with one,
-    simplified, the wagons it needs, without a station, the cargo that suits it), `ways.js` (where trains go: paths,
-    a new way from where a train is, putting it at a station), `construction.js` (laying and tearing up track), `growth.js`, `finance.js` (costs, book value, bonds,
-    bankruptcy), `board.js` (the stockholders), `climate.js`, `economy.js`, `format.js`, `grid.js`.
-  - `rivals.js` (building, the unseen trains' earnings, trading, failing and new rivals), `ratewars.js`, `operate.js`
-    (railroads you control), `stocks.js` (shares, broker fee, tender offers, takeovers, share history).
+- `src/game.js`: the entry point the UI and the tests import from: `createGame`, `advance` (each day the trains run;
+  each month and year the economy, rivals, towns and books move on), re-exporting the others. The game's own modules
+  import each other directly, never through game.js (so the real dependencies show).
+  - `rules.js` (tables: stations, engines per era, scenarios, costs, limits, clock, the market's block and broker's
+    fee), `company.js` (owners: `YOU` 0, rivals 1…, `NO_OWNER` 255; `rivalOf`, `stationsOf`, `openStations`, `spend`,
+    `announce`; a company's name, cash and stock by owner, `companies`: yours live on the game, a rival's on itself),
+    `stations.js`, `trains.js` (buying, refits, running stop to stop, cargo), `plans.js` (route plans: what is wrong
+    with one, simplified, the wagons it needs, without a station, the cargo that suits it), `ways.js` (where trains
+    go: paths, a new way from where a train is, putting it at a station), `construction.js` (laying and tearing up
+    track), `growth.js`, `finance.js` (yearly costs, bonds, bankruptcy), `valuation.js` (book value, holdings, what a
+    share is worth), `board.js` (the stockholders), `climate.js`, `economy.js`, `format.js`, `grid.js` (squares:
+    distance, nearest, in bounds), `miles.js` (miles between places, by each map's scale).
+  - `rivals.js` (a rival's life: chartered, building out, trading, failing, new rivals), `rival-network.js` (its
+    network as modelled: towns served and sites, distances over its track, the unseen trains' traffic and earnings,
+    links that pay), `ratewars.js`, `operate.js` (railroads you control), `stocks.js` (shares, tender offers,
+    takeovers, share history).
   - `save.js`: saves (localStorage only).
+  - Still one cycle, and meant: laying track can start a rate war (construction → ratewars), a war can leave a rival
+    with nothing (ratewars → rivals: dissolved), and rivals build (rivals → construction).
 - Maps: `src/maps/real.js` builds real maps from a description; `gb.js` (6 km squares), `us.js` (11 km), `eu.js`
   (Europe 1900, 12 km, 293×261: computers), `nl.js` (2 km); data from `scripts/extract-real.mjs` (Natural Earth;
   the Netherlands' coast from OpenStreetMap, credited in the Help). `world.js` makes the small test map;
-  `track.js` pathfinding, `trackshape.js` shapes. `outlines.js` (title silhouettes) is generated.
-- `src/render/`: PixiJS v8. `scene.js` (layers, track, stations, labels, frame loop) with `camera.js`, `input.js`,
-  `train-sprites.js`, `effects.js`, `sharp-layer.js`; drawing helpers in `vehicles.js`, `buildings.js`, `paths.js`,
-  `text.js`, `textures.js`, `locoart.js`, `carart.js`, `industryart.js`; `units.js` has `S` (pixels a square).
+  `track.js` pathfinding and track as bits (`linksAt`, `stepFrom`; `pruneTrack`: dead ends and cut-off track,
+  `removeOwnersTrack`), `trackshape.js` shapes. `outlines.js` (title silhouettes) is generated.
+- `src/render/`: PixiJS v8. `scene.js` (the stage, its layers, the frame loop) with `track-layer.js` (track in
+  blocks), `places.js` (stations, names, badges, priority letters, what is in focus), `overlay.js` (the tool's:
+  hover, catchment, surveyed route, railhead), `camera.js`, `input.js`, `train-sprites.js`, `effects.js`,
+  `sharp-layer.js`; drawing helpers in `vehicles.js`, `buildings.js`, `paths.js`, `text.js`, `textures.js`,
+  `locoart.js`, `carart.js`, `industryart.js` (every industry's square), `house.js`, `terrain.js` (the landscape);
+  `units.js` has `S` (pixels a square).
   Destroy removed drawings with `{ children: true, context: true }`, or GPU memory leaks.
-- `src/ui.js`: the frame round the map (toolbar, focus, keys, clicks, the tick); `src/ui/`: `panel.js`,
-  `map-tools.js`, `places.js` (links to stations, towns, railroads), `trains.js`, `game-menu.js`, `finances.js`,
-  `train-dialog.js` (with `route-plan.js` and `pick-list.js`: the lists over it), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`, `common.js`. `src/title.js` and
-  `src/saves-ui.js`: the title screen (the map is generated only after Begin).
+- `src/ui.js`: the frame round the map (toolbar, focus, keys, clicks, the tick); `src/ui/`: `modal.js` (every
+  dialog's frame), `autosave.js`, `panel.js`, `map-tools.js`, `places.js` (links to stations, towns, railroads),
+  `trains.js`, `game-menu.js`, `finances.js`, `train-dialog.js` (with `route-plan.js`, `route-drag.js` and
+  `pick-list.js`: the lists over it), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`,
+  `common.js`. `src/title.js` and `src/saves-ui.js`: the title screen (the map is generated only after Begin).
 - A new game reuses the page: `createUI` clears what a game leaves on it (ticker, message, panel scroll and classes;
   the button icons go in once) and everything that listens is tied to the UI's abort signal (observers included).
 - Phone panel: folded, it measures where the screen's visible bottom is (`visualViewport`, `100svh`,
@@ -165,7 +178,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   luck (`g.priorityLuck`, a snapshot of the business luck, and the month), so rivals and markets play out as before.
   (JP: accepted for now, but a leaking abstraction: the game needs no such determinism; it only spares rebuilding
   the test fixtures. When those are rebuilt anyway, go back to one sequence.)
-  Map: P/D badges on the station plaques (`markPriority` in scene.js).
+  Map: P/D badges on the station plaques (`markPriority` in render/places.js).
 - **Economic climate:** five states along the original's paths (a boom ends in a panic), at least six months each;
   it moves cargo supply, track costs, bond rates and share prices; each change is news.
 - **Bonds:** the game starts with one at 4% (the rules' rate for a first bond in normal times). A new bond costs the
