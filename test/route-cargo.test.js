@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, placeStation } from '../src/game.js';
 import { addIndustry } from '../src/world.js';
-import { routeCargo } from '../src/trains.js';
+import { routeCargo } from '../src/plans.js';
 
 function twoTowns() {
   const g = createGame({ seed: 'route-cargo' });
@@ -53,7 +53,7 @@ test('a route of one stop suits nothing', () => {
 
 // Wagons per stop: which suit the wagons a stop names: a cargo loaded at that stop for another stop on the route.
 test('the wagons of a stop suit what can be loaded there for another stop', async () => {
-  const { stopCargo } = await import('../src/trains.js');
+  const { stopCargo } = await import('../src/plans.js');
   const { g, a } = twoTowns();
   const s = placeStation(g, a.x, a.y).station;
   s.demand = new Set(['passengers', 'mail']);

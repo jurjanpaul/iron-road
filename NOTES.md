@@ -45,7 +45,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   day the trains run; each month and year the economy, rivals, towns and books move on), re-exporting the others.
   - `rules.js` (tables: stations, engines per era, scenarios, costs, limits, clock), `company.js` (owners: `YOU` 0,
     rivals 1…, `NO_OWNER` 255; `rivalOf`, `stationsOf`, `openStations`, `spend`, `announce`), `stations.js`,
-    `trains.js`, `construction.js` (laying and tearing up track), `growth.js`, `finance.js` (costs, book value, bonds,
+    `trains.js` (buying, refits, running stop to stop, cargo), `plans.js` (route plans: what is wrong with one,
+    simplified, the wagons it needs, without a station, the cargo that suits it), `ways.js` (where trains go: paths,
+    a new way from where a train is, putting it at a station), `construction.js` (laying and tearing up track), `growth.js`, `finance.js` (costs, book value, bonds,
     bankruptcy), `board.js` (the stockholders), `climate.js`, `economy.js`, `format.js`, `grid.js`.
   - `rivals.js` (building, the unseen trains' earnings, trading, failing and new rivals), `ratewars.js`, `operate.js`
     (railroads you control), `stocks.js` (shares, broker fee, tender offers, takeovers, share history).
@@ -73,7 +75,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - No page zoom on phones: `touch-action: pan-x pan-y` on html/body (pinch and double-tap zoom off where honoured; the
   viewport tag says so too) and, for Safari on iPhone/iPad, its `gesture*` events cancelled (main.js). The map's own
   pinch uses touch events and is untouched.
-- A train's shape (`src/trains.js`): `route`, a list of stops each `{ station }`, read through `routeOf`/`stopStation`;
+- A train's shape (`src/trains.js`): `route`, a list of stops each `{ station }`, read through `routeOf`/`stopStation` (plans.js);
   `wagons`, each `{ type, load }` (`carTypes`); where it is in its route only through `standsAt`, `stopNow`,
   `stopNext`. The golden test's fingerprint maps trains back to the older shape (`asBefore`), so it shows these
   changes left the game itself as it was.
@@ -275,7 +277,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   (`advertiseEngines` in game.js, at the start of its year) is advertised (`advert`, kind `engine`, `loco`).
   No count of held news on the dialog (nowhere good for it; the recap covers it).
 
-- **Never reversing on open track** (trains.js): a train reverses only at a station (one it calls at or passes
+- **Never reversing on open track** (ways.js): a train reverses only at a station (one it calls at or passes
   through). `findTrainPath(world, { x, y, dir }, …)`: from a train on its way, the square ahead, arriving there `dir`
   (track.js `search` starts in that state, so it may only turn where turning is allowed: at a station). `wayFrom`:
   the way from where a train is (the path starts at the square behind it; `goOn` keeps `segPos`, so it does not

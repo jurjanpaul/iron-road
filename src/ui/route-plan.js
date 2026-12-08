@@ -11,7 +11,7 @@
 // stop's dot or handle, or at a wagon; hover() and unhover() show a name under the mouse.
 import { esc, byName } from './common.js';
 import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed, carsNeeded, wagonsNeeded, simplifyPlan } from '../game.js';
-import { stopCargo } from '../trains.js';
+import { stopCargo } from '../plans.js';
 import { CARGO, economyOf } from '../economy.js';
 import { T, YOU } from '../world.js';
 import { carArt, locoBackArt, cropArt } from '../render/carart.js';
