@@ -19,11 +19,17 @@ export const controlledBy = (g, owner) => owner !== YOU && !!rivalOf(g, owner)?.
 export const controller = s => Object.entries(s.holders).find(([, n]) => n > s.shares / 2)?.[0] ?? null;
 
 
+// At least a tenth of a railroad's shares stays outside its treasury: a railroad cannot own (nearly) all of itself.
+export const TREASURY_MAX = 0.9;
+export const treasuryRoom = (s, owner, more) => (s.holders[owner] ?? 0) + more <= s.shares * TREASURY_MAX;
+const TREASURY_FULL = 'At least 10% of a railroad’s shares must stay outside its treasury';
+
 // `buyer` railroad buys a block of `target` railroad's stock (its own: treasury stock).
 export function buyShares(g, buyer, target) {
   const s = stockOf(g, target);
   const cost = buyCost(s);
   if (floatOf(s) < BLOCK) return { ok: false, error: 'There are no shares for sale' };
+  if (+buyer === +target && !treasuryRoom(s, buyer, BLOCK)) return { ok: false, error: TREASURY_FULL };
   if (cashOf(g, buyer) < cost) return { ok: false, error: 'Not enough cash' };
   addCash(g, buyer, -cost);
   s.holders[buyer] = (s.holders[buyer] ?? 0) + BLOCK;
@@ -51,6 +57,7 @@ export function tender(g, buyer, target, holder) {
   if (!s) return { ok: false, error: 'No such railroad' };
   if (+holder === +buyer || !(s.holders[holder] > 0)) return { ok: false, error: 'Nothing to tender for' };
   if (floatOf(s) >= BLOCK) return { ok: false, error: 'There are still shares for sale to the public' };
+  if (+buyer === +target && !treasuryRoom(s, buyer, s.holders[holder])) return { ok: false, error: TREASURY_FULL };
   const cost = tenderCost(s, holder);
   if (cashOf(g, buyer) < cost) return { ok: false, error: 'Not enough cash' };
   addCash(g, buyer, -cost);

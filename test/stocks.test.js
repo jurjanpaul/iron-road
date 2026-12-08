@@ -51,8 +51,9 @@ test('no buying without the cash or the shares, no selling what you lack', () =>
   g.cash = 1000;
   assert.match(buyShares(g, 0, 0).error, /cash/i);
   g.cash = 1e9;
-  for (let k = 0; k < 10; k++) assert.ok(buyShares(g, 0, 0).ok);
-  assert.match(buyShares(g, 0, 0).error, /no shares/i);
+  const r = addRival(g);
+  for (let k = 0; k < 10; k++) assert.ok(buyShares(g, 0, r.id).ok);
+  assert.match(buyShares(g, 0, r.id).error, /no shares/i);
   assert.match(sellShares(game(), 0, 0).error, /enough/i);
 });
 
@@ -246,4 +247,42 @@ test('the Finances button is marked while a rival holds a quarter of your shares
   assert.equal(threatened(g), true, 'you with less than half: still marked');
   s.holders = { [r.id]: s.shares * 0.3, [me]: s.shares * 0.5 };
   assert.equal(threatened(g), false, 'you with half: no one else can get more, so not marked');
+});
+
+// At least a tenth of a railroad's shares stays outside its treasury: a railroad cannot own (nearly) all of itself.
+test('treasury stock: no more than 90% of the shares; the last tenth stays with other holders', () => {
+  const g = game();
+  g.cash = 1e8;
+  g.stock.holders = { 0: 80000 };
+  assert.ok(buyShares(g, 0, 0).ok, 'up to 90%');
+  assert.equal(g.stock.holders[0], 90000);
+  const cash = g.cash;
+  const r = buyShares(g, 0, 0);
+  assert.equal(r.ok, false);
+  assert.match(r.error, /at least 10% of .* shares must stay outside its treasury/i);
+  assert.equal(g.stock.holders[0], 90000, 'nothing bought');
+  assert.equal(g.cash, cash, 'nothing paid');
+  assert.ok(buyShares(g, 0, addRival(g).id).ok, 'other railroads’ stock as before');
+});
+
+test('nor by tender: a tender for shares of your own railroad that would leave less than a tenth outside is refused', () => {
+  const g = game();
+  g.cash = 1e8;
+  const r = addRival(g), r2 = addRival(g);
+  g.stock.holders = { 0: 70000, [r.id]: 25000, [r2.id]: 5000 };
+  const no = tender(g, 0, 0, r.id);
+  assert.equal(no.ok, false);
+  assert.match(no.error, /10%/);
+  assert.deepEqual(g.stock.holders, { 0: 70000, [r.id]: 25000, [r2.id]: 5000 }, 'nothing changed');
+  assert.ok(tender(g, 0, 0, r2.id).ok, 'to 75%: fine');
+});
+
+test('a raided rival does not tender its way past 90% of itself either', () => {
+  const g = game();
+  const r = addRival(g), r2 = addRival(g);
+  r.cash = 1e8; r2.cash = 0; // (r2 can't afford a raid of its own)
+  r.stock.holders = { 0: 45000, [r.id]: 50000, [r2.id]: 5000 }; // a tender for yours would leave it 95% its own
+  advance(g, 31);
+  assert.equal(r.stock.holders[0], 45000, 'your shares stay yours');
+  assert.equal(r.stock.holders[r.id], 50000);
 });

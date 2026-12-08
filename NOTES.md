@@ -192,6 +192,13 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   change; down: a step angrier (Pleased, Uneasy, Unhappy, Angry). Angry: a warning in the news; another year down and
   you are thrown out (`g.over`), unless your treasury holds half your stock. The original judged every two years and
   doesn't document the rule; this is a reading of its manual. A passive player is out after 6–9 years.
+- **Stock splits** (stocks.js `splitStocks`, at the year end after the stockholders judge): a price that reached
+  `SPLIT_AT` (100, any currency) in the year (`stock.peak`) splits two for one: shares, holders, price, `prev`, the
+  chart history (`hist`, by `HALF`) and the board's year-end prices are all adjusted, so nothing jumps. Tests that
+  give someone a majority use a share of `stock.shares`, never a fixed count: shares split.
+- **Treasury limit:** at least 10% of a railroad's shares stays outside its treasury (`TREASURY_MAX`, `treasuryRoom`):
+  buying its own stock and tendering for holders of it are refused beyond that; the Stock market tab greys the
+  buttons out and says why.
 - **Being taken over** (stocks.js `warnOfRaiders`, `threatened`): a rival holding a quarter of your shares is news,
   again at 40% ('threat' gazettes; `g.stock.warned` remembers, reset when it sells below a quarter); meanwhile a red dot
   on the Finances button. Game over (taken over or thrown out, `g.over = { reason, short }`): the extra edition says

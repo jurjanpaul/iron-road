@@ -114,6 +114,15 @@ assert.equal(await p.evaluate(id => window.__game.game.rivals[id - 1].stock.hold
 await p.evaluate(id => { window.__game.game.rivals[id - 1].stock.holders = { 0: 10000 }; }, rivals[0].id); // back to the story below
 await p.screenshot({ path: 'shots/rival-03-stocks.png' });
 await p.click('#modal [data-close]');
+// your own railroad holding 90% of itself: no more treasury stock, and the row says why
+await p.evaluate(() => { window.__game.game.stock.holders = { 0: 90000 }; });
+await p.click('#finance-btn');
+await p.click('[data-tab="stocks"]');
+assert.equal(await p.locator('[data-buy="0"][disabled]').count(), 1, 'your own stock: no more to buy');
+assert.match(await p.textContent('.report.stocks'), /At least 10% of its shares must stay outside its treasury/);
+await p.screenshot({ path: 'shots/rival-03c-treasury.png' });
+await p.evaluate(() => { window.__game.game.stock.holders = {}; });
+await p.click('#modal [data-close]');
 
 // a rate war: with the track tool, lay a line from our station into a rival's station
 const target = await p.evaluate(() => {
@@ -178,7 +187,7 @@ await p.waitForTimeout(500);
 await p.screenshot({ path: 'shots/rival-05-war-lost.png' });
 
 // a takeover: with a majority, the Take over button merges the rival into us
-await p.evaluate(id => { window.__game.game.rivals[id - 1].stock.holders[0] = 60000; }, rivals[0].id);
+await p.evaluate(id => { const s = window.__game.game.rivals[id - 1].stock; s.holders[0] = Math.ceil(s.shares * 0.6); }, rivals[0].id);
 await p.click('#finance-btn');
 await p.click('[data-tab="stocks"]');
 // with a majority it can be operated at arm's length…
@@ -278,7 +287,7 @@ await p.screenshot({ path: 'shots/rival-05-takeover.png' });
 await p.evaluate(() => {
   const { game } = window.__game;
   const r = game.rivals.find(x => x.active);
-  game.stock.holders[r.id] = 60000;
+  game.stock.holders[r.id] = Math.ceil(game.stock.shares * 0.6); // (a majority, however many shares: they may have split)
   window.__game.advance(game, 31);
 });
 // close any other news until the one that matters (which can be closed too, now: so stop there)

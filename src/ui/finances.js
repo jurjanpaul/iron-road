@@ -2,7 +2,7 @@
 import { esc, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor } from './common.js';
 import { MONTHS, bookValue, rivalOf, stationsOf, companyName, companies, stockOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
 import { MOODS, JUDGED_FROM, safeFromBoard } from '../board.js';
-import { BLOCK, controller, buyShares, sellShares, takeOver, floatOf, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
+import { BLOCK, controller, buyShares, sellShares, takeOver, floatOf, treasuryRoom, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
 import { holdingsValue } from '../valuation.js';
 import { operate, operateLimits, operateTargets } from '../operate.js';
 import { servesTown } from '../rival-network.js';
@@ -41,12 +41,14 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       const color = companyColor(game, c.owner);
       const cost = buyCost(s);
       const canTake = c.owner !== YOU && controller(s) === String(YOU);
+      // (your own railroad: at least a tenth of its shares stays outside its treasury)
+      const ownFull = c.owner === YOU && !treasuryRoom(s, YOU, BLOCK);
       const tenders = floatOf(s) >= BLOCK ? '' : Object.entries(s.holders).filter(([k]) => k !== '0').map(([k, n]) =>
-        `<button class="btn small" data-tender="${c.owner}" data-holder="${k}" ${game.cash < tenderCost(s, k) ? 'disabled' : ''}>`
+        `<button class="btn small" data-tender="${c.owner}" data-holder="${k}" ${game.cash < tenderCost(s, k) || (c.owner === YOU && !treasuryRoom(s, YOU, n)) ? 'disabled' : ''}>`
         + `Tender for ${+k === c.owner ? 'its treasury' : esc(companyName(game, k))}’s ${pctOf(s, n)} · ${money(tenderCost(s, k))}</button>`).join('');
-      return `<tr><td><b class="co" style="--c:${color}"><i class="co-dot"></i>${companyLink(game, c.owner, c.name)}</b><small>President: ${president}</small><small>${holders}</small></td>
+      return `<tr><td><b class="co" style="--c:${color}"><i class="co-dot"></i>${companyLink(game, c.owner, c.name)}</b><small>President: ${president}</small><small>${holders}</small>${ownFull ? '<small class="limit">At least 10% of its shares must stay outside its treasury</small>' : ''}</td>
         <td class="price">${money(s.price)}${trend}</td>
-        <td class="acts"><button class="btn small" data-buy="${c.owner}" ${floatOf(s) < BLOCK || game.cash < cost ? 'disabled' : ''}>Buy ${money(cost)}</button>
+        <td class="acts"><button class="btn small" data-buy="${c.owner}" ${floatOf(s) < BLOCK || game.cash < cost || ownFull ? 'disabled' : ''}>Buy ${money(cost)}</button>
           <button class="btn ghost small" data-sell="${c.owner}" ${(s.holders[0] ?? 0) < BLOCK ? 'disabled' : ''}>Sell ${money(sellProceeds(s))}</button>
           ${canTake ? `<button class="btn small" data-operate="${c.owner}">Operate</button><button class="btn small" data-take="${c.owner}">Take over</button>` : ''}${tenders}</td></tr>`;
     }).join('');
