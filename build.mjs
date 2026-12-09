@@ -2,11 +2,15 @@
 // dist/help (loaded only when opened: see scripts/help-bundle.mjs)
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import { helpChapters, helpScript } from './scripts/help-bundle.mjs';
 import { BUNDLE } from './scripts/bundle-options.mjs';
 import { packagesOf, licencesHTML, ownLicenceHTML } from './scripts/licences.mjs';
 
-const res = await build({ ...BUNDLE, minify: process.env.NOMIN ? false : true, metafile: true });
+// the commit it was built from (with "+changes" if there were changes not yet committed), for error reports
+const git = c => { try { return execSync(c, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
+const commit = git('git rev-parse --short HEAD') || 'unknown', changed = git('git status --porcelain -- src') ? '+changes' : '';
+const res = await build({ ...BUNDLE, minify: process.env.NOMIN ? false : true, metafile: true, define: { __BUILD__: JSON.stringify(`${commit}${changed}`) } });
 const js = res.outputFiles.find(f => f.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
 const css = res.outputFiles.find(f => f.path.endsWith('.css')).text;
 const html = readFileSync('src/template.html', 'utf8')

@@ -192,6 +192,12 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   change; down: a step angrier (Pleased, Uneasy, Unhappy, Angry). Angry: a warning in the news; another year down and
   you are thrown out (`g.over`), unless your treasury holds half your stock. The original judged every two years and
   doesn't document the rule; this is a reading of its manual. A passive player is out after 6–9 years.
+- **Errors** (`ui/errors.js`): each frame's parts run guarded (`errors.guard('game step' | 'drawing' | 'screen', …)`),
+  and the page's own error events are caught too: an error never stops the frame loop (it once froze the game for
+  good). The first of a kind pauses the game and becomes a news item (kind `error`, `details`: message, stack, where,
+  count, build, browser, and the game around it: trains, rate wars…); its ticker line and back-issues line open a
+  pop-up whose button copies the details as JSON. Each is also told to the console as `[game error]`, which the
+  tests' `collectErrors` counts as an error. `__BUILD__` (build.mjs) is the commit built from.
 - **Stock splits** (stocks.js `splitStocks`, at the year end after the stockholders judge): a price that reached
   `SPLIT_AT` (100, any currency) in the year (`stock.peak`) splits two for one: shares, holders, price, `prev`, the
   chart history (`hist`, by `HALF`) and the board's year-end prices are all adjusted, so nothing jumps. Tests that

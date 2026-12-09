@@ -15,7 +15,8 @@ export const launch = (args = []) =>
 export function collectErrors(page, { console: withConsole = false } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  if (withConsole) page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  // (errors the game catches itself, reported as news, it also tells the console: errors.js)
+  page.on('console', m => m.type() === 'error' && (withConsole || m.text().startsWith('[game error]')) && errors.push(m.text()));
   return errors;
 }
 

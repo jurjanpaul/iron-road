@@ -167,6 +167,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tick:not(:first-child) { opacity: 0.75; }
 .tick small { color: var(--brass); font-style: italic; margin-right: 6px; }
 .tick.warning { border-color: rgba(240, 140, 126, 0.5); }
+.tick.error { border-color: #e07a6a; pointer-events: auto; cursor: pointer; }
+.tick.error::after { content: ' — what to do →'; color: var(--brass); font-style: italic; }
+.error-sheet .copy-note { font-style: italic; color: #6a4a1a; margin: -6px 0 14px; }
 @keyframes slidein { from { transform: translateY(10px); opacity: 0; } }
 #toast { position: fixed; z-index: 40; /* above dialogs (30): a message is never hidden behind one */ left: calc((100vw - var(--side)) / 2); top: 78px; transform: translate(-50%, -10px); opacity: 0; pointer-events: none; background: var(--paper); color: var(--ink); padding: 8px 18px; border-radius: 10px; font-size: 16px; font-weight: 600; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4); transition: opacity 0.25s, transform 0.25s; border: 1px solid var(--brass); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }

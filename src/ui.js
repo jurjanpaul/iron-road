@@ -8,6 +8,7 @@ import { $, esc, money, setCurrency, fillSheet, patchSheet } from './ui/common.j
 import { createModal } from './ui/modal.js';
 import { createAutosave } from './ui/autosave.js';
 import { createTownOffer } from './ui/town-offer.js';
+import { createErrors } from './ui/errors.js';
 import { openHelp, closeHelp } from './ui/help.js';
 import { bottomSheet } from './ui/bottom-sheet.js';
 import { createMinimap } from './ui/minimap.js';
@@ -60,6 +61,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const help = topic => openHelp(topic, { onOpen: () => (st.helpOpen = true), onClose: () => (st.helpOpen = false) });
   // dialogs (closing one lets news held meanwhile through)
   const { openModal, closeModal, openBody } = createModal({ st, help, onClose: () => news.flushHeld(), signal: ac.signal });
+  // errors: reported as news, never fatal
+  const errors = createErrors({ game, st, setSpeed, openModal, signal: ac.signal });
   const autosave = createAutosave({ game, scene, st, signal: ac.signal });
   const places = createPlaces(game);
   const { linkPlaces } = places;
@@ -76,7 +79,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const ui = { game, openModal, closeModal, toast, renderLedger, select, setTool, linkPlaces };
   const openFinances = tab => showFinances(ui, tab);
   const news = createNews(ui, {
-    st, scene, focusPlace, openFinances,
+    st, scene, focusPlace, openFinances, openError: errors.openError,
     onOver: n => { gameOver(n); overBanner(n); if (STORE) deleteSave(STORE, 'auto'); }, // (nothing left to continue)
   });
   const { openNewsLog, annualReport } = news;
@@ -97,6 +100,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#finance-btn').onclick = () => openFinances();
   const sheet = bottomSheet(ac.signal);
   $('#modal').addEventListener('click', e => {
+    const err = e.target.closest('.news-log [data-error-news]');
+    if (err) { const n = game.news.find(x => String(x.id) === err.dataset.errorNews); if (n) errors.openError(n); return; }
     const link = e.target.closest('.news-log [data-report]');
     if (!link) return;
     const rep = game.reports.find(r => String(r.year) === link.dataset.report);
@@ -266,12 +271,16 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#help-btn').onclick = () => help('introduction');
 
   // ---------- main tick ----------
+  // each frame: the game's step, the map drawn, the screen around it (an error in any of them reported, not fatal)
   function tick(dtReal) {
-    autosave.step(dtReal);
     const days = st.modalPauses || st.helpOpen || st.pressPause || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
     const earnedBefore = game.trains.map(t => t.lastEarned);
-    if (days) advance(game, Math.min(days, 5));
-    scene.frame(dtReal, st.modalPauses || st.helpOpen || st.pressPause ? 0 : daysPerSecond(game.scenario, st.speedIdx));
+    if (days) errors.guard('game step', () => advance(game, Math.min(days, 5)));
+    errors.guard('drawing', () => scene.frame(dtReal, st.modalPauses || st.helpOpen || st.pressPause ? 0 : daysPerSecond(game.scenario, st.speedIdx)));
+    errors.guard('screen', () => screenTick(dtReal, earnedBefore));
+  }
+  function screenTick(dtReal, earnedBefore) {
+    autosave.step(dtReal);
     // what can be paid for shows at once when the cash changes: the route surveyed, a station's site, a dialog's button
     if (game.cash !== st.cashSeen) { st.cashSeen = game.cash; tools.cashChanged(); openBody()?.live?.(); }
     game.trains.forEach((t, k) => {

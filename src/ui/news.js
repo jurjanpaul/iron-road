@@ -14,7 +14,7 @@ const LOCO_SVG = `<svg class="engraving" viewBox="0 0 220 90"><g fill="none" str
 <path d="M170 62l20 12h-34"/><circle cx="60" cy="68" r="10"/><circle cx="92" cy="68" r="10"/><circle cx="128" cy="72" r="6"/><circle cx="146" cy="72" r="6"/>
 <path d="M60 68h32M44 30c-10-12 4-22 18-18 6-10 24-6 24 4 14-2 18 12 6 16"/></g></svg>`;
 
-export function createNews({ game, openModal, closeModal, toast, linkPlaces }, { st, scene, focusPlace, openFinances, onOver }) {
+export function createNews({ game, openModal, closeModal, toast, linkPlaces }, { st, scene, focusPlace, openFinances, openError, onOver }) {
   // the news archive: every headline so far, newest first, by year
   function openNewsLog() {
     const byYear = new Map();
@@ -28,7 +28,7 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     const item = n => {
       const y = reportYear(n), has = y && game.reports.some(r => String(r.year) === y);
       if (has) return `<button class="news-item report-link" data-report="${y}"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>Open the full report →</p></button>`;
-      return adLine(n) ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b>${n.body ? `<p>${linkPlaces(n.body)}</p>` : ''}</div>`;
+      return errorLine(n) ?? adLine(n) ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b>${n.body ? `<p>${linkPlaces(n.body)}</p>` : ''}</div>`;
     };
     const items = [...byYear].map(([y, list]) => `<h3 class="year">${esc(y)}</h3>${list.map(item).join('')}`).join('');
     openModal(`<div class="masthead"><span>Back issues</span><h1>${esc(game.scenario.gazette)}</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
@@ -45,7 +45,7 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
   }
   // the news that came while a dialog was open: one page
   function recap(items) {
-    const line = n => adLine(n) ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b></div>`;
+    const line = n => errorLine(n) ?? adLine(n) ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b></div>`;
     openModal(`<div class="recap">${masthead(items.at(-1).date)}<h2 class="headline">While you were busy</h2>
       <div class="news-log">${items.map(line).join('')}</div>
       <button class="btn ghost" data-close>Close</button></div>`, 'paper', { help: 'news' });
@@ -61,6 +61,8 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     const l = adLoco(n);
     return l ? `<details class="news-ad"><summary class="news-item"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>See the advertisement</p></summary>${adHtml(l)}</details>` : null;
   };
+  // something gone wrong (errors.js): its line opens what to do, with the details to copy
+  const errorLine = n => (n.kind === 'error' ? `<button class="news-item report-link" data-error-news="${n.id}"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>What to do →</p></button>` : null);
   function advert(item) {
     const l = adLoco(item);
     if (!l) return gazette(item);
@@ -85,9 +87,10 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     const item = document.createElement('div');
     item.className = `tick ${n.kind}`;
     item.innerHTML = `<small>${esc(n.date)}</small> ${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}`;
+    if (n.kind === 'error') { item.setAttribute('role', 'button'); item.onclick = () => openError(n); } // (it stays longer)
     el.prepend(item);
     while (el.children.length > 4) el.lastChild.remove();
-    setTimeout(() => { item.classList.add('gone'); setTimeout(() => item.remove(), 600); }, 5000);
+    setTimeout(() => { item.classList.add('gone'); setTimeout(() => item.remove(), 600); }, n.kind === 'error' ? 30000 : 5000);
   }
 
   // the Stop press slip (over a dialog)
