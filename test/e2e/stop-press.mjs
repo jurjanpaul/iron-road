@@ -84,6 +84,7 @@ const d1 = await day(); await p.waitForTimeout(400);
 assert.ok((await day()) > d1, 'and the game runs on');
 
 // a rival buying in: Show me opens the stock market
+await closeModals(p); // (news that came meanwhile: the B key opens nothing over a dialog)
 await p.keyboard.press('b');
 await p.waitForSelector('#modal .plan');
 await p.evaluate(() => { const g = window.__game.game; g.news.push({ id: ++g.newsSeq, date: 'Jun 1831', headline: 'Takeover threat!', body: 'Buy back your own stock now.', kind: 'threat', urgent: true, show: { stocks: true } }); });
