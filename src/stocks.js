@@ -1,7 +1,7 @@
 // The stock market, as in the original: railroads buy and sell stock with their own cash.
 // A railroad may hold its own stock (treasury stock) and other railroads' stock.
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
-import { rivalOf, stationsOf, announce, openStations, stockOf, companyName, companies, cashOf, addCash } from './company.js';
+import { rivalOf, stationsOf, announce, openStations, stockOf, companyName, companies, cashOf, addCash, endGame } from './company.js';
 import { BLOCK, BROKER_FEE } from './rules.js';
 import { fundamentalValue, liquidationValue } from './valuation.js';
 import { nextRandom } from './rng.js';
@@ -91,10 +91,7 @@ export function monthlyMarket(g) {
   }
   warnOfRaiders(g);
   const boss = controller(g.stock);
-  if (boss && boss !== '0' && !g.over) {
-    g.over = { reason: `${companyName(g, boss)} has bought a majority of ${g.company}'s stock and taken it over.`, short: `Taken over by ${companyName(g, boss)}` };
-    announce(g, `${g.company} taken over!`, g.over.reason, 'over');
-  }
+  if (boss && boss !== String(YOU)) endGame(g, `${g.company} taken over!`, `${companyName(g, boss)} has bought a majority of ${g.company}'s stock and taken it over.`, `Taken over by ${companyName(g, boss)}`);
 }
 
 // Stock splits, as in the original: a railroad whose share price reached SPLIT_AT in the year splits its stock two for

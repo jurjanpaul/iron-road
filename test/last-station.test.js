@@ -68,3 +68,13 @@ test('a priority shipment to or from a station you lose is cancelled, with the n
   assert.equal(g.priority, null, 'cancelled');
   assert.ok(g.news.slice(seen).some(n => /Priority shipment cancelled/.test(n.headline)), 'with the news');
 });
+
+// A game ends once: a later ending neither replaces the first nor makes news of its own.
+import { endGame } from '../src/company.js';
+test('the game ends once, as it first ended', () => {
+  const g = { over: null, news: [], newsSeq: 0, date: { month: 0, year: 1850 } };
+  endGame(g, 'First!', 'the first reason', 'First');
+  endGame(g, 'Second!', 'the second reason', 'Second');
+  assert.deepEqual(g.over, { reason: 'the first reason', short: 'First' });
+  assert.deepEqual(g.news.map(n => [n.headline, n.kind]), [['First!', 'over']]);
+});

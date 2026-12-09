@@ -3,7 +3,7 @@
 // the price up and a good five years calms them by a step; up but still recovering from worse leaves them as they are;
 // the price down angers them by a step, and once angry, another year down and they throw him out. Not while the
 // railroad itself holds half its own stock (the treasury's votes keep him in office).
-import { announce } from './company.js';
+import { announce, endGame } from './company.js';
 import { YOU } from './world.js';
 
 export const MOODS = ['Pleased', 'Uneasy', 'Unhappy', 'Angry'];
@@ -33,6 +33,5 @@ export function judgeStockholders(g) {
     return;
   }
   if (safeFromBoard(g)) return; // angry, but outvoted
-  g.over = { reason: `The stockholders of ${g.company}, tired of a falling share price, have thrown you out of office.`, short: 'Thrown out by the stockholders' };
-  announce(g, 'President thrown out!', g.over.reason, 'over');
+  endGame(g, 'President thrown out!', `The stockholders of ${g.company}, tired of a falling share price, have thrown you out of office.`, 'Thrown out by the stockholders');
 }

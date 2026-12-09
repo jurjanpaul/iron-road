@@ -4,7 +4,7 @@ import { changeRoute } from './trains.js';
 import { trackLost, nearestByRail } from './ways.js';
 import { pruneTrack } from './track.js';
 import { routeOf, routeWithout } from './plans.js';
-import { announce, rivalOf, stationsOf, companyName } from './company.js';
+import { announce, rivalOf, stationsOf, companyName, endGame } from './company.js';
 import { MONTHS } from './rules.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
 import { NO_OWNER, YOU } from './world.js';
@@ -170,11 +170,8 @@ export function scoreRateWars(g) {
   // a railroad left without a station is finished: yours, the game is over; a rival's, it is dissolved
   for (const loser of new Set(lost)) {
     if (stationsOf(g, loser).length) continue;
-    if (loser === YOU) {
-      if (g.over) continue;
-      g.over = { reason: `${g.company} has lost its last station in a rate war: there is nothing left to run.`, short: 'Lost its last station' };
-      announce(g, `${g.company} has lost its last station!`, g.over.reason, 'over');
-    } else {
+    if (loser === YOU) endGame(g, `${g.company} has lost its last station!`, `${g.company} has lost its last station in a rate war: there is nothing left to run.`, 'Lost its last station');
+    else {
       const r = rivalOf(g, loser);
       if (r?.active) dissolveRival(g, r, `${r.name} has lost its last station in a rate war.`);
     }

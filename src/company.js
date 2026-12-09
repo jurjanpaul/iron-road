@@ -14,6 +14,14 @@ export function announce(g, headline, body = '', kind = 'news', extra = {}) {
   g.news.push({ id: ++g.newsSeq, date: fmtDate(g), headline, body, kind, ...extra });
 }
 
+// The game over for you (once: a game already over stays over as it ended): why, at length and in short, and the news
+// on the front page.
+export function endGame(g, headline, reason, short) {
+  if (g.over) return;
+  g.over = { reason, short };
+  announce(g, headline, reason, 'over');
+}
+
 // Companies are numbered: YOU (0) is your railroad, rivals are 1… (g.rivals[owner - 1]).
 export { YOU };
 // The stations still standing: a dissolved railroad's are gone, but keep their place in g.stations (a station's id is
