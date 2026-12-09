@@ -48,7 +48,7 @@ assert.equal(m1.tris, 1);
 assert.ok(Math.abs(m1.x - m1.lineX) < 0.6, `the triangle in line with the line (${m1.x} vs ${m1.lineX})`);
 // (measured at one moment: the dialog may still be settling)
 const between = await p.evaluate(() => { const d = [...document.querySelectorAll('#modal .plan-stop .num')].map(n => n.getBoundingClientRect()), t = document.querySelector('#modal .heading-tri').getBoundingClientRect(); return { mid: t.top + t.height / 2, a: d[0].bottom, b: d[1].top }; });
-assert.ok(Math.abs(between.mid - (between.a + between.b) / 2) < 2, `midway between stop 1 and stop 2 (${JSON.stringify(between)})`);
+assert.ok(Math.abs(between.mid - (between.a + between.b) / 2) < 0.6, `midway between stop 1 and stop 2 (${JSON.stringify(between)})`);
 const nextBox = await p.locator('#modal .next-line').boundingBox(), endBox = await p.locator('#modal .route-end').boundingBox();
 assert.ok(nextBox.y > endBox.y + endBox.height - 1, 'under the route (and its Add stop)');
 
@@ -81,7 +81,7 @@ assert.ok(Math.abs(m0.x - m0.lineX) < 0.6, `in line with the line (${m0.x} vs ${
 const back = await p.evaluate(() => { const o = document.querySelector('#modal .add-stop-row .dot').getBoundingClientRect(), r = document.querySelector('#modal .route-back .dot svg').getBoundingClientRect(), t = document.querySelector('#modal .heading-tri').getBoundingClientRect(); return { open: o.bottom, top: r.top, h: r.height, mid: t.top + t.height / 2 }; });
 assert.ok(back.h > 40, `the arrow made longer for it (${back.h})`);
 const curl = back.top + 35; // (where its stem curls)
-assert.ok(Math.abs(back.mid - (back.open + curl) / 2) < 2, `halfway down the arrow's stem (${JSON.stringify(back)})`);
+assert.ok(Math.abs(back.mid - (back.open + curl) / 2) < 0.6, `halfway down the arrow's stem (${JSON.stringify(back)})`);
 assert.equal((await train()).nextIdx, 1, 'not until Apply');
 // chosen: kept, even as the train goes on meanwhile
 await p.evaluate(id => { const { game, advance } = window.__game, t = game.trains.find(t => t.id === id); for (let d = 0; d < 400 && !(t.state === 'moving' && t.nextIdx === 2); d += 0.05) advance(game, 0.05); }, id);

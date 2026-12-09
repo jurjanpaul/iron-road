@@ -58,7 +58,7 @@ const lefts = await p.evaluate(() => {
   return { name: Math.round(x(c.querySelector('.station-pick'))), train: Math.round(x(c.querySelector('.train'))), add: Math.round(x(document.querySelector('#modal [data-add-stop]'))) };
 });
 assert.ok(Math.abs(lefts.train - lefts.name) <= 1 && Math.abs(lefts.add - lefts.name) <= 1, `the train and Add stop start where the name does (${JSON.stringify(lefts)})`);
-assert.equal((await p.textContent('#modal [data-add-stop]')).trim(), 'Add stop');
+assert.equal((await p.textContent('#modal [data-add-stop]')).trim(), 'Add stop▾');
 
 // stop 2's station list: a card near the bottom of the screen; the dialog no longer or shorter for it
 await p.evaluate(() => document.querySelector('#modal .plan-stop[data-k="1"]').scrollIntoView({ block: 'center' }));

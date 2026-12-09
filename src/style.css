@@ -773,7 +773,7 @@ a.place:hover { text-decoration-color: currentColor; }
 .next-pop .stop-no { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--brass); color: var(--ink); font: 700 13px var(--head); }
 .plan-stop.marked .num { box-shadow: 0 0 0 3px #1f2622, 0 0 0 5px var(--cream); }
 .heading-tri { position: absolute; left: calc(var(--dot) / 2 - 1.5px - 6px); z-index: 2; display: block; fill: var(--brass-hi); pointer-events: none; }
-.plan-stop > .heading-tri { top: calc(50% + (var(--dot) + 8px) / 2 - 5px); } /* (midway from this stop's dot to the next's) */
-.route-back > .heading-tri { left: calc(var(--dot) / 2 - 1.5px - 6px - var(--indent)); top: 3.5px; } /* (halfway from the open dot to the curl) */
+.plan-stop > .heading-tri { top: calc(50% + var(--dot) / 2 + 2px - 5px); } /* (midway from this stop's dot to the next's: the dots stand 2px down in their rows) */
+.route-back > .heading-tri { left: calc(var(--dot) / 2 - 1.5px - 6px - var(--indent)); top: 1.2px; } /* (halfway from the open dot to the curl, under the Add stop button) */
 .plan .route-back.marked { padding-top: 16px; }
 .plan .route-back.marked .dot { height: 49px; }
