@@ -22,7 +22,8 @@ await p.evaluate(() => {
   let n = 0;
   scene.frame = (...a) => { if (n++ < 10) throw new Error('Drawing went wrong (a test)'); return frame(...a); };
 });
-await p.waitForTimeout(1200);
+await p.waitForFunction(() => window.__game.game.news.find(n => n.kind === 'error')?.details.count >= 10, null, { timeout: 30000 });
+await p.waitForTimeout(300); // (and a frame or two more, drawn as before)
 const reported = errors.filter(e => e.includes('Drawing went wrong'));
 assert.ok(reported.length >= 10, 'each told the console (for tests)');
 errors.length = 0;
