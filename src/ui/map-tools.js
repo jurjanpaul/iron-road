@@ -83,9 +83,9 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
     }
     if (st.tool === 'track') {
       if (!st.railhead) {
-        if (hasTrack(game.world, t.x, t.y)) { st.railhead = t; scene.setRailhead(t); st.dirty = true; return; }
+        if (hasTrack(game.world, t.x, t.y)) { setRailhead(t); st.dirty = true; return; }
         // by touch, a first tap off your track starts from the square outlined before, if that is on your track
-        if (touch && outlined && hasTrack(game.world, outlined.x, outlined.y)) { st.railhead = outlined; scene.setRailhead(outlined); st.dirty = true; return click(t, pointerType); }
+        if (touch && outlined && hasTrack(game.world, outlined.x, outlined.y)) { setRailhead(outlined); st.dirty = true; return click(t, pointerType); }
         return toast(haveStation() ? 'Start from one of your stations or your existing line' : 'Build your first station in a town, then lay track from it', 'warn');
       }
       if (sameTile(t, st.railhead)) { st.via = []; st.fixed = null; st.pending = null; previewTrack(null); return; }
@@ -108,7 +108,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
       if (!st.preview) return toast('No buildable route there — remember trains need gentle curves to join a line', 'warn');
       if (!st.preview.affordable) return toast(`Not enough cash: this track costs ${money(st.preview.cost)}, you have ${money(game.cash)}`, 'warn');
       if (!st.preview.path.cost) { // all along existing track: just carry on from there
-        st.railhead = t; scene.setRailhead(t); st.pending = null; st.via = []; st.fixed = null; scene.setPreview(null); st.preview = null; st.dirty = true;
+        setRailhead(t); st.pending = null; st.via = []; st.fixed = null; scene.setPreview(null); st.preview = null; st.dirty = true;
         return toast('Already connected: carry on from here');
       }
       if (confirmFirst) {
@@ -171,18 +171,23 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
     if (STATION_TYPES[st.tool] && c && c.ok !== !stationCheck(c)) scene.setCatchment({ ...c, ok: !stationCheck(c) });
   }
 
-  function cancel() {
-    st.pending = null; st.via = []; st.fixed = null; st.railhead = null; st.preview = null;
-    scene.setRailhead(null); scene.setPreview(null); scene.setCatchment(null);
-    st.dirty = true;
+  // where track goes on from (null: nowhere yet), on the map too
+  function setRailhead(t) { st.railhead = t; scene.setRailhead(t); }
+  // a tool taken up: no route being steered or station site shown; and, unless kept (Lay Track taken up again keeps
+  // where its track went on from), no railhead either
+  function reset({ keepRailhead = false } = {}) {
+    st.pending = null; st.via = [];
+    if (!keepRailhead) { setRailhead(null); st.fixed = null; st.preview = null; }
+    scene.setPreview(null); scene.setCatchment(null);
   }
+  function cancel() { reset(); st.dirty = true; }
 
   // the classic way: numpad 1–9 lays one segment from the railhead; true if the key was one of those
   function numpadKey(code) {
     if (!(code in NUMPAD) || st.tool !== 'track' || !st.railhead) return false;
     const r = layStep(game, st.railhead, NUMPAD[code]);
     if (!r.ok) { toast(r.error, 'warn'); return true; }
-    st.railhead = r.railhead; scene.setRailhead(r.railhead); scene.redrawTrack(); previewTrack(null);
+    setRailhead(r.railhead); scene.redrawTrack(); previewTrack(null);
     return true;
   }
 
@@ -225,5 +230,5 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
       <p class="muted">Start with a station in a town, lay track to the next town, build a second station there and buy a train.</p>`;
   }
 
-  return { hover, click, cancel, numpadKey, toolHTML, cashChanged };
+  return { hover, click, cancel, reset, numpadKey, toolHTML, cashChanged };
 }

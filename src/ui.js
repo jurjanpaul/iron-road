@@ -22,6 +22,8 @@ import { createTrains } from './ui/trains.js';
 import { createGameMenu } from './ui/game-menu.js';
 import { deleteSave } from './save.js';
 import { STORE } from './saves-ui.js';
+import { gameTitleHTML } from './game-title.js';
+import { ICONS } from './ui/icons.js';
 
 // drawn, not typed: iOS shows the ❚❚ and ▶ characters as emoji
 const icon = d => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
@@ -39,8 +41,6 @@ const TOOLS = [
   ['inspect', 'Survey', 'I'], ['track', 'Lay Track', 'T'], ['depot', 'Station', 'S'],
   ['remove', 'Remove Track', 'R'], ['train', 'Buy Train', 'B'],
 ];
-import { gameTitleHTML } from './game-title.js';
-import { ICONS } from './ui/icons.js';
 
 export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('.brand').innerHTML = gameTitleHTML('div', { engine: false }); // (the title, small: as on the title screen)
@@ -124,9 +124,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (tool === 'train') { openTrainDialog(); return; }
     // (choosing Lay Track again forgets the starting point, so you can start afresh anywhere; the outline stays)
     const again = tool === 'track' && st.tool === 'track';
-    st.tool = tool; st.pending = null; st.via = [];
-    if (tool !== 'track' || again) { st.railhead = null; scene.setRailhead(null); st.fixed = null; st.preview = null; }
-    scene.setPreview(null); scene.setCatchment(null);
+    st.tool = tool;
+    tools.reset({ keepRailhead: tool === 'track' && !again });
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
     document.body.dataset.tool = tool;
     st.dirty = true;
@@ -264,11 +263,14 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   // ---------- main tick ----------
   // each frame: the game's step, the map drawn, the screen around it (an error in any of them reported, not fatal)
+  // the game waits while a dialog that pauses it, the help or the Stop press is open (the clock's speed aside)
+  const waiting = () => !!(st.modalPauses || st.helpOpen || st.pressPause);
   function tick(dtReal) {
-    const days = st.modalPauses || st.helpOpen || st.pressPause || game.over ? 0 : daysPerSecond(game.scenario, st.speedIdx) * dtReal;
+    const rate = waiting() ? 0 : daysPerSecond(game.scenario, st.speedIdx); // (days a second)
+    const days = game.over ? 0 : rate * dtReal;
     const earnedBefore = game.trains.map(t => t.lastEarned);
     if (days) errors.guard('game step', () => advance(game, Math.min(days, 5)));
-    errors.guard('drawing', () => scene.frame(dtReal, st.modalPauses || st.helpOpen || st.pressPause ? 0 : daysPerSecond(game.scenario, st.speedIdx)));
+    errors.guard('drawing', () => scene.frame(dtReal, rate));
     errors.guard('screen', () => screenTick(dtReal, earnedBefore));
   }
   function screenTick(dtReal, earnedBefore) {
