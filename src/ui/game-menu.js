@@ -1,14 +1,13 @@
 // The Game menu (company name, save, saved games, new game) and the front page when the game is over.
-import { MONTHS } from '../game.js';
+import { fmtDate } from '../game.js';
 import { saveGame } from '../save.js';
 import { STORE, savesHTML, wireSaves as wireSaveList } from '../saves-ui.js';
-import { $, esc, dialogNote, rememberView } from './common.js';
+import { $, esc, dialogNote, rememberView, masthead } from './common.js';
 
 export function createGameMenu({ game, scene, st, openModal, closeModal, onNewMap, onLoad }) {
   // The game over (taken over, or thrown out by the stockholders): an extra edition that says so plainly.
   function gameOver(n) {
-    const sheet = openModal(`<div class="masthead"><span>Extra edition</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(n.date)}</span></div>
-      <div class="rule"></div><p class="over-line">Game over</p><h2 class="headline">${esc(n.headline)}</h2><p class="dek">${esc(n.body)} You are no longer its president: the game is over.</p>
+    const sheet = openModal(`${masthead('Extra edition', esc(game.scenario.gazette), esc(n.date))}<p class="over-line">Game over</p><h2 class="headline">${esc(n.headline)}</h2><p class="dek">${esc(n.body)} You are no longer its president: the game is over.</p>
       <div class="fin-actions"><button class="btn" data-new>New game</button><button class="btn ghost" data-saves>Load a saved game</button></div>
       <button class="btn ghost" data-close>Close</button>`, 'paper', { help: /thrown out/.test(n.headline) ? 'money/stockholders' : 'stock-market/taken-over' });
     sheet.querySelector('[data-new]').onclick = () => { closeModal(); onNewMap({ map: game.scenario.id }); };
@@ -19,7 +18,7 @@ export function createGameMenu({ game, scene, st, openModal, closeModal, onNewMa
   const wireSaves = root => wireSaveList(root, { onLoad: g => { closeModal(); onLoad(g); }, warn: msg => dialogNote(msg, 'warn') });
 
   function openGameMenu() {
-    const sheet = openModal(`<div class="masthead"><span>${esc(game.scenario.name)}</span><h1>Game</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    const sheet = openModal(`${masthead(esc(game.scenario.name), 'Game', fmtDate(game))}
       <div class="save-now"><label>Company <input id="company" value="${esc(game.company)}" maxlength="60" spellcheck="false"></label>
         <button class="btn" data-save ${STORE ? '' : 'disabled'}>Save game</button></div>
       <h3 class="saves-title">Saved games</h3>

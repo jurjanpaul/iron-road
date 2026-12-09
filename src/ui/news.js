@@ -3,8 +3,8 @@
 // shipment) comes at once as the Stop press slip over it, the game waiting (st.pressPause): Show me closes the dialog
 // and goes there (n.show), Later lets the game run on. Other news is held (st.held) until the dialog closes
 // (flushHeld): then one page, "While you were busy", or the one item as ever.
-import { $, esc, money } from './common.js';
-import { MONTHS, openStations } from '../game.js';
+import { $, esc, money, masthead } from './common.js';
+import { fmtDate, openStations } from '../game.js';
 import { MOODS } from '../board.js';
 import { YOU } from '../world.js';
 import { locoArt } from '../render/locoart.js';
@@ -41,21 +41,21 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
       byYear.get(y).push(n);
     }
     const items = [...byYear].map(([y, list]) => `<h3 class="year">${esc(y)}</h3>${list.map(n => newsLine(n)).join('')}`).join('');
-    openModal(`<div class="masthead"><span>Back issues</span><h1>${esc(game.scenario.gazette)}</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    openModal(`${masthead('Back issues', esc(game.scenario.gazette), fmtDate(game))}
       <div class="news-log">${items || '<p class="save-empty">No news yet.</p>'}</div>
       <button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news' });
   }
 
-  const masthead = date => `<div class="masthead"><span>Est. ${game.startYear ?? 1830}</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(date)}</span></div><div class="rule"></div>`;
+  const gazetteHead = date => masthead(`Est. ${game.startYear ?? 1830}`, esc(game.scenario.gazette), esc(date));
   // a news item. Urgent (showMe given): the game waits while it is open, and Show me goes there
   function gazette(item, { showMe } = {}) {
-    openModal(`${masthead(item.date)}${LOCO_SVG}<h2 class="headline">${headline(item)}</h2><p class="dek">${linkPlaces(item.body)}</p>
+    openModal(`${gazetteHead(item.date)}${LOCO_SVG}<h2 class="headline">${headline(item)}</h2><p class="dek">${linkPlaces(item.body)}</p>
       ${showMe ? '<button class="btn brass" data-show-me>Show me</button> ' : ''}<button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news', pause: !!showMe });
     if (showMe) $('#modal [data-show-me]').onclick = showMe;
   }
   // the news that came while a dialog was open: one page
   function recap(items) {
-    openModal(`<div class="recap">${masthead(items.at(-1).date)}<h2 class="headline">While you were busy</h2>
+    openModal(`<div class="recap">${gazetteHead(items.at(-1).date)}<h2 class="headline">While you were busy</h2>
       <div class="news-log">${items.map(n => newsLine(n, { brief: true })).join('')}</div>
       <button class="btn ghost" data-close>Close</button></div>`, 'paper', { help: 'news' });
   }
@@ -78,7 +78,7 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
 
   function annualReport(r, { back } = {}) {
     const row = (k, v, cls = '') => `<tr class="${cls}"><td>${k}</td><td>${money(v)}</td></tr>`;
-    openModal(`<div class="masthead"><span>Board of Directors</span><h1>Annual Report ${r.year}</h1><span>${esc(openStations(game).find(s => s.owner === YOU)?.name ?? '')} &amp; Western</span></div><div class="rule"></div>
+    openModal(`${masthead('Board of Directors', `Annual Report ${r.year}`, `${esc(openStations(game).find(s => s.owner === YOU)?.name ?? '')} &amp; Western`)}
       <table class="report">${[
         row('Freight &amp; passenger revenue', r.revenue), ...(r.other ? [row('Priority shipments', r.other)] : []), row('Train maintenance', -r.trainMaint), row('Track maintenance', -r.trackMaint),
         row('Station maintenance', -r.stationMaint), row('Bond interest', -r.interest), row('Operating profit', r.net, 'total'),

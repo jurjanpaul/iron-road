@@ -1,8 +1,8 @@
 // The Trains pop-up (every train, drawn, with its route, earnings and upkeep: a train's name or picture, or a
 // station on its route, brings it into focus; each with its Change route & cars button), and retiring a train, which asks first.
-import { MONTHS, trainMaintenance, retireTrain } from '../game.js';
+import { fmtDate, trainMaintenance, retireTrain } from '../game.js';
 import { trainArt } from '../render/carart.js';
-import { money, esc } from './common.js';
+import { money, esc, masthead } from './common.js';
 import { CARGO } from '../economy.js';
 
 export function createTrains({ game, st, openModal, closeModal, toast, places, trainStatus }) {
@@ -20,7 +20,7 @@ export function createTrains({ game, st, openModal, closeModal, toast, places, t
         <td class="num ${last && last.revenue < last.maint ? 'loss' : ''}" data-label="Upkeep a year">${money(-cost)}</td>
         <td class="num" data-label="Age">${age} yr${age === 1 ? '' : 's'}</td></tr>`;
     }).join('');
-    openModal(`<div class="masthead"><span>Rolling stock</span><h1>Trains</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    openModal(`${masthead('Rolling stock', 'Trains', fmtDate(game))}
       ${rows ? `<table class="report train-list"><thead><tr><th>Train &amp; route</th><th>This year</th><th>Upkeep a year</th><th>Age</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="fin-note"><i>Upkeep in red: last year this train cost more to keep than it earned.</i></p>`
         : '<p class="dek">No trains yet. Connect two stations, then Buy Train.</p>'}
@@ -30,7 +30,7 @@ export function createTrains({ game, st, openModal, closeModal, toast, places, t
 
   // retiring is for good: ask first
   function confirmRetire(t) {
-    const sheet = openModal(`<div class="masthead"><span>Rolling stock</span><h1>Retire?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    const sheet = openModal(`${masthead('Rolling stock', 'Retire?', fmtDate(game))}
       <p class="dek">${esc(t.name)} leaves service for good, with whatever it carries. Nothing is paid back for it, and it costs nothing more.</p>
       <div class="fin-actions"><button class="btn danger" data-confirm-retire>Retire ${esc(t.name)}</button><button class="btn ghost" data-close>Keep it</button></div>`, 'paper', { help: 'trains/retiring' });
     sheet.querySelector('[data-confirm-retire]').onclick = () => {

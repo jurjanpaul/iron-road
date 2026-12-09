@@ -1,7 +1,7 @@
 // The game screen around the map: toolbar and speed, the panel with what is in focus, following a train, keys and
 // clicks, and the tick that runs it all. The parts (dialogs, news, the panel, the automatic save…) live in ./ui/.
 import { threatened } from './stocks.js';
-import { MONTHS, advance, upgradeStation, buyImprovement, IMPROVEMENTS, STATION_TYPES, trainById, daysPerSecond, GAME_SPEEDS, mainStation } from './game.js';
+import { fmtDate, advance, upgradeStation, buyImprovement, IMPROVEMENTS, STATION_TYPES, trainById, daysPerSecond, GAME_SPEEDS, mainStation } from './game.js';
 import { focusOf } from './focus.js';
 import { S } from './render/scene.js';
 import { $, esc, money, setCurrency, fillSheet, patchSheet } from './ui/common.js';
@@ -187,7 +187,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   }
 
   function renderLedger() {
-    $('#date').textContent = `${MONTHS[game.date.month]} ${game.date.year}`;
+    $('#date').textContent = fmtDate(game);
     $('#cash').textContent = money(game.cash);
     $('#cash').classList.toggle('neg', game.cash < 0);
     const f = focusOf(game, st.selected, st.tool);

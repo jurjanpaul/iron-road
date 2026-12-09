@@ -4,6 +4,9 @@ import { esc, formatMoney } from '../format.js';
 import { CARGO } from '../economy.js';
 import { YOU } from '../world.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
+// a dialog's head, as a newspaper's: a kicker, the title, and on the right (usually the date: fmtDate), then a rule.
+// (HTML: the caller escapes what needs it)
+export const masthead = (kicker, title, right) => `<div class="masthead"><span>${kicker}</span><h1>${title}</h1><span>${right}</span></div><div class="rule"></div>`;
 export const hex = c => `#${c.toString(16).padStart(6, '0')}`;
 // a company's colour: yours is gold
 export const companyColor = (g, owner) => (owner === YOU ? '#c9a24a' : hex(rivalOf(g, owner).color));

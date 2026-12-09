@@ -1,6 +1,6 @@
 // The Finances dialog: bonds, the stock market, takeovers and operating a controlled railroad.
-import { esc, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor } from './common.js';
-import { MONTHS, bookValue, rivalOf, stationsOf, companyName, companies, stockOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
+import { esc, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor, masthead } from './common.js';
+import { fmtDate, bookValue, rivalOf, stationsOf, companyName, companies, stockOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
 import { MOODS, JUDGED_FROM, safeFromBoard } from '../board.js';
 import { BLOCK, controller, buyShares, sellShares, floatOf, treasuryRoom, buyCost, sellProceeds, tender, tenderCost } from '../stocks.js';
 import { takeOver, takeoverSummary } from '../takeover.js';
@@ -54,7 +54,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
           ${canTake ? `<button class="btn small" data-operate="${c.owner}">Operate</button><button class="btn small" data-take="${c.owner}">Take over</button>` : ''}${tenders}</td></tr>`;
     }).join('');
     const threat = Object.entries(game.stock.holders).filter(([k, n]) => k !== '0' && n >= game.stock.shares * 0.25);
-    return `<div class="masthead"><span>Exchange</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
+    return `${masthead('Exchange', 'Finances', fmtDate(game))}${tabs()}
       <table class="report summary">
         <tr><td>${companyLink(game, YOU, game.company)}’s cash</td><td>${money(game.cash)}</td></tr>
         <tr><td>Stock it holds in other railroads, if sold now</td><td>${money(holdingsValue(game, YOU))}</td></tr>
@@ -78,7 +78,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const interest = game.bondList.reduce((t, b) => t + b.amount * b.rate, 0);
     const dearest = game.bondList.reduce((a, b) => (!a || b.rate > a.rate ? b : a), null);
     const last = game.reports.at(-1);
-    return `<div class="masthead"><span>Board of Directors</span><h1>Finances</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>${tabs()}
+    return `${masthead('Board of Directors', 'Finances', fmtDate(game))}${tabs()}
       <table class="report"><tr><th>Bond</th><th style="text-align:center">Rate</th><th style="text-align:right">Interest / yr</th><th>Principal</th></tr>
       ${rows || '<tr><td colspan="4" class="c">No bonds outstanding — the railroad is debt-free.</td></tr>'}
       <tr class="total"><td>Total</td><td></td><td>${money(interest)}</td><td>${money(game.bonds)}</td></tr></table>
@@ -111,7 +111,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   // bankruptcy is big and cannot be undone: first say what it means and ask again
   const bankruptHTML = () => {
     const plan = bankruptcyPlan(game);
-    return `<div class="masthead"><span>Board of Directors</span><h1>Bankruptcy?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    return `${masthead('Board of Directors', 'Bankruptcy?', fmtDate(game))}
       <div class="takeover-confirm">
         <p class="dek">${esc(game.company)} would go to court to be rid of its debts. This cannot be undone.</p>
         <table class="report summary">
@@ -133,7 +133,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const pctOf = (c, n) => `${Math.round((100 * n) / stockOf(game, c).shares)}%`;
     const others = t.holdings.filter(h => h.owner !== YOU).map(h => `${pctOf(h.owner, h.shares)} of ${esc(h.name)}`).join(', ');
     const yours = t.holdings.find(h => h.owner === YOU);
-    return `<div class="masthead"><span>Exchange</span><h1>Take over?</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    return `${masthead('Exchange', 'Take over?', fmtDate(game))}
       <div class="takeover-confirm">
         <p class="dek">${esc(game.company)} would absorb <b>${esc(t.name)}</b>. This cannot be undone.</p>
         <table class="report summary">
@@ -171,7 +171,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
     const fromOption = c => `<option value="${c.id}" ${c.id === buildFrom ? 'selected' : ''}>${esc(c.name)}</option>`;
     const blank = v => `<option value="" disabled ${v == null ? 'selected' : ''}>Choose a town</option>`;
     const profit = r.stock.months.reduce((a, b) => a + b, 0);
-    return `<div class="masthead"><span>Exchange</span><h1>Operate</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
+    return `${masthead('Exchange', 'Operate', fmtDate(game))}
       <div class="operate">
         <p class="dek">You control <b>${companyLink(game, owner, r.name)}</b>. It acts only on your orders: it builds when told to and issues no new bonds.</p>
         <table class="report summary">

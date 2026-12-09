@@ -7,7 +7,7 @@
 // differs from the fresh land (track, stations...). Large typed arrays travel as
 // raw bytes after the JSON, and the lot is deflate-compressed, then base64'd for
 // localStorage.
-import { createGame, SCENARIOS, MONTHS, worldFor } from './game.js';
+import { createGame, SCENARIOS, fmtDate, worldFor } from './game.js';
 import { flatWorld } from './world.js';
 
 const FORMAT = 'IH1:'; // container: deflated bytes, base64
@@ -192,7 +192,7 @@ export function listSaves(storage) {
 export async function saveGame(storage, g, now = Date.now(), { auto = false } = {}) {
   const id = auto ? 'auto' : `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const meta = {
-    id, map: g.scenario.name, company: g.company, savedAt: now, date: `${MONTHS[g.date.month]} ${g.date.year}`,
+    id, map: g.scenario.name, company: g.company, savedAt: now, date: fmtDate(g),
     format: SAVE_FORMAT, version: GAME_VERSION, ...(auto ? { auto: true } : {}),
   };
   let had = true; // (a failed save never takes away an earlier one under the same name: the autosave)

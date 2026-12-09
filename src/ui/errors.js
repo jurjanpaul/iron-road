@@ -3,7 +3,7 @@
 // went wrong" (kind 'error'); opened, a pop-up says so in plain words, with a button that copies the details (the error,
 // where, how often, and the game around it) as JSON for whoever looks into it. The details are not shown on screen.
 // The same error over and over (every frame, say) is one report, counted.
-import { announce, MONTHS, routeOf } from '../game.js';
+import { announce, fmtDate, routeOf } from '../game.js';
 
 /* global __BUILD__ */
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'; // (the commit it was built from: build.mjs)
@@ -15,7 +15,7 @@ export function createErrors({ game, st, setSpeed, openModal, signal }) {
   function context() {
     const sheet = document.querySelector('#modal:not([hidden]) .sheet');
     return {
-      date: `${MONTHS[game.date.month]} ${game.date.year}`, day: +game.day.toFixed(2), map: game.world.region ?? 'generated', scenario: game.scenario?.id,
+      date: fmtDate(game), day: +game.day.toFixed(2), map: game.world.region ?? 'generated', scenario: game.scenario?.id,
       company: game.company, cash: Math.round(game.cash), speed: st.speedIdx,
       dialog: sheet ? (sheet.querySelector('h1, h2, .head-content')?.textContent.trim().slice(0, 60) || sheet.className) : null,
       selected: st.selected ?? null,
