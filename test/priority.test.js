@@ -54,6 +54,7 @@ test('the fee falls every month, and at 20,000 the shipment is cancelled', () =>
   advance(g, 30);
   assert.equal(g.priority, null, 'cancelled');
   assert.ok(g.news.some(n => /cancelled/.test(n.headline)));
+  assert.ok(!g.news.findLast(n => n.kind === 'priority-end').front, 'a cancellation is no front-page news');
 });
 
 test('a train with the right car picks it up, stocks the stations on its way, and is paid at the destination', () => {
@@ -70,6 +71,7 @@ test('a train with the right car picks it up, stocks the stations on its way, an
   let fee = 0;
   for (let d = 0; d < 600 && g.priority; d++) { fee = g.priority.fee; advance(g, 1); }
   assert.equal(g.priority, null, 'delivered');
+  assert.equal(g.news.findLast(n => n.kind === 'priority-end').front, true, 'a delivery is front-page news');
   assert.ok(Math.abs(g.ledger.other - before - fee) < fee * 0.06, 'paid the fee, as other income');
   assert.ok(g.cash > cash);
   assert.equal(t.priority, false, 'done');

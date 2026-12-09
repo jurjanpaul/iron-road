@@ -80,7 +80,7 @@ export function priorityAt(g, train, station) {
   if (train.priority && station.id === p.to) {
     const fee = Math.round(p.fee);
     g.cash += fee; g.ledger.other = (g.ledger.other ?? 0) + fee; // (other income: not freight revenue)
-    announce(g, 'Priority shipment delivered!', `${train.name} brings the ${cargoName(p.cargo)} into ${station.name}: ${cash(g, fee)}.`, 'priority-end');
+    announce(g, 'Priority shipment delivered!', `${train.name} brings the ${cargoName(p.cargo)} into ${station.name}: ${cash(g, fee)}.`, 'priority-end', { front: true });
     endPriority(g);
     return;
   }

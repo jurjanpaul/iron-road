@@ -8,8 +8,8 @@ import { createGame, advance, placeStation, buyTrain, availableLocos, layTrack, 
 import { findBuildPath } from '../src/track.js';
 
 const EXPECTED = {
-  'snap-a': 'a25fed6f6453cdbe', // the generated test map (each stock's highest price in the year kept, for splits; its train put at a station, out of sight, on losing its route)
-  'snap-b': '59aff6e331c28711', // Great Britain (each stock's highest price in the year kept; from 1828, with Locomotion No. 1; a rival dissolved in 1835 forfeits its three rate wars)
+  'snap-a': 'c672cebe316e1fd2', // the generated test map (an annual report's news names its year, a city's growth and a delivery are front-page news; each stock's highest price in the year kept, for splits; its train put at a station, out of sight, on losing its route)
+  'snap-b': '57bc410dc4131595', // Great Britain (news flagged year and front; each stock's highest price in the year kept; from 1828, with Locomotion No. 1; a rival dissolved in 1835 forfeits its three rate wars)
 };
 
 function tenYears(seed, map) {

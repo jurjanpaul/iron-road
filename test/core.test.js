@@ -320,6 +320,7 @@ test('an annual report keeps the year-end cash and bonds, to read back later', (
   const r = g.reports.at(-1);
   assert.equal(r.cash, g.cash);
   assert.equal(r.bonds, g.bonds);
+  assert.equal(g.news.findLast(n => n.kind === 'report').year, r.year, 'its news names its year (the back issues open it)');
 });
 
 test('a locomotive may run on its own, without any wagons: bought so, or refitted to none', async () => {

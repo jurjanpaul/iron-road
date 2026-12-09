@@ -84,7 +84,7 @@ export function growCities(g) {
     const size = Math.max(city.size, sizeFor(city.tiles.length));
     if (size > city.size) {
       city.size = size;
-      announce(g, `${city.name} grows into a ${CITY_SIZE_NAME[size]}!`, 'The railway has put the town on the map.', 'growth');
+      announce(g, `${city.name} grows into a ${CITY_SIZE_NAME[size]}!`, 'The railway has put the town on the map.', 'growth', { front: size === CITY_SIZE_NAME.length - 1 }); // (a city: front-page news)
     }
   }
 }

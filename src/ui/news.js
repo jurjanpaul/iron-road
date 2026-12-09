@@ -24,9 +24,8 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
       byYear.get(y).push(n);
     }
     // an annual report opens that year's full report
-    const reportYear = n => (n.kind === 'report' ? n.headline.match(/\d{4}/)?.[0] : null);
     const item = n => {
-      const y = reportYear(n), has = y && game.reports.some(r => String(r.year) === y);
+      const y = n.kind === 'report' ? n.year : null, has = y != null && game.reports.some(r => r.year === y);
       if (has) return `<button class="news-item report-link" data-report="${y}"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>Open the full report →</p></button>`;
       return errorLine(n) ?? adLine(n) ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b>${n.body ? `<p>${linkPlaces(n.body)}</p>` : ''}</div>`;
     };
@@ -145,9 +144,9 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     else if (n.urgent) gazette(n, { showMe: () => go(n.show) });
     else if (n.kind === 'engine') advert(n);
     else if (n.kind === 'report') annualReport(game.reports.at(-1));
-    else if (FRONT_PAGE.has(n.kind)) gazette(n);
-    else if (n.kind === 'growth') { if (/into a city/.test(n.headline)) gazette(n); else toast(n.headline); }
-    else if (n.kind === 'priority-end') { if (/delivered/.test(n.headline)) gazette(n); else toast(n.headline, 'warn'); }
+    else if (FRONT_PAGE.has(n.kind) || n.front) gazette(n);
+    else if (n.kind === 'growth') toast(n.headline);
+    else if (n.kind === 'priority-end') toast(n.headline, 'warn');
     else if (n.kind === 'warning') toast(n.headline, 'warn');
   }
 

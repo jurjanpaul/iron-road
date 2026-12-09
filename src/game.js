@@ -84,7 +84,7 @@ function yearly(g) {
   const L = g.ledger;
   const report = { year: g.date.year, ...L, net: L.revenue + (L.other ?? 0) - L.trainMaint - L.trackMaint - L.stationMaint - L.interest, cash: g.cash, bonds: g.bonds };
   g.reports.push(report);
-  announce(g, `Annual Report for ${g.date.year}`, '', 'report');
+  announce(g, `Annual Report for ${g.date.year}`, '', 'report', { year: g.date.year });
   // the stockholders' verdict on the year, in the report (once they judge), and their news after it
   judgeStockholders(g);
   if (g.board.prices.length >= JUDGED_FROM) report.mood = g.board.mood;

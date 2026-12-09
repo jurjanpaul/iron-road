@@ -165,7 +165,16 @@ test('what the screen still has to draw (towns grown, industries opened) is not 
 test('saves from before towns and industries were kept in them (format 8 and older) are refused as too old', async () => {
   const g = createGame({ seed: 'v' });
   await assert.rejects(decodeGame(await encodeGame(g, { format: 8 })), /too old/);
-  assert.equal(SAVE_FORMAT, 13);
+  assert.equal(SAVE_FORMAT, 14);
+});
+
+test('a save from before an annual report’s news named its year (format 13) loads with the year in it', async () => {
+  const g = createGame({ seed: 'books' });
+  advance(g, 360);
+  for (const n of g.news) delete n.year;
+  const back = await decodeGame(await encodeGame(g, { format: 13 }));
+  assert.deepEqual(back.news.filter(n => n.kind === 'report').map(n => n.year), g.reports.map(r => r.year));
+  assert.ok(back.news.filter(n => n.kind !== 'report').every(n => n.year === undefined), 'other news as it was');
 });
 
 test('a save from before wagons and their loads became one list (format 9) loads with them in one list', async () => {

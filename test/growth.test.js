@@ -113,6 +113,8 @@ test('well-served towns grow new blocks and can become cities', () => {
   for (let k = 0; k < 6; k++) { town.served = 200; advance(g, 360); }
   assert.ok(town.size >= 2, `grew to size ${town.size}`);
   assert.ok(g.news.some(n => /grows/i.test(n.headline)));
+  // growing into a city is front-page news; into a town, not
+  for (const n of g.news.filter(x => /grows into/.test(x.headline))) assert.equal(!!n.front, /city/.test(n.headline), n.headline);
 });
 
 test('a city stops spreading at 20 squares, however well served (it no longer swallows the country)', () => {

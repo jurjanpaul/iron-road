@@ -16,7 +16,7 @@ const FORMAT = 'IH1:'; // container: deflated bytes, base64
 // SAVE_FORMAT whenever saved state changes shape, and add a migration from the
 // previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
 export const GAME_VERSION = '0.20.0';
-export const SAVE_FORMAT = 13;
+export const SAVE_FORMAT = 14;
 export const MIN_SAVE_FORMAT = 9; // earlier saves are no longer supported (before 9, saves did not keep their towns and industries)
 // MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
 // it also gets the map size { w, h }.
@@ -39,6 +39,8 @@ export const MIGRATIONS = {
     let before = [];
     return { ...t, route: t.route.map(s => { before = s.wagons ?? before; return { ...s, wagons: [...before] }; }) };
   }) }),
+  // 13 → 14: an annual report's news names its year (it was only in the headline)
+  13: state => ({ ...state, news: (state.news ?? []).map(n => (n.kind === 'report' && n.year == null ? { ...n, year: +n.headline.match(/\d{4}/)?.[0] || null } : n)) }),
 };
 // Steps that need the rebuilt game: AFTER[n] runs after loading a format-n save (or older).
 const AFTER = {};
