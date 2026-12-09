@@ -59,6 +59,8 @@ assert.equal(await p.evaluate(() => window.__game.game.day), day, 'the game wait
 await p.click('#help [data-help-close]');
 await p.waitForTimeout(1500);
 assert.ok(await p.evaluate(() => window.__game.game.day) > day, 'and goes on when it is closed');
+await p.evaluate(() => document.querySelector('#speed [data-speed="0"]').click()); // (no more news from here on: a Stop press slip would cover the dialogs below)
+await closeModals(p);
 
 // 3. a dialog's ? opens its chapter; closing the help goes back to the dialog
 await clickPast(p, '#tools [data-tool="train"]');

@@ -16,7 +16,8 @@ async function check(name, how) {
   await p.waitForSelector('#modal:not([hidden]) .sheet');
   const x = p.locator('#modal .sheet-head > .close-x[data-close]');
   assert.equal(await x.count(), 1, `${name}: a × at the top`);
-  const box = await x.boundingBox(), sheet = await p.locator('#modal .sheet').boundingBox();
+  // (both measured at once: the dialog may still be moving into place)
+  const [box, sheet] = await p.evaluate(() => [document.querySelector('#modal .sheet-head > .close-x[data-close]'), document.querySelector('#modal .sheet')].map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
   assert.ok(box.x + box.width > sheet.x + sheet.width - 40 && box.y < sheet.y + 40, `${name}: the × is at the top right`);
   // the × covers no text (any text in the dialog, scrolled to the top)
   const hits = await p.evaluate(() => {
