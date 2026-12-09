@@ -8,6 +8,7 @@ import { samplePiece } from './geometry.js';
 import { walk, offsetLine, strokePaths } from './paths.js';
 import { S } from './units.js';
 import { YOU } from '../world.js';
+import { tileIndex } from '../grid.js';
 
 const TRACK_BLOCK = 16;
 
@@ -18,7 +19,7 @@ export function createTrackLayer({ game, layer }) {
   function blockSig(world, bx, by) {
     let sig = '';
     for (let y = by; y < Math.min(world.h, by + TRACK_BLOCK); y++) for (let x = bx; x < Math.min(world.w, bx + TRACK_BLOCK); x++) {
-      const i = y * world.w + x, bits = world.track[i];
+      const i = tileIndex(world, x, y), bits = world.track[i];
       if (bits) { const o = world.trackOwner[i]; sig += `${i}:${bits}:${o}:${o === YOU ? '' : rivalOf(game, o)?.color ?? ''};`; }
     }
     return sig;
@@ -26,7 +27,7 @@ export function createTrackLayer({ game, layer }) {
   function drawBlock(world, bx, by) {
     const ballast = [], bridges = [], rails = [], railsBy = new Map();
     for (let y = by; y < Math.min(world.h, by + TRACK_BLOCK); y++) for (let x = bx; x < Math.min(world.w, bx + TRACK_BLOCK); x++) {
-      const i = y * world.w + x, bits = world.track[i];
+      const i = tileIndex(world, x, y), bits = world.track[i];
       if (!bits) continue;
       const owner = world.trackOwner[i];
       if (!railsBy.has(owner)) railsBy.set(owner, []);
@@ -62,7 +63,7 @@ export function createTrackLayer({ game, layer }) {
   function redraw() {
     const { world } = game;
     for (let by = 0; by < world.h; by += TRACK_BLOCK) for (let bx = 0; bx < world.w; bx += TRACK_BLOCK) {
-      const key = by * world.w + bx, sig = blockSig(world, bx, by), old = trackBlocks.get(key);
+      const key = `${bx},${by}`, sig = blockSig(world, bx, by), old = trackBlocks.get(key);
       if ((old?.sig ?? '') === sig) continue;
       // destroyed with their drawings (context), so their memory, GPU too, is freed at once
       old?.parts.forEach(g => g.destroy({ context: true }));

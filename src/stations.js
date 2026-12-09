@@ -5,7 +5,7 @@ import { hasTrack } from './track.js';
 import { stationAngle } from './trackshape.js';
 import { isWater, NO_OWNER, YOU } from './world.js';
 import { fmtDate, spend, openStations } from './company.js';
-import { distance, nearest } from './grid.js';
+import { distance, nearest, tileIndex, tileIndexOf } from './grid.js';
 import { STATION_TYPES, IMPROVEMENTS } from './rules.js';
 
 const LOAD_DAYS = 2;
@@ -95,7 +95,7 @@ const hasStations = (g, owner) => openStations(g).some(s => s.owner === owner);
 // last rule is left out (a good site to lay a line to).
 export function stationProblem(g, x, y, owner = YOU, { onTrack = true } = {}) {
   const { world } = g;
-  const i = y * world.w + x;
+  const i = tileIndex(world, x, y);
   if (x < 0 || y < 0 || x >= world.w || y >= world.h) return 'Off the map';
   if (isWater(world.terrain[i])) return 'Cannot build on water';
   if (world.stationAt[i] >= 0) return 'There is already a station here';
@@ -114,7 +114,7 @@ export function placeStation(g, x, y, owner = YOU) {
   const { world } = g;
   const type = 'depot'; // every station starts small; upgrade it later
   const spec = STATION_TYPES[type];
-  const i = y * world.w + x;
+  const i = tileIndex(world, x, y);
   const why = stationProblem(g, x, y, owner);
   if (why) return { ok: false, error: why };
   const first = !hasStations(g, owner); // a railroad's first station comes with an engine shop
@@ -143,7 +143,7 @@ export const callable = (g, s, owner = 0) => !!s && (s.owner === owner || g.rate
 export function settleStations(g) {
   const { world } = g;
   for (const s of openStations(g)) {
-    const bits = world.track[s.y * world.w + s.x];
+    const bits = world.track[tileIndexOf(world, s)];
     if (s.angle == null && bits) s.angle = stationAngle(bits);
   }
 }

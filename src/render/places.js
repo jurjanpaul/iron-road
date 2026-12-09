@@ -7,6 +7,7 @@ import { drawStation, drawBadge } from './buildings.js';
 import { FONT_HEAD, FONT_BODY, plaque } from './text.js';
 import { S } from './units.js';
 import { CARGO } from '../economy.js';
+import { tileIndexOf } from '../grid.js';
 
 const CITY_FONT = [0, 15, 19, 24];
 
@@ -110,7 +111,7 @@ export function createPlaces({ game, layers }) {
     let obj = null;
     if (sel?.kind === 'station') obj = stationViews.get(sel.id)?.label;
     else if (sel?.kind === 'tile') {
-      const i = sel.y * world.w + sel.x;
+      const i = tileIndexOf(world, sel);
       if (world.stationAt[i] >= 0) obj = stationViews.get(world.stationAt[i])?.label;
       else if (world.industryAt[i] >= 0) obj = markers.find(m => m.ind.id === world.industryAt[i])?.c;
       else if (world.cityAt[i] >= 0) obj = cityLabels[world.cityAt[i]];
@@ -134,7 +135,7 @@ export function createPlaces({ game, layers }) {
     const ms = Math.max(0.75, Math.min(2.2, 0.8 / z));
     for (const m of markers) {
       if (m.level !== m.ind.level) { m.level = m.ind.level; drawBadge(m.badge, m.ind); }
-      m.c.visible = game.world.industryAt[m.ind.y * game.world.w + m.ind.x] === m.ind.id; // (not yet open: see openIndustries)
+      m.c.visible = game.world.industryAt[tileIndexOf(game.world, m.ind)] === m.ind.id; // (not yet open: see openIndustries)
       m.c.scale.set(ms);
       m.name.visible = focused?.obj === m.c; // (only the one in focus is named: in a big town they would stack)
     }

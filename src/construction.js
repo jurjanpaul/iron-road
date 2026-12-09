@@ -8,6 +8,7 @@ import { NO_OWNER, YOU } from './world.js';
 import { spend, companyName } from './company.js';
 import { settleStations } from './stations.js';
 import { trackBanned } from './finance.js';
+import { tileIndex, tileIndexOf } from './grid.js';
 
 // What building along a path costs now: land and labour follow the economic climate.
 export const trackCost = (g, path) => Math.round(path.cost * climate(g).build);
@@ -24,14 +25,14 @@ export function layTrack(g, path, owner = YOU) {
   const [sx, sy] = path.tiles[0];
   if (!hasTrack(g.world, sx, sy, owner)) return { ok: false, error: 'Track must start from your railway' };
   const { world } = g;
-  const others = ([x, y]) => world.trackOwner[y * world.w + x] !== NO_OWNER && world.trackOwner[y * world.w + x] !== owner;
+  const others = ([x, y]) => world.trackOwner[tileIndex(world, x, y)] !== NO_OWNER && world.trackOwner[tileIndex(world, x, y)] !== owner;
   if (path.tiles.slice(0, -1).some(others) || path.dirs.some((d, k) => crossesCompetitor(world, ...path.tiles[k], d, owner)))
     return { ok: false, error: 'You cannot cross a competitor’s track' };
   // track may end in a competitor's station: that starts a rate war over it, as in the original
   const [ex, ey] = path.tiles.at(-1);
   let target = null;
   if (others([ex, ey])) {
-    target = g.stations[world.stationAt[ey * world.w + ex]];
+    target = g.stations[world.stationAt[tileIndex(world, ex, ey)]];
     if (!target) return { ok: false, error: 'You cannot join a competitor’s track' };
     const war = warAt(g, target);
     // the challenger may link to the disputed station from another side too: it is still the one war
@@ -60,11 +61,11 @@ export function layStep(g, from, d) {
   if (cost === Infinity) return { ok: false, error: 'Cannot build there' };
   if (!canLeave(g.world, from.x, from.y, d)) return { ok: false, error: 'Too sharp a corner — trains turn at most 45° per mile' };
   const to = { x: from.x + DIRS[d][0], y: from.y + DIRS[d][1] };
-  return layTrack(g, { tiles: [[from.x, from.y], [to.x, to.y]], dirs: [d], cost: (g.world.track[from.y * g.world.w + from.x] & (1 << d)) ? 0 : cost });
+  return layTrack(g, { tiles: [[from.x, from.y], [to.x, to.y]], dirs: [d], cost: (g.world.track[tileIndexOf(g.world, from)] & (1 << d)) ? 0 : cost });
 }
 
 export function tearUp(g, x, y) {
-  const i = y * g.world.w + x;
+  const i = tileIndex(g.world, x, y);
   if (g.world.stationAt[i] >= 0) return { ok: false, error: 'Stations cannot be demolished' };
   if (g.world.track[i] && g.world.trackOwner[i] !== 0) return { ok: false, error: 'That track is not yours' };
   if (!removeTrackAt(g.world, x, y)) return { ok: false, error: 'No track here' };

@@ -5,6 +5,7 @@ import { S } from './units.js';
 import { FONT_HEAD } from './text.js';
 import { softTexture, cloudTexture } from './textures.js';
 import { CHIMNEYS } from './industryart.js';
+import { tileIndexOf } from '../grid.js';
 
 export function createEffects({ game, layers, W, H, onScreen }) {
   // ---------- smoke ----------
@@ -33,7 +34,7 @@ export function createEffects({ game, layers, W, H, onScreen }) {
     }
   }
   // the chimneys of the works that are open (more open later: see openIndustries), and where on their square
-  const smoking = () => game.world.industries.filter(i => CHIMNEYS[i.type] && game.world.industryAt[i.y * game.world.w + i.x] === i.id);
+  const smoking = () => game.world.industries.filter(i => CHIMNEYS[i.type] && game.world.industryAt[tileIndexOf(game.world, i)] === i.id);
   let open = smoking();
   let chimneys = open.flatMap(i => CHIMNEYS[i.type].map(([ox, oy]) => ({ x: (i.x + 0.5 + ox) * S, y: (i.y + 0.5 + oy) * S, t: Math.random() })));
   const reopen = () => { open = smoking(); chimneys = open.flatMap(i => CHIMNEYS[i.type].map(([ox, oy]) => ({ x: (i.x + 0.5 + ox) * S, y: (i.y + 0.5 + oy) * S, t: Math.random() }))); };

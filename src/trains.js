@@ -8,6 +8,7 @@ import { YOU } from './world.js';
 import { priorityAt, priorityRefit } from './priority.js';
 import { simplifyPlan, planProblem, planOf, routeOf, stopStation, carsNeeded } from './plans.js';
 import { trainRoute, setPath, wayFrom, goOn, headOn, nearestByRail, relocate, nearestStop } from './ways.js';
+import { tileIndex } from './grid.js';
 
 export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date.year);
 
@@ -292,7 +293,7 @@ export function stepTrain(g, train, dt) {
   let budget = dt;
   while (budget > 0 && train.state === 'moving') {
     const [x, y] = train.path[train.seg + 1];
-    const speed = trainSpeed(train, g.world.terrain[y * g.world.w + x], g.scenario);
+    const speed = trainSpeed(train, g.world.terrain[tileIndex(g.world, x, y)], g.scenario);
     const left = train.lengths[train.seg] - train.segPos;
     const can = speed * budget;
     if (can < left) { train.segPos += can; budget = 0; }

@@ -6,6 +6,7 @@ import { DIRS } from './dirs.js';
 import { openStations } from './company.js';
 import { YOU } from './world.js';
 import { routeOf } from './plans.js';
+import { tileIndex, tileIndexOf } from './grid.js';
 
 // A train on its way takes up a route anew from where it is: for the first of `first` (stop numbers) it can reach,
 // else the stop it can reach soonest; never reversing on open track (wayFrom). Says if it found a way.
@@ -55,10 +56,10 @@ export function relocate(g, train, id) {
 // Track torn up (a rate war lost) on a train's way: under it, it is put at the station of yours that was nearest by
 // rail before (`nearest`, as the track lay then); further on, it takes up its route anew from where it is, if it can.
 export function trackLost(g, train, removed, nearest) {
-  const { w } = g.world, gone = ([x, y]) => removed.has(y * w + x);
+  const gone = ([x, y]) => removed.has(tileIndex(g.world, x, y));
   const under = gone(train.path[train.seg]) || gone(train.path[train.seg + 1] ?? train.path[train.seg]);
   if (!under && headOn(g, train, routeOf(train), [train.nextIdx])) return;
-  relocate(g, train, nearest.find(id => g.stations[id].owner === YOU && g.world.track[g.stations[id].y * w + g.stations[id].x]));
+  relocate(g, train, nearest.find(id => g.stations[id].owner === YOU && g.world.track[tileIndexOf(g.world, g.stations[id])]));
 }
 
 // Of a route's stops, the one nearest by rail from a place: { k, path } or null.
@@ -72,7 +73,7 @@ export function nearestStop(g, from, stops) {
   return best;
 }
 const lengthOf = path => path.slice(1).reduce((n, [x, y], k) => n + Math.hypot(x - path[k][0], y - path[k][1]), 0);
-const contestedFor = g => new Set(g.rateWars.filter(w => w.owners[0] === YOU).map(w => g.stations[w.stations[1]]).map(s => s.y * g.world.w + s.x));
+const contestedFor = g => new Set(g.rateWars.filter(w => w.owners[0] === YOU).map(w => g.stations[w.stations[1]]).map(s => tileIndexOf(g.world, s)));
 export function setPath(train, path, nextIdx) {
   if (path.length < 2) path = [path[0], path[0]]; // (already there, as after turning at its station: it arrives at once)
   train.path = path;

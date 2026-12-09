@@ -1,4 +1,4 @@
-import { inBounds } from './grid.js';
+import { inBounds, tileIndex } from './grid.js';
 
 // Every kind of cargo; each map carries only those of its economy (ECONOMIES).
 export const CARGO = {
@@ -111,7 +111,7 @@ export function catchment(world, cx, cy, r) {
   const add = (k, v) => { supply[k] = (supply[k] ?? 0) + v; };
   for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
     if (!inBounds(world, x, y)) continue;
-    const i = y * world.w + x;
+    const i = tileIndex(world, x, y);
     const c = world.cityAt[i];
     if (c >= 0) {
       const city = world.cities[c];

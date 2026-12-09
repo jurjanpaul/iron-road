@@ -8,7 +8,7 @@ import { announce, rivalOf, stationsOf, companyName, endGame } from './company.j
 import { MONTHS } from './rules.js';
 import { DIRS, opposite, turnOk } from './dirs.js';
 import { NO_OWNER, YOU } from './world.js';
-import { nearest } from './grid.js';
+import { nearest, tileIndex, tileIndexOf } from './grid.js';
 import { dissolveRival } from './rivals.js';
 import { priorityLost } from './priority.js';
 
@@ -43,22 +43,21 @@ const nearestCity = (g, s) => nearest(g.world.cities, s);
 // Tear up the loser's line(s) into a station: along each line out of it, up to the next station or
 // junction, so that lines running elsewhere survive. A plain crossing of another line is passed through.
 function tearUpLines(g, station, loser) {
-  const { world } = g, { w } = world;
-  const idx = (x, y) => y * w + x;
+  const { world } = g;
   const removed = new Set(), cuts = [];
   // (for your trains on their way, your stations nearest by rail as the track lies before: one whose track goes from
   // under it is put at the nearest left)
   const nearest = new Map(loser === YOU ? g.trains.filter(t => t.state === 'moving').map(t => [t.id, nearestByRail(g, t)]) : []);
   const unlink = (x, y, d) => { // cut the link from (x,y) in direction d, both sides
-    world.track[idx(x, y)] &= ~(1 << d);
-    world.track[idx(x + DIRS[d][0], y + DIRS[d][1])] &= ~(1 << opposite(d));
-    cuts.push(idx(x, y), idx(x + DIRS[d][0], y + DIRS[d][1]));
+    world.track[tileIndex(world, x, y)] &= ~(1 << d);
+    world.track[tileIndex(world, x + DIRS[d][0], y + DIRS[d][1])] &= ~(1 << opposite(d));
+    cuts.push(tileIndex(world, x, y), tileIndex(world, x + DIRS[d][0], y + DIRS[d][1]));
   };
   for (let d0 = 0; d0 < 8; d0++) {
-    if (!(world.track[idx(station.x, station.y)] & (1 << d0))) continue;
+    if (!(world.track[tileIndexOf(world, station)] & (1 << d0))) continue;
     let px = station.x, py = station.y, came = d0;
     for (;;) {
-      const x = px + DIRS[came][0], y = py + DIRS[came][1], i = idx(x, y);
+      const x = px + DIRS[came][0], y = py + DIRS[came][1], i = tileIndex(world, x, y);
       if (world.trackOwner[i] !== loser) {
         if (px === station.x && py === station.y) break; // the winner's own line: keep it
         unlink(px, py, came); break;
@@ -74,11 +73,11 @@ function tearUpLines(g, station, loser) {
       if (onward.length > 1 || (rest.length && !crossing)) { unlink(px, py, came); break; } // a junction
       if (crossing) { // keep the other line, take ours out of the tile (if that leaves a stub, it goes later)
         world.track[i] &= ~((1 << back) | (1 << onward[0]));
-        world.track[idx(px, py)] &= ~(1 << came);
+        world.track[tileIndex(world, px, py)] &= ~(1 << came);
         cuts.push(i);
       } else {
         world.track[i] = 0; world.trackOwner[i] = NO_OWNER;
-        world.track[idx(px, py)] &= ~(1 << came);
+        world.track[tileIndex(world, px, py)] &= ~(1 << came);
       }
       removed.add(i);
       if (!onward.length) break; // a dead end
@@ -87,7 +86,7 @@ function tearUpLines(g, station, loser) {
   }
   for (const i of pruneTrack(world, loser, cuts, stationsOf(g, loser))) removed.add(i);
   // the loser's own trains on their way over it: on another way from where they are, or put at the station nearest
-  if (loser === YOU && removed.size) for (const t of g.trains) if (t.state === 'moving' && t.path?.some(([x, y]) => removed.has(idx(x, y)))) trackLost(g, t, removed, nearest.get(t.id) ?? []);
+  if (loser === YOU && removed.size) for (const t of g.trains) if (t.state === 'moving' && t.path?.some(([x, y]) => removed.has(tileIndex(world, x, y)))) trackLost(g, t, removed, nearest.get(t.id) ?? []);
   g.trackVersion++;
   return removed.size;
 }
@@ -97,7 +96,7 @@ function transfer(g, station, owner) {
   station.owner = owner;
   station.visited = true; // served by its former owner: its first train came long ago
   station.linked = owner === YOU ? undefined : false;
-  g.world.trackOwner[station.y * g.world.w + station.x] = owner;
+  g.world.trackOwner[tileIndexOf(g.world, station)] = owner;
   g.trackVersion++;
   if (was === YOU) { dropFromRoutes(g, station); priorityLost(g, station); }
 }

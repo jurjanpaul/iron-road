@@ -1,6 +1,6 @@
 import { DIRS, opposite, isDiagonal, turnOk } from './dirs.js';
 import { T, isWater, NO_OWNER, YOU } from './world.js';
-import { inBounds } from './grid.js';
+import { inBounds, tileIndex, tileIndexOf, tileX, tileY, tileXY } from './grid.js';
 import { MinHeap } from './heap.js';
 
 export const TERRAIN_COST = { [T.CLEAR]: 4000, [T.WOODS]: 6000, [T.HILLS]: 12000, [T.MOUNTAINS]: 25000 };
@@ -11,9 +11,9 @@ const NO_DIR = 8;
 export function segmentCost(world, x, y, d) {
   const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
   if (!inBounds(world, x, y) || !inBounds(world, nx, ny)) return Infinity;
-  const i = ny * world.w + nx;
+  const i = tileIndex(world, nx, ny);
   const t = world.terrain[i];
-  if (isWater(world.terrain[y * world.w + x]) || isWater(t) || world.industryAt[i] >= 0) return Infinity;
+  if (isWater(world.terrain[tileIndex(world, x, y)]) || isWater(t) || world.industryAt[i] >= 0) return Infinity;
   let cost = TERRAIN_COST[t];
   if (isDiagonal(d)) cost *= 1.4;
   if (world.river[i]) cost += BRIDGE_COST;
@@ -24,11 +24,11 @@ export function segmentCost(world, x, y, d) {
 // Does `owner` have track or a station on this square?
 export const hasTrack = (world, x, y, owner = YOU) => {
   if (!inBounds(world, x, y)) return false;
-  const i = y * world.w + x;
+  const i = tileIndex(world, x, y);
   return world.trackOwner[i] === owner && (world.track[i] !== 0 || world.stationAt[i] >= 0);
 };
 const othersOwn = (world, i, owner) => world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner;
-const nextIndex = (world, x, y, d) => (y + DIRS[d][1]) * world.w + x + DIRS[d][0];
+const nextIndex = (world, x, y, d) => tileIndex(world, x + DIRS[d][0], y + DIRS[d][1]);
 
 // A diagonal step from (x, y) in direction d crosses the other diagonal between the same four squares,
 // if there is track along it: an X with no square of its own. Its direction, from (x + dx, y):
@@ -37,7 +37,7 @@ const crossesDiagonal = (world, x, y, d) => isDiagonal(d) && linked(world, x + D
 // As in the original, a competitor's track may not be crossed at all: not through a square of it, and
 // not diagonally across it either (between its squares).
 export const crossesCompetitor = (world, x, y, d, owner) =>
-  crossesDiagonal(world, x, y, d) && (othersOwn(world, y * world.w + x + DIRS[d][0], owner) || othersOwn(world, (y + DIRS[d][1]) * world.w + x, owner));
+  crossesDiagonal(world, x, y, d) && (othersOwn(world, tileIndex(world, x + DIRS[d][0], y), owner) || othersOwn(world, tileIndex(world, x, y + DIRS[d][1]), owner));
 
 const octile = (ax, ay, bx, by) => {
   const dx = Math.abs(ax - bx), dy = Math.abs(ay - by);
@@ -47,9 +47,8 @@ const octile = (ax, ay, bx, by) => {
 // Generic A* over (tile, incoming direction) states. `step(x, y, d, dirIn)` returns
 // the cost of moving from (x,y) in direction d (having arrived going dirIn), or Infinity.
 function search(world, from, to, step, hScale, startOk = () => true, endOk = () => true, pivot = () => false) {
-  const { w } = world;
-  const start = (from.y * w + from.x) * 9 + (from.dir ?? NO_DIR); // (from.dir: arriving there that way, as a train on its way)
-  const goal = to.y * w + to.x;
+  const start = tileIndexOf(world, from) * 9 + (from.dir ?? NO_DIR); // (from.dir: arriving there that way, as a train on its way)
+  const goal = tileIndexOf(world, to);
   const g = new Map([[start, 0]]);
   const prev = new Map();
   const open = new MinHeap();
@@ -57,16 +56,17 @@ function search(world, from, to, step, hScale, startOk = () => true, endOk = () 
   while (open.size) {
     const s = open.pop();
     const tile = Math.floor(s / 9), dirIn = s % 9;
-    if (tile === goal) return unwind(prev, s, g.get(s), w);
-    const x = tile % w, y = Math.floor(tile / w);
+    if (tile === goal) return unwind(world, prev, s, g.get(s));
+    const x = tileX(world, tile), y = tileY(world, tile); // (not tileXY: no array for each square searched)
     const gs = g.get(s);
     for (let d = 0; d < 8; d++) {
       if (dirIn === NO_DIR ? !startOk(d) : !turnOk(dirIn, d) && !pivot(tile)) continue;
       const c = step(x, y, d, dirIn);
       if (c === Infinity) continue;
       const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
-      if (ny * w + nx === goal && !endOk(d)) continue;
-      const ns = (ny * w + nx) * 9 + d;
+      const next = tileIndex(world, nx, ny);
+      if (next === goal && !endOk(d)) continue;
+      const ns = next * 9 + d;
       const ng = gs + c;
       if (ng < (g.get(ns) ?? Infinity)) {
         g.set(ns, ng);
@@ -78,26 +78,26 @@ function search(world, from, to, step, hScale, startOk = () => true, endOk = () 
   return null;
 }
 
-function unwind(prev, s, cost, w) {
+function unwind(world, prev, s, cost) {
   const tiles = [], dirs = [];
   for (let cur = s; cur !== undefined; cur = prev.get(cur)) {
     const tile = Math.floor(cur / 9);
-    tiles.push([tile % w, Math.floor(tile / w)]);
+    tiles.push(tileXY(world, tile));
     if (cur % 9 !== NO_DIR) dirs.push(cur % 9);
   }
   return { tiles: tiles.reverse(), dirs: dirs.reverse(), cost };
 }
 
-export const linked = (world, x, y, d) => (world.track[y * world.w + x] & (1 << d)) !== 0;
+export const linked = (world, x, y, d) => (world.track[tileIndex(world, x, y)] & (1 << d)) !== 0;
 // A square's track as directions (each bit of world.track[i] a link to the next square that way), and that square.
 const linksAt = (world, i) => [...Array(8).keys()].filter(d => world.track[i] & (1 << d));
-const stepFrom = (world, i, d) => i + DIRS[d][1] * world.w + DIRS[d][0];
+const stepFrom = (world, i, d) => i + tileIndex(world, DIRS[d][0], DIRS[d][1]); // (a step's offset in the index)
 
 // May new track leave (x,y) in direction d? Stations allow anything (trains
 // reverse there); elsewhere a train arriving on existing rails must be able
 // to carry on into d without a sharp corner.
 export function canLeave(world, x, y, d) {
-  const i = y * world.w + x, bits = world.track[i];
+  const i = tileIndex(world, x, y), bits = world.track[i];
   if (world.stationAt[i] >= 0 || !bits) return true;
   for (let b = 0; b < 8; b++) if (bits & (1 << b) && b !== d && turnOk(opposite(b), d)) return true;
   return (bits & (1 << d)) !== 0;
@@ -106,7 +106,7 @@ export function canLeave(world, x, y, d) {
 // May new track arriving in direction d end on (x,y)? Joining a line only
 // counts if trains can run on through without a sharp corner.
 function canArrive(world, x, y, d) {
-  const i = y * world.w + x, bits = world.track[i];
+  const i = tileIndex(world, x, y), bits = world.track[i];
   if (world.stationAt[i] >= 0 || !bits) return true;
   for (let b = 0; b < 8; b++) if (bits & (1 << b) && b !== opposite(d) && turnOk(d, b)) return true;
   return false;
@@ -143,7 +143,7 @@ function branchPenalty(world, i, branch) {
 export function findBuildPath(world, from, to, owner = YOU, { reuse = false, heading = null } = {}) {
   if (from.x === to.x && from.y === to.y) return null;
   // a competitor's track may not be crossed or joined, but a line may end in its station (a rate war)
-  const goal = to.y * world.w + to.x;
+  const goal = tileIndexOf(world, to);
   const blocked = i => othersOwn(world, i, owner) && !(i === goal && world.stationAt[i] >= 0);
   const hasRails = i => world.track[i] !== 0 || world.stationAt[i] >= 0;
   const step = (x, y, d, dirIn) => {
@@ -155,7 +155,7 @@ export function findBuildPath(world, from, to, owner = YOU, { reuse = false, hea
     const build = segmentCost(world, x, y, d);
     if (build === Infinity) return Infinity;
     let extra = 0;
-    const here = y * world.w + x;
+    const here = tileIndex(world, x, y);
     // no unnatural angles where new track leaves or reaches a station
     if (dirIn === NO_DIR) extra += branchPenalty(world, here, d);
     if (ni === goal) extra += branchPenalty(world, ni, opposite(d));
@@ -186,7 +186,7 @@ export function routeVia(world, from, via, to, owner = YOU, { prefix = null, ...
   let route = prefix?.dirs.length ? prefix : null;
   if (route && from.x === to.x && from.y === to.y && !via.length) return route;
   for (let k = 1; k < points.length; k++) {
-    const a = points[k - 1], atStation = world.stationAt[a.y * world.w + a.x] >= 0;
+    const a = points[k - 1], atStation = world.stationAt[tileIndexOf(world, a)] >= 0;
     const heading = route && !atStation ? route.dirs.at(-1) : null;
     const leg = findBuildPath(world, a, points[k], owner, { ...opts, heading });
     if (!leg) return null;
@@ -205,15 +205,15 @@ export function routeStart(world, route, i) {
 
 // Where a stretch of track's cost is kept: each stretch once, under the square it leaves going N, NE, E or SE.
 export function segmentSlot(world, x, y, d) {
-  if (d < 4) return (y * world.w + x) * 4 + d;
-  return ((y + DIRS[d][1]) * world.w + x + DIRS[d][0]) * 4 + opposite(d);
+  if (d < 4) return tileIndex(world, x, y) * 4 + d;
+  return tileIndex(world, x + DIRS[d][0], y + DIRS[d][1]) * 4 + opposite(d);
 }
 
 // What a railroad's track is on the books for: the stretches that are still there, at what they cost.
 // A stretch belongs to the railroad that owns the square at its plain end (not a station: a line into
 // a competitor's station is the builder's).
 export function trackBookValue(world, owner) {
-  const { w, track, trackOwner, stationAt, trackValue } = world;
+  const { track, trackOwner, stationAt, trackValue } = world;
   let total = 0;
   for (let i = 0; i < track.length; i++) {
     const bits = track[i];
@@ -222,7 +222,7 @@ export function trackBookValue(world, owner) {
       if (!(bits & (1 << d))) continue;
       const v = trackValue[i * 4 + d];
       if (!v) continue;
-      const j = i + DIRS[d][1] * w + DIRS[d][0];
+      const j = stepFrom(world, i, d);
       const end = stationAt[i] >= 0 && stationAt[j] < 0 ? j : i;
       if (trackOwner[end] === owner) total += v;
     }
@@ -231,23 +231,23 @@ export function trackBookValue(world, owner) {
 }
 
 export function buildPath(world, path, owner = YOU) {
-  for (const [x, y] of path.tiles) if (!othersOwn(world, y * world.w + x, owner)) world.trackOwner[y * world.w + x] = owner;
+  for (const [x, y] of path.tiles) if (!othersOwn(world, tileIndex(world, x, y), owner)) world.trackOwner[tileIndex(world, x, y)] = owner;
   path.tiles.slice(0, -1).forEach(([x, y], i) => {
     const d = path.dirs[i];
     const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
-    world.track[y * world.w + x] |= 1 << d;
-    world.track[ny * world.w + nx] |= 1 << opposite(d);
+    world.track[tileIndex(world, x, y)] |= 1 << d;
+    world.track[tileIndex(world, nx, ny)] |= 1 << opposite(d);
   });
 }
 
 export function removeTrackAt(world, x, y) {
-  const bits = world.track[y * world.w + x];
+  const bits = world.track[tileIndex(world, x, y)];
   for (let d = 0; d < 8; d++) if (bits & (1 << d)) {
     const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
-    world.track[ny * world.w + nx] &= ~(1 << opposite(d));
+    world.track[tileIndex(world, nx, ny)] &= ~(1 << opposite(d));
   }
-  world.track[y * world.w + x] = 0;
-  if (world.stationAt[y * world.w + x] < 0) world.trackOwner[y * world.w + x] = NO_OWNER;
+  world.track[tileIndex(world, x, y)] = 0;
+  if (world.stationAt[tileIndex(world, x, y)] < 0) world.trackOwner[tileIndex(world, x, y)] = NO_OWNER;
   return bits !== 0;
 }
 
@@ -287,7 +287,7 @@ export function pruneTrack(world, owner, cuts, stations) {
   stubs(); // from the cuts back
   // track cut off from all the owner's stations
   const reached = new Set();
-  const stack = stations.map(s => s.y * world.w + s.x);
+  const stack = stations.map(s => tileIndexOf(world, s));
   stack.forEach(i => reached.add(i));
   while (stack.length) {
     const i = stack.pop();
@@ -307,7 +307,7 @@ export function removeOwnersTrack(world, owner) {
       const j = stepFrom(world, i, d), o = world.trackOwner[j];
       if (o !== owner && o !== NO_OWNER) touched.set(o, [...(touched.get(o) ?? []), j]);
     }
-    removeTrackAt(world, i % world.w, Math.floor(i / world.w));
+    removeTrackAt(world, ...tileXY(world, i));
     world.trackOwner[i] = NO_OWNER;
   }
   return touched;

@@ -4,6 +4,7 @@
 // own shape: the long many-windowed textile mill, the brewery's kiln, the copper still, the refinery's tanks.
 import { house } from './house.js';
 import { tileRng } from '../rng.js';
+import { tileIndexOf } from '../grid.js';
 
 const shadow = (ctx, x, y, w, h) => { ctx.fillStyle = 'rgba(30,25,15,0.3)'; ctx.fillRect(x - w / 2 + 2, y - h / 2 + 2, w, h); };
 function chimney(ctx, x, y, r = 2.4) {
@@ -242,7 +243,7 @@ export const CHIMNEYS = {
 // (exported for the help's pictures: scripts/cargo-pictures.mjs)
 export function paintIndustries(ctx, world, S, near) {
   for (const ind of world.industries) {
-    if (!near(ind.x, ind.y) || world.industryAt[ind.y * world.w + ind.x] !== ind.id) continue; // (not yet open: see openIndustries)
+    if (!near(ind.x, ind.y) || world.industryAt[tileIndexOf(world, ind)] !== ind.id) continue; // (not yet open: see openIndustries)
     const rng = tileRng(world.seed, ind.x, ind.y, 3);
     const cx = (ind.x + 0.5) * S, cy = (ind.y + 0.5) * S;
     if (ind.type === 'cattlefarm') {

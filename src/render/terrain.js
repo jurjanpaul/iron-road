@@ -5,6 +5,7 @@ import { T, isWater } from '../world.js';
 import { makeRng, tileRng } from '../rng.js';
 import { chunkLayout } from './chunks.js';
 import { paintIndustries } from './industryart.js';
+import { inBounds, tileIndex, tileXY } from '../grid.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -35,13 +36,13 @@ function valueNoise(seed) {
 
 // Bilinear sample of a per-tile field at fractional tile coordinates (tile centres at .5)
 function sampler(world, field) {
-  const { w, h } = world;
+  const { w, h } = world, at = (x, y) => field[tileIndex(world, x, y)];
   return (tx, ty) => {
     tx -= 0.5; ty -= 0.5;
     const x0 = Math.max(0, Math.min(w - 1, Math.floor(tx))), y0 = Math.max(0, Math.min(h - 1, Math.floor(ty)));
     const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
     const fx = clamp01(tx - x0), fy = clamp01(ty - y0);
-    const a = field[y0 * w + x0], b = field[y0 * w + x1], c = field[y1 * w + x0], d = field[y1 * w + x1];
+    const a = at(x0, y0), b = at(x1, y0), c = at(x0, y1), d = at(x1, y1);
     return lerp(lerp(a, b, fx), lerp(c, d, fx), fy);
   };
 }
@@ -102,7 +103,7 @@ function isletField(world) {
     for (let y = Math.floor(Math.min(...ys) - ISLET_REACH); y <= Math.max(...ys) + ISLET_REACH; y++)
       for (let x = Math.floor(Math.min(...xs) - ISLET_REACH); x <= Math.max(...xs) + ISLET_REACH; x++) {
         if (x < 0 || y < 0 || x >= world.w || y >= world.h) continue;
-        const key = y * world.w + x;
+        const key = tileIndex(world, x, y);
         flag[key] = 1;
         if (!near.has(key)) near.set(key, []);
         near.get(key).push(ring);
@@ -112,7 +113,7 @@ function isletField(world) {
   const gridOf = key => {
     let g = grids.get(key);
     if (g) return g;
-    const rings = near.get(key), x0 = key % world.w, y0 = Math.floor(key / world.w);
+    const rings = near.get(key), [x0, y0] = tileXY(world, key);
     g = new Float32Array((GRID + 1) ** 2);
     for (let j = 0; j <= GRID; j++) for (let i = 0; i <= GRID; i++) {
       let best = -Infinity;
@@ -123,7 +124,7 @@ function isletField(world) {
     return g;
   };
   return (tx, ty) => {
-    const sx = Math.floor(tx), sy = Math.floor(ty), key = sy * world.w + sx;
+    const sx = Math.floor(tx), sy = Math.floor(ty), key = tileIndex(world, sx, sy);
     if (sx < 0 || sy < 0 || sx >= world.w || sy >= world.h || !flag[key]) return -Infinity;
     const g = gridOf(key), fx = (tx - sx) * GRID, fy = (ty - sy) * GRID;
     const i = Math.min(GRID - 1, Math.floor(fx)), j = Math.min(GRID - 1, Math.floor(fy)), u = fx - i, v = fy - j, n = GRID + 1;
@@ -197,15 +198,14 @@ function groundRows(img, S, noise, fields, r, k, ly0, ly1) {
 }
 
 function riverPaths(world, S) {
-  const { w } = world;
   const paths = [];
   for (const course of world.rivers) {
-    const pts = course.map(i => { const r = tileRng(world.seed, i % w, Math.floor(i / w), 4); return [((i % w) + 0.5 + (r() - 0.5) * 0.5) * S, (Math.floor(i / w) + 0.5 + (r() - 0.5) * 0.5) * S]; });
+    const pts = course.map(i => { const [x, y] = tileXY(world, i), r = tileRng(world.seed, x, y, 4); return [(x + 0.5 + (r() - 0.5) * 0.5) * S, (y + 0.5 + (r() - 0.5) * 0.5) * S]; });
     // run on into the adjacent water body
-    const last = course.at(-1), lx = last % w, ly = Math.floor(last / w);
+    const [lx, ly] = tileXY(world, course.at(-1));
     for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
       const nx = lx + dx, ny = ly + dy;
-      if (nx >= 0 && ny >= 0 && nx < w && ny < world.h && isWater(world.terrain[ny * w + nx])) { pts.push([(nx + 0.5) * S, (ny + 0.5) * S]); break; }
+      if (inBounds(world, nx, ny) && isWater(world.terrain[tileIndex(world, nx, ny)])) { pts.push([(nx + 0.5) * S, (ny + 0.5) * S]); break; }
     }
     for (let it = 0; it < 3; it++) {
       const out = [pts[0]];
@@ -268,7 +268,7 @@ function paintTrees(ctx, world, S, r) {
   const trees = [];
   const { w, h } = world;
   for (let ty = Math.max(0, r.ty - 1); ty < Math.min(h, r.ty + r.th + 1); ty++) for (let tx = Math.max(0, r.tx - 1); tx < Math.min(w, r.tx + r.tw + 1); tx++) {
-    const i = ty * w + tx, t = world.terrain[i];
+    const i = tileIndex(world, tx, ty), t = world.terrain[i];
     const rng = tileRng(world.seed, tx, ty, 1);
     if (isWater(t) || world.cityAt[i] >= 0 || world.industryAt[i] >= 0) continue;
     const count = t === T.WOODS ? 11 : t === T.HILLS ? 2 : t === T.MOUNTAINS ? (world.elev[i] < 0.68 ? 2 : 0) : rng() < 0.18 ? 1 : 0;
@@ -317,7 +317,7 @@ const finish = steps => { let s; do s = steps.next(); while (!s.done); return s.
 function recordGround(ground, img, world, S, r, k) {
   for (let ty = r.ty; ty < r.ty + r.th; ty++) for (let tx = r.tx; tx < r.tx + r.tw; tx++) {
     const px = Math.min(img.width - 1, Math.floor((tx - r.tx + 0.5) * S * k)), py = Math.min(img.height - 1, Math.floor((ty - r.ty + 0.5) * S * k));
-    const o = (py * img.width + px) * 4, i = (ty * world.w + tx) * 3;
+    const o = (py * img.width + px) * 4, i = tileIndex(world, tx, ty) * 3;
     ground[i] = img.data[o]; ground[i + 1] = img.data[o + 1]; ground[i + 2] = img.data[o + 2];
   }
 }
@@ -339,7 +339,7 @@ export async function bakeTerrain(world, S, onProgress = () => {}, { k = 1 } = {
   }
   const terrain = { world, S, k, chunks, paint, ground, mini: document.createElement('canvas') };
   terrain.repaint = (c, kk = k) => finish(paintPiece(paint, world, S, c, kk));
-  terrain.groundAt = (x, y) => { const i = (y * world.w + x) * 3; return (ground[i] << 16) | (ground[i + 1] << 8) | ground[i + 2]; };
+  terrain.groundAt = (x, y) => { const i = tileIndex(world, x, y) * 3; return (ground[i] << 16) | (ground[i + 1] << 8) | ground[i + 2]; };
   terrain.mini.width = 320;
   terrain.mini.height = Math.round((320 * world.h) / world.w);
   chunks.forEach(c => drawMini(terrain, c));

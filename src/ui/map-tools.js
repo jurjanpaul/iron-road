@@ -7,6 +7,7 @@ import { T, YOU } from '../world.js';
 import { pickAt } from '../pick.js';
 import { S } from '../render/scene.js';
 import { money, currency, chips, fmtRate } from './common.js';
+import { tileIndex, tileIndexOf } from '../grid.js';
 
 const NUMPAD = { Numpad8: 0, Numpad9: 1, Numpad6: 2, Numpad3: 3, Numpad2: 4, Numpad1: 5, Numpad4: 6, Numpad7: 7 };
 const thousands = n => `${currency()}${n / 1000}k`;
@@ -28,7 +29,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
     const w = game.world;
     st.preview = path ? {
       path, target: t, via: st.via ?? [], cost: trackCost(game, path), affordable: trackCost(game, path) <= game.cash,
-      fresh: path.dirs.map((d, i) => { const [x, y] = path.tiles[i]; return !(w.track[y * w.w + x] & (1 << d)); }),
+      fresh: path.dirs.map((d, i) => { const [x, y] = path.tiles[i]; return !(w.track[tileIndex(w, x, y)] & (1 << d)); }),
     } : null;
     scene.setPreview(st.preview);
   }
@@ -125,7 +126,7 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
     }
     if (STATION_TYPES[st.tool]) {
       // one of your stations: its view, to upgrade it or add improvements
-      const here = game.world.stationAt[t.y * game.world.w + t.x];
+      const here = game.world.stationAt[tileIndexOf(game.world, t)];
       if (here >= 0 && game.stations[here].owner === YOU) { st.pending = null; scene.setCatchment(null); return openStation(here); }
       scene.setCatchment({ ...t, r: STATION_TYPES[st.tool].radius, ok: !stationCheck(t) });
       const why = stationCheck(t);

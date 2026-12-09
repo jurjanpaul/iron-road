@@ -9,6 +9,7 @@ import { T } from '../world.js';
 import { warBan, banEnds } from '../ratewars.js';
 import { controller } from '../stocks.js';
 import { $, hex, money, esc, companyLink, companyColor, chips, fmtRate } from './common.js';
+import { tileIndex } from '../grid.js';
 // "a", "a and b", "a, b and c"
 const capital = s => s[0].toUpperCase() + s.slice(1);
 
@@ -160,7 +161,7 @@ export function createPanel({ game, st, places, toolHTML }) {
 
   function tileHTML({ x, y }) {
     const { world } = game;
-    const i = y * world.w + x;
+    const i = tileIndex(world, x, y);
     const city = world.cityAt[i] >= 0 ? world.cities[world.cityAt[i]] : null;
     const ind = world.industryAt[i] >= 0 ? world.industries[world.industryAt[i]] : null;
     const bits = [TERRAIN_NAME[world.terrain[i]]];

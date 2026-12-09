@@ -14,7 +14,7 @@
 //   coal, iron          [[lat, lon]…]; farms: how many
 import { createNoise2D } from 'simplex-noise';
 import { T, isWater, emptyWorld, fbm, growCity, computeShore, addCity, addIndustry } from '../world.js';
-import { aroundFirst, inBounds } from '../grid.js';
+import { aroundFirst, inBounds, tileIndex, tileIndexOf, tileXY } from '../grid.js';
 import { makeRng } from '../rng.js';
 import { DIRS } from '../dirs.js';
 import { ECONOMIES, INDUSTRY, yieldsOf } from '../economy.js';
@@ -54,7 +54,7 @@ function scanFill(world, rings, fill) {
     }
     xs.sort((a, b) => a - b);
     for (let k = 0; k + 1 < xs.length; k += 2)
-      for (let x = Math.max(0, Math.ceil(xs[k] - 0.5)); x < Math.min(world.w, Math.ceil(xs[k + 1] - 0.5)); x++) fill(y * world.w + x);
+      for (let x = Math.max(0, Math.ceil(xs[k] - 0.5)); x < Math.min(world.w, Math.ceil(xs[k + 1] - 0.5)); x++) fill(tileIndex(world, x, y));
   }
 }
 
@@ -102,7 +102,7 @@ function separateCoasts(world, rings, def, frame) {
     if (k < 0) continue;
     let to = -1;
     for (let i = 0; i < n; i++) if (coastOf[i] === k) for (const [dx, dy] of DIRS) {
-      const x = (i % w) + dx, y = Math.floor(i / w) + dy, c = x >= 0 && y >= 0 && x < w && y < h ? coastOf[y * w + x] : -1;
+      const [ix, iy] = tileXY(world, i), x = ix + dx, y = iy + dy, c = inBounds(world, x, y) ? coastOf[tileIndex(world, x, y)] : -1;
       if (c >= 0 && c !== k && (to < 0 || areas[c] > areas[to])) to = c;
     }
     if (to >= 0) for (let i = 0; i < n; i++) if (coastOf[i] === k) coastOf[i] = to;
@@ -117,15 +117,15 @@ function separateCoasts(world, rings, def, frame) {
     channels.push([[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]]);
     for (let y = Math.floor(Math.min(ay, by) - 2); y <= Math.max(ay, by) + 2; y++)
       for (let x = Math.floor(Math.min(ax, bx) - 2); x <= Math.max(ax, bx) + 2; x++)
-        if (x >= 0 && y >= 0 && x < w && y < h && segDist(x + 0.5, y + 0.5, ax, ay, bx, by) < 0.75) sea(y * w + x);
+        if (inBounds(world, x, y) && segDist(x + 0.5, y + 0.5, ax, ay, bx, by) < 0.75) sea(tileIndex(world, x, y));
   }
   for (let changed = true; changed;) {
     changed = false;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x;
+      const i = tileIndex(world, x, y);
       if (coastOf[i] < 0) continue;
       for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
-        const nx = x + dx, ny = y + dy, j = ny * w + nx;
+        const nx = x + dx, ny = y + dy, j = tileIndex(world, nx, ny);
         if (nx < 0 || nx >= w || ny >= h || coastOf[j] < 0 || coastOf[j] === coastOf[i]) continue;
         sea(areas[coastOf[j]] < areas[coastOf[i]] ? j : i);
         changed = true;
@@ -141,10 +141,10 @@ function separateCoasts(world, rings, def, frame) {
     let size = 0;
     part[i] = id;
     while (todo.length) {
-      const j = todo.pop(), x = j % w, y = Math.floor(j / w);
+      const j = todo.pop(), [x, y] = tileXY(world, j);
       size++;
       for (const [dx, dy] of DIRS) {
-        const nx = x + dx, ny = y + dy, m = ny * w + nx;
+        const nx = x + dx, ny = y + dy, m = tileIndex(world, nx, ny);
         if (nx >= 0 && ny >= 0 && nx < w && ny < h && part[m] < 0 && coastOf[m] === k) { part[m] = id; todo.push(m); }
       }
     }
@@ -187,7 +187,7 @@ function paintLand(world, rings) {
 function shapeRelief(world, rng, ranges) {
   const nBase = createNoise2D(rng), nMod = createNoise2D(rng), nWet = createNoise2D(rng);
   for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
-    const i = y * world.w + x;
+    const i = tileIndex(world, x, y);
     if (isWater(world.terrain[i])) { world.elev[i] = 0; continue; }
     const px = x + 0.5, py = y + 0.5;
     const m = 0.85 + 0.3 * (fbm(nMod, px * 0.15, py * 0.15) - 0.5);
@@ -207,7 +207,7 @@ function paintLakes(world, lakes, frame, km) {
     const pts = lake.pts, r = (lake.radius ?? 0) / km;
     for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
       const d = lineDist(x + 0.5, y + 0.5, pts);
-      if (d <= Math.max(0.55, r)) world.terrain[y * world.w + x] = T.LAKE;
+      if (d <= Math.max(0.55, r)) world.terrain[tileIndex(world, x, y)] = T.LAKE;
     }
   }
 }
@@ -221,10 +221,10 @@ function paintRivers(world, rivers, throughLakes, enter = false) {
     let course = [];
     const finish = () => { if (course.length >= 3) { for (const i of course) world.river[i] = 1; world.rivers.push(course); } course = []; };
     const push = (x, y) => {
-      const i = y * world.w + x, last = course.at(-1);
+      const i = tileIndex(world, x, y), last = course.at(-1);
       if (last === i) return true;
       if (last !== undefined) {
-        const lx = last % world.w, ly = Math.floor(last / world.w);
+        const [lx, ly] = tileXY(world, last);
         if (lx !== x && ly !== y && !push(x, ly)) return false; // turn a diagonal step into two
       }
       if (!inBounds(world, x, y) || isWater(world.terrain[i])) return false;
@@ -239,7 +239,7 @@ function paintRivers(world, rivers, throughLakes, enter = false) {
         const x = Math.floor(ax + ((bx - ax) * s) / steps), y = Math.floor(ay + ((by - ay) * s) / steps);
         if (push(x, y)) continue;
         if (enter && course.length < 3) { course = []; continue; } // (nor a stray square or two of it before)
-        if (!throughLakes || !inBounds(world, x, y) || world.terrain[y * world.w + x] === T.OCEAN) break outer;
+        if (!throughLakes || !inBounds(world, x, y) || world.terrain[tileIndex(world, x, y)] === T.OCEAN) break outer;
         finish(); // across a lake: a new chain begins on the far side
       }
     }
@@ -260,10 +260,10 @@ function refineShore(world, rings) {
       for (let cx = Math.max(0, x0); cx <= Math.min(cw - 1, x1); cx++) cells[cy * cw + cx].push(ax, ay, bx, by);
   }
   for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
-    const i = y * world.w + x;
+    const i = tileIndex(world, x, y);
     if (Math.abs(world.shore[i]) > 3) continue;
     let lake = world.terrain[i] === T.LAKE;
-    for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (inBounds(world, nx, ny) && world.terrain[ny * world.w + nx] === T.LAKE) lake = true; }
+    for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (inBounds(world, nx, ny) && world.terrain[tileIndex(world, nx, ny)] === T.LAKE) lake = true; }
     if (lake) continue;
     let d = Infinity;
     const cx = Math.floor((x + 0.5) / C), cy = Math.floor((y + 0.5) / C);
@@ -281,7 +281,7 @@ function nearestSite(world, x, y, ok, r = 3) {
   let best = null, bd = Infinity;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const nx = x + dx, ny = y + dy;
-    if (!inBounds(world, nx, ny) || !ok(ny * world.w + nx)) continue;
+    if (!inBounds(world, nx, ny) || !ok(tileIndex(world, nx, ny))) continue;
     const d = Math.hypot(dx, dy);
     if (d < bd) { bd = d; best = { x: nx, y: ny }; }
   }
@@ -308,12 +308,12 @@ function placeTowns(world, cities, frame, rng, vrng) {
     const city = addCity(world, { name, ...site, size: sizeThisGame(size, vrng) });
     if (vrng) { placed.push(city); continue; } // the centre stays claimed; grown below
     city.tiles = [];
-    world.cityAt[site.y * world.w + site.x] = -1;
+    world.cityAt[tileIndexOf(world, site)] = -1;
     growCity(world, city, rng);
   }
   for (const city of placed) {
     city.tiles = [];
-    world.cityAt[city.y * world.w + city.x] = -1;
+    world.cityAt[tileIndexOf(world, city)] = -1;
     growCity(world, city, vrng);
   }
 }
@@ -333,7 +333,7 @@ function placeIndustry(world, def, frame, rng, vrng) {
     }
   const r = vrng ?? rng;
   for (let n = 0, tries = 0; n < def.farms && tries < 20000; tries++) {
-    const x = r.int(1, world.w - 2), y = r.int(1, world.h - 2), i = y * world.w + x;
+    const x = r.int(1, world.w - 2), y = r.int(1, world.h - 2), i = tileIndex(world, x, y);
     if (world.terrain[i] !== T.CLEAR || !free(i)) continue;
     if (world.industries.some(o => Math.hypot(o.x - x, o.y - y) < 4)) continue;
     addIndustry(world, 'cattlefarm', x, y);
@@ -351,11 +351,11 @@ function placeIndustry(world, def, frame, rng, vrng) {
       if (!site) continue;
       const opens = def.opens?.[type];
       addIndustry(world, type, site.x, site.y, { opens, place });
-      if (opens) later.add(site.y * world.w + site.x);
+      if (opens) later.add(tileIndexOf(world, site));
     }
   for (const [type, { n: count, on }] of Object.entries(def.scatter ?? {}))
     for (let n = 0, tries = 0; n < count && tries < 20000; tries++) {
-      const x = r.int(1, world.w - 2), y = r.int(1, world.h - 2), i = y * world.w + x;
+      const x = r.int(1, world.w - 2), y = r.int(1, world.h - 2), i = tileIndex(world, x, y);
       if (!on.includes(world.terrain[i]) || !free(i)) continue;
       if (world.industries.some(o => Math.hypot(o.x - x, o.y - y) < 3)) continue;
       addIndustry(world, type, x, y);

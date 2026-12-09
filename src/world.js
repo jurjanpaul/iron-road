@@ -2,7 +2,7 @@ import { createNoise2D } from 'simplex-noise';
 import { makeRng } from './rng.js';
 import { DIRS } from './dirs.js';
 import { industryName } from './economy.js';
-import { inBounds } from './grid.js';
+import { inBounds, tileIndex, tileXY } from './grid.js';
 
 export const T = { OCEAN: 0, LAKE: 1, CLEAR: 2, WOODS: 3, HILLS: 4, MOUNTAINS: 5 };
 export const isWater = t => t === T.OCEAN || t === T.LAKE;
@@ -38,7 +38,6 @@ export function emptyWorld(w, h) {
 
 export const flatWorld = (w, h) => emptyWorld(w, h);
 
-export const idx = (world, x, y) => y * world.w + x;
 
 export function fbm(noise, x, y, octaves = 4) {
   let a = 1, f = 1, sum = 0, norm = 0;
@@ -54,7 +53,7 @@ function shapeLand(world, rng) {
   const nElev = createNoise2D(rng), nCoast = createNoise2D(rng);
   const nWet = createNoise2D(rng), nRidge = createNoise2D(rng);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const u = x / w, v = y / h, i = y * w + x;
+    const u = x / w, v = y / h, i = tileIndex(world, x, y);
     const coastX = 0.74 + 0.1 * (v - 0.5) + 0.09 * (fbm(nCoast, u * 3, v * 3) - 0.5);
     if (u > coastX || x >= w - 2) { world.terrain[i] = T.OCEAN; world.elev[i] = 0; continue; }
     // the Appalachian ridge runs diagonally SW -> NE
@@ -79,14 +78,14 @@ function carveRivers(world, rng, count) {
     const course = [];
     const phase = rng() * Math.PI * 2, wave = 0.25 + rng() * 0.2;
     for (let step = 0; step < w * 2; step++) {
-      const x = i % w, y = (i / w) | 0;
+      const [x, y] = tileXY(world, i);
       if (isWater(world.terrain[i])) break;
       course.push(i); seen.add(i);
       let best = -1, bestScore = Infinity;
       for (const d of [0, 2, 4, 6]) {
         const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const ni = ny * w + nx;
+        const ni = tileIndex(world, nx, ny);
         if (seen.has(ni)) continue;
         const score = world.elev[ni] - 0.035 * DIRS[d][0] - 0.045 * Math.sin(step * wave + phase) * DIRS[d][1] + 0.03 * rng();
         if (score < bestScore) { bestScore = score; best = ni; }
@@ -94,8 +93,8 @@ function carveRivers(world, rng, count) {
       if (best < 0) break;
       i = best;
     }
-    const a = course[0], b = course.at(-1);
-    const straight = Math.abs((a % w) - (b % w)) + Math.abs(((a / w) | 0) - ((b / w) | 0));
+    const [ax, ay] = tileXY(world, course[0]), [bx, by] = tileXY(world, course.at(-1));
+    const straight = Math.abs(ax - bx) + Math.abs(ay - by);
     if (course.length > 6 && course.length < straight * 1.8 + 6) {
       for (const c of course) world.river[c] = 1;
       world.rivers.push(course);
@@ -109,11 +108,11 @@ function placeCities(world, rng) {
   const names = [...CITY_NAMES];
   const cands = [];
   for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
-    const i = y * w + x;
+    const i = tileIndex(world, x, y);
     if (world.terrain[i] !== T.CLEAR || world.river[i]) continue;
     let near = 0;
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-      const j = (y + dy) * w + (x + dx);
+      const j = tileIndex(world, x + dx, y + dy);
       if (world.river[j] || world.terrain[j] === T.OCEAN) near = 1;
     }
     cands.push({ x, y, score: rng() + near * 0.8 });
@@ -134,14 +133,14 @@ function placeCities(world, rng) {
 
 export function growCity(world, city, rng) {
   const want = city.size === 3 ? rng.int(9, 14) : city.size === 2 ? rng.int(4, 6) : rng.int(1, 2);
-  const claim = (x, y) => { world.cityAt[y * world.w + x] = city.id; city.tiles.push([x, y]); };
+  const claim = (x, y) => { world.cityAt[tileIndex(world, x, y)] = city.id; city.tiles.push([x, y]); };
   claim(city.x, city.y);
   for (let tries = 0; city.tiles.length < want && tries < 200; tries++) {
     const [bx, by] = rng.pick(city.tiles);
     const d = rng.int(0, 7);
     const x = bx + DIRS[d][0], y = by + DIRS[d][1];
     if (!inBounds(world, x, y)) continue;
-    const i = y * world.w + x;
+    const i = tileIndex(world, x, y);
     if (world.cityAt[i] >= 0 || isWater(world.terrain[i]) || world.river[i] || world.terrain[i] === T.MOUNTAINS) continue;
     claim(x, y);
   }
@@ -160,7 +159,7 @@ function placeIndustries(world, rng) {
   for (const rule of INDUSTRY_RULES) {
     const count = Math.round(rule.count * (w * h) / (96 * 64));
     for (let n = 0, tries = 0; n < count && tries < 20000; tries++) {
-      const x = rng.int(1, w - 2), y = rng.int(1, h - 2), i = y * w + x;
+      const x = rng.int(1, w - 2), y = rng.int(1, h - 2), i = tileIndex(world, x, y);
       if (!rule.ok(world.terrain[i]) || world.river[i] || world.cityAt[i] >= 0 || world.industryAt[i] >= 0) continue;
       if (world.industries.some(o => Math.hypot(o.x - x, o.y - y) < 4)) continue;
       if (rule.nearTown && !world.cities.some(c => { const d = Math.hypot(c.x - x, c.y - y); return d >= 3 && d <= rule.nearTown; })) continue;
@@ -187,14 +186,14 @@ export function addIndustry(world, type, x, y, { opens, place } = {}) {
   let name = `${place ?? (near ? near.name : 'Prairie')} ${industryName(type)}`;
   if (world.industries.some(i => i.name === name)) name = `${name} No. ${world.industries.filter(i => i.name.startsWith(name)).length + 1}`;
   const ind = { id: world.industries.length, type, x, y, name, level: 1, carried: 0, idle: 0, ...(opens ? { opens } : {}), ...(place ? { place } : {}) };
-  if (!opens) world.industryAt[y * world.w + x] = ind.id;
+  if (!opens) world.industryAt[tileIndex(world, x, y)] = ind.id;
   world.industries.push(ind);
   return ind;
 }
 
 export function addCity(world, { name, x, y, size = 1 }) {
   const city = { id: world.cities.length, name, x, y, size, tiles: [[x, y]], served: 0 };
-  world.cityAt[y * world.w + x] = city.id;
+  world.cityAt[tileIndex(world, x, y)] = city.id;
   world.cities.push(city);
   return city;
 }
@@ -207,19 +206,19 @@ export function computeShore(world) {
   const dist = new Float32Array(n).fill(Infinity);
   const queue = [];
   for (let i = 0; i < n; i++) {
-    const x = i % w, y = (i / w) | 0;
+    const [x, y] = tileXY(world, i);
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      if (water(ny * w + nx) !== water(i)) { dist[i] = 0.5; queue.push(i); break; }
+      if (water(tileIndex(world, nx, ny)) !== water(i)) { dist[i] = 0.5; queue.push(i); break; }
     }
   }
   for (let q = 0; q < queue.length; q++) {
-    const i = queue[q], x = i % w, y = (i / w) | 0;
+    const i = queue[q], [x, y] = tileXY(world, i);
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      const j = ny * w + nx;
+      const j = tileIndex(world, nx, ny);
       if (water(j) !== water(i)) continue;
       const nd = dist[i] + Math.hypot(dx, dy);
       if (nd < dist[j]) { dist[j] = nd; queue.push(j); }

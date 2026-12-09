@@ -52,7 +52,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
     go: paths, a new way from where a train is, putting it at a station), `construction.js` (laying and tearing up
     track), `growth.js`, `finance.js` (yearly costs, bonds, bankruptcy), `valuation.js` (book value, holdings, what a
     share is worth), `board.js` (the stockholders), `climate.js`, `economy.js`, `format.js`, `grid.js` (squares:
-    distance, nearest, in bounds), `miles.js` (miles between places, by each map's scale).
+    distance, nearest, in bounds; a square's index in the world's arrays by `tileIndex`/`tileIndexOf`, and back by
+    `tileXY` (`tileX`/`tileY` in the pathfinding's inner loop, no array per square); test/tidy.test.js keeps `y * w + x`
+    from being written out again), `miles.js` (miles between places, by each map's scale).
   - `rivals.js` (a rival's life: chartered, building out, trading, failing, new rivals), `rival-network.js` (its
     network as modelled: towns served and sites, distances over its track, the unseen trains' traffic and earnings,
     links that pay), `ratewars.js`, `operate.js` (railroads you control), `stocks.js` (shares, tender offers,

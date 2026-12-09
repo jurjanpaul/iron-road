@@ -13,7 +13,7 @@ import { YOU } from './world.js';
 import { nextRandom } from './rng.js';
 import { climate } from './climate.js';
 import { cash } from './format.js';
-import { distance, nearest } from './grid.js';
+import { distance, nearest, tileIndexOf } from './grid.js';
 
 // Fictional companies and presidents for each map.
 const RIVALS = {
@@ -210,11 +210,11 @@ export const DISSOLVE_ODDS = 0.5; // at each year's end, once it has been below 
 export const GRACE_DAYS = 720;
 
 export function dissolveRival(g, r, why = 'After years of a falling share price, ' + r.president.name + '’s railroad has folded.') {
-  const { world } = g, { w } = world;
+  const { world } = g;
   // its rate wars are lost: the other side takes or keeps the station (which stays on the map)
   forfeitWars(g, r.id, `${r.name} has been dissolved.`);
   // its stations and track vanish (another railroad's line that ran into one of its stations now stops short of it)
-  for (const s of g.stations) if (s.owner === r.id && !s.gone) { s.gone = true; world.stationAt[s.y * w + s.x] = -1; }
+  for (const s of g.stations) if (s.owner === r.id && !s.gone) { s.gone = true; world.stationAt[tileIndexOf(world, s)] = -1; }
   const touched = removeOwnersTrack(world, r.id); // other railroads' squares that were joined to it
   // other rivals' lines into it that now lead nowhere go too (they never leave a line unfinished); yours stay as built
   for (const [o, cuts] of touched) if (o !== YOU) pruneTrack(world, o, cuts, stationsOf(g, o));

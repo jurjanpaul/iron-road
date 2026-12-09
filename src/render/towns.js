@@ -6,6 +6,7 @@ import { Container, Graphics, Sprite, Texture, CanvasSource, Rectangle } from 'p
 import { makeRng, tileRng } from '../rng.js';
 import { house, ROOFS } from './house.js';
 import { S } from './units.js';
+import { tileIndex } from '../grid.js';
 
 const VARIANTS = 16, CENTRES = 3, RES = 3, CELL = 40; // CELL: a square's picture, with room for houses near its edge
 const HOUSES = [0, 4, 5, 7]; // houses on a square, by town size
@@ -91,7 +92,7 @@ export function createTowns({ game, terrain, layer }) {
   function build(city) {
     const old = views.get(city.id);
     if (old) for (const o of old.all) o.destroy();
-    const all = [], key = (x, y) => y * world.w + x, here = new Set(city.tiles.map(([x, y]) => key(x, y)));
+    const all = [], key = (x, y) => tileIndex(world, x, y), here = new Set(city.tiles.map(([x, y]) => key(x, y)));
     for (const [x, y] of city.tiles) {
       const i = key(x, y);
       if (grown.has(i) && !world.river[i]) all.push(patch(x, y, 0.6, terrain.groundAt(x, y), 0.9));
@@ -118,7 +119,7 @@ export function createTowns({ game, terrain, layer }) {
   return {
     build,
     // a town grew onto `tiles`
-    grow(city, tiles) { for (const [x, y] of tiles) grown.add(y * world.w + x); build(city); },
+    grow(city, tiles) { for (const [x, y] of tiles) grown.add(tileIndex(world, x, y)); build(city); },
     // (for tests) houses: squares drawn; streets: street segments; designs, and the atlas's size
     stats(id) {
       const vs = id == null ? [...views.values()] : [views.get(id)];

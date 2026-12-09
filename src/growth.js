@@ -2,7 +2,7 @@
 import { DIRS } from './dirs.js';
 import { LEVEL_OUTPUT, isMill, yieldsOf } from './economy.js';
 import { isWater, T } from './world.js';
-import { aroundFirst } from './grid.js';
+import { aroundFirst, tileIndex, tileIndexOf, tileXY } from './grid.js';
 import { announce, openStations } from './company.js';
 import { refreshStation } from './stations.js';
 
@@ -40,11 +40,11 @@ export function openIndustries(g) {
   const { world } = g, opened = [];
   const free = i => !isWater(world.terrain[i]) && world.cityAt[i] < 0 && world.industryAt[i] < 0 && world.stationAt[i] < 0 && !world.track[i] && !world.river[i];
   for (const ind of world.industries) {
-    if (!ind.opens || ind.opens > g.date.year || world.industryAt[ind.y * world.w + ind.x] === ind.id) continue;
+    if (!ind.opens || ind.opens > g.date.year || world.industryAt[tileIndexOf(world, ind)] === ind.id) continue;
     const site = aroundFirst(world, ind.x, ind.y, free, { to: 4 });
     if (!site) continue;
     Object.assign(ind, site);
-    world.industryAt[site.y * world.w + site.x] = ind.id;
+    world.industryAt[tileIndexOf(world, site)] = ind.id;
     opened.push(ind);
   }
   if (!opened.length) return opened;
@@ -59,16 +59,16 @@ export function openIndustries(g) {
 
 function growthSites(g, city, n) {
   const { world } = g;
-  const taken = new Set(city.tiles.map(([x, y]) => y * world.w + x));
+  const taken = new Set(city.tiles.map(([x, y]) => tileIndex(world, x, y)));
   const cands = new Map();
   for (const [x, y] of city.tiles) for (const [dx, dy] of DIRS) {
-    const nx = x + dx, ny = y + dy, i = ny * world.w + nx;
+    const nx = x + dx, ny = y + dy, i = tileIndex(world, nx, ny);
     if (nx < 1 || ny < 1 || nx >= world.w - 1 || ny >= world.h - 1 || taken.has(i)) continue;
     if (isWater(world.terrain[i]) || world.river[i] || world.terrain[i] === T.MOUNTAINS) continue;
     if (world.cityAt[i] >= 0 || world.industryAt[i] >= 0 || world.stationAt[i] >= 0 || world.track[i]) continue;
     cands.set(i, Math.hypot(nx - city.x, ny - city.y) + (i % 7) * 0.01);
   }
-  return [...cands.entries()].sort((a, b) => a[1] - b[1]).slice(0, n).map(([i]) => [i % world.w, Math.floor(i / world.w)]);
+  return [...cands.entries()].sort((a, b) => a[1] - b[1]).slice(0, n).map(([i]) => tileXY(world, i));
 }
 
 export function growCities(g) {
@@ -79,7 +79,7 @@ export function growCities(g) {
     if (served < need || city.tiles.length >= CITY_MAX_TILES) continue;
     const tiles = growthSites(g, city, Math.min(served >= need * 2 ? 2 : 1, CITY_MAX_TILES - city.tiles.length));
     if (!tiles.length) continue;
-    for (const [x, y] of tiles) { g.world.cityAt[y * g.world.w + x] = city.id; city.tiles.push([x, y]); }
+    for (const [x, y] of tiles) { g.world.cityAt[tileIndex(g.world, x, y)] = city.id; city.tiles.push([x, y]); }
     g.events.push({ kind: 'town', cityId: city.id, tiles });
     const size = Math.max(city.size, sizeFor(city.tiles.length));
     if (size > city.size) {

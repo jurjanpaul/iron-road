@@ -3,6 +3,7 @@ import { $, hex } from './common.js';
 import { rivalOf, openStations } from '../game.js';
 import { S } from '../render/scene.js';
 import { YOU } from '../world.js';
+import { tileIndex } from '../grid.js';
 
 export function createMinimap({ game, scene, terrain, signal }) {
   const sig = { signal };
@@ -33,7 +34,7 @@ export function createMinimap({ game, scene, terrain, signal }) {
       const tctx = trackLayer.canvas.getContext('2d');
       tctx.scale(2, 2);
       for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
-        const i = y * world.w + x;
+        const i = tileIndex(world, x, y);
         if (!world.track[i]) continue;
         const o = world.trackOwner[i];
         tctx.fillStyle = o === YOU || o === 255 ? '#2b2418' : hex(rivalOf(game, o)?.color ?? 0x2b2418);
