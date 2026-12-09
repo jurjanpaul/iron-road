@@ -32,6 +32,23 @@ await closeModals(p);
 // the refit: where it heads, above the route, and the mark at that stop
 const open = async () => { await closeModals(p); await pickTrain(p, id); await p.click(`#side [data-edit="${id}"]`); await p.waitForSelector('#modal [data-buy]'); };
 await open();
+// (in a wide dialog too: each train's engine at the right, Add wagon under it, and its list hanging inside the dialog)
+{
+  const r = await p.evaluate(() => {
+    const row = document.querySelector('#modal .plan-stop'), e = row.querySelector('.train .engine').getBoundingClientRect(), b = row.querySelector('.add-wagon').getBoundingClientRect();
+    const edge = row.querySelector('.plan-wagons').getBoundingClientRect();
+    return { engine: e.right, button: b.right, edge: edge.right };
+  });
+  assert.ok(Math.abs(r.engine - r.button) < 1.5, `Add wagon under the engine (${JSON.stringify(r)})`);
+  assert.ok(Math.abs(r.engine - r.edge) < 1.5, `the engine at the right (${JSON.stringify(r)})`);
+  await p.click('#modal .plan-stop .add-wagon');
+  await p.waitForSelector('#modal .wagons-pop');
+  const fit = await p.evaluate(() => { const s = document.querySelector('#modal .sheet').getBoundingClientRect(), l = document.querySelector('.wagons-pop').getBoundingClientRect(), b = document.querySelector('#modal .plan-stop .add-wagon').getBoundingClientRect(); return { sheet: [s.left, s.right], list: [l.left, l.right], button: b.right }; });
+  assert.ok(fit.list[0] >= fit.sheet[0] && fit.list[1] <= fit.sheet[1], `the list inside the dialog (${JSON.stringify(fit)})`);
+  assert.ok(Math.abs(fit.list[1] - fit.button) < 1.5, `hanging from the button's right edge (${JSON.stringify(fit)})`);
+  await p.click('.wagons-pop [data-pick-close]');
+  await p.waitForSelector('.wagons-pop', { state: 'detached' });
+}
 assert.match(await p.textContent('#modal .next-line'), new RegExp(`Heading for\\s*${await name(1)}`));
 // the ring, and the triangle on the line between stop 1 and stop 2, in line with it and midway
 const mark = () => p.evaluate(() => {

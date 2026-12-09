@@ -55,7 +55,10 @@ function place(pop, root) {
   if (pop.offsetHeight > Math.max(below, above) - 12) pop.style.maxHeight = `${Math.max(below, above) - 12}px`;
   const h = pop.offsetHeight;
   const top = below >= h + 8 || below >= above ? a.bottom + 4 : a.top - h - 4;
-  pop.style.left = `${Math.max(8, Math.min(a.left, innerWidth - w - 8))}px`;
+  // hanging from its opener's left edge; or, where that would run past the dialog's right, from its right edge
+  const right = Math.min(innerWidth, pop.closest('.sheet')?.getBoundingClientRect().right ?? innerWidth) - 8;
+  const left = a.left + w > right ? a.right - w : a.left;
+  pop.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
   pop.style.top = `${Math.max(8, top)}px`;
 }
 

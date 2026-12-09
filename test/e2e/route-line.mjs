@@ -1,6 +1,7 @@
 // The route drawn as a route line: a gold line down the left through each stop's numbered dot (the dot is what you drag
 // to move the stop); the station's name as large text (tap it for the list); the speed and the stop's × on its line; the
-// train under it, and under the train's back an Add wagon ▾ button (a small ghost button; none when the train is full).
+// train under it, its engine at the right (every stop's engine in one column; a shorter train starts further right), and
+// under the engine an Add wagon ▾ button (a small ghost button; none when the train is full).
 // A wagon tapped shows its name with a × that takes it off; a tap elsewhere hides it. At the end of the line Add stop ▾
 // (a ghost button as large as the station names, by an open dot), then "back to" the first stop.
 import assert from 'node:assert/strict';
@@ -73,14 +74,17 @@ assert.equal(await etag.locator('button').count(), 0, 'no × (an engine stays)')
 await p.tap('#modal .plan .summary');
 assert.equal(await p.locator('#modal .engine-tag').count(), 0, 'a tap elsewhere hides it');
 
-// the train under it, and under its back (left) Add wagon ▾: a small ghost button; no × under the wagons
+// the train under it, and under its engine (right) Add wagon ▾: a small ghost button; no × under the wagons
 assert.equal(await p.locator('#modal .ghost-wagon').count(), 0, 'no ghost wagon');
 assert.equal(await p.locator('#modal .wagon-x').count(), 0, 'no × until a wagon is tapped');
 const addW = `${card(0)} .add-wagon`;
 assert.match(await p.textContent(addW), /^Add wagon\s*▾$/, 'Add wagon, with the list triangle');
 assert.equal(await p.getAttribute(addW, 'class'), 'btn ghost small add-wagon', 'the game’s own small ghost button');
-const train0 = await box(`${card(0)} .train`), aw = await box(addW);
-assert.ok(Math.abs(aw.x - train0.x) < 1.5, 'under the back of the train, in line with it');
+const engine0 = await box(`${card(0)} .train .engine`), train0 = await box(`${card(0)} .train`), aw = await box(addW);
+assert.ok(Math.abs(aw.x + aw.width - (engine0.x + engine0.width)) < 1.5, `under the engine, its right edge in line with it (${aw.x + aw.width} vs ${engine0.x + engine0.width})`);
+// the triangle level with the text, as in Add stop: on the baseline
+const lift = sel => p.$eval(sel, el => getComputedStyle(el).verticalAlign);
+assert.equal(await lift(`${addW} .caret`), 'baseline', 'its triangle on the baseline');
 assert.ok(aw.y >= train0.y + train0.height && aw.y - (train0.y + train0.height) < 10, 'just under it');
 assert.ok(aw.height <= 32, `not tall (${aw.height})`);
 assert.ok(aw.x >= name.x - 1, 'the train right of the line, under the name');
@@ -89,6 +93,14 @@ await p.waitForSelector('#modal .wagons-pop');
 const had = (await planOnPage(p))[0].wagons.length;
 await p.click('#modal [data-wagon-choice="coal"]');
 assert.equal((await planOnPage(p))[0].wagons.length, had + 1, 'Add wagon adds a wagon');
+
+// a shorter train ends where the others do: every stop's engine in one column
+{
+  const ends = await p.$$eval('#modal .plan-stop .train .engine', es => es.map(e => Math.round(e.getBoundingClientRect().right)));
+  const lens = (await planOnPage(p)).map(st => st.wagons.length);
+  assert.ok(new Set(lens).size > 1, `(trains of different lengths: ${lens})`);
+  assert.ok(Math.max(...ends) - Math.min(...ends) <= 1, `the engines in one column (${ends})`);
+}
 
 // a full train: no Add wagon (and the trains keep their scale)
 const MAX = await p.evaluate(() => window.__game.api.MAX_CARS);

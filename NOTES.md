@@ -108,8 +108,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   its next stop). The control: `src/ui/route-plan.js`, drawn as a route line (no boxes): a gold line down the left through
   each stop's numbered dot (drag the dot, or the ≡ handle at the end of its line, to move the stop; the line is drawn in pieces between dots, so no dot needs a
   background over the dialog's gradient); the station's name as large text (a long one wraps, its ▾ kept with the last word), × and the handle at the right end of its first line; the speed is the train's: tap (or point at) the engine in the drawing for its name and the speed; the train
-  under it, and under the train's back Add wagon ▾ (a small ghost button, `addWagon`; none when full; the trains keep
-  their scale). A wagon tapped (`d.tapped`) shows its name with a × to take it off; a tap
+  under it, its engine at the right (all stops' engines in one column: a shorter train starts after `room`), and under
+  the engine Add wagon ▾ (a small ghost button, `addWagon`; none when full; the trains keep their scale). A wagon tapped (`d.tapped`) shows its name with a × to take it off; a tap
   elsewhere hides it. At the end of the line Add stop ▾ (a ghost button as large as the station names,
   by an open dot), then "back to" the first stop (its arrow an SVG: ↩ is an emoji
   on an iPhone). Undo for a removed stop. The engine (`train-dialog.js`) is one line the same way: its name opens

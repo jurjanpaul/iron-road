@@ -43,8 +43,8 @@ export function routePlan(game, d) {
   const name = id => esc(game.stations[id].name);
   const stops = () => d.plan.map(s => s.station);
   // the train as it leaves stop k: heading right, the last wagon added on the left. Every stop's train at the same
-  // scale, that of the longest: a shorter one followed by room as long as it falls short. A wagon tapped: its name over
-  // it, with a × to take it off. (Under its back, Add wagon: addWagon.)
+  // scale, that of the longest, and their engines in one column at the right: a shorter one starts after room as long
+  // as it falls short. A wagon tapped: its name over it, with a × to take it off. (Under its engine, Add wagon: addWagon.)
   const length = (k, loco) => d.plan[k].wagons.reduce((n, c) => n + art(c).w, cropArt(locoBackArt(loco), ...BAND).w);
   function train(k, loco) {
     const own = d.plan[k].wagons;
@@ -57,9 +57,9 @@ export function routePlan(game, d) {
     // the engine: tapped (or under the mouse), its name and the train's speed as it leaves this stop
     const fast = `${speed(own, loco)} mph`, onE = d.tapped?.k === k && d.tapped.i === 'engine';
     const engine = part(e, `${e}${onE ? nameTag({ name: loco.name, speed: fast, cls: 'engine-tag' }) : ''}`, `engine${onE ? ' tapped' : ''}`, ` data-name="${esc(loco.name)}" data-speed="${fast}"`);
-    return `<div class="train">${parts.join('')}${engine}${room > 0 ? part({ w: room }, '', 'room') : ''}</div>`;
+    return `<div class="train">${room > 0 ? part({ w: room }, '', 'room') : ''}${parts.join('')}${engine}</div>`;
   }
-  // a small button under the train's back, for a wagon from a list (none when the train is full)
+  // a small button under the train's engine, for a wagon from a list (none when the train is full)
   const addWagon = k => (d.plan[k].wagons.length >= MAX_CARS ? ''
     : `<button class="btn ghost small add-wagon" data-pick-wagon="${k}" data-opens-list aria-label="Add a wagon at stop ${k + 1}">Add wagon<span class="caret">▾</span></button>`);
   const speed = (cars, loco) => Math.round(trainSpeed({ loco, wagons: cars }, T.CLEAR) * 25);

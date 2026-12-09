@@ -653,7 +653,7 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan-head .unstop { flex: none; margin-left: auto; width: 30px; height: 34px; padding: 0; border: 0; background: none; color: var(--cream-dim); font-size: 20px; line-height: 1; cursor: pointer; }
 .plan-head .unstop:hover, .plan-head .unstop:focus-visible { color: var(--warn); }
 .plan-wagons { margin: 8px 0 0; min-width: 0; }
-.plan-wagons .train { display: flex; align-items: flex-end; gap: 1px; min-width: 0; position: relative; }
+.plan-wagons .train { display: flex; align-items: flex-end; justify-content: flex-end; gap: 1px; min-width: 0; position: relative; } /* (the engine at the right, however wide the dialog) */
 .plan-wagons .w, .plan-wagons .engine { position: relative; display: block; min-width: 0; }
 .plan-wagons .train svg { display: block; width: 100%; height: auto; }
 /* the ghost wagon: a button, drawn only */
@@ -677,8 +677,8 @@ a.place:hover { text-decoration-color: currentColor; }
 .plan .dot.open { border: 3px solid var(--brass); }
 .plan .add-stop { padding: 3px 16px 5px; color: var(--brass-hi); font: 600 23px/1.2 var(--head); text-align: left; } /* (a ghost button, as large as the station names) */
 .plan .add-stop .caret { margin-left: 8px; color: var(--brass); font-size: 13px; vertical-align: 0.1em; }
-.plan-wagons > .add-wagon { display: block; margin: 4px 0 0; } /* (under the train's back) */
-.plan-wagons > .add-wagon .caret { margin-left: 7px; color: var(--brass); font-size: 11px; vertical-align: 0.1em; }
+.plan-wagons > .add-wagon { display: block; width: max-content; margin: 4px 0 0 auto; } /* (under the engine) */
+.plan-wagons > .add-wagon .caret { margin-left: 7px; color: var(--brass); font-size: 11px; } /* (on the baseline, as Add stop's looks at its size) */
 .plan .add-stop-row .dot { top: 2px; left: calc(-1 * var(--indent)); }
 .plan .route-back { position: relative; min-height: 33px; line-height: 33px; color: var(--cream-dim); font: italic 16px var(--body); }
 .plan .route-back .dot { left: calc(-1 * var(--indent)); top: -2px; color: rgba(201, 162, 74, 0.55); } /* (the line's colour: it ends the line) */
