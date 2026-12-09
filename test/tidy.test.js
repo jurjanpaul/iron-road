@@ -50,11 +50,12 @@ test('going through all stations: only the ones still standing (openStations)', 
 });
 
 // A square of the map is found in the world's arrays (terrain, track, stationAt…) by tileIndex (or tileIndexOf for a
-// station, town or industry), and its x and y by tileXY: never by working out y × w + x again.
+// station, town or industry), and its x and y by tileXY: never by working out y × w + x again; in the unit tests too
+// (not in code a browser test runs in the page, which cannot import them).
 test('a square’s index only by tileIndex, tileIndexOf and tileXY (tileX, tileY)', () => {
   const allowed = new Set(['src/grid.js']); // (where they are)
   const by = [/\*\s*(?:[\w$]+\.)*w\s*\+/, /%\s*(?:[\w$]+\.)*w\b/, /Math\.floor\([^()]*\/\s*(?:[\w$]+\.)*w\)/, /\/\s*(?:[\w$]+\.)*w\)\s*\|\s*0/];
-  const found = source.filter(f => !allowed.has(f)).flatMap(f => text[f].split('\n').map((l, k) => [f, k + 1, l]))
+  const found = [...source, ...files.filter(f => f.endsWith('.test.js'))].filter(f => !allowed.has(f)).flatMap(f => text[f].split('\n').map((l, k) => [f, k + 1, l]))
     .filter(([, , l]) => !/^\s*\/\//.test(l) && by.some(re => re.test(l))).map(([f, k, l]) => `${f}:${k}: ${l.trim().slice(0, 100)}`);
   assert.deepEqual(found, []);
 });

@@ -2,17 +2,19 @@
 // taking over another railroad: your side of it is your railroad, from whichever of its stations is nearest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, advance, placeStation, layTrack, callable, buyTrain, availableLocos, routeOf, bookValue, standsAt } from '../src/game.js';
+import { createGame, advance, layTrack, callable, buyTrain, availableLocos, routeOf, bookValue, standsAt } from '../src/game.js';
 import { findBuildPath } from '../src/track.js';
 import { takeOver } from '../src/takeover.js';
 import { dissolveRival } from '../src/rivals.js';
+import { tileIndexOf } from '../src/grid.js';
+import { stationNear } from './helpers.js';
 
 // a rival's station in Maastricht with its line to Aken, your station at Sittard, and your track laid into theirs
 function stage() {
   const g = createGame({ map: 'nl', vary: 'war' });
   advance(g, 360 * 3); // (rivals come along)
   const w = g.world, city = n => w.cities.find(c => c.name === n);
-  const st = (c, owner) => { for (let r = 0; r < 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const s = placeStation(g, c.x + dx, c.y + dy, owner); if (s.ok) return s.station; } throw new Error(`no site near ${c.name}`); };
+  const st = (c, owner) => stationNear(g, c, owner);
   const x = g.rivals[0];
   x.cash = 1e7;
   const others = g.stations.filter(s => s.owner === x.id); others.forEach(s => (s.owner = -9));
@@ -97,7 +99,7 @@ test('a rival dissolved while you challenge its station: you win, the station is
   assert.equal(war(g, maas), undefined, 'the war is over');
   assert.equal(maas.owner, 0, 'Maastricht is yours');
   assert.ok(!maas.gone, 'still on the map');
-  assert.equal(g.world.stationAt[maas.y * g.world.w + maas.x], maas.id);
+  assert.equal(g.world.stationAt[tileIndexOf(g.world, maas)], maas.id);
   assert.equal(bookValue(g) - before, maas.cost, 'on your books at what it cost');
   assert.ok(news.some(n => new RegExp(`${g.company} wins the rate war in Maastricht`).test(n) && new RegExp(`${x.name} has been dissolved`).test(n)), news.join(' | '));
   assert.ok(!news.some(n => /rate war in Maastricht is over/i.test(n)), 'one word on it: the win');

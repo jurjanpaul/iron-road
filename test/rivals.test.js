@@ -50,7 +50,7 @@ function contest() {
   const [A, B, R] = game.stations;
   return { game, r, A, B, R };
 }
-const at = (game, x, y) => y * game.world.w + x;
+const at = (game, x, y) => tileIndex(game.world, x, y);
 // the rival lays its line from R into your station B
 const challenge = ({ game, r, R, B }) => layTrack(game, findBuildPath(game.world, R, B, r.id), r.id);
 
@@ -233,7 +233,7 @@ test('during your rate war your trains can call at the station you are fighting 
   R.visited = false;
   advance(game, 120);
   assert.ok(R.visited, 'the train has arrived there');
-  assert.ok(findTrainPath(game.world, A, R, 0, new Set([R.y * game.world.w + R.x])), 'a path into R');
+  assert.ok(findTrainPath(game.world, A, R, 0, new Set([tileIndexOf(game.world, R)])), 'a path into R');
 });
 
 test("your trains' work at the contested station counts for you in the rate war", () => {
@@ -474,8 +474,8 @@ test("a rival earns between stations its track connects, and less over a long de
 test('a rival earns nothing between stations its track no longer connects', () => {
   const { game, r } = twoTowns('direct');
   r.cash = 0;
-  const { world } = game, i = 10 * world.w + 22; // cut the line in the middle
-  for (let d = 0; d < 8; d++) if (world.track[i] & (1 << d)) world.track[(10 + DIRS[d][1]) * world.w + 22 + DIRS[d][0]] &= ~(1 << opposite(d));
+  const { world } = game, i = tileIndex(world, 22, 10); // cut the line in the middle
+  for (let d = 0; d < 8; d++) if (world.track[i] & (1 << d)) world.track[tileIndex(world, 22 + DIRS[d][0], 10 + DIRS[d][1])] &= ~(1 << opposite(d));
   world.track[i] = 0; game.trackVersion++;
   advance(game, 5);
   assert.equal(monthRevenue(game), 0);
@@ -521,7 +521,7 @@ test('a rival connects a station it won in a rate war to the rest of its network
   const C = placeStation(game, 14, 22); // yours, then lost to it (what a won rate war does)
   assert.ok(C.ok, C.error);
   C.station.owner = r.id;
-  game.world.trackOwner[22 * game.world.w + 14] = r.id;
+  game.world.trackOwner[tileIndex(game.world, 14, 22)] = r.id;
   game.trackVersion++;
   assert.equal(pathLength(game, A, C.station, r.id), Infinity);
   r.cash = 5e6;
@@ -631,19 +631,19 @@ test('…and track of the loser cut off from all its stations goes too', () => {
   // a stub the rival laid off its line into B, ending in open country
   const line = game.world.trackOwner.reduce((a, o, i) => (o === r.id && game.world.stationAt[i] < 0 ? [...a, i] : a), []);
   const i0 = line[Math.floor(line.length / 2)];
-  const from = { x: i0 % game.world.w, y: Math.floor(i0 / game.world.w) };
+  const [fx, fy] = tileXY(game.world, i0), from = { x: fx, y: fy };
   layTrack(game, findBuildPath(game.world, from, { x: from.x, y: from.y + 6 }, r.id), r.id);
   const war = game.rateWars[0];
   war.score = [0, 1e6]; war.months = 11;
   for (let k = 0; k < 3 && game.rateWars.length; k++) advance(game, 31);
   const R = game.stations.find(s => s.owner === r.id);
   // all the rival's remaining track is reachable from one of its stations
-  const w = game.world, seen = new Set([R.y * w.w + R.x]), todo = [R.y * w.w + R.x];
+  const w = game.world, seen = new Set([tileIndexOf(w, R)]), todo = [tileIndexOf(w, R)];
   while (todo.length) {
     const i = todo.pop();
     for (let d = 0; d < 8; d++) if (w.track[i] & (1 << d)) {
       const D = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]][d];
-      const j = i + D[1] * w.w + D[0];
+      const j = i + tileIndex(w, D[0], D[1]);
       if (!seen.has(j) && w.trackOwner[j] === r.id) { seen.add(j); todo.push(j); }
     }
   }
@@ -746,7 +746,7 @@ const SW = DIRS.findIndex(([dx, dy]) => dx === -1 && dy === 1);
 const crossesDiagonally = (world, path, owner) => path.dirs.some((d, k) => {
   if (!(d % 2)) return false;
   const [x, y] = path.tiles[k], [dx, dy] = DIRS[d];
-  const a = world.trackOwner[y * world.w + x + dx], b = world.trackOwner[(y + dy) * world.w + x];
+  const a = world.trackOwner[tileIndex(world, x + dx, y)], b = world.trackOwner[tileIndex(world, x, y + dy)];
   return a !== NO_OWNER && a === b && a !== owner;
 });
 
@@ -779,6 +779,7 @@ test('your own diagonal track you may still cross', () => {
 // ---------- Operate: where it can be ordered to build ----------
 import { operateTargets } from '../src/operate.js';
 import { milesBetween } from '../src/miles.js';
+import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 
 test('Operate offers the nearest towns, and the bigger towns and cities further off: Barcelona from Madrid', () => {
   const game = createGame({ map: 'eu' });

@@ -17,6 +17,7 @@ import { judgeStockholders, MOODS } from '../src/board.js';
 import { addRival, dissolveRival, LOW_PRICE, LOW_MONTHS } from '../src/rivals.js';
 import { companies } from '../src/company.js';
 import { shareChartHTML } from '../src/sharechart.js';
+import { tileIndexOf } from '../src/grid.js';
 
 const fresh = (state = 'normal') => { const g = createGame({ world: flatWorld(40, 30) }); g.economy.state = state; return g; };
 const fill = g => { while (issueBond(g).ok); return g.bondList.length; };
@@ -180,7 +181,7 @@ test('a failing rival dissolved: its track, stations and stock vanish', () => {
   assert.equal(world.track.some(b => b), false, 'none left on the map');
   const mine = g.stations.filter(s => s.owner === r.id);
   assert.ok(mine.every(s => s.gone), 'its stations gone');
-  assert.ok(mine.every(s => world.stationAt[s.y * world.w + s.x] < 0), 'and off the map');
+  assert.ok(mine.every(s => world.stationAt[tileIndexOf(world, s)] < 0), 'and off the map');
   assert.equal(companies(g).some(c => c.owner === r.id), false, 'off the exchange: your holding is worthless');
   assert.equal(g.stock.holders[r.id], undefined, 'what it held of you goes back to the public');
   assert.ok(g.news.some(n => n.headline.includes(r.name) && /dissolved/i.test(n.headline)));

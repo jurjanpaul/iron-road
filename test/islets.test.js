@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { generateReal, mapFrame } from '../src/maps/real.js';
 import { EU } from '../src/maps/eu.js';
 import { T } from '../src/world.js';
+import { tileIndex, tileIndexOf } from '../src/grid.js';
 
 const world = generateReal(EU);
 const frame = mapFrame(EU);
@@ -19,7 +20,7 @@ test('the Wadden islands are kept as outlines, smoothed, with no land squares un
     const ring = world.islets.find(r => inside(r, p[0], p[1]));
     assert.ok(ring, `${name} is an islet`);
     assert.ok(ring.length >= 20, `${name}: smoothed (${ring.length} points)`);
-    const i = Math.floor(p[1]) * world.w + Math.floor(p[0]);
+    const i = tileIndex(world, Math.floor(p[0]), Math.floor(p[1]));
     assert.equal(world.terrain[i], T.OCEAN, `${name}: no land square`);
   }
 });
@@ -28,10 +29,10 @@ test('no specks: sea squares around them are not taken for shore', () => {
   for (const [name, [lat, lon]] of Object.entries(ISLANDS)) {
     const [px, py] = frame.project(lat, lon);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const x = Math.floor(px) + dx, y = Math.floor(py) + dy, i = y * world.w + x;
+      const x = Math.floor(px) + dx, y = Math.floor(py) + dy, i = tileIndex(world, x, y);
       if (world.terrain[i] !== T.OCEAN) continue;
       // (a square next to the mainland is shore all right)
-      const nextToLand = [-1, 0, 1].some(ey => [-1, 0, 1].some(ex => world.terrain[(y + ey) * world.w + x + ex] !== T.OCEAN));
+      const nextToLand = [-1, 0, 1].some(ey => [-1, 0, 1].some(ex => world.terrain[tileIndex(world, x + ex, y + ey)] !== T.OCEAN));
       if (nextToLand) continue;
       assert.ok(world.shore[i] <= -0.5 || Math.abs(world.shore[i]) > 3, `${name} ${dx},${dy}: shore ${world.shore[i]}`);
     }
@@ -41,6 +42,6 @@ test('no specks: sea squares around them are not taken for shore', () => {
 test('the mainland is untouched: Amsterdam, Paris and Rome still on land', () => {
   for (const name of ['Amsterdam', 'Paris', 'Rome']) {
     const c = world.cities.find(c => c.name === name);
-    assert.ok(c && world.terrain[c.y * world.w + c.x] !== T.OCEAN, name);
+    assert.ok(c && world.terrain[tileIndexOf(world, c)] !== T.OCEAN, name);
   }
 });

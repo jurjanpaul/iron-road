@@ -18,7 +18,7 @@ test('eastern seaboard: the east edge is mostly ocean, the west mostly land', ()
   const w = generateWorld({ seed: 'coast', w: 96, h: 64 });
   let eastSea = 0, westSea = 0;
   for (let y = 0; y < w.h; y++) {
-    if (w.terrain[y * w.w + w.w - 1] === T.OCEAN) eastSea++;
+    if (w.terrain[tileIndex(w, w.w, y) - 1] === T.OCEAN) eastSea++;
     if (w.terrain[y * w.w] === T.OCEAN) westSea++;
   }
   assert.ok(eastSea > w.h * 0.7, `east sea ${eastSea}`);
@@ -29,8 +29,8 @@ test('cities and industries sit on dry land with unique names', () => {
   const w = generateWorld({ seed: 'towns', w: 96, h: 64 });
   assert.ok(w.cities.length >= 10);
   assert.ok(w.industries.length >= 12);
-  for (const c of w.cities) for (const [x, y] of c.tiles) assert.notEqual(w.terrain[y * w.w + x], T.OCEAN);
-  for (const i of w.industries) assert.ok(![T.OCEAN, T.LAKE].includes(w.terrain[i.y * w.w + i.x]));
+  for (const c of w.cities) for (const [x, y] of c.tiles) assert.notEqual(w.terrain[tileIndex(w, x, y)], T.OCEAN);
+  for (const i of w.industries) assert.ok(![T.OCEAN, T.LAKE].includes(w.terrain[tileIndexOf(w, i)]));
   assert.equal(new Set(w.cities.map(c => c.name)).size, w.cities.length);
   assert.ok(w.river.some(v => v), 'has rivers');
 });
@@ -162,7 +162,7 @@ test('render data: ordered river courses and a signed shoreline field', () => {
   for (const course of w.rivers)
     for (let k = 1; k < course.length; k++) {
       const a = course[k - 1], b = course[k];
-      const dx = Math.abs((a % w.w) - (b % w.w)), dy = Math.abs(Math.floor(a / w.w) - Math.floor(b / w.w));
+      const [ax, ay] = tileXY(w, a), [bx, by] = tileXY(w, b), dx = Math.abs(ax - bx), dy = Math.abs(ay - by);
       assert.equal(dx + dy, 1, 'river steps are 4-adjacent');
     }
   for (let i = 0; i < w.w * w.h; i++) {
@@ -207,6 +207,7 @@ test('tearing up track removes rails but never a station', () => {
 });
 
 import { issueBond, repayBond, nextBondRate, BOND_SIZE } from '../src/game.js';
+import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 
 test('bonds: start with one, issue more at rising rates, up to a limit', () => {
   const g = createGame({ world: flatWorld(10, 10) });
@@ -268,7 +269,7 @@ test('stations allow any departure direction (trains reverse there)', () => {
   assert.ok(findBuildPath(g.world, { x: 10, y: 10 }, { x: 10, y: 4 }), '(the surveyor prefers a curve: test/track-routes.test.js)');
 });
 
-const runsAlongExisting = (w, p) => p.tiles.slice(0, -1).some(([x, y], i) => w.track[y * w.w + x] & (1 << p.dirs[i]));
+const runsAlongExisting = (w, p) => p.tiles.slice(0, -1).some(([x, y], i) => w.track[tileIndex(w, x, y)] & (1 << p.dirs[i]));
 
 test('closing a loop: a second route between connected points is new track', () => {
   const g = createGame({ world: flatWorld(30, 24) });

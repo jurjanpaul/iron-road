@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { generateWorld, flatWorld, T } from '../src/world.js';
 import { findBuildPath, buildPath, hasTrack, ROUTE } from '../src/track.js';
 import { turnOk, opposite } from '../src/dirs.js';
+import { tileIndex } from '../src/grid.js';
 
 const lengthOf = p => p.dirs.reduce((n, d) => n + (d % 2 ? Math.SQRT2 : 1), 0);
 const octile = (a, b) => { const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y); return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy); };
@@ -54,7 +55,7 @@ function network() {
   w.stationAt[10 * 60 + 5] = 0; w.stationAt[10 * 60 + 45] = 1;
   return w;
 }
-const fresh = (w, p) => p.tiles.slice(0, -1).filter(([x, y], i) => !(w.track[y * w.w + x] & (1 << p.dirs[i]))).length;
+const fresh = (w, p) => p.tiles.slice(0, -1).filter(([x, y], i) => !(w.track[tileIndex(w, x, y)] & (1 << p.dirs[i]))).length;
 
 test('a new line follows its own track as far as it helps, then branches off with a smooth fork', () => {
   const w = network();
@@ -63,8 +64,8 @@ test('a new line follows its own track as far as it helps, then branches off wit
   assert.ok(p.cost < findBuildPath(w, { x: 5, y: 10 }, { x: 40, y: 25 }, R).cost * 0.7, 'much cheaper');
   // where it leaves the old line, trains run on without a sharp corner
   p.tiles.slice(1, -1).forEach(([x, y], i) => {
-    const onOld = w.track[y * w.w + x] & (1 << opposite(p.dirs[i]));
-    const leaves = !(w.track[y * w.w + x] & (1 << p.dirs[i + 1]));
+    const onOld = w.track[tileIndex(w, x, y)] & (1 << opposite(p.dirs[i]));
+    const leaves = !(w.track[tileIndex(w, x, y)] & (1 << p.dirs[i + 1]));
     if (onOld && leaves) assert.ok(turnOk(p.dirs[i], p.dirs[i + 1]), `smooth fork at ${x},${y}`);
   });
 });
@@ -74,7 +75,7 @@ test('a new line does not cross existing track when it can go round', () => {
   // from the middle of the line's south side to a town to the north-east: crossing is avoidable by forking
   const p = findBuildPath(w, { x: 20, y: 18 }, { x: 30, y: 2 }, R, { reuse: true });
   const crossings = p.tiles.slice(1, -1).filter(([x, y], i) => {
-    const bits = w.track[y * w.w + x];
+    const bits = w.track[tileIndex(w, x, y)];
     return bits && !(bits & (1 << opposite(p.dirs[i]))) && !(bits & (1 << p.dirs[i + 1]));
   });
   assert.equal(crossings.length, 0, `crosses at ${JSON.stringify(crossings)}`);
@@ -91,7 +92,7 @@ test('nor diagonally across it, in an X between four squares', () => {
     if (d % 2 === 0) return false;
     const [dx, dy] = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]][d];
     const back = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]].findIndex(([a, b]) => a === -dx && b === dy);
-    return (w.track[y * w.w + x + dx] & (1 << back)) !== 0;
+    return (w.track[tileIndex(w, x + dx, y)] & (1 << back)) !== 0;
   });
   assert.equal(xs.length, 0);
 });
@@ -105,7 +106,7 @@ function stationOnLine() {
   return w;
 }
 const natural = (w, x, y, branch) => {
-  const bits = w.track[y * w.w + x];
+  const bits = w.track[tileIndex(w, x, y)];
   return [...Array(8).keys()].some(b => bits & (1 << b) && b !== branch && turnOk(opposite(b), branch));
 };
 

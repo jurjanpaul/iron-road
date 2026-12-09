@@ -8,20 +8,21 @@ import { mapFrame } from '../src/maps/real.js';
 import { T, isWater } from '../src/world.js';
 import { SCENARIOS, createGame } from '../src/game.js';
 import { rivalRoster } from '../src/rivals.js';
+import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 
 const w = generateNL();
 const frame = mapFrame(NL);
-const at = (lat, lon) => { const t = frame.latLonToTile(lat, lon); return w.terrain[t.y * w.w + t.x]; };
+const at = (lat, lon) => { const t = frame.latLonToTile(lat, lon); return w.terrain[tileIndexOf(w, t)]; };
 const town = name => { const c = w.cities.find(c => c.name === name); assert.ok(c, name); return c; };
 function reach(a, b) {
-  const seen = new Uint8Array(w.w * w.h), goal = b.y * w.w + b.x, todo = [a.y * w.w + a.x];
+  const seen = new Uint8Array(w.w * w.h), goal = tileIndexOf(w, b), todo = [tileIndexOf(w, a)];
   seen[todo[0]] = 1;
   while (todo.length) {
     const i = todo.pop();
     if (i === goal) return true;
-    const x = i % w.w, y = Math.floor(i / w.w);
+    const [x, y] = tileXY(w, i);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const nx = x + dx, ny = y + dy, j = ny * w.w + nx;
+      const nx = x + dx, ny = y + dy, j = tileIndex(w, nx, ny);
       if (nx < 0 || ny < 0 || nx >= w.w || ny >= w.h || seen[j] || isWater(w.terrain[j])) continue;
       seen[j] = 1; todo.push(j);
     }
@@ -37,7 +38,7 @@ test('2 km a square, no more than the Netherlands: the box just around the count
   assert.ok(EDGES.west - b.west < 0.06 && EDGES.south - b.south < 0.04 && b.east - EDGES.east < 0.06 && b.north - EDGES.north < 0.04, 'a square or so to spare');
   assert.ok(w.w < 140 && w.h < 165, `${w.w}×${w.h}`);
   for (const name of ['Amsterdam', 'Rotterdam', 'Groningen', 'Den Burg', 'Sluis', 'Kerkrade', 'Winschoten', 'Appingedam', 'Maastricht', 'Antwerpen', 'Emden'])
-    assert.ok(!isWater(w.terrain[town(name).y * w.w + town(name).x]), `${name} on land`);
+    assert.ok(!isWater(w.terrain[tileIndexOf(w, town(name))]), `${name} on land`);
   for (const name of ['Ostend', 'Bruges', 'Liège', 'Verviers', 'Münster', 'Iserlohn', 'Leer', 'Papenburg'])
     assert.equal(w.cities.find(c => c.name === name), undefined, `${name}: off the map`);
 });
@@ -93,7 +94,7 @@ test('a game on it: 1839, in guilders', () => {
 });
 
 test('the rivers that rise off the map flow on it: the Rhine by Cologne, the Scheldt by Ghent, the Maas to the Amer', () => {
-  const river = (lat, lon, r = 2) => { const t = frame.latLonToTile(lat, lon); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (w.river[(t.y + dy) * w.w + t.x + dx]) return true; return false; };
+  const river = (lat, lon, r = 2) => { const t = frame.latLonToTile(lat, lon); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (w.river[tileIndex(w, t.x + dx, t.y + dy)]) return true; return false; };
   assert.ok(river(50.94, 6.97), 'the Rhine at Cologne');
   assert.ok(river(51.05, 3.73), 'the Scheldt at Ghent');
   assert.ok(river(51.7, 4.75), 'the Amer');

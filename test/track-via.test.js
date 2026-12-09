@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { flatWorld } from '../src/world.js';
 import { findBuildPath, routeVia, routeStart } from '../src/track.js';
 import { turnOk } from '../src/dirs.js';
+import { tileIndex } from '../src/grid.js';
 
 const through = (p, pt) => p.tiles.some(([x, y]) => x === pt.x && y === pt.y);
 const smooth = p => p.dirs.every((d, i) => i === 0 || turnOk(p.dirs[i - 1], d));
@@ -38,7 +39,7 @@ test('no waypoints: the same as the direct route; an impossible waypoint: no rou
   const w = flatWorld(40, 40);
   const direct = findBuildPath(w, { x: 5, y: 5 }, { x: 30, y: 30 });
   assert.deepEqual(routeVia(w, { x: 5, y: 5 }, [], { x: 30, y: 30 }).tiles, direct.tiles);
-  w.terrain[20 * w.w + 20] = 0; // water: no track there
+  w.terrain[tileIndex(w, 20, 20)] = 0; // water: no track there
   assert.equal(routeVia(w, { x: 5, y: 5 }, [{ x: 20, y: 20 }], { x: 30, y: 30 }), null);
 });
 

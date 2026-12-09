@@ -5,18 +5,19 @@
 // lost to you, coming in from Berwick.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, placeStation, layTrack, advance } from '../src/game.js';
+import { createGame, layTrack, advance } from '../src/game.js';
 import { findBuildPath, findTrainPath } from '../src/track.js';
 import { addRival } from '../src/rivals.js';
 import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 import { DIRS } from '../src/dirs.js';
 import { NO_OWNER, YOU } from '../src/world.js';
 import { gradeFactor } from '../src/rules.js';
+import { stationNear } from './helpers.js';
 
 function edinburgh() {
   const g = createGame({ map: 'gb', vary: 'war' }), w = g.world;
   const city = n => w.cities.find(c => c.name === n);
-  const st = (c, owner) => { for (let r = 0; r < 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const s = placeStation(g, c.x + dx, c.y + dy, owner); if (s.ok) return s.station; } throw new Error(`no site near ${c.name}`); };
+  const st = (c, owner) => stationNear(g, c, owner);
   const r = addRival(g, { cash: 1e8 });
   const lay = (a, b, opts = {}) => { const p = findBuildPath(w, a, b, r.id, { reuse: true, ...opts }); assert.ok(p, `a way from ${a.name ?? JSON.stringify(a)} to ${b.name ?? JSON.stringify(b)}`); assert.ok(layTrack(g, p, r.id).ok); };
   // its lines from Edinburgh to Glasgow, Perth and Dumfries

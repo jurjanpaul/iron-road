@@ -6,6 +6,7 @@ import { findBuildPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, buyTrain, buyImprovement, advance, availableLocos, IMPROVEMENTS, stopStation } from '../src/game.js';
 import { addRival } from '../src/rivals.js';
 import { DIRS, opposite } from '../src/dirs.js';
+import { tileIndex } from '../src/grid.js';
 
 // A line Ash (10) — Birch (24) — Cedar (38), all on y = 10; and a separate Dale with no track to them.
 function line() {
@@ -65,8 +66,8 @@ test('a train whose first stop has a shop starts right there', () => {
 test('no train without an engine shop connected to its first stop', () => {
   const { g, B, C } = line();
   // cut the line between Ash (the shop) and Birch
-  const { world } = g, i = 10 * world.w + 17;
-  for (let d = 0; d < 8; d++) if (world.track[i] & (1 << d)) world.track[(10 + DIRS[d][1]) * world.w + 17 + DIRS[d][0]] &= ~(1 << opposite(d));
+  const { world } = g, i = tileIndex(world, 17, 10);
+  for (let d = 0; d < 8; d++) if (world.track[i] & (1 << d)) world.track[tileIndex(world, 17 + DIRS[d][0], 10 + DIRS[d][1])] &= ~(1 << opposite(d));
   world.track[i] = 0; g.trackVersion++;
   const cash = g.cash;
   const r = buyTrain(g, loco(g), ['passengers'], [B.id, C.id]);

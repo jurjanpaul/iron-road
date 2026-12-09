@@ -4,12 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateEU, latLonToTile, EU_CITIES } from '../src/maps/eu.js';
 import { T } from '../src/world.js';
+import { tileIndex, tileIndexOf } from '../src/grid.js';
 
 const world = generateEU();
-const at = (lat, lon) => { const { x, y } = latLonToTile(lat, lon); return world.terrain[y * world.w + x]; };
+const at = (lat, lon) => { const { x, y } = latLonToTile(lat, lon); return world.terrain[tileIndex(world, x, y)]; };
 const near = (lat, lon, r, pred) => {
   const { x, y } = latLonToTile(lat, lon);
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pred((y + dy) * world.w + x + dx)) return true;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pred(tileIndex(world, x + dx, y + dy))) return true;
   return false;
 };
 const water = t => t === T.OCEAN || t === T.LAKE;
@@ -59,7 +60,7 @@ test('the cities of 1900, on land, at true distances', () => {
   assert.ok(world.cities.length >= 140, `${world.cities.length} towns`);
   assert.equal(new Set(world.cities.map(c => c.name)).size, world.cities.length);
   assert.equal(EU_CITIES.length, world.cities.length, 'every town found a site');
-  for (const c of world.cities) assert.ok(!water(world.terrain[c.y * world.w + c.x]), `${c.name} on land`);
+  for (const c of world.cities) assert.ok(!water(world.terrain[tileIndexOf(world, c)]), `${c.name} on land`);
   for (const n of ['London', 'Paris', 'Berlin', 'Vienna', 'St. Petersburg', 'Moscow', 'Constantinople']) assert.equal(city(n)?.size, 3, n);
   const d = dist('London', 'Paris');
   assert.ok(d > 26 && d < 32, `London–Paris ${d.toFixed(1)} squares (~344 km)`);

@@ -9,9 +9,10 @@ import { NL } from '../src/maps/nl.js';
 import { US } from '../src/maps/us.js';
 import { EU } from '../src/maps/eu.js';
 import { openIndustries } from '../src/growth.js';
+import { tileIndexOf, tileXY } from '../src/grid.js';
 
 const games = Object.fromEntries(['gb', 'nl', 'us', 'eu'].map(m => [m, createGame({ map: m })]));
-const open = (w, ind) => w.industryAt[ind.y * w.w + ind.x] === ind.id;
+const open = (w, ind) => w.industryAt[tileIndexOf(w, ind)] === ind.id;
 // an industry of this type within `r` squares of the real place
 function near(map, def, type, lat, lon, r = 3) {
   const w = games[map].world, t = mapFrame(def).latLonToTile(lat, lon);
@@ -70,7 +71,7 @@ test('every industry is on dry land, on a square of its own, and named for its t
   for (const [map, { world: w }] of Object.entries(games)) {
     const seen = new Set();
     for (const i of w.industries) {
-      const k = i.y * w.w + i.x;
+      const k = tileIndexOf(w, i);
       assert.ok(!seen.has(k), `${map}: ${i.name} shares its square`);
       seen.add(k);
       assert.ok(w.terrain[k] > 1, `${map}: ${i.name} on land`);
@@ -98,12 +99,13 @@ test('oil is struck in Pennsylvania in 1859: wells and refineries open then, wit
 
 test('a town grown over a well\'s site before 1859: the well opens on the nearest free square', () => {
   const g = createGame({ map: 'us' });
-  const well = g.world.industries.find(i => i.type === 'oilwell'), w = g.world, k = well.y * w.w + well.x;
+  const well = g.world.industries.find(i => i.type === 'oilwell'), w = g.world, k = tileIndexOf(w, well);
   w.cityAt[k] = 0;
   g.date.year = 1859;
   openIndustries(g);
-  assert.ok(open(w, well) && w.cityAt[well.y * w.w + well.x] < 0, 'moved');
-  assert.ok(Math.max(Math.abs(well.x - k % w.w), Math.abs(well.y - Math.floor(k / w.w))) <= 2);
+  assert.ok(open(w, well) && w.cityAt[tileIndexOf(w, well)] < 0, 'moved');
+  const [kx, ky] = tileXY(w, k);
+  assert.ok(Math.max(Math.abs(well.x - kx), Math.abs(well.y - ky)) <= 2);
 });
 
 test('the years go by: the wells open on their own in a game played to 1860', () => {

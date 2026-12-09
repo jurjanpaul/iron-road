@@ -12,6 +12,7 @@ import { DIRS, opposite } from '../src/dirs.js';
 import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, advance, standsAt, stopStation, stopNext, routeOf } from '../src/game.js';
 import { addRival } from '../src/rivals.js';
 import { runWhile, runFor } from './run.js';
+import { tileIndex } from '../src/grid.js';
 
 // your Ash, Birch, Cedar along one line (x 10, 30, 50); a rival's Dale beyond. A train calling at all three.
 function stage() {
@@ -37,7 +38,7 @@ function reversals(g, path) {
     const d2 = DIRS.findIndex(([dx, dy]) => dx === path[k + 1][0] - path[k][0] && dy === path[k + 1][1] - path[k][1]);
     if (d2 === opposite(d1)) out.push(path[k]);
   }
-  return out.filter(([x, y]) => g.world.stationAt[y * g.world.w + x] < 0);
+  return out.filter(([x, y]) => g.world.stationAt[tileIndex(g.world, x, y)] < 0);
 }
 
 test('on its way from Ash to Birch, sent back to Ash: on to Birch, it turns there, and back, without a jump', () => {

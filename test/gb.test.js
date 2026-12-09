@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { generateGB, latLonToTile, GB_CITIES } from '../src/maps/gb.js';
 import { T } from '../src/world.js';
 import { createGame, availableLocos } from '../src/game.js';
+import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 
 const world = generateGB();
-const at = (lat, lon) => { const { x, y } = latLonToTile(lat, lon); return world.terrain[y * world.w + x]; };
+const at = (lat, lon) => { const { x, y } = latLonToTile(lat, lon); return world.terrain[tileIndex(world, x, y)]; };
 const near = (lat, lon, r, pred) => {
   const { x, y } = latLonToTile(lat, lon);
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pred(x + dx, y + dy, (y + dy) * world.w + x + dx)) return true;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pred(x + dx, y + dy, tileIndex(world, x + dx, y + dy))) return true;
   return false;
 };
 const water = t => t === T.OCEAN || t === T.LAKE;
@@ -46,7 +47,8 @@ test('rivers: the Thames, Severn and Trent flow to the sea', () => {
   for (const course of world.rivers) {
     for (let k = 1; k < course.length; k++) {
       const a = course[k - 1], b = course[k];
-      assert.equal(Math.abs((a % world.w) - (b % world.w)) + Math.abs(Math.floor(a / world.w) - Math.floor(b / world.w)), 1, 'steps are 4-adjacent');
+      const [ax, ay] = tileXY(world, a), [bx, by] = tileXY(world, b);
+      assert.equal(Math.abs(ax - bx) + Math.abs(ay - by), 1, 'steps are 4-adjacent');
     }
   }
 });
@@ -54,7 +56,7 @@ test('rivers: the Thames, Severn and Trent flow to the sea', () => {
 test('towns: the real places, on land, at true distances', () => {
   assert.ok(world.cities.length >= 45, `${world.cities.length} towns`);
   assert.equal(new Set(world.cities.map(c => c.name)).size, world.cities.length);
-  for (const c of world.cities) assert.ok(!water(world.terrain[c.y * world.w + c.x]), `${c.name} on land`);
+  for (const c of world.cities) assert.ok(!water(world.terrain[tileIndexOf(world, c)]), `${c.name} on land`);
   const city = n => world.cities.find(c => c.name === n);
   for (const n of ['London', 'Manchester', 'Glasgow', 'Edinburgh', 'Cardiff', 'Belfast']) assert.ok(city(n), n);
   assert.equal(city('London').size, 3);

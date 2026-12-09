@@ -5,12 +5,13 @@ import assert from 'node:assert/strict';
 import { generateUS, latLonToTile, US_CITIES } from '../src/maps/us.js';
 import { T } from '../src/world.js';
 import { createGame, availableLocos } from '../src/game.js';
+import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 
 const world = generateUS();
-const at = (lat, lon) => { const { x, y } = latLonToTile(lat, lon); return world.terrain[y * world.w + x]; };
+const at = (lat, lon) => { const { x, y } = latLonToTile(lat, lon); return world.terrain[tileIndex(world, x, y)]; };
 const near = (lat, lon, r, pred) => {
   const { x, y } = latLonToTile(lat, lon);
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pred(x + dx, y + dy, (y + dy) * world.w + x + dx)) return true;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pred(x + dx, y + dy, tileIndex(world, x + dx, y + dy))) return true;
   return false;
 };
 const water = t => t === T.OCEAN || t === T.LAKE;
@@ -54,7 +55,8 @@ test('rivers: the Hudson, the Ohio, the Susquehanna and the Potomac', () => {
   for (const course of world.rivers)
     for (let k = 1; k < course.length; k++) {
       const a = course[k - 1], b = course[k];
-      assert.equal(Math.abs((a % world.w) - (b % world.w)) + Math.abs(Math.floor(a / world.w) - Math.floor(b / world.w)), 1, 'steps are 4-adjacent');
+      const [ax, ay] = tileXY(world, a), [bx, by] = tileXY(world, b);
+      assert.equal(Math.abs(ax - bx) + Math.abs(ay - by), 1, 'steps are 4-adjacent');
     }
 });
 
@@ -62,7 +64,7 @@ test('towns of 1830: the real places, on land, at true distances', () => {
   assert.ok(world.cities.length >= 70, `${world.cities.length} towns`);
   assert.equal(new Set(world.cities.map(c => c.name)).size, world.cities.length);
   assert.equal(US_CITIES.length, world.cities.length, 'every town found a site');
-  for (const c of world.cities) assert.ok(!water(world.terrain[c.y * world.w + c.x]), `${c.name} on land`);
+  for (const c of world.cities) assert.ok(!water(world.terrain[tileIndexOf(world, c)]), `${c.name} on land`);
   for (const n of ['New York', 'Philadelphia', 'Baltimore', 'Boston']) assert.equal(city(n)?.size, 3, n);
   for (const n of ['Charleston', 'Pittsburgh', 'Albany', 'Richmond', 'Cincinnati', 'Washington', 'Montreal', 'Savannah', 'Chicago']) assert.ok(city(n), n);
   assert.equal(city('Atlanta'), undefined, 'no Atlanta yet in 1830 (founded 1837, as Terminus)');
