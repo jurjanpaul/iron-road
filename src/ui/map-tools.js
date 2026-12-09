@@ -67,93 +67,103 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
     st.dirty = true;
   }
 
+  // a click (or tap) on the map: what the tool in hand does there
   function click(t, pointerType) {
     st.following = null; // a tap on the map stops following (a tap on the train itself follows it again)
     const touch = pointerType !== 'mouse';
-    const confirmFirst = touch && !sameTile(st.pending, t);
     // by touch, the white outline follows every tap, whatever the tool (a mouse's follows the pointer)
     const outlined = st.cursor;
     if (touch) { st.cursor = t; scene.setHover(t); st.lastTile = t; }
-    if (st.tool === 'inspect') {
-      // a double click (or tap) on the same square: also its view in a dialog, as from the focus tab
-      const now = performance.now(), twice = lastInspect && sameTile(lastInspect.t, t) && now - lastInspect.at < 500; // (500 ms: the usual double-click time)
-      lastInspect = twice ? null : { t, at: now };
-      inspect(t);
-      if (twice && st.selected) openFocus(st.selected);
-      return;
-    }
-    if (st.tool === 'track') {
-      if (!st.railhead) {
-        if (hasTrack(game.world, t.x, t.y)) { setRailhead(t); st.dirty = true; return; }
-        // by touch, a first tap off your track starts from the square outlined before, if that is on your track
-        if (touch && outlined && hasTrack(game.world, outlined.x, outlined.y)) { setRailhead(outlined); st.dirty = true; return click(t, pointerType); }
-        return toast(haveStation() ? 'Start from one of your stations or your existing line' : 'Build your first station in a town, then lay track from it', 'warn');
-      }
-      if (sameTile(t, st.railhead)) { st.via = []; st.fixed = null; st.pending = null; previewTrack(null); return; }
-      // by touch, a tap on another square steers the route through the one tapped before (a waypoint); a tap on any
-      // square of the route shown cuts it back to there (the waypoints after it and the last square dropped: it is the
-      // last square now, to steer on from or build to); a tap on the last square again builds
-      if (touch && st.pending && !sameTile(t, st.pending)) {
-        const at = st.preview ? cutAt(st.preview, t) : -1;
-        if (at >= 0) {
-          const i = st.preview.path.tiles.findIndex(([x, y]) => x === t.x && y === t.y);
-          st.fixed = { route: routeStart(game.world, st.preview.path, i), via: at };
-          st.via = st.via.slice(0, at); st.pending = t; previewTrack(t); scene.setHover(t); st.lastTile = t;
-          return toast('Cut back to this square: tap it again to build, or tap on to steer');
-        }
-        const via = [...(st.via ?? []), st.pending], before = st.via;
-        st.via = via; previewTrack(t);
-        if (!st.preview) { st.via = before; previewTrack(st.pending); return toast('No buildable route that way — trains need gentle curves', 'warn'); }
-      }
-      previewTrack(t);
-      if (!st.preview) return toast('No buildable route there — remember trains need gentle curves to join a line', 'warn');
-      if (!st.preview.affordable) return toast(`Not enough cash: this track costs ${money(st.preview.cost)}, you have ${money(game.cash)}`, 'warn');
-      if (!st.preview.path.cost) { // all along existing track: just carry on from there
-        setRailhead(t); st.pending = null; st.via = []; st.fixed = null; scene.setPreview(null); st.preview = null; st.dirty = true;
-        return toast('Already connected: carry on from here');
-      }
-      if (confirmFirst) {
-        st.pending = t; scene.setHover(t);
-        return toast(`Tap again to build for ${money(trackCost(game, st.preview.path))}, or tap more squares to steer the route`);
-      }
-      const r = layTrack(game, st.preview.path);
-      if (!r.ok) return toast(r.error, 'warn');
-      st.railhead = r.railhead; scene.setRailhead(r.railhead); st.pending = null; st.via = []; st.fixed = null;
-      scene.setPreview(null); scene.redrawTrack();
-      toast(r.rateWar ? `Track laid into a competitor’s station — a rate war begins` : `Track laid — ${money(trackCost(game, st.preview.path))}`);
-      st.preview = null; st.dirty = true;
-      return;
-    }
-    if (STATION_TYPES[st.tool]) {
-      // one of your stations: its view, to upgrade it or add improvements
-      const here = game.world.stationAt[tileIndexOf(game.world, t)];
-      if (here >= 0 && game.stations[here].owner === YOU) { st.pending = null; scene.setCatchment(null); return openStation(here); }
-      scene.setCatchment({ ...t, r: STATION_TYPES[st.tool].radius, ok: !stationCheck(t) });
-      const why = stationCheck(t);
-      if (why) { st.lastTile = t; st.pending = null; st.dirty = true; return toast(why, 'warn'); }
-      if (confirmFirst) { st.pending = t; st.lastTile = t; st.dirty = true; return toast(`Tap again to build a ${STATION_TYPES[st.tool].name} for ${money(STATION_TYPES[st.tool].cost)}`); }
-      const first = !haveStation();
-      const r = placeStation(game, t.x, t.y);
-      if (!r.ok) return toast(r.error, 'warn');
-      scene.redrawStations(); scene.setCatchment(null);
-      toast(`${r.station.name} depot opened`);
-      select({ kind: 'station', id: r.station.id });
-      // the first station: on to laying track from it; any later one: back to Survey, with the station in focus
-      if (first) { setTool('track'); st.railhead = t; scene.setRailhead(t); toast('Now lay track from your new station to the next town'); }
-      else setTool('inspect');
-      st.pending = null;
-      // a town newly on your railway: its council may offer to buy new shares
-      const offer = townOffer(game, r.station, window.__townOfferRoll ?? null); // (tests may decide the chance)
-      if (offer) showOffer(offer);
-      return;
-    }
-    if (st.tool === 'remove') {
-      if (confirmFirst && hasTrack(game.world, t.x, t.y)) { st.pending = t; scene.setHover(t); return toast('Tap again to tear up this track'); }
-      const r = tearUp(game, t.x, t.y);
-      if (!r.ok) return toast(r.error, 'warn');
-      scene.redrawTrack(); st.pending = null;
-    }
+    // (by touch, a first tap on a square only shows what a second would do)
+    const tap = { touch, outlined, confirmFirst: touch && !sameTile(st.pending, t), again: () => click(t, pointerType) };
+    if (st.tool === 'inspect') return inspectClick(t);
+    if (st.tool === 'track') return trackClick(t, tap);
+    if (STATION_TYPES[st.tool]) return stationClick(t, tap);
+    if (st.tool === 'remove') return removeClick(t, tap);
   }
+
+  // Survey: what is there, in focus; a double click (or tap) on the same square, its view in a dialog too, as from the
+  // focus tab
+  function inspectClick(t) {
+    const now = performance.now(), twice = lastInspect && sameTile(lastInspect.t, t) && now - lastInspect.at < 500; // (500 ms: the usual double-click time)
+    lastInspect = twice ? null : { t, at: now };
+    inspect(t);
+    if (twice && st.selected) openFocus(st.selected);
+  }
+
+  // Lay Track: a railhead first, then a route from it, surveyed, steered (by touch) and built
+  function trackClick(t, { touch, outlined, confirmFirst, again }) {
+    if (!st.railhead) {
+      if (hasTrack(game.world, t.x, t.y)) { setRailhead(t); st.dirty = true; return; }
+      // by touch, a first tap off your track starts from the square outlined before, if that is on your track
+      if (touch && outlined && hasTrack(game.world, outlined.x, outlined.y)) { setRailhead(outlined); st.dirty = true; return again(); }
+      return toast(haveStation() ? 'Start from one of your stations or your existing line' : 'Build your first station in a town, then lay track from it', 'warn');
+    }
+    if (sameTile(t, st.railhead)) { st.via = []; st.fixed = null; st.pending = null; previewTrack(null); return; }
+    // by touch, a tap on another square steers the route through the one tapped before (a waypoint); a tap on any
+    // square of the route shown cuts it back to there (the waypoints after it and the last square dropped: it is the
+    // last square now, to steer on from or build to); a tap on the last square again builds
+    if (touch && st.pending && !sameTile(t, st.pending)) {
+      const at = st.preview ? cutAt(st.preview, t) : -1;
+      if (at >= 0) {
+        const i = st.preview.path.tiles.findIndex(([x, y]) => x === t.x && y === t.y);
+        st.fixed = { route: routeStart(game.world, st.preview.path, i), via: at };
+        st.via = st.via.slice(0, at); st.pending = t; previewTrack(t); scene.setHover(t); st.lastTile = t;
+        return toast('Cut back to this square: tap it again to build, or tap on to steer');
+      }
+      const via = [...(st.via ?? []), st.pending], before = st.via;
+      st.via = via; previewTrack(t);
+      if (!st.preview) { st.via = before; previewTrack(st.pending); return toast('No buildable route that way — trains need gentle curves', 'warn'); }
+    }
+    previewTrack(t);
+    if (!st.preview) return toast('No buildable route there — remember trains need gentle curves to join a line', 'warn');
+    if (!st.preview.affordable) return toast(`Not enough cash: this track costs ${money(st.preview.cost)}, you have ${money(game.cash)}`, 'warn');
+    if (!st.preview.path.cost) { // all along existing track: just carry on from there
+      setRailhead(t); forgetRoute(); st.dirty = true;
+      return toast('Already connected: carry on from here');
+    }
+    if (confirmFirst) {
+      st.pending = t; scene.setHover(t);
+      return toast(`Tap again to build for ${money(trackCost(game, st.preview.path))}, or tap more squares to steer the route`);
+    }
+    const cost = trackCost(game, st.preview.path), r = layTrack(game, st.preview.path);
+    if (!r.ok) return toast(r.error, 'warn');
+    setRailhead(r.railhead); forgetRoute(); scene.redrawTrack();
+    toast(r.rateWar ? `Track laid into a competitor’s station — a rate war begins` : `Track laid — ${money(cost)}`);
+    st.dirty = true;
+  }
+
+  // Station: a new station on the square (your own: its view, to upgrade it or add improvements)
+  function stationClick(t, { confirmFirst }) {
+    const here = game.world.stationAt[tileIndexOf(game.world, t)];
+    if (here >= 0 && game.stations[here].owner === YOU) { st.pending = null; scene.setCatchment(null); return openStation(here); }
+    scene.setCatchment({ ...t, r: STATION_TYPES[st.tool].radius, ok: !stationCheck(t) });
+    const why = stationCheck(t);
+    if (why) { st.lastTile = t; st.pending = null; st.dirty = true; return toast(why, 'warn'); }
+    if (confirmFirst) { st.pending = t; st.lastTile = t; st.dirty = true; return toast(`Tap again to build a ${STATION_TYPES[st.tool].name} for ${money(STATION_TYPES[st.tool].cost)}`); }
+    const first = !haveStation();
+    const r = placeStation(game, t.x, t.y);
+    if (!r.ok) return toast(r.error, 'warn');
+    scene.redrawStations(); scene.setCatchment(null);
+    toast(`${r.station.name} depot opened`);
+    select({ kind: 'station', id: r.station.id });
+    // the first station: on to laying track from it; any later one: back to Survey, with the station in focus
+    if (first) { setTool('track'); setRailhead(t); toast('Now lay track from your new station to the next town'); }
+    else setTool('inspect');
+    st.pending = null;
+    // a town newly on your railway: its council may offer to buy new shares
+    const offer = townOffer(game, r.station, window.__townOfferRoll ?? null); // (tests may decide the chance)
+    if (offer) showOffer(offer);
+  }
+
+  // Remove Track: the track on the square torn up (by touch, on a second tap)
+  function removeClick(t, { confirmFirst }) {
+    if (confirmFirst && hasTrack(game.world, t.x, t.y)) { st.pending = t; scene.setHover(t); return toast('Tap again to tear up this track'); }
+    const r = tearUp(game, t.x, t.y);
+    if (!r.ok) return toast(r.error, 'warn');
+    scene.redrawTrack(); st.pending = null;
+  }
+
 
   const trainAt = (x, y) => game.trains.find(tr => { const h = scene.trainHead(tr.id); return h && Math.floor(h.x / S) === x && Math.floor(h.y / S) === y; })?.id ?? null;
   function inspect(t) {
@@ -174,6 +184,8 @@ export function createMapTools({ game, scene, st, toast, select, setTool, openSt
 
   // where track goes on from (null: nowhere yet), on the map too
   function setRailhead(t) { st.railhead = t; scene.setRailhead(t); }
+  // no route being steered or shown any more
+  function forgetRoute() { st.pending = null; st.via = []; st.fixed = null; st.preview = null; scene.setPreview(null); }
   // a tool taken up: no route being steered or station site shown; and, unless kept (Lay Track taken up again keeps
   // where its track went on from), no railhead either
   function reset({ keepRailhead = false } = {}) {
