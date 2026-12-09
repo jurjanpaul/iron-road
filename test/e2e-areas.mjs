@@ -12,7 +12,7 @@ export const AREAS = {
   'src/gpu-memory.js': ['redraw'],
   'src/saves-ui.js': ['autosave', 'save', 'title', 'title-phone', 'feedback'],
   // dialogs and panels
-  'src/ui/help.js': ['help'], 'scripts/help-bundle.mjs': ['help'],
+  'src/ui/help.js': ['help', 'help-search'], 'src/ui/help-search.js': ['help-search'], 'scripts/help-bundle.mjs': ['help'],
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],
   'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback', 'panel-layout'],
   'src/ui/news.js': ['stop-press', 'news', 'places', 'dialogs', 'europe'],

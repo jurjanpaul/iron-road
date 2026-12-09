@@ -80,6 +80,11 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   `trains.js`, `game-menu.js`, `finances.js`, `train-dialog.js` (with `route-plan.js`, `route-drag.js` and
   `pick-list.js`: the lists over it), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`,
   `common.js` (with `masthead`, every dialog's newspaper head). `src/title.js` and `src/saves-ui.js`: the title screen (the map is generated only after Begin).
+- Help search (`ui/help-search.js`, MiniSearch): each section (a chapter's opening, each <h2>) a document, the
+  title boosted; every word must match (AND), the last as a prefix; fuzzy only when nothing matches as typed (so
+  "shop" never finds "stop"); a multi-word query's phrase triples a section's score. Results replace the page
+  (`#help.searching`); a result marks its words in the section opened (`mark.found`, gone after 4 s). Escape clears
+  the search before it closes the help. test/help-search.test.js, test/e2e/help-search.mjs.
 - The clock bar over dialogs: with a dialog open (not the title screen) `.clock` is lifted above `#modal` (z 35)
   and the dialog opens below it (`--clock-bottom`, kept by ui.js with a ResizeObserver and on resize); fast, zoom, Game
   and ? rest meanwhile. It stays in reach over a dialog's pick lists too (inside #modal's layer); the help and the Stop

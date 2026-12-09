@@ -598,6 +598,25 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-page ol.keyed > li::before { content: counter(key); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: #a33a2a; color: #fff; font: 700 14px/24px var(--head); text-align: center; }
 .help-page .skip-to { display: inline-block; font-weight: 600; white-space: nowrap; } /* (as the pager's next link, at the top of a page one may skip) */
 .help-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; padding-top: 14px; border-top: 1px solid rgba(40, 30, 18, 0.18); font-weight: 600; }
+/* searching the help: the field in the header, the results in the page's place, the words found marked */
+.help-search { flex: 1 1 0; min-width: 0; max-width: 340px; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid rgba(40, 30, 18, 0.3); border-radius: 8px; background: #fbf6e8; color: rgba(40, 30, 18, 0.55); cursor: text; }
+.help-search:focus-within { border-color: var(--brass); box-shadow: 0 0 0 2px rgba(201, 162, 74, 0.3); }
+.help-search svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.help-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; font: 16px var(--body); color: var(--ink); outline: none; } /* (16px: no zooming in on an iPhone) */
+.help-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; cursor: pointer; background: rgba(40, 30, 18, 0.55);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2l10 10M12 2 2 12' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2l10 10M12 2 2 12' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.help-head .help-book { margin-left: auto; }
+.search-results .count { margin: 4px 0 6px; font-style: italic; color: #5a4a30; }
+.search-results a { display: block; padding: 10px 0 11px; border-bottom: 1px solid rgba(40, 30, 18, 0.14); color: var(--ink); text-decoration: none; }
+.search-results a:hover .t { text-decoration: underline; }
+.search-results .ch { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: #8a6a24; }
+.search-results .t { display: block; font: 700 18px/1.3 var(--head); }
+.search-results p { margin: 3px 0 0; font-size: 15.5px; line-height: 1.4; color: rgba(40, 30, 18, 0.82); }
+.search-results mark, .help-page mark.found { background: rgba(201, 162, 74, 0.38); color: inherit; padding: 0 1px; border-radius: 2px; }
+.help-page mark.found { animation: found-fade 4s ease-in forwards; }
+@keyframes found-fade { 0%, 60% { background: rgba(201, 162, 74, 0.55); } 100% { background: rgba(201, 162, 74, 0); } }
+#help.searching .help-pager { display: none; }
 .help-loading, .help-error { font-style: italic; color: #5a4a30; }
 @media (max-width: 760px) { /* phones: the page alone, the contents behind a button */
   #help { padding: 0; }
