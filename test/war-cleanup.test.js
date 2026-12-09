@@ -11,7 +11,7 @@ import { addRival } from '../src/rivals.js';
 import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 import { DIRS } from '../src/dirs.js';
 import { NO_OWNER, YOU } from '../src/world.js';
-import { GRADE_FACTOR } from '../src/rules.js';
+import { gradeFactor } from '../src/rules.js';
 
 function edinburgh() {
   const g = createGame({ map: 'gb', vary: 'war' }), w = g.world;
@@ -69,8 +69,8 @@ const network = (w, owner, from) => {
   }
   return seen;
 };
-// how long a way takes, in squares on the flat (hills and mountains slow a train down: rules.js GRADE_FACTOR)
-const time = (w, path) => path ? path.slice(1).reduce((t, [x, y], k) => t + Math.hypot(x - path[k][0], y - path[k][1]) / (GRADE_FACTOR[w.terrain[tileIndex(w, x, y)]] ?? 1), 0) : NaN;
+// how long a way takes, in squares on the flat (hills and mountains slow a train down: rules.js gradeFactor)
+const time = (w, path) => path ? path.slice(1).reduce((t, [x, y], k) => t + Math.hypot(x - path[k][0], y - path[k][1]) / gradeFactor(w.terrain[tileIndex(w, x, y)]), 0) : NaN;
 const pathLinks = path => path.slice(1).flatMap(([x, y], k) => { const [px, py] = path[k]; return [`${py}|${px}>${y}|${x}`, `${y}|${x}>${py}|${px}`]; });
 const lose = (g, E) => {
   const war = g.rateWars.find(x => x.stations[1] === E.id);

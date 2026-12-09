@@ -1,8 +1,8 @@
-import { DIRS, opposite, isDiagonal, turnOk } from './dirs.js';
+import { DIRS, opposite, isDiagonal, turnOk, stepLength } from './dirs.js';
 import { T, isWater, NO_OWNER, YOU } from './world.js';
 import { inBounds, tileIndex, tileIndexOf, tileX, tileY, tileXY } from './grid.js';
 import { MinHeap } from './heap.js';
-import { GRADE_FACTOR } from './rules.js';
+import { gradeFactor } from './rules.js';
 
 export const TERRAIN_COST = { [T.CLEAR]: 4000, [T.WOODS]: 6000, [T.HILLS]: 12000, [T.MOUNTAINS]: 25000 };
 export const BRIDGE_COST = 40000;
@@ -150,7 +150,7 @@ export function findBuildPath(world, from, to, owner = YOU, { reuse = false, hea
   const step = (x, y, d, dirIn) => {
     const ni = nextIndex(world, x, y, d);
     if (blocked(ni) || crossesCompetitor(world, x, y, d, owner)) return Infinity;
-    const len = isDiagonal(d) ? Math.SQRT2 : 1;
+    const len = stepLength(d);
     const bend = dirIn === NO_DIR || dirIn === d ? 0 : ROUTE.bend;
     if (linked(world, x, y, d)) return reuse ? ROUTE.length * len + bend : Infinity; // along existing track
     const build = segmentCost(world, x, y, d);
@@ -256,17 +256,16 @@ export function removeTrackAt(world, x, y) {
 // one way along a line can then be reached from the other way too).
 const atStation = world => tile => world.stationAt[tile] >= 0;
 
-// Route along built rails only. Returns list of [x,y] tiles or null.
 // The time a step takes, in squares on the flat: its length, slowed down on the square it runs into (hills to four
 // fifths, mountains to three fifths of a train's speed, as trains.js trainSpeed has it; for every engine alike).
-const stepTime = (world, x, y, d) => (isDiagonal(d) ? 1.414 : 1) / (GRADE_FACTOR[world.terrain[nextIndex(world, x, y, d)]] ?? 1);
+const stepTime = (world, x, y, d) => stepLength(d) / gradeFactor(world.terrain[nextIndex(world, x, y, d)]);
+// a train's step along built rails onto a square `ok` lets it run on: its time (Infinity: no way)
+const trainStep = (world, ok) => (x, y, d) => (linked(world, x, y, d) && ok(nextIndex(world, x, y, d)) ? stepTime(world, x, y, d) : Infinity);
 
 // How long the fastest train route over owner's track takes, in squares on the flat (a diagonal √2, a hill square a
 // quarter more, a mountain square two thirds more: stepTime), or null.
 export function trainPathTime(world, from, to, owner = YOU) {
-  const res = search(world, from, to,
-    (x, y, d) => (linked(world, x, y, d) && world.trackOwner[nextIndex(world, x, y, d)] === owner ? stepTime(world, x, y, d) : Infinity), 1,
-    undefined, undefined, atStation(world));
+  const res = search(world, from, to, trainStep(world, i => world.trackOwner[i] === owner), 1, undefined, undefined, atStation(world));
   return res ? res.cost : null;
 }
 
@@ -275,9 +274,7 @@ export function trainPathTime(world, from, to, owner = YOU) {
 // at a station (one it calls at or passes through), the square it is heading into.
 export function findTrainPath(world, from, to, owner = YOU, also = null) {
   const ok = i => world.trackOwner[i] === owner || !!also?.has(i);
-  const res = search(world, from, to,
-    (x, y, d) => (linked(world, x, y, d) && ok(nextIndex(world, x, y, d)) ? stepTime(world, x, y, d) : Infinity), 1,
-    undefined, undefined, atStation(world));
+  const res = search(world, from, to, trainStep(world, ok), 1, undefined, undefined, atStation(world));
   return res ? res.tiles : null;
 }
 

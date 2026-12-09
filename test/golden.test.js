@@ -8,8 +8,8 @@ import { createGame, advance, placeStation, buyTrain, availableLocos, layTrack, 
 import { findBuildPath } from '../src/track.js';
 
 const EXPECTED = {
-  'snap-a': '05014ae480b15bb1', // the generated test map (a lost rate war leaves the loser only its shortest ways there; an annual report's news names its year, a city's growth and a delivery are front-page news; each stock's highest price in the year kept, for splits; its train put at a station, out of sight, on losing its route)
-  'snap-b': '88fb86c1612233ec', // Great Britain (rivals' trains timed over hills; lost rate wars cleared to the shortest ways; news flagged year and front; each stock's highest price in the year kept; from 1828, with Locomotion No. 1; a rival dissolved in 1835 forfeits its three rate wars)
+  'snap-a': 'ab706071b1c42d75', // the generated test map (a diagonal step timed at exactly √2; a lost rate war leaves the loser only its shortest ways there; an annual report's news names its year, a city's growth and a delivery are front-page news; each stock's highest price in the year kept, for splits; its train put at a station, out of sight, on losing its route)
+  'snap-b': 'b74318563fb2b92a', // Great Britain (diagonals timed at exactly √2; rivals' trains timed over hills; lost rate wars cleared to the shortest ways; news flagged year and front; each stock's highest price in the year kept; from 1828, with Locomotion No. 1; a rival dissolved in 1835 forfeits its three rate wars)
 };
 
 function tenYears(seed, map) {

@@ -2,13 +2,13 @@
 // upkeep and book value. (Their routes as plans: plans.js; where they go: ways.js.)
 import { cash } from './format.js';
 import { announce, spend, openStations } from './company.js';
-import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, IMPROVEMENTS, GRADE_FACTOR } from './rules.js';
+import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, IMPROVEMENTS, gradeFactor } from './rules.js';
 import { hasImp, capFor, loadDays, deliveryRevenue, credit, convertDelivery } from './stations.js';
 import { YOU } from './world.js';
 import { priorityAt, priorityRefit } from './priority.js';
 import { simplifyPlan, planProblem, planOf, routeOf, stopStation, carsNeeded } from './plans.js';
 import { trainRoute, setPath, wayFrom, goOn, headOn, nearestByRail, relocate, nearestStop } from './ways.js';
-import { tileIndex } from './grid.js';
+import { tileIndex, pathLength } from './grid.js';
 
 export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date.year);
 
@@ -20,7 +20,7 @@ export function trainSpeed(train, terrain, scenario) {
   const loaded = train.wagons.length; // (any list of wagons: what matters is how many)
   const pull = Math.min(1, (train.loco.power + 1) / (loaded + 1));
   const base = scenario?.mphFrom, mph = base ? base * Math.sqrt(train.loco.mph / base) : train.loco.mph;
-  return (mph * pull * (GRADE_FACTOR[terrain] ?? 1) * (scenario?.trainPace ?? 1)) / 25;
+  return (mph * pull * gradeFactor(terrain) * (scenario?.trainPace ?? 1)) / 25;
 }
 
 export function engineShopFor(g, first) {
@@ -30,7 +30,7 @@ export function engineShopFor(g, first) {
     if (s === first) return s;
     const path = trainRoute(g, s, first);
     if (!path) continue;
-    const len = path.slice(1).reduce((n, [x, y], k) => n + Math.hypot(x - path[k][0], y - path[k][1]), 0);
+    const len = pathLength(path);
     if (len < bestLen) { best = s; bestLen = len; }
   }
   return best;

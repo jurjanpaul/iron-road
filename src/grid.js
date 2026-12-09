@@ -9,6 +9,8 @@ export const tileIndexOf = (world, p) => tileIndex(world, p.x, p.y);
 export const tileX = (world, i) => i % world.w;
 export const tileY = (world, i) => Math.floor(i / world.w);
 export const tileXY = (world, i) => [tileX(world, i), tileY(world, i)];
+// a path's length, in squares (a diagonal step √2): [[x, y], …]
+export const pathLength = path => path.slice(1).reduce((n, [x, y], k) => n + Math.hypot(x - path[k][0], y - path[k][1]), 0);
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // the nearest of `list` to p; of equally near ones, the first (undefined for an empty list)
 export const nearest = (list, p) => list.reduce((best, c) => (best === undefined || distance(c, p) < distance(best, p) ? c : best), undefined);

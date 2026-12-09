@@ -5,9 +5,9 @@ import { findTrainPath, trainPathTime } from './track.js';
 import { DIRS } from './dirs.js';
 import { openStations } from './company.js';
 import { YOU } from './world.js';
-import { GRADE_FACTOR } from './rules.js';
+import { gradeFactor } from './rules.js';
 import { routeOf } from './plans.js';
-import { tileIndex, tileIndexOf } from './grid.js';
+import { tileIndex, tileIndexOf, pathLength } from './grid.js';
 
 // A train on its way takes up a route anew from where it is: for the first of `first` (stop numbers) it can reach,
 // else the stop it can reach soonest; never reversing on open track (wayFrom). Says if it found a way.
@@ -27,7 +27,7 @@ export function wayFrom(g, train, id) {
   const tiles = findTrainPath(g.world, { x: b[0], y: b[1], dir: dir < 0 ? undefined : dir }, g.stations[id], YOU, contestedFor(g));
   if (!tiles) return null;
   const path = b === a ? tiles : [a, ...tiles];
-  return { path, len: lengthOf(path) - (b === a ? 0 : train.segPos) };
+  return { path, len: pathLength(path) - (b === a ? 0 : train.segPos) };
 }
 // on along a new path from where it is (the path starts at the square behind it), for stop k
 export function goOn(g, train, path, k) {
@@ -40,7 +40,7 @@ export function goOn(g, train, path, k) {
 // fastest ways (hills and mountains slow it down), its own stretch to either end of the square it is on included.
 export function nearestByRail(g, train) {
   const a = train.path[train.seg], b = train.path[train.seg + 1] ?? a, f = train.lengths[train.seg] ? train.segPos / train.lengths[train.seg] : 0;
-  const L = (train.lengths[train.seg] ?? 0) / (GRADE_FACTOR[g.world.terrain[tileIndex(g.world, ...b)]] ?? 1), mine = openStations(g).filter(s => s.owner === YOU);
+  const L = (train.lengths[train.seg] ?? 0) / gradeFactor(g.world.terrain[tileIndex(g.world, ...b)]), mine = openStations(g).filter(s => s.owner === YOU);
   const far = s => {
     const d = [[a, f * L], [b, (1 - f) * L]].map(([[x, y], extra]) => { const n = trainPathTime(g.world, { x, y }, s, YOU); return n == null ? Infinity : n + extra; });
     return Math.min(...d);
@@ -69,12 +69,11 @@ export function nearestStop(g, from, stops) {
   let best = null;
   stops.forEach((id, k) => {
     const path = findTrainPath(g.world, from, g.stations[id], YOU, contestedFor(g));
-    const len = path && lengthOf(path);
+    const len = path && pathLength(path);
     if (path && (!best || len < best.len)) best = { k, path, len };
   });
   return best;
 }
-const lengthOf = path => path.slice(1).reduce((n, [x, y], k) => n + Math.hypot(x - path[k][0], y - path[k][1]), 0);
 const contestedFor = g => new Set(g.rateWars.filter(w => w.owners[0] === YOU).map(w => g.stations[w.stations[1]]).map(s => tileIndexOf(g.world, s)));
 export function setPath(train, path, nextIdx) {
   if (path.length < 2) path = [path[0], path[0]]; // (already there, as after turning at its station: it arrives at once)

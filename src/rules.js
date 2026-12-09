@@ -86,6 +86,8 @@ export const IMPROVEMENTS = {
   yard: { name: 'Switching Yard', cost: 50000, desc: 'Trains load in half the time.' },
 };
 export const GRADE_FACTOR = { [T.HILLS]: 0.8, [T.MOUNTAINS]: 0.6 };
+// a train's speed on a square of `terrain`, as a share of its speed on the flat (the same for every engine and load)
+export const gradeFactor = terrain => GRADE_FACTOR[terrain] ?? 1;
 
 export const DEFAULT_COMPANY = { us: 'Atlantic & Western Railroad', gb: 'Albion & Northern Railway' };
 
