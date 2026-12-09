@@ -27,8 +27,8 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     const reportYear = n => (n.kind === 'report' ? n.headline.match(/\d{4}/)?.[0] : null);
     const item = n => {
       const y = reportYear(n), has = y && game.reports.some(r => String(r.year) === y);
-      return has ? `<button class="news-item report-link" data-report="${y}"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>Open the full report →</p></button>`
-        : `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b>${n.body ? `<p>${linkPlaces(n.body)}</p>` : ''}</div>`;
+      if (has) return `<button class="news-item report-link" data-report="${y}"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>Open the full report →</p></button>`;
+      return adLine(n) ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b>${n.body ? `<p>${linkPlaces(n.body)}</p>` : ''}</div>`;
     };
     const items = [...byYear].map(([y, list]) => `<h3 class="year">${esc(y)}</h3>${list.map(item).join('')}`).join('');
     openModal(`<div class="masthead"><span>Back issues</span><h1>${esc(game.scenario.gazette)}</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
@@ -43,12 +43,9 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
       ${showMe ? '<button class="btn brass" data-show-me>Show me</button> ' : ''}<button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news', pause: !!showMe });
     if (showMe) $('#modal [data-show-me]').onclick = showMe;
   }
-  // the news that came while a dialog was open: one page (a new engine's line unfolds into its advertisement)
+  // the news that came while a dialog was open: one page
   function recap(items) {
-    const line = n => {
-      const head = `<time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b>`, l = adLoco(n);
-      return l ? `<details class="news-ad"><summary class="news-item">${head}<p>See the advertisement</p></summary>${adHtml(l)}</details>` : `<div class="news-item">${head}</div>`;
-    };
+    const line = n => adLine(n) ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b></div>`;
     openModal(`<div class="recap">${masthead(items.at(-1).date)}<h2 class="headline">While you were busy</h2>
       <div class="news-log">${items.map(line).join('')}</div>
       <button class="btn ghost" data-close>Close</button></div>`, 'paper', { help: 'news' });
@@ -59,6 +56,11 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
       <div class="ad-name">The ${esc(l.name)}</div><div class="ad-pic">${locoArt(l, { rail: true })}</div>
       <div class="ad-figs">${esc(l.wheels)} · ${l.mph} miles an hour · draws ${l.power} carriages at speed</div>
       <div class="ad-price">${money(l.price)}</div><div class="ad-where">At any engine shop of your railroad.</div></div>`;
+  // a new engine's line in a list of news (While you were busy, the back issues): it unfolds into its advertisement
+  const adLine = n => {
+    const l = adLoco(n);
+    return l ? `<details class="news-ad"><summary class="news-item"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>See the advertisement</p></summary>${adHtml(l)}</details>` : null;
+  };
   function advert(item) {
     const l = adLoco(item);
     if (!l) return gazette(item);
