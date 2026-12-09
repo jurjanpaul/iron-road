@@ -90,8 +90,8 @@ function unwind(prev, s, cost, w) {
 
 export const linked = (world, x, y, d) => (world.track[y * world.w + x] & (1 << d)) !== 0;
 // A square's track as directions (each bit of world.track[i] a link to the next square that way), and that square.
-export const linksAt = (world, i) => [...Array(8).keys()].filter(d => world.track[i] & (1 << d));
-export const stepFrom = (world, i, d) => i + DIRS[d][1] * world.w + DIRS[d][0];
+const linksAt = (world, i) => [...Array(8).keys()].filter(d => world.track[i] & (1 << d));
+const stepFrom = (world, i, d) => i + DIRS[d][1] * world.w + DIRS[d][0];
 
 // May new track leave (x,y) in direction d? Stations allow anything (trains
 // reverse there); elsewhere a train arriving on existing rails must be able
@@ -105,7 +105,7 @@ export function canLeave(world, x, y, d) {
 
 // May new track arriving in direction d end on (x,y)? Joining a line only
 // counts if trains can run on through without a sharp corner.
-export function canArrive(world, x, y, d) {
+function canArrive(world, x, y, d) {
   const i = y * world.w + x, bits = world.track[i];
   if (world.stationAt[i] >= 0 || !bits) return true;
   for (let b = 0; b < 8; b++) if (bits & (1 << b) && b !== opposite(d) && turnOk(d, b)) return true;

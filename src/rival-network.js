@@ -59,7 +59,7 @@ export function network(g, r) {
 
 // One month of a rival's modelled traffic: each station's supply goes over its track to whichever of its
 // stations accepting it pays best: paid by the distance between them, less the slower the route.
-export function modelMonth(g, r, dist) {
+function modelMonth(g, r, dist) {
   const own = ownStations(g, r);
   let revenue = 0, loads = 0;
   const service = new Map(), earned = new Map();
@@ -88,7 +88,7 @@ export function modelMonth(g, r, dist) {
   }
   return { revenue, loads, service, earned };
 }
-export const modelProfit = m => m.revenue - m.loads * RIVAL_RUN;
+const modelProfit = m => m.revenue - m.loads * RIVAL_RUN;
 
 export function earnings(g, r, controlled = false) {
   const own = ownStations(g, r);

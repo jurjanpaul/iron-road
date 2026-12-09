@@ -73,10 +73,11 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   `units.js` has `S` (pixels a square).
   Destroy removed drawings with `{ children: true, context: true }`, or GPU memory leaks.
 - `src/ui.js`: the frame round the map (toolbar, focus, keys, clicks, the tick); `src/ui/`: `modal.js` (every
-  dialog's frame), `autosave.js`, `panel.js`, `map-tools.js`, `places.js` (links to stations, towns, railroads),
+  dialog's frame), `autosave.js`, `panel.js`, `map-tools.js` (the tools on the map, with
+  their own state: `reset` when a tool is taken up), `places.js` (links to stations, towns, railroads),
   `trains.js`, `game-menu.js`, `finances.js`, `train-dialog.js` (with `route-plan.js`, `route-drag.js` and
   `pick-list.js`: the lists over it), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`,
-  `common.js`. `src/title.js` and `src/saves-ui.js`: the title screen (the map is generated only after Begin).
+  `common.js` (with `masthead`, every dialog's newspaper head). `src/title.js` and `src/saves-ui.js`: the title screen (the map is generated only after Begin).
 - A new game reuses the page: `createUI` clears what a game leaves on it (ticker, message, panel scroll and classes;
   the button icons go in once) and everything that listens is tied to the UI's abort signal (observers included).
 - Phone panel: folded, it measures where the screen's visible bottom is (`visualViewport`, `100svh`,
@@ -303,7 +304,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - A different map sprite for each engine.
 
 - **News over dialogs** (`news.js` process): `announce(g, …, kind, extra)`; `extra.urgent` (a rate war you are in,
-  a takeover threat, a priority shipment) with `extra.show` ({ station } | { stocks: true }). With a dialog open,
+  a takeover threat, a priority shipment) with `extra.show` ({ station } | { stocks: true }); `extra.front` puts
+  news of an otherwise brief kind on the front page (a town grown into a city, a delivered shipment); an annual
+  report's news has `extra.year`. Lists of news (back issues, While you were busy) use one `newsLine`. With a dialog open,
   urgent news is the Stop press slip (`#stop-press`, fixed, over the dialog; the game waits: `st.pressPause`; Show me
   closes the dialog quietly and goes there, dropping held news, which stays in the archive; Later resumes). Other
   news is held (`st.held`) until the dialog closes: then one page (`recap`), or the one item as before (an annual

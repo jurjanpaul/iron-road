@@ -42,7 +42,7 @@ const nearestCity = (g, s) => nearest(g.world.cities, s);
 
 // Tear up the loser's line(s) into a station: along each line out of it, up to the next station or
 // junction, so that lines running elsewhere survive. A plain crossing of another line is passed through.
-export function tearUpLines(g, station, loser) {
+function tearUpLines(g, station, loser) {
   const { world } = g, { w } = world;
   const idx = (x, y) => y * w + x;
   const removed = new Set(), cuts = [];

@@ -14,7 +14,7 @@ export const newBoard = () => ({ mood: 0, prices: [] });
 export const safeFromBoard = g => (g.stock.holders[YOU] ?? 0) * 2 >= g.stock.shares;
 
 // The average yearly return on the stock over the last five years (from the year-end prices).
-export function averageReturn(prices) {
+function averageReturn(prices) {
   const last = prices.slice(-(YEARS + 1));
   const returns = last.slice(1).map((p, i) => p / last[i] - 1);
   return returns.length ? returns.reduce((a, b) => a + b, 0) / returns.length : 0;
