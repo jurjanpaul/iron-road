@@ -5,7 +5,7 @@ import { trackCost, trackSegments } from './construction.js';
 import { stationUpkeep, canPlaceStation } from './stations.js';
 import { TRACK_UPKEEP } from './rules.js';
 import { stationsOf, openStations } from './company.js';
-import { findBuildPath, trainPathLength } from './track.js';
+import { findBuildPath, trainPathTime } from './track.js';
 import { revenueFor } from './economy.js';
 import { climate } from './climate.js';
 import { distance } from './grid.js';
@@ -33,8 +33,9 @@ export function siteIn(g, city, owner) {
 export const RIVAL_CARRY = 0.25;   // share of supply its trains carry
 export const RIVAL_RUN = 3;        // running cost per load per square carried
 export const RIVAL_TRAIN = 3000;   // yearly maintenance of the trains serving one station
-// Distances over its own track between a rival's stations (Infinity where its track does not connect
-// them), cached until the track or its stations change. Not part of the game state.
+// How long its trains take between a rival's stations over its own track, in squares on the flat (the fastest ways:
+// hills and mountains slow them, as yours; Infinity where its track does not connect them), cached until the track or
+// its stations change. Not part of the game state.
 const NETS = new WeakMap();
 const STOP_DELAY = 2; // squares' worth of time lost calling at a station on the way
 export function network(g, r) {
@@ -45,7 +46,7 @@ export function network(g, r) {
     // direct runs between each pair, then routes that call at stations on the way (a train may stop and
     // reverse there, as yours do), with a short delay for each stop
     const k = own.length, D = own.map(() => new Array(k).fill(Infinity));
-    for (let i = 0; i < k; i++) { D[i][i] = 0; for (let j = i + 1; j < k; j++) D[i][j] = D[j][i] = trainPathLength(g.world, own[i], own[j], r.id) ?? Infinity; }
+    for (let i = 0; i < k; i++) { D[i][i] = 0; for (let j = i + 1; j < k; j++) D[i][j] = D[j][i] = trainPathTime(g.world, own[i], own[j], r.id) ?? Infinity; }
     for (let m = 0; m < k; m++) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) {
       const via = D[i][m] + D[m][j] + STOP_DELAY;
       if (via < D[i][j]) D[i][j] = via;
@@ -58,7 +59,7 @@ export function network(g, r) {
 }
 
 // One month of a rival's modelled traffic: each station's supply goes over its track to whichever of its
-// stations accepting it pays best: paid by the distance between them, less the slower the route.
+// stations accepting it pays best: paid by the distance between them as the crow flies, less the longer the way takes.
 function modelMonth(g, r, dist) {
   const own = ownStations(g, r);
   let revenue = 0, loads = 0;

@@ -1,10 +1,11 @@
 // Where trains go: the path to a stop, and a new way for a train on its way. A train reverses only at a station (one it
 // calls at or passes through), never on open track. A train sent to another stop, given a new route, or whose track
 // is torn up, goes on from where it is; with no way on at all (or no track under it), it is put at a station.
-import { findTrainPath, trainPathLength } from './track.js';
+import { findTrainPath, trainPathTime } from './track.js';
 import { DIRS } from './dirs.js';
 import { openStations } from './company.js';
 import { YOU } from './world.js';
+import { GRADE_FACTOR } from './rules.js';
 import { routeOf } from './plans.js';
 import { tileIndex, tileIndexOf } from './grid.js';
 
@@ -35,12 +36,13 @@ export function goOn(g, train, path, k) {
   train.segPos = Math.min(at, train.lengths[0] ?? 0);
   train.stopIdx = (k - 1 + train.route.length) % train.route.length; // (the stop it last left, as the route shows it)
 }
-// Your stations by rail from a train on its way, nearest first (as the track lies now).
+// Your stations by rail from a train on its way, nearest first (as the track lies now): nearest in time, by the
+// fastest ways (hills and mountains slow it down), its own stretch to either end of the square it is on included.
 export function nearestByRail(g, train) {
   const a = train.path[train.seg], b = train.path[train.seg + 1] ?? a, f = train.lengths[train.seg] ? train.segPos / train.lengths[train.seg] : 0;
-  const L = train.lengths[train.seg] ?? 0, mine = openStations(g).filter(s => s.owner === YOU);
+  const L = (train.lengths[train.seg] ?? 0) / (GRADE_FACTOR[g.world.terrain[tileIndex(g.world, ...b)]] ?? 1), mine = openStations(g).filter(s => s.owner === YOU);
   const far = s => {
-    const d = [[a, f * L], [b, (1 - f) * L]].map(([[x, y], extra]) => { const n = trainPathLength(g.world, { x, y }, s, YOU); return n == null ? Infinity : n + extra; });
+    const d = [[a, f * L], [b, (1 - f) * L]].map(([[x, y], extra]) => { const n = trainPathTime(g.world, { x, y }, s, YOU); return n == null ? Infinity : n + extra; });
     return Math.min(...d);
   };
   return mine.map(s => ({ id: s.id, d: far(s) })).filter(x => x.d < Infinity).sort((p, q) => p.d - q.d).map(x => x.id);

@@ -257,17 +257,18 @@ export function removeTrackAt(world, x, y) {
 const atStation = world => tile => world.stationAt[tile] >= 0;
 
 // Route along built rails only. Returns list of [x,y] tiles or null.
-// The length (in squares, diagonals counting √2) of the shortest train route over owner's track, or null.
-export function trainPathLength(world, from, to, owner = YOU) {
-  const res = search(world, from, to,
-    (x, y, d) => (linked(world, x, y, d) && world.trackOwner[nextIndex(world, x, y, d)] === owner ? (isDiagonal(d) ? 1.414 : 1) : Infinity), 1,
-    undefined, undefined, atStation(world));
-  return res ? res.cost : null;
-}
-
 // The time a step takes, in squares on the flat: its length, slowed down on the square it runs into (hills to four
 // fifths, mountains to three fifths of a train's speed, as trains.js trainSpeed has it; for every engine alike).
 const stepTime = (world, x, y, d) => (isDiagonal(d) ? 1.414 : 1) / (GRADE_FACTOR[world.terrain[nextIndex(world, x, y, d)]] ?? 1);
+
+// How long the fastest train route over owner's track takes, in squares on the flat (a diagonal √2, a hill square a
+// quarter more, a mountain square two thirds more: stepTime), or null.
+export function trainPathTime(world, from, to, owner = YOU) {
+  const res = search(world, from, to,
+    (x, y, d) => (linked(world, x, y, d) && world.trackOwner[nextIndex(world, x, y, d)] === owner ? stepTime(world, x, y, d) : Infinity), 1,
+    undefined, undefined, atStation(world));
+  return res ? res.cost : null;
+}
 
 // A train's way: the fastest over built rails (not always the shortest: round the hills can be quicker). `from` may
 // say the way a train arrives at it (`dir`): from a train on its way, which keeps on that way, reversing only

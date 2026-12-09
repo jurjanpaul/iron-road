@@ -53,3 +53,40 @@ test('after a lost rate war the loser keeps the fastest way, the one over the hi
   for (let x = 8; x <= 22; x++) assert.equal(w.track[tileIndex(w, x, 10)], 0, `the hill line goes (${x})`);
   assert.equal(w.track[tileIndex(w, 15, 12)], 0, 'and the branch to the lost station');
 });
+
+// How long the fastest way takes, in squares on the flat: what rivals' modelled trains and "nearest by rail" go by.
+import { trainPathTime } from '../src/track.js';
+test('the time of the fastest way: its length, a hill square counting a quarter more', () => {
+  const { w, A, B } = twoWays();
+  const t = trainPathTime(w, A, B, OWNER);
+  assert.ok(t > 23 && t < 23.75, `the flat detour, about 23.3 (${t})`);
+  for (let x = 8; x <= 22; x++) w.terrain[tileIndex(w, x, 10)] = T.CLEAR;
+  assert.equal(trainPathTime(w, A, B, OWNER), 20, 'on the flat: the straight line, 20');
+});
+
+// A rival's line between two towns: the same line over hills earns it less (its loads arrive later, so pay less)
+// than over flat land.
+import { createGame, placeStation, layTrack } from '../src/game.js';
+import { addCity } from '../src/world.js';
+import { addRival } from '../src/rivals.js';
+import { network, earnings } from '../src/rival-network.js';
+import { findBuildPath } from '../src/track.js';
+function rivalLine(hills) {
+  const w = flatWorld(60, 24);
+  addCity(w, { name: 'Ash', x: 10, y: 10, size: 3 }); addCity(w, { name: 'Elm', x: 40, y: 10, size: 3 });
+  const g = createGame({ world: w });
+  const r = addRival(g); r.cash = 5e6;
+  const a = placeStation(g, 10, 10, r.id).station;
+  assert.ok(layTrack(g, findBuildPath(w, a, { x: 40, y: 10 }, r.id), r.id).ok);
+  const b = placeStation(g, 40, 10, r.id).station;
+  // (the same line either way: the hills come after it is laid)
+  if (hills) { for (let x = 14; x <= 36; x++) for (let y = 8; y <= 12; y++) w.terrain[tileIndex(w, x, y)] = T.HILLS; g.trackVersion++; }
+  return { g, r, a, b };
+}
+test("a rival's trains take the time its line takes: over hills its towns are further apart, and it earns less", () => {
+  const flat = rivalLine(false), hilly = rivalLine(true);
+  const d = x => network(x.g, x.r)(x.a, x.b);
+  assert.ok(d(hilly) > d(flat) * 1.15, `over hills it takes longer (${d(hilly)} vs ${d(flat)})`);
+  const month = x => { const before = x.r.cash; earnings(x.g, x.r); return x.r.cash - before; };
+  assert.ok(month(hilly) < month(flat), `and earns less (${month(hilly)} vs ${month(flat)})`);
+});
