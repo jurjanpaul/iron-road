@@ -56,7 +56,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   - `rivals.js` (a rival's life: chartered, building out, trading, failing, new rivals), `rival-network.js` (its
     network as modelled: towns served and sites, distances over its track, the unseen trains' traffic and earnings,
     links that pay), `ratewars.js`, `operate.js` (railroads you control), `stocks.js` (shares, tender offers,
-    takeovers, share history).
+    splits, the treasury limit, share history), `takeover.js` (taking over a rival you hold a majority of).
   - `save.js`: saves (localStorage only).
   - Still one cycle, and meant: laying track can start a rate war (construction → ratewars), a war can leave a rival
     with nothing (ratewars → rivals: dissolved), and rivals build (rivals → construction).

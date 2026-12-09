@@ -1,12 +1,10 @@
 // The stock market, as in the original: railroads buy and sell stock with their own cash.
 // A railroad may hold its own stock (treasury stock) and other railroads' stock.
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
-import { rivalOf, stationsOf, announce, openStations, stockOf, companyName, companies, cashOf, addCash, endGame, closeCompany } from './company.js';
-import { endWarsBetween } from './ratewars.js';
+import { rivalOf, announce, stockOf, companyName, companies, cashOf, addCash, endGame } from './company.js';
 import { BLOCK, BROKER_FEE } from './rules.js';
-import { fundamentalValue, liquidationValue } from './valuation.js';
+import { fundamentalValue } from './valuation.js';
 import { nextRandom } from './rng.js';
-import { climate } from './climate.js';
 import { YOU } from './world.js';
 
 export { BLOCK, BROKER_FEE }; // (the market's rules: rules.js)
@@ -22,7 +20,8 @@ export const controller = s => Object.entries(s.holders).find(([, n]) => n > s.s
 
 // At least a tenth of a railroad's shares stays outside its treasury: a railroad cannot own (nearly) all of itself.
 export const TREASURY_MAX = 0.9;
-export const treasuryRoom = (s, owner, more) => (s.holders[owner] ?? 0) + more <= s.shares * TREASURY_MAX;
+export const treasurySpace = (s, owner) => Math.max(0, s.shares * TREASURY_MAX - (s.holders[owner] ?? 0)); // shares it may still take in
+export const treasuryRoom = (s, owner, more) => more <= treasurySpace(s, owner);
 const TREASURY_FULL = 'At least 10% of a railroad’s shares must stay outside its treasury';
 
 // `buyer` railroad buys a block of `target` railroad's stock (its own: treasury stock).
@@ -137,50 +136,6 @@ function warnOfRaiders(g) {
 // no one else can get more than half
 export const threatened = g => (g.stock.holders[YOU] ?? 0) < g.stock.shares / 2
   && Object.entries(g.stock.holders).some(([who, n]) => who !== String(YOU) && n >= g.stock.shares * WARN_AT[0]);
-
-// What taking over a railroad brings: shown before the player confirms.
-export function takeoverSummary(g, owner) {
-  const r = rivalOf(g, owner);
-  const holdings = companies(g).filter(c => c.owner !== owner && (c.stock.holders[owner] ?? 0) > 0)
-    .map(c => ({ owner: c.owner, name: c.name, shares: c.stock.holders[owner] }));
-  return {
-    name: r.name,
-    cash: r.cash,
-    bonds: r.bonds,
-    stations: stationsOf(g, owner).length,
-    track: g.world.trackOwner.reduce((n, o) => n + (o === owner), 0),
-    holdings,
-    // your own stock it holds would become treasury stock: no asset
-    holdingsValue: companies(g).reduce((n, c) => n + (c.owner !== owner && c.owner !== YOU ? liquidationValue(c.stock, c.stock.holders[owner] ?? 0) : 0), 0),
-  };
-}
-
-// With a majority of a rival you take it over: its track, stations, cash and debts become yours.
-export function takeOver(g, owner) {
-  const r = rivalOf(g, owner);
-  if (!r?.active) return { ok: false, error: 'No such railroad' };
-  if (controller(r.stock) !== String(YOU)) return { ok: false, error: `You need a majority of ${r.name}'s stock` };
-  const { world } = g;
-  for (let i = 0; i < world.trackOwner.length; i++) if (world.trackOwner[i] === owner) world.trackOwner[i] = 0;
-  for (const st of openStations(g)) if (st.owner === owner) { st.owner = YOU; st.visited = true; } // no first-train news for these
-  g.cash += r.cash;
-  if (r.bonds > 0) g.bondList.push({ amount: r.bonds, rate: 0.06, issued: g.date.year });
-  // the stock it held in other railroads passes to you
-  for (const c of companies(g)) {
-    const n = c.stock.holders[owner];
-    if (!n || c.owner === owner) continue;
-    delete c.stock.holders[owner];
-    // (your own stock, into your treasury: no further than its limit; the rest goes back to the public)
-    const room = c.owner === YOU ? Math.max(0, c.stock.shares * TREASURY_MAX - (c.stock.holders[0] ?? 0)) : n;
-    c.stock.holders[0] = (c.stock.holders[0] ?? 0) + Math.min(n, room);
-  }
-  closeCompany(g, r);
-  announce(g, `${g.company} takes over ${r.name}!`, `${r.president.name} hands over the keys to the railroad.`, 'takeover');
-  // its rate wars with you end (each with the news); those with other railroads are now yours to win or lose
-  endWarsBetween(g, YOU, owner, w => `${g.stations[w.stations[1]].name} is ${g.company}’s, with all of ${r.name}.`);
-  for (const w of g.rateWars) w.owners = w.owners.map(o => (o === owner ? YOU : o));
-  return { ok: true };
-}
 
 // Each railroad's total share value (price × shares) month by month, for the chart:
 // [{ owner, name, from (year × 12 + month of the first value), values: [$...] }]

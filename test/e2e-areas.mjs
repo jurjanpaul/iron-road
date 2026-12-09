@@ -24,7 +24,7 @@ export const AREAS = {
   'src/ui/minimap.js': ['main', 'phone-panel', 'scroll-edges'],
   'src/focus.js': ['focus-scroll', 'places'], 'src/pick.js': ['main', 'mobile'],
   // the business
-  'src/economy.js': ['costs', 'main', 'books', 'chains'], 'src/render/industryart.js': ['chains', 'gb', 'main'], 'src/climate.js': ['costs'], 'src/stocks.js': ['rivals', 'books'],
+  'src/economy.js': ['costs', 'main', 'books', 'chains'], 'src/render/industryart.js': ['chains', 'gb', 'main'], 'src/climate.js': ['costs'], 'src/stocks.js': ['rivals', 'books'], 'src/takeover.js': ['rivals', 'memory'],
   'src/rivals.js': ['rivals', 'main'], 'src/board.js': ['books', 'news', 'bankruptcy'],
   'src/priority.js': ['priority'], 'src/ratewars.js': ['rivals', 'main'], 'src/operate.js': ['rivals', 'main'], 'src/rival-network.js': ['rivals', 'main'], 'src/miles.js': ['rivals', 'priority'], 'src/sharechart.js': ['rivals'], 'src/heap.js': ['main'], 'src/rng.js': ['main', 'save'],
   // track and trains

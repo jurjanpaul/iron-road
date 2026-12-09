@@ -2,7 +2,8 @@
 import { esc, money, byName, currency, fillSheet, patchSheet, dialogNote, companyLink, companyColor } from './common.js';
 import { MONTHS, bookValue, rivalOf, stationsOf, companyName, companies, stockOf, issueBond, repayBond, nextBondRate, canIssueBond, declareBankruptcy, bankruptcyPlan, trackBanned, RESTARTED_SHARES, BOND_SIZE, BOND_RATE_LIMIT } from '../game.js';
 import { MOODS, JUDGED_FROM, safeFromBoard } from '../board.js';
-import { BLOCK, controller, buyShares, sellShares, takeOver, floatOf, treasuryRoom, buyCost, sellProceeds, tender, tenderCost, takeoverSummary } from '../stocks.js';
+import { BLOCK, controller, buyShares, sellShares, floatOf, treasuryRoom, buyCost, sellProceeds, tender, tenderCost } from '../stocks.js';
+import { takeOver, takeoverSummary } from '../takeover.js';
 import { holdingsValue } from '../valuation.js';
 import { operate, operateLimits, operateTargets } from '../operate.js';
 import { servesTown } from '../rival-network.js';

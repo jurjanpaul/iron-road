@@ -23,7 +23,8 @@ import { showTitle } from './title.js';
 // Safari on iPhone and iPad zooms the page on a pinch whatever the page says (the viewport tag, touch-action): its own
 // gesture events, cancelled, keep the game's furniture at its size. (The map's pinch is made of touch events: untouched.)
 for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, e => e.preventDefault(), { passive: false });
-import { takeoverSummary, marketHistory, takeOver } from './stocks.js';
+import { marketHistory } from './stocks.js';
+import { takeoverSummary, takeOver } from './takeover.js';
 
 countMemory(); // (before the graphics start: see gpu-memory.js)
 try { for (const k of ['ironhorse:diag', 'ironhorse:diag-crash']) localStorage.removeItem(k); } catch {} // (the crash log of earlier versions)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { flatWorld, addCity, NO_OWNER } from '../src/world.js';
 import { findBuildPath, findTrainPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, callable, bookValue, STATION_TYPES, CAR_PRICE, routeOf } from '../src/game.js';
-import { takeOver } from '../src/stocks.js';
+import { takeOver } from '../src/takeover.js';
 import { holdingsValue } from '../src/valuation.js';
 import { addRival } from '../src/rivals.js';
 import { servesTown } from '../src/rival-network.js';
@@ -300,7 +300,7 @@ test("winning an inherited rate war brings their station to you, not to the rail
   assert.equal(S.owner, 0);
 });
 
-import { takeoverSummary } from '../src/stocks.js';
+import { takeoverSummary } from '../src/takeover.js';
 
 test('before a takeover you can see what it brings: cash, debts, stations, track and stock held', () => {
   const { game, r, R, B } = contest();

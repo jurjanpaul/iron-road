@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, advance, buyTrain, availableLocos } from '../src/game.js';
-import { takeOver } from '../src/stocks.js';
+import { takeOver } from '../src/takeover.js';
 import { findTrainPath } from '../src/track.js';
 
 // in steady, normal times, so that the comparison is not about the economic climate

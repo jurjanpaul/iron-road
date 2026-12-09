@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, advance, placeStation, layTrack, callable, buyTrain, availableLocos, routeOf, bookValue, standsAt } from '../src/game.js';
 import { findBuildPath } from '../src/track.js';
-import { takeOver } from '../src/stocks.js';
+import { takeOver } from '../src/takeover.js';
 import { dissolveRival } from '../src/rivals.js';
 
 // a rival's station in Maastricht with its line to Aken, your station at Sittard, and your track laid into theirs
