@@ -1,4 +1,4 @@
-// Searching the help (MiniSearch): each section a document (a chapter's opening and each of its headings), its title
+// Searching the help (MiniSearch), and marking the words found, in results and on the page: each section a document (a chapter's opening and each of its headings), its title
 // counting most. Every word typed must be found; the last one as a beginning, so results come while typing. Words found
 // as typed are taken as meant; only when nothing is found are typos forgiven (so "shop" never finds "stop", but
 // "rait war" finds rate wars). With more than one word, sections with the whole phrase come first.
@@ -22,6 +22,8 @@ export function helpSections(book) {
 
 const esc = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 const WORD = /([\p{L}\p{N}]+)/u; // (as the index splits words: "engine's" is "engine" and "s")
+// a word found: one of the terms matched, as the index has them
+const isFound = (word, terms) => terms.includes(word.toLowerCase());
 const word = t => new RegExp(`(?<![\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u');
 
 // Some 150 characters of the text from just before the phrase searched for, or else the first word found, as HTML
@@ -34,7 +36,7 @@ export function snippet(text, terms, length = 150, phrase = null) {
   if (from) from = text.indexOf(' ', from) + 1 || from; // (from a word's beginning)
   let to = Math.min(text.length, from + length);
   if (to < text.length) to = text.lastIndexOf(' ', to) > from ? text.lastIndexOf(' ', to) : to;
-  const part = text.slice(from, to).split(WORD).map((p, k) => (k % 2 && terms.includes(p.toLowerCase()) ? `<mark>${esc(p)}</mark>` : esc(p))).join('');
+  const part = text.slice(from, to).split(WORD).map((p, k) => (k % 2 && isFound(p, terms) ? `<mark>${esc(p)}</mark>` : esc(p))).join('');
   return `${from ? '…' : ''}${part}${to < text.length ? '…' : ''}`;
 }
 
@@ -53,4 +55,26 @@ export function createHelpSearch(book) {
     return results.map(r => ({ ...r, score: r.score * (has(r) ? 3 : 1) })).sort((a, b) => b.score - a.score)
       .map(r => ({ id: r.id, chapter: r.chapter, title: r.title, text: r.text, terms: r.terms, snippet: snippet(r.text, r.terms, 150, phrase || null) }));
   };
+}
+
+// On the page: the words found, marked in the section opened (or a chapter's opening) for a few seconds.
+export function markFound(page, chapter, sid, terms) {
+  const start = sid ? page.querySelector(`#help-${chapter}-${sid}`) : page.firstElementChild;
+  if (!start) return;
+  const marks = [];
+  for (let e = sid ? start.nextElementSibling : start; e && e.tagName !== 'H2' && !e.matches('.help-pager'); e = e.nextElementSibling) {
+    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walk.nextNode()) nodes.push(walk.currentNode);
+    for (const n of nodes) {
+      const parts = n.data.split(WORD);
+      if (!parts.some((w, k) => k % 2 && isFound(w, terms))) continue;
+      const frag = document.createDocumentFragment();
+      parts.forEach((w, k) => {
+        if (k % 2 && isFound(w, terms)) { const m = document.createElement('mark'); m.className = 'found'; m.textContent = w; frag.append(m); marks.push(m); }
+        else if (w) frag.append(w);
+      });
+      n.replaceWith(frag);
+    }
+  }
+  setTimeout(() => { for (const m of marks) if (m.isConnected) m.replaceWith(m.textContent); }, 4000);
 }

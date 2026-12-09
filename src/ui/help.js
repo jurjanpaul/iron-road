@@ -5,7 +5,7 @@
 // The field in the header searches it (help-search.js): results as you type, in the page's place; a result opens its
 // section with the words found marked there for a moment.
 import { esc } from '../format.js';
-import { createHelpSearch } from './help-search.js';
+import { createHelpSearch, markFound } from './help-search.js';
 
 const BASE = () => new URL('help/', document.baseURI).href;
 let loading = null; // the content, once asked for
@@ -119,29 +119,6 @@ async function search(query) {
     ? `${results.length} section${results.length === 1 ? '' : 's'}` : `Nothing found for “${esc(query.trim())}”`}</p>
     ${results.map(r => `<a href="#${r.id}" data-terms="${esc(r.terms.join(' '))}"><span class="ch">${esc(r.chapter)}</span><b class="t">${esc(r.title)}</b><p>${r.snippet}</p></a>`).join('')}</div>`;
   v.el.scrollTop = 0;
-}
-
-// The words found, marked in the section opened (or a chapter's opening) for a few seconds.
-const WORD = /([\p{L}\p{N}]+)/u;
-function markFound(page, chapter, sid, terms) {
-  const start = sid ? page.querySelector(`#help-${chapter}-${sid}`) : page.firstElementChild;
-  if (!start) return;
-  const marks = [];
-  for (let e = sid ? start.nextElementSibling : start; e && e.tagName !== 'H2' && !e.matches('.help-pager'); e = e.nextElementSibling) {
-    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), nodes = [];
-    while (walk.nextNode()) nodes.push(walk.currentNode);
-    for (const n of nodes) {
-      const parts = n.data.split(WORD);
-      if (!parts.some((w, k) => k % 2 && terms.includes(w.toLowerCase()))) continue;
-      const frag = document.createDocumentFragment();
-      parts.forEach((w, k) => {
-        if (k % 2 && terms.includes(w.toLowerCase())) { const m = document.createElement('mark'); m.className = 'found'; m.textContent = w; frag.append(m); marks.push(m); }
-        else if (w) frag.append(w);
-      });
-      n.replaceWith(frag);
-    }
-  }
-  setTimeout(() => { for (const m of marks) if (m.isConnected) m.replaceWith(m.textContent); }, 4000);
 }
 
 function toggleToc(open = !view.el.classList.contains('toc-open')) {
