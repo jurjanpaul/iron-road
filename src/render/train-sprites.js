@@ -87,7 +87,9 @@ export function createTrainSprites({ app, game, layers, onScreen, emitSmoke }) {
       if (st) v.head = { x: (st.x + 0.5) * S, y: (st.y + 0.5) * S, a: 0 };
       return;
     }
-    if (train.state === 'moving' && train.path) {
+    // (a path of one square: sent to where it is, it arrives at once; till then it is drawn standing there)
+    const goesNowhere = train.path?.every(([x, y]) => x === train.path[0][0] && y === train.path[0][1]);
+    if (train.state === 'moving' && train.path && !goesNowhere) {
       if (v.legPath !== train.path) {
         const leg = polyFor(train.path);
         const end = v.trail && v.trail.pts.at(-1);
