@@ -37,6 +37,12 @@ export const cashOf = (g, owner) => (owner === YOU ? g.cash : rivalOf(g, owner).
 export function addCash(g, owner, amount) {
   if (owner === YOU) g.cash += amount; else rivalOf(g, owner).cash += amount;
 }
+// A rival no longer trading (taken over or dissolved): no cash or debts left, and room for a new one in time.
+export function closeCompany(g, r) {
+  r.cash = 0; r.bonds = 0; r.active = false;
+  g.rivalGone = g.day;
+  g.trackVersion++;
+}
 // All railroads still trading: [{ owner, name, stock }]
 export function companies(g) {
   return [{ owner: YOU, name: g.company, stock: g.stock }, ...g.rivals.filter(r => r.active).map(r => ({ owner: r.id, name: r.name, stock: r.stock }))];

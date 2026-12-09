@@ -1,7 +1,8 @@
 // The stock market, as in the original: railroads buy and sell stock with their own cash.
 // A railroad may hold its own stock (treasury stock) and other railroads' stock.
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
-import { rivalOf, stationsOf, announce, openStations, stockOf, companyName, companies, cashOf, addCash, endGame } from './company.js';
+import { rivalOf, stationsOf, announce, openStations, stockOf, companyName, companies, cashOf, addCash, endGame, closeCompany } from './company.js';
+import { endWarsBetween } from './ratewars.js';
 import { BLOCK, BROKER_FEE } from './rules.js';
 import { fundamentalValue, liquidationValue } from './valuation.js';
 import { nextRandom } from './rng.js';
@@ -173,15 +174,11 @@ export function takeOver(g, owner) {
     const room = c.owner === YOU ? Math.max(0, c.stock.shares * TREASURY_MAX - (c.stock.holders[0] ?? 0)) : n;
     c.stock.holders[0] = (c.stock.holders[0] ?? 0) + Math.min(n, room);
   }
-  r.cash = 0; r.bonds = 0; r.active = false;
-  g.rivalGone = g.day; // (a new rival may be chartered in time)
-  // its rate wars with you end (each with the news); those with other railroads are now yours to win or lose
-  const ended = g.rateWars.filter(w => w.owners.includes(0) && w.owners.includes(owner));
-  g.rateWars = g.rateWars.filter(w => !ended.includes(w));
-  for (const w of g.rateWars) w.owners = w.owners.map(o => (o === owner ? YOU : o));
-  g.trackVersion++;
+  closeCompany(g, r);
   announce(g, `${g.company} takes over ${r.name}!`, `${r.president.name} hands over the keys to the railroad.`, 'takeover');
-  for (const w of ended) announce(g, `The rate war in ${g.world.cities[w.city].name} is over`, `${g.stations[w.stations[1]].name} is ${g.company}’s, with all of ${r.name}.`, 'ratewar');
+  // its rate wars with you end (each with the news); those with other railroads are now yours to win or lose
+  endWarsBetween(g, YOU, owner, w => `${g.stations[w.stations[1]].name} is ${g.company}’s, with all of ${r.name}.`);
+  for (const w of g.rateWars) w.owners = w.owners.map(o => (o === owner ? YOU : o));
   return { ok: true };
 }
 

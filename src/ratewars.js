@@ -123,6 +123,12 @@ export function endWar(g, w, why) {
   announce(g, `The rate war in ${g.world.cities[w.city].name} is over`, why, 'ratewar');
 }
 
+// The rate wars between railroads a and b end (each with the news): `why` the reason, or a function of the war giving it.
+export function endWarsBetween(g, a, b, why) {
+  for (const w of g.rateWars.filter(x => !x.done && x.owners.includes(a) && x.owners.includes(b))) endWar(g, w, typeof why === 'function' ? why(w) : why);
+  g.rateWars = g.rateWars.filter(w => !w.done);
+}
+
 // A railroad dissolved in the middle of its rate wars forfeits them (called before its stations vanish): the other
 // side wins at once, taking the station from it, or keeping its own. `why`: the news's reason.
 export function forfeitWars(g, owner, why) {

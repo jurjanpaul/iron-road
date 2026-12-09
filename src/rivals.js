@@ -4,8 +4,8 @@
 import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, controller, controlledBy, BLOCK, BROKER_FEE } from './stocks.js';
 import { trackCost, layTrack } from './construction.js';
 import { placeStation, upgradeStation } from './stations.js';
-import { announce, stationsOf, openStations, companies, companyName } from './company.js';
-import { isLive, warAt, warBan, endWar, scoreRateWars, forfeitWars } from './ratewars.js';
+import { announce, stationsOf, openStations, companies, companyName, closeCompany } from './company.js';
+import { isLive, warAt, warBan, endWarsBetween, scoreRateWars, forfeitWars } from './ratewars.js';
 import { fundamentalValue } from './valuation.js';
 import { servesTown, servedBy, ownStations, siteIn, earnings, planLink } from './rival-network.js';
 import { findBuildPath, pruneTrack, removeOwnersTrack } from './track.js';
@@ -177,11 +177,7 @@ export function rivalsMonthly(g) {
     r.lowMonths = r.stock.price < LOW_PRICE && g.day - (r.founded ?? 0) > GRACE_DAYS ? (r.lowMonths ?? 0) + 1 : 0;
     const ctl = controlledBy(g, r.id);
     // under your control it builds only on your orders, and it is at peace with you
-    if (ctl) {
-      for (const w of g.rateWars.filter(w => w.owners.includes(YOU) && w.owners.includes(r.id)))
-        endWar(g, w, `${g.company} now controls ${r.name}, so the two make peace; ${g.stations[w.stations[1]].name} stays ${companyName(g, w.owners[1])}’s.`);
-      g.rateWars = g.rateWars.filter(w => !w.done);
-    }
+    if (ctl) endWarsBetween(g, YOU, r.id, w => `${g.company} now controls ${r.name}, so the two make peace; ${g.stations[w.stations[1]].name} stays ${companyName(g, w.owners[1])}’s.`);
     else if ((month + r.id) % 6 === 0) expand(g, r); // a new town every six months, cash permitting
     else if ((month + r.id) % 3 === 1) linkUp(g, r); // and links its stations where that pays
     earnings(g, r, ctl);
@@ -223,8 +219,7 @@ export function dissolveRival(g, r, why = 'After years of a falling share price,
   // other rivals' lines into it that now lead nowhere go too (they never leave a line unfinished); yours stay as built
   for (const [o, cuts] of touched) if (o !== YOU) pruneTrack(world, o, cuts, stationsOf(g, o));
   for (const c of companies(g)) delete c.stock.holders[r.id];
-  r.active = false; r.dissolved = true; r.cash = 0; r.bonds = 0;
-  g.rivalGone = g.day;
-  g.trackVersion++;
+  closeCompany(g, r);
+  r.dissolved = true;
   announce(g, `${r.name} dissolved`, `${why} Its track and stations are gone, and its stock is worthless.`, 'rival');
 }
