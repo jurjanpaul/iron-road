@@ -298,6 +298,37 @@ export function pruneTrack(world, owner, cuts, stations) {
   return removed;
 }
 
+// After a lost rate war: the owner's track in the networks that were joined to square `from` (the station lost),
+// stripped down to the shortest ways, as its trains run, between its stations there (of `stations`, those still its).
+// Spurs, loops, dead ends and its lines into the station go; its other networks stay. A link belongs to its plain end:
+// another railroad's line into one of the owner's stations stays. Returns the squares cleared and the links cut
+// ([i, j] pairs of squares, flat).
+export function keepShortestWays(world, owner, from, stations) {
+  const own = i => world.trackOwner[i] === owner;
+  const there = new Set(), todo = [];
+  const reach = i => { if (own(i) && !there.has(i)) { there.add(i); todo.push(i); } };
+  for (const d of linksAt(world, from)) reach(stepFrom(world, from, d));
+  while (todo.length) { const i = todo.pop(); for (const d of linksAt(world, i)) reach(stepFrom(world, i, d)); }
+  // the links on the shortest ways between each two of its stations there
+  const ends = stations.filter(s => there.has(tileIndexOf(world, s))), keep = new Set();
+  for (let a = 0; a < ends.length; a++) for (let b = a + 1; b < ends.length; b++) {
+    const path = findTrainPath(world, ends[a], ends[b], owner) ?? [];
+    for (let k = 1; k < path.length; k++) {
+      const i = tileIndex(world, ...path[k - 1]), j = tileIndex(world, ...path[k]);
+      keep.add(`${i}>${j}`); keep.add(`${j}>${i}`);
+    }
+  }
+  const cut = [], cleared = [];
+  for (const i of there) for (const d of linksAt(world, i)) {
+    const j = stepFrom(world, i, d);
+    if (keep.has(`${i}>${j}`) || !own(world.stationAt[i] < 0 ? i : j)) continue;
+    world.track[i] &= ~(1 << d); world.track[j] &= ~(1 << opposite(d));
+    cut.push(i, j);
+  }
+  for (const i of there) if (world.stationAt[i] < 0 && !world.track[i]) { world.trackOwner[i] = NO_OWNER; cleared.push(i); }
+  return { cleared, cut };
+}
+
 // All of a railroad's track taken up (a dissolved railroad's); returns, for each other railroad, its squares that
 // were joined to it: owner -> squares.
 export function removeOwnersTrack(world, owner) {

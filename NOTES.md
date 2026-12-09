@@ -66,7 +66,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   (Europe 1900, 12 km, 293×261: computers), `nl.js` (2 km); data from `scripts/extract-real.mjs` (Natural Earth;
   the Netherlands' coast from OpenStreetMap, credited in the Help). `world.js` makes the small test map;
   `track.js` pathfinding and track as bits (`linksAt`, `stepFrom`; `pruneTrack`: dead ends and cut-off track,
-  `removeOwnersTrack`), `trackshape.js` shapes. `outlines.js` (title silhouettes) is generated.
+  `removeOwnersTrack`, `keepShortestWays`: after a lost rate war, the loser's networks joined to the station cut down
+  to the shortest train paths between its stations there; ratewars.js `tearUpLines` uses it), `trackshape.js` shapes. `outlines.js` (title silhouettes) is generated.
 - `src/render/`: PixiJS v8. `scene.js` (the stage, its layers, the frame loop) with `track-layer.js` (track in
   blocks), `places.js` (stations, names, badges, priority letters, what is in focus), `overlay.js` (the tool's:
   hover, catchment, surveyed route, railhead), `camera.js`, `input.js`, `train-sprites.js`, `effects.js`,
