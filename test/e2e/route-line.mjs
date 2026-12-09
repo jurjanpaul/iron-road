@@ -1,8 +1,8 @@
 // The route drawn as a route line: a gold line down the left through each stop's numbered dot (the dot is what you drag
 // to move the stop); the station's name as large text (tap it for the list); the speed and the stop's × on its line; the
-// train under it, with a ghost wagon at its back to add a wagon (none when the train is full). A wagon tapped shows its
-// name with a × that takes it off; a tap elsewhere hides it. At the end of the line Add stop (an open dot), then "back to"
-// the first stop.
+// train under it, and under the train's back an Add wagon ▾ button (a small ghost button; none when the train is full).
+// A wagon tapped shows its name with a × that takes it off; a tap elsewhere hides it. At the end of the line Add stop ▾
+// (a ghost button as large as the station names, by an open dot), then "back to" the first stop.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals, addStop, planOnPage, buildStations } from '../browser.mjs';
 
@@ -73,25 +73,28 @@ assert.equal(await etag.locator('button').count(), 0, 'no × (an engine stays)')
 await p.tap('#modal .plan .summary');
 assert.equal(await p.locator('#modal .engine-tag').count(), 0, 'a tap elsewhere hides it');
 
-// the train under it, the ghost wagon at its back (left); no Add wagon button, no × under the wagons
-assert.equal(await p.locator('#modal .add-wagon').count(), 0, 'no Add wagon button');
+// the train under it, and under its back (left) Add wagon ▾: a small ghost button; no × under the wagons
+assert.equal(await p.locator('#modal .ghost-wagon').count(), 0, 'no ghost wagon');
 assert.equal(await p.locator('#modal .wagon-x').count(), 0, 'no × until a wagon is tapped');
-const first = await p.$eval(`${card(0)} .train`, t => t.firstElementChild.className);
-assert.match(first, /ghost-wagon/, 'the ghost wagon first: at the back');
-const ghost = await box(`${card(0)} .ghost-wagon`), wagon = await box(`${card(0)} .train .w`);
-assert.ok(Math.abs(ghost.y + ghost.height - (wagon.y + wagon.height)) < 2, 'on the same track as the wagons');
-assert.ok(ghost.x >= name.x - 1, 'the train right of the line, under the name');
-await p.click(`${card(0)} .ghost-wagon`);
+const addW = `${card(0)} .add-wagon`;
+assert.match(await p.textContent(addW), /^Add wagon\s*▾$/, 'Add wagon, with the list triangle');
+assert.equal(await p.getAttribute(addW, 'class'), 'btn ghost small add-wagon', 'the game’s own small ghost button');
+const train0 = await box(`${card(0)} .train`), aw = await box(addW);
+assert.ok(Math.abs(aw.x - train0.x) < 1.5, 'under the back of the train, in line with it');
+assert.ok(aw.y >= train0.y + train0.height && aw.y - (train0.y + train0.height) < 10, 'just under it');
+assert.ok(aw.height <= 32, `not tall (${aw.height})`);
+assert.ok(aw.x >= name.x - 1, 'the train right of the line, under the name');
+await p.click(addW);
 await p.waitForSelector('#modal .wagons-pop');
 const had = (await planOnPage(p))[0].wagons.length;
 await p.click('#modal [data-wagon-choice="coal"]');
-assert.equal((await planOnPage(p))[0].wagons.length, had + 1, 'the ghost wagon adds a wagon');
+assert.equal((await planOnPage(p))[0].wagons.length, had + 1, 'Add wagon adds a wagon');
 
-// a full train: no ghost wagon (and the trains keep their scale)
+// a full train: no Add wagon (and the trains keep their scale)
 const MAX = await p.evaluate(() => window.__game.api.MAX_CARS);
-while ((await planOnPage(p))[0].wagons.length < MAX) { await p.click(`${card(0)} .ghost-wagon`); await p.click('#modal [data-wagon-choice="coal"]'); }
-assert.equal(await p.locator(`${card(0)} .ghost-wagon`).count(), 0, 'full: no ghost wagon');
-assert.equal(await p.locator(`${card(1)} .ghost-wagon`).count(), 1, 'the others still have one');
+while ((await planOnPage(p))[0].wagons.length < MAX) { await p.click(addW); await p.click('#modal [data-wagon-choice="coal"]'); }
+assert.equal(await p.locator(addW).count(), 0, 'full: no Add wagon');
+assert.equal(await p.locator(`${card(1)} .add-wagon`).count(), 1, 'the others still have one');
 
 // a wagon tapped: its name with a × (that takes it off); a tap elsewhere hides it
 const n0 = (await planOnPage(p))[1].wagons.length;
@@ -112,6 +115,11 @@ assert.equal((await planOnPage(p))[1].wagons.length, n0 - 1, 'its × takes it of
 const add = await box('#modal .route-end [data-add-stop]'), openDot = await box('#modal .route-end .dot.open');
 assert.ok(Math.abs(openDot.x + openDot.width / 2 - lineX) < 1.5, 'Add stop’s dot on the line');
 assert.ok(Math.abs(add.y + add.height / 2 - (openDot.y + openDot.height / 2)) < 6, 'beside it');
+assert.match(await p.textContent('#modal .route-end [data-add-stop]'), /^Add stop\s*▾$/, 'Add stop, with the list triangle');
+assert.match(await p.getAttribute('#modal .route-end [data-add-stop]', 'class'), /\bbtn ghost\b/, 'a ghost button');
+const font = sel => p.$eval(sel, el => { const c = getComputedStyle(el); return `${c.fontFamily} ${c.fontWeight} ${c.fontSize}`; });
+assert.equal(await font('#modal .route-end [data-add-stop]'), await font(`${card(0)} .station-pick`), 'as large as the station names');
+assert.ok(Math.abs(add.x - name.x) < 1.5, 'in line with the station names');
 assert.equal(await p.locator('#modal .route-end .route-back .dot svg').count(), 1, 'its arrow drawn, not a character (an emoji on an iPhone)');
 assert.doesNotMatch(await p.textContent('#modal .route-end .route-back'), /↩/);
 const lineColor = await p.$eval(card(0), el => getComputedStyle(el, '::before').backgroundColor);
@@ -120,7 +128,7 @@ assert.match(await p.textContent('#modal .route-end .route-back'), new RegExp(`b
 
 // the wagons the train needs: of each kind the most any stop has, added up (said by kind); the price counts those
 {
-  await p.click(`${card(2)} .ghost-wagon`); await p.click('#modal [data-wagon-choice="mail"]');
+  await p.click(`${card(2)} .add-wagon`); await p.click('#modal [data-wagon-choice="mail"]');
   const plan = await planOnPage(p), most = {};
   for (const st of plan) { const here = {}; for (const c of st.wagons) here[c] = (here[c] ?? 0) + 1; for (const [c, n] of Object.entries(here)) most[c] = Math.max(most[c] ?? 0, n); }
   const need = Object.values(most).reduce((a, b) => a + b, 0), longest = Math.max(...plan.map(st => st.wagons.length));
