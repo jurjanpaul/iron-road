@@ -178,6 +178,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* modals */
 #modal { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; background: rgba(8, 12, 10, 0.62); padding: 0 16px; animation: fade 0.25s; }
 #modal[hidden] { display: none; }
+/* With a dialog open the clock bar stays above it, live, so the pause is always at hand: the dialog opens below it
+   (--clock-bottom, set by ui.js), the strip beside the bar dimmed like the rest; zoom, Game and ? rest meanwhile.
+   (Not over the title screen.) */
+body:has(#modal:not([hidden]) > .sheet:not(.intro-sheet)) .clock { z-index: 35; }
+body:has(#modal:not([hidden]) > .sheet:not(.intro-sheet)) :is(.clock .zoom, #game-btn, #help-btn) { opacity: 0.3; pointer-events: none; }
+body:has(#modal:not([hidden]) > .sheet:not(.intro-sheet))::after { content: ''; position: fixed; inset: 0 0 auto; z-index: 30; height: var(--clock-bottom, 0px); background: rgba(8, 12, 10, 0.62); }
+#modal:has(> .sheet:not(.intro-sheet)) { top: var(--clock-bottom, 0px); }
 #modal::before, #modal::after, #help::before, #help::after { content: ''; flex: none; height: 16px; } /* (room above and below the sheet: sticky parts meet the window's edge) */
 @keyframes fade { from { opacity: 0; } }
 .sheet { position: relative; display: flex; flex-direction: column; flex: none; margin: auto; overflow: clip; border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); animation: rise 0.35s cubic-bezier(.2, .9, .3, 1.1); }

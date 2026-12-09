@@ -99,6 +99,11 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#zoom-out').onclick = () => scene.zoomBy(1 / 1.4);
   $('#finance-btn').onclick = () => openFinances();
   const sheet = bottomSheet(ac.signal);
+  // where the clock bar ends: dialogs open below it, so it stays in reach over them (style.css)
+  const clockBottom = () => document.documentElement.style.setProperty('--clock-bottom', `${Math.ceil($('.clock').getBoundingClientRect().bottom)}px`);
+  const clockSize = new ResizeObserver(clockBottom);
+  clockSize.observe($('.clock'));
+  window.addEventListener('resize', clockBottom, sig);
   $('#date').onclick = openNewsLog;
   $('#news-btn').onclick = openNewsLog;
   $('#trains-btn').onclick = () => openTrainList();
@@ -305,5 +310,5 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   setTool('inspect');
   renderLedger(); // the date and cash at once, in the game's currency (not the page's placeholder)
-  return { tick, destroy: () => { ac.abort(); clearTimeout(toastTimer); closeModal(); closeHelp(); }, following: () => st.following, stopFollowing: () => (st.following = null) }; // (the last two for tests)
+  return { tick, destroy: () => { ac.abort(); clockSize.disconnect(); clearTimeout(toastTimer); closeModal(); closeHelp(); }, following: () => st.following, stopFollowing: () => (st.following = null) }; // (the last two for tests)
 }

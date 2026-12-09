@@ -84,7 +84,9 @@ assert.equal(await cardTop(0), first, 'the stop where it was');
 const wagons = await p.locator('#modal .plan-stop[data-k="0"] .w').count();
 await tapAt('#modal [data-pick-wagon="0"]');
 await p.screenshot({ path: 'shots/route-plan-phone-wagons.png' });
-await p.touchscreen.tap(180, 40);
+// (the clock bar stays in reach over the list too: pause; the tap beside the list, below the bar)
+assert.ok(await p.evaluate(() => { const r = document.querySelector('#speed [data-speed="0"]').getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('#speed'); }), 'the pause in reach over the list');
+await p.touchscreen.tap(180, await p.evaluate(() => document.querySelector('.clock').getBoundingClientRect().bottom + 30));
 await p.waitForTimeout(250);
 assert.equal(await p.locator('#modal .pick-pop').count(), 0, 'closed');
 assert.equal(await p.locator('#modal .plan-stop[data-k="0"] .w').count(), wagons, 'and nothing else');

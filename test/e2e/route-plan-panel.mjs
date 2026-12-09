@@ -115,7 +115,7 @@ await p.screenshot({ path: 'shots/route-plan-panel-keyboard.png' });
 await p.evaluate(() => { window.__keyboard = 0; window.visualViewport.dispatchEvent(new Event('resize')); });
 await p.waitForTimeout(200);
 assert.ok(Math.abs(await p.evaluate(() => document.querySelector('#modal .pick-pop').getBoundingClientRect().bottom) - box.bottom) < 1, 'keyboard gone: back down');
-// typing, the field in focus: the list at the top of the screen, growing down, so the matches left sit near the top,
+// typing, the field in focus: the list at the top of the screen (below the clock bar), growing down, so the matches left sit near the top,
 // clear of the keyboard; also where the browser does not report the keyboard (as in some apps' web views: here
 // __keyboard stays 0), and with its bar of suggestions over the list's foot
 {
@@ -127,17 +127,17 @@ assert.ok(Math.abs(await p.evaluate(() => document.querySelector('#modal .pick-p
   const t = await p.evaluate(() => {
     const pop = document.querySelector('#modal .pick-pop').getBoundingClientRect();
     const shown = [...document.querySelectorAll('#modal .pick-pop [data-station-choice]')].filter(b => !b.parentElement.hidden);
-    return { top: pop.top, bottom: pop.bottom, last: shown.at(-1)?.getBoundingClientRect().bottom, n: shown.length };
+    return { top: pop.top, bottom: pop.bottom, last: shown.at(-1)?.getBoundingClientRect().bottom, n: shown.length, bar: document.querySelector('.clock').getBoundingClientRect().bottom };
   });
   assert.ok(t.n >= 1, `some matches (${JSON.stringify(t)})`);
-  assert.ok(t.top <= 24, `at the top of the screen (${JSON.stringify(t)})`);
+  assert.ok(t.top >= t.bar && t.top <= t.bar + 24, `at the top of the screen, just below the clock bar (which stays in reach) (${JSON.stringify(t)})`);
   assert.ok(t.last <= 667 * 0.45, `the last match well clear of the keyboard (${JSON.stringify(t)})`);
   await p.screenshot({ path: 'shots/route-plan-panel-typing.png' });
   // the reported keyboard up as well: still at the top, all of it above the keyboard
   await p.evaluate(() => { window.__keyboard = 300; window.visualViewport.dispatchEvent(new Event('resize')); });
   await p.waitForTimeout(200);
   const k = await p.evaluate(() => document.querySelector('#modal .pick-pop').getBoundingClientRect());
-  assert.ok(k.top <= 24 && k.bottom <= 667 - 300, `at the top, above the keyboard (${k.top}, ${k.bottom})`);
+  assert.ok(k.top >= t.bar && k.top <= t.bar + 24 && k.bottom <= 667 - 300, `at the top, above the keyboard (${k.top}, ${k.bottom})`);
   // done typing (the field left, the keyboard gone): back down
   await p.fill(field, '');
   await p.evaluate(() => { document.activeElement.blur(); window.__keyboard = 0; window.visualViewport.dispatchEvent(new Event('resize')); });

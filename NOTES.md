@@ -80,6 +80,10 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   `trains.js`, `game-menu.js`, `finances.js`, `train-dialog.js` (with `route-plan.js`, `route-drag.js` and
   `pick-list.js`: the lists over it), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`,
   `common.js` (with `masthead`, every dialog's newspaper head). `src/title.js` and `src/saves-ui.js`: the title screen (the map is generated only after Begin).
+- The clock bar over dialogs: with a dialog open (not the title screen) `.clock` is lifted above `#modal` (z 35)
+  and the dialog opens below it (`--clock-bottom`, kept by ui.js with a ResizeObserver and on resize); zoom, Game and ?
+  rest meanwhile. It stays in reach over a dialog's pick lists too (inside #modal's layer); the help and the Stop
+  press cover it (both pause the game). test/e2e/pause-over-dialog.mjs.
 - A new game reuses the page: `createUI` clears what a game leaves on it (ticker, message, panel scroll and classes;
   the button icons go in once) and everything that listens is tied to the UI's abort signal (observers included).
 - Phone panel: folded, it measures where the screen's visible bottom is (`visualViewport`, `100svh`,

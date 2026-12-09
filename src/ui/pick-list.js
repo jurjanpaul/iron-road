@@ -26,6 +26,8 @@ export function placeList(root) {
 }
 function place(pop, root) {
   const under = pop.dataset.under && root.querySelector(pop.dataset.under);
+  // (the top it may reach: a dialog's lists stop at the clock bar above it, which stays in reach; see style.css)
+  const ceiling = Math.max(0, pop.closest('#modal')?.getBoundingClientRect().top ?? 0);
   if (matchMedia('(max-width: 600px)').matches) {
     // (what the screen shows: the page less what lies below it, out of sight or under the keyboard, which on an iPhone
     // covers the page without shortening it; with the keyboard up, the list may take nearly all that is left)
@@ -34,8 +36,9 @@ function place(pop, root) {
     const shown = innerHeight - hidden - (vv?.offsetTop ?? 0);
     pop.style.left = pop.style.top = '';
     if (pop.contains(document.activeElement) && document.activeElement.matches('input')) {
-      const room = keyboard ? shown - 2 * GAP : Math.min(shown, innerHeight / 2) - 2 * GAP;
-      pop.style.top = `calc(${(vv?.offsetTop ?? 0) + GAP}px + env(safe-area-inset-top))`; pop.style.bottom = 'auto';
+      const from = Math.max(vv?.offsetTop ?? 0, ceiling), lost = from - (vv?.offsetTop ?? 0); // (under the bar)
+      const room = (keyboard ? shown - 2 * GAP : Math.min(shown, innerHeight / 2) - 2 * GAP) - lost;
+      pop.style.top = ceiling ? `${from + GAP}px` : `calc(${from + GAP}px + env(safe-area-inset-top))`; pop.style.bottom = 'auto';
       pop.style.maxHeight = `${Math.round(room)}px`;
       return;
     }
@@ -50,7 +53,7 @@ function place(pop, root) {
   pop.style.bottom = pop.style.maxHeight = '';
   const a = (under || root.querySelector(pop.dataset.for))?.getBoundingClientRect();
   if (!a) return;
-  const w = pop.offsetWidth, below = innerHeight - a.bottom, above = a.top;
+  const w = pop.offsetWidth, below = innerHeight - a.bottom, above = a.top - ceiling;
   // (no room for all of it on either side: as much as fits on the roomier side, the rest scrolls)
   if (pop.offsetHeight > Math.max(below, above) - 12) pop.style.maxHeight = `${Math.max(below, above) - 12}px`;
   const h = pop.offsetHeight;
@@ -59,7 +62,7 @@ function place(pop, root) {
   const right = Math.min(innerWidth, pop.closest('.sheet')?.getBoundingClientRect().right ?? innerWidth) - 8;
   const left = a.left + w > right ? a.right - w : a.left;
   pop.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
-  pop.style.top = `${Math.max(8, top)}px`;
+  pop.style.top = `${Math.max(ceiling + 8, top)}px`;
 }
 
 // The open list stays placed as the dialog scrolls or the window changes (and above the keyboard: on an iPhone it
