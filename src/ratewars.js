@@ -1,8 +1,8 @@
 // Rate wars: a railroad that lays track into a competitor's station fights it for the town for a year; the better-served
-// side takes the station, and the loser's track around it is torn up (down to its shortest ways between its other stations). Also what changing hands means for your trains.
+// side takes the station, and the loser's track around it is torn up (down to its fastest ways between its other stations). Also what changing hands means for your trains.
 import { changeRoute } from './trains.js';
 import { trackLost, nearestByRail } from './ways.js';
-import { keepShortestWays } from './track.js';
+import { keepFastestWays } from './track.js';
 import { routeOf, routeWithout } from './plans.js';
 import { announce, rivalOf, stationsOf, companyName, endGame } from './company.js';
 import { MONTHS } from './rules.js';
@@ -40,14 +40,14 @@ export function startRateWar(g, station, challenger) {
 const nearestCity = (g, s) => nearest(g.world.cities, s);
 
 // After a lost war the loser's track is cleared from around the station, so it is not in the winner's way: in each of
-// its networks that was joined to the station only the shortest ways between its stations there stay (track.js
-// keepShortestWays); spurs, loops, dead ends and its lines into the station go. Its other networks stay as they are.
+// its networks that was joined to the station only the fastest ways between its stations there stay (track.js
+// keepFastestWays); spurs, loops, dead ends and its lines into the station go. Its other networks stay as they are.
 function tearUpLines(g, station, loser) {
   const { world } = g;
   // (for your trains on their way, your stations nearest by rail as the track lies before: one whose track goes from
   // under it is put at the nearest left)
   const nearest = new Map(loser === YOU ? g.trains.filter(t => t.state === 'moving').map(t => [t.id, nearestByRail(g, t)]) : []);
-  const { cleared, cut } = keepShortestWays(world, loser, tileIndexOf(world, station), stationsOf(g, loser));
+  const { cleared, cut } = keepFastestWays(world, loser, tileIndexOf(world, station), stationsOf(g, loser));
   const removed = new Set(cleared), gone = new Set();
   for (let k = 0; k < cut.length; k += 2) gone.add(`${cut[k]}>${cut[k + 1]}`).add(`${cut[k + 1]}>${cut[k]}`);
   // the loser's own trains on their way over it: on another way from where they are, or put at the station nearest

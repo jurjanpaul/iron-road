@@ -2,6 +2,7 @@ import { DIRS, opposite, isDiagonal, turnOk } from './dirs.js';
 import { T, isWater, NO_OWNER, YOU } from './world.js';
 import { inBounds, tileIndex, tileIndexOf, tileX, tileY, tileXY } from './grid.js';
 import { MinHeap } from './heap.js';
+import { GRADE_FACTOR } from './rules.js';
 
 export const TERRAIN_COST = { [T.CLEAR]: 4000, [T.WOODS]: 6000, [T.HILLS]: 12000, [T.MOUNTAINS]: 25000 };
 export const BRIDGE_COST = 40000;
@@ -264,12 +265,17 @@ export function trainPathLength(world, from, to, owner = YOU) {
   return res ? res.cost : null;
 }
 
-// `from` may say the way a train arrives at it (`dir`): from a train on its way, which keeps on that way, reversing only
+// The time a step takes, in squares on the flat: its length, slowed down on the square it runs into (hills to four
+// fifths, mountains to three fifths of a train's speed, as trains.js trainSpeed has it; for every engine alike).
+const stepTime = (world, x, y, d) => (isDiagonal(d) ? 1.414 : 1) / (GRADE_FACTOR[world.terrain[nextIndex(world, x, y, d)]] ?? 1);
+
+// A train's way: the fastest over built rails (not always the shortest: round the hills can be quicker). `from` may
+// say the way a train arrives at it (`dir`): from a train on its way, which keeps on that way, reversing only
 // at a station (one it calls at or passes through), the square it is heading into.
 export function findTrainPath(world, from, to, owner = YOU, also = null) {
   const ok = i => world.trackOwner[i] === owner || !!also?.has(i);
   const res = search(world, from, to,
-    (x, y, d) => (linked(world, x, y, d) && ok(nextIndex(world, x, y, d)) ? (isDiagonal(d) ? 1.414 : 1) : Infinity), 1,
+    (x, y, d) => (linked(world, x, y, d) && ok(nextIndex(world, x, y, d)) ? stepTime(world, x, y, d) : Infinity), 1,
     undefined, undefined, atStation(world));
   return res ? res.tiles : null;
 }
@@ -299,17 +305,17 @@ export function pruneTrack(world, owner, cuts, stations) {
 }
 
 // After a lost rate war: the owner's track in the networks that were joined to square `from` (the station lost),
-// stripped down to the shortest ways, as its trains run, between its stations there (of `stations`, those still its).
+// stripped down to the fastest ways, as its trains run (findTrainPath), between its stations there (of `stations`, those still its).
 // Spurs, loops, dead ends and its lines into the station go; its other networks stay. A link belongs to its plain end:
 // another railroad's line into one of the owner's stations stays. Returns the squares cleared and the links cut
 // ([i, j] pairs of squares, flat).
-export function keepShortestWays(world, owner, from, stations) {
+export function keepFastestWays(world, owner, from, stations) {
   const own = i => world.trackOwner[i] === owner;
   const there = new Set(), todo = [];
   const reach = i => { if (own(i) && !there.has(i)) { there.add(i); todo.push(i); } };
   for (const d of linksAt(world, from)) reach(stepFrom(world, from, d));
   while (todo.length) { const i = todo.pop(); for (const d of linksAt(world, i)) reach(stepFrom(world, i, d)); }
-  // the links on the shortest ways between each two of its stations there
+  // the links on the fastest ways between each two of its stations there
   const ends = stations.filter(s => there.has(tileIndexOf(world, s))), keep = new Set();
   for (let a = 0; a < ends.length; a++) for (let b = a + 1; b < ends.length; b++) {
     const path = findTrainPath(world, ends[a], ends[b], owner) ?? [];

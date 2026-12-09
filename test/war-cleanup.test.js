@@ -1,5 +1,5 @@
 // After a lost rate war the loser's track around the lost station is cleared thoroughly, so it is not in the winner's
-// way: in each of the loser's networks that was joined to the station, only what lies on a shortest way between two of
+// way: in each of the loser's networks that was joined to the station, only what lies on a fastest way (as trains run) between two of
 // its remaining stations stays. Spurs, loops and dead ends near the station go; its other networks are left alone.
 // (As on the screenshot: a rival's lines meeting at Edinburgh, with a loop and a dead-end branch near the station,
 // lost to you, coming in from Berwick.)
@@ -11,6 +11,7 @@ import { addRival } from '../src/rivals.js';
 import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 import { DIRS } from '../src/dirs.js';
 import { NO_OWNER, YOU } from '../src/world.js';
+import { GRADE_FACTOR } from '../src/rules.js';
 
 function edinburgh() {
   const g = createGame({ map: 'gb', vary: 'war' }), w = g.world;
@@ -68,6 +69,8 @@ const network = (w, owner, from) => {
   }
   return seen;
 };
+// how long a way takes, in squares on the flat (hills and mountains slow a train down: rules.js GRADE_FACTOR)
+const time = (w, path) => path ? path.slice(1).reduce((t, [x, y], k) => t + Math.hypot(x - path[k][0], y - path[k][1]) / (GRADE_FACTOR[w.terrain[tileIndex(w, x, y)]] ?? 1), 0) : NaN;
 const pathLinks = path => path.slice(1).flatMap(([x, y], k) => { const [px, py] = path[k]; return [`${py}|${px}>${y}|${x}`, `${y}|${x}>${py}|${px}`]; });
 const lose = (g, E) => {
   const war = g.rateWars.find(x => x.stations[1] === E.id);
@@ -76,13 +79,13 @@ const lose = (g, E) => {
   assert.ok(!g.rateWars.includes(war), 'the war is over');
 };
 
-test('a lost station: the loser keeps only its shortest ways between its remaining stations there', () => {
+test('a lost station: the loser keeps only its fastest ways between its remaining stations there', () => {
   const { g, w, r, E, G, P, D, L, R, spur } = edinburgh();
   const kept = [[G, P], [G, D], [P, D]];
-  // what the shortest ways would be once Edinburgh is no longer its: they must not get any longer
+  // what the fastest ways would be once Edinburgh is no longer its: they must not get any slower
   const e = tileIndexOf(w, E);
   E.owner = YOU; w.trackOwner[e] = YOU;
-  const before = kept.map(([a, b]) => findTrainPath(w, a, b, r.id)?.length);
+  const before = kept.map(([a, b]) => time(w, findTrainPath(w, a, b, r.id)));
   E.owner = r.id; w.trackOwner[e] = r.id;
   assert.ok(before.every(n => n > 0), `ways between its stations without Edinburgh (${before})`);
   const there = links(w, r.id);
@@ -95,14 +98,14 @@ test('a lost station: the loser keeps only its shortest ways between its remaini
   // nothing of its own still leads into Edinburgh
   const [ex, ey] = tileXY(w, e);
   for (let d = 0; d < 8; d++) if (w.track[e] & (1 << d)) assert.notEqual(w.trackOwner[tileIndex(w, ex + DIRS[d][0], ey + DIRS[d][1])], r.id, 'no line of the loser into Edinburgh');
-  // every piece of its track left there is on a shortest way between two of its stations, and those ways are as short
+  // every piece of its track left there is on a fastest way between two of its stations, and those ways are as fast
   const squares = new Set([G, P, D].flatMap(s => [...network(w, r.id, tileIndexOf(w, s))]));
   const left = links(w, r.id, squares);
   const used = new Set();
   kept.forEach(([a, b], k) => {
     const path = findTrainPath(w, a, b, r.id);
     assert.ok(path, `${a.name} still reaches ${b.name}`);
-    assert.equal(path.length, before[k], `${a.name} to ${b.name} as short as before`);
+    assert.ok(Math.abs(time(w, path) - before[k]) < 1e-9, `${a.name} to ${b.name} as fast as before (${time(w, path)} vs ${before[k]})`);
     for (const l of pathLinks(path)) used.add(l.split('>').map(t => { const [y, x] = t.split('|'); return tileIndex(w, +x, +y); }).join('>'));
   });
   const extra = [...left].filter(l => !used.has(l));
@@ -134,5 +137,5 @@ test('a station lost by you: your own network round it cleared the same way', ()
   const mine = g.stations.filter(s => s.owner === YOU && squares.has(tileIndexOf(W, s)));
   const used = new Set();
   for (const a of mine) for (const b of mine) if (a.id < b.id) for (const l of pathLinks(findTrainPath(W, a, b, YOU) ?? [])) used.add(l.split('>').map(t => { const [y, x] = t.split('|'); return tileIndex(W, +x, +y); }).join('>'));
-  assert.deepEqual([...links(W, YOU, squares)].filter(l => !used.has(l)), [], 'only your shortest ways between your stations there are left');
+  assert.deepEqual([...links(W, YOU, squares)].filter(l => !used.has(l)), [], 'only your fastest ways between your stations there are left');
 });
