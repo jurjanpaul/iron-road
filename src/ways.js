@@ -47,6 +47,26 @@ export function nearestByRail(g, train) {
   };
   return mine.map(s => ({ id: s.id, d: far(s) })).filter(x => x.d < Infinity).sort((p, q) => p.d - q.d).map(x => x.id);
 }
+// Each of your trains on its way: your stations nearest it by rail, nearest first, as the track lies now (taken before
+// track is torn up: where a train is put if its way goes from under it). train id -> station ids
+export const nearestBefore = g => new Map(g.trains.filter(t => t.state === 'moving').map(t => [t.id, nearestByRail(g, t)]));
+
+// Track torn up (`cleared` squares, `cut` links as [i, j] pairs, flat): your trains on their way over it go another
+// way from where they are, or are put at the station that was nearest (`nearest`, from nearestBefore). A train on a
+// link taken out, between two squares that stay, is as one on track gone from under it.
+export function trainsOffGoneTrack(g, cleared, cut, nearest) {
+  const removed = new Set(cleared), gone = new Set();
+  for (let k = 0; k < cut.length; k += 2) gone.add(`${cut[k]}>${cut[k + 1]}`).add(`${cut[k + 1]}>${cut[k]}`);
+  if (!cut.length) return;
+  for (const t of g.trains) {
+    if (t.state !== 'moving' || !t.path) continue;
+    const at = t.path.map(([x, y]) => tileIndex(g.world, x, y));
+    if (!at.some((i, k) => removed.has(i) || (k && gone.has(`${at[k - 1]}>${i}`)))) continue;
+    const under = gone.has(`${at[t.seg]}>${at[t.seg + 1]}`) ? new Set([...removed, at[t.seg], at[t.seg + 1]]) : removed;
+    trackLost(g, t, under, nearest.get(t.id) ?? []);
+  }
+}
+
 // Put at a station (the track under it gone, or no way on it may take): out of sight there; from there it sets off
 // as a new train would, if its route takes it anywhere (departFrom), and otherwise waits, out of sight, for one that
 // does. No station at all: it waits where it is, out of sight.

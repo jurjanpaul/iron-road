@@ -1,13 +1,13 @@
 // Rate wars: a railroad that lays track into a competitor's station fights it for the town for a year; the better-served
 // side takes the station, and the loser's track around it is torn up (down to its fastest ways between its other stations). Also what changing hands means for your trains.
 import { changeRoute } from './trains.js';
-import { trackLost, nearestByRail } from './ways.js';
+import { nearestBefore, trainsOffGoneTrack } from './ways.js';
 import { keepFastestWays } from './track.js';
 import { routeOf, routeWithout } from './plans.js';
 import { announce, rivalOf, stationsOf, companyName, endGame } from './company.js';
 import { MONTHS } from './rules.js';
 import { YOU } from './world.js';
-import { nearest, tileIndex, tileIndexOf } from './grid.js';
+import { nearest, tileIndexOf } from './grid.js';
 import { dissolveRival } from './rivals.js';
 import { priorityLost } from './priority.js';
 
@@ -43,24 +43,10 @@ const nearestCity = (g, s) => nearest(g.world.cities, s);
 // its networks that was joined to the station only the fastest ways between its stations there stay (track.js
 // keepFastestWays); spurs, loops, dead ends and its lines into the station go. Its other networks stay as they are.
 function tearUpLines(g, station, loser) {
-  const { world } = g;
-  // (for your trains on their way, your stations nearest by rail as the track lies before: one whose track goes from
-  // under it is put at the nearest left)
-  const nearest = new Map(loser === YOU ? g.trains.filter(t => t.state === 'moving').map(t => [t.id, nearestByRail(g, t)]) : []);
-  const { cleared, cut } = keepFastestWays(world, loser, tileIndexOf(world, station), stationsOf(g, loser));
-  const removed = new Set(cleared), gone = new Set();
-  for (let k = 0; k < cut.length; k += 2) gone.add(`${cut[k]}>${cut[k + 1]}`).add(`${cut[k + 1]}>${cut[k]}`);
-  // the loser's own trains on their way over it: on another way from where they are, or put at the station nearest
-  // (a train on a link taken out, between two squares that stay, is as one on track gone from under it)
-  if (loser === YOU && cut.length) for (const t of g.trains) {
-    if (t.state !== 'moving' || !t.path) continue;
-    const at = t.path.map(([x, y]) => tileIndex(world, x, y));
-    if (!at.some((i, k) => removed.has(i) || (k && gone.has(`${at[k - 1]}>${i}`)))) continue;
-    const under = gone.has(`${at[t.seg]}>${at[t.seg + 1]}`) ? new Set([...removed, at[t.seg], at[t.seg + 1]]) : removed;
-    trackLost(g, t, under, nearest.get(t.id) ?? []);
-  }
+  const nearest = loser === YOU ? nearestBefore(g) : null; // (your trains' stations nearest by rail, as the track lies now)
+  const { cleared, cut } = keepFastestWays(g.world, loser, tileIndexOf(g.world, station), stationsOf(g, loser));
+  if (loser === YOU) trainsOffGoneTrack(g, cleared, cut, nearest);
   g.trackVersion++;
-  return removed.size;
 }
 
 function transfer(g, station, owner) {
