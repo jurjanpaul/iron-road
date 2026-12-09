@@ -580,6 +580,9 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-page th, .help-page td { text-align: left; padding: 5px 12px 5px 0; border-bottom: 1px solid rgba(40, 30, 18, 0.15); vertical-align: top; }
 .help-page th { font-weight: 700; color: #5a4a30; }
 .help-page kbd { font: 600 14px var(--body); border: 1px solid rgba(40, 30, 18, 0.35); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fbf6e8; }
+.help-page dl { margin: 10px 0 18px; } /* (questions and answers: When things go wrong) */
+.help-page dt { margin-top: 14px; font-family: var(--head); font-weight: 700; }
+.help-page dd { margin: 3px 0 0 18px; }
 .help-page .tip { background: rgba(47, 93, 80, 0.1); border-left: 4px solid var(--green); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 12px 0; }
 .help-page .example { background: rgba(201, 162, 74, 0.14); border-left: 4px solid var(--brass); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 12px 0; }
 .help-page .example > b:first-child, .help-page .tip > b:first-child { display: block; font-family: var(--head); margin-bottom: 2px; }
@@ -593,6 +596,7 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-page ol.keyed { list-style: none; padding-left: 0; counter-reset: key; }
 .help-page ol.keyed > li { counter-increment: key; padding-left: 36px; position: relative; }
 .help-page ol.keyed > li::before { content: counter(key); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: #a33a2a; color: #fff; font: 700 14px/24px var(--head); text-align: center; }
+.help-page .skip-to { display: inline-block; font-weight: 600; white-space: nowrap; } /* (as the pager's next link, at the top of a page one may skip) */
 .help-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; padding-top: 14px; border-top: 1px solid rgba(40, 30, 18, 0.18); font-weight: 600; }
 .help-loading, .help-error { font-style: italic; color: #5a4a30; }
 @media (max-width: 760px) { /* phones: the page alone, the contents behind a button */

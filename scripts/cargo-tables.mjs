@@ -1,4 +1,4 @@
-// The help's tables of cargo (help/chapters/06-cargo.html), from the game's own economy: node scripts/cargo-tables.mjs
+// The help's tables of cargo (help/chapters/07-cargo.html), from the game's own economy: node scripts/cargo-tables.mjs
 // prints them; paste them over the old ones when the economy changes.
 import { CARGO, INDUSTRY, ECONOMIES, isMill, yieldsOf, usesOf, industryName, industryPlural } from '../src/economy.js';
 

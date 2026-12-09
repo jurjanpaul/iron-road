@@ -13,7 +13,7 @@ const links = c => [...c.html.matchAll(/href="#([^"]+)"/g)].map(m => m[1]);
 test('a book: an introduction first, chapters on every part of the game, the differences from the original, credits', () => {
   assert.equal(chapters[0].id, 'introduction');
   for (const id of ['getting-started', 'installing', 'screen', 'track', 'stations', 'trains', 'cargo', 'money', 'stock-market', 'rivals', 'news', 'maps',
-    'saving', 'controls', 'differences', 'known-issues', 'credits'])
+    'saving', 'controls', 'tips', 'trouble', 'differences', 'known-issues', 'credits'])
     assert.ok(ids.has(id), `a chapter on ${id}`);
   // (the known issues are as many as there are: one will do)
   for (const c of chapters) assert.ok(c.title && c.sections.length >= (c.id === 'known-issues' ? 1 : 2), `${c.id}: a title and sections`);
