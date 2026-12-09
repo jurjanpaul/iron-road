@@ -620,6 +620,9 @@ a.place:hover { text-decoration-color: currentColor; }
 .help-loading, .help-error { font-style: italic; color: #5a4a30; }
 @media (max-width: 760px) { /* phones: the page alone, the contents behind a button */
   #help { padding: 0; }
+  .help-head { gap: 6px; padding: 10px 46px 10px 10px; } /* (a little tighter: room for the search field) */
+  .help-head .close-x { right: 6px; }
+  .help-search { padding: 0 8px; gap: 5px; }
   .help-sheet { min-height: 100%; margin: 0; border-radius: 0; }
   #help::before, #help::after { display: none; }
   .help-contents { display: inline-block; }
