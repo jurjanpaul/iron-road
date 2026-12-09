@@ -79,10 +79,10 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const ui = { game, openModal, closeModal, toast, renderLedger, select, setTool, linkPlaces };
   const openFinances = tab => showFinances(ui, tab);
   const news = createNews(ui, {
-    st, scene, focusPlace, openFinances, openError: errors.openError,
+    st, scene, focusPlace, openFinances, openError: errors.openError, signal: ac.signal,
     onOver: n => { gameOver(n); overBanner(n); if (STORE) deleteSave(STORE, 'auto'); }, // (nothing left to continue)
   });
-  const { openNewsLog, annualReport } = news;
+  const { openNewsLog } = news;
   // (a new train starts at your station in focus)
   const openTrainDialog = existing => showTrainDialog(ui, existing, { first: !existing && st.selected?.kind === 'station' ? st.selected.id : null });
 
@@ -99,14 +99,6 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#zoom-out').onclick = () => scene.zoomBy(1 / 1.4);
   $('#finance-btn').onclick = () => openFinances();
   const sheet = bottomSheet(ac.signal);
-  $('#modal').addEventListener('click', e => {
-    const err = e.target.closest('.news-log [data-error-news]');
-    if (err) { const n = game.news.find(x => String(x.id) === err.dataset.errorNews); if (n) errors.openError(n); return; }
-    const link = e.target.closest('.news-log [data-report]');
-    if (!link) return;
-    const rep = game.reports.find(r => String(r.year) === link.dataset.report);
-    if (rep) annualReport(rep, { back: openNewsLog });
-  }, sig);
   $('#date').onclick = openNewsLog;
   $('#news-btn').onclick = openNewsLog;
   $('#trains-btn').onclick = () => openTrainList();

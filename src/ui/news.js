@@ -14,7 +14,24 @@ const LOCO_SVG = `<svg class="engraving" viewBox="0 0 220 90"><g fill="none" str
 <path d="M170 62l20 12h-34"/><circle cx="60" cy="68" r="10"/><circle cx="92" cy="68" r="10"/><circle cx="128" cy="72" r="6"/><circle cx="146" cy="72" r="6"/>
 <path d="M60 68h32M44 30c-10-12 4-22 18-18 6-10 24-6 24 4 14-2 18 12 6 16"/></g></svg>`;
 
-export function createNews({ game, openModal, closeModal, toast, linkPlaces }, { st, scene, focusPlace, openFinances, openError, onOver }) {
+export function createNews({ game, openModal, closeModal, toast, linkPlaces }, { st, scene, focusPlace, openFinances, openError, onOver, signal }) {
+  // a headline, its places links (a town growing: the town, not its station)
+  const headline = n => linkPlaces(n.headline, { preferCity: n.kind === 'growth' });
+  // a line in a list of news (the back issues; While you were busy, `brief`: no body). An annual report's opens the
+  // year's report, something gone wrong's what to do, a new engine's unfolds into its advertisement.
+  const newsLine = (n, { brief = false } = {}) => reportLine(n) ?? errorLine(n) ?? adLine(n)
+    ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${headline(n)}</b>${n.body && !brief ? `<p>${linkPlaces(n.body)}</p>` : ''}</div>`;
+  const reportLine = n => (n.kind === 'report' && game.reports.some(r => r.year === n.year)
+    ? `<button class="news-item report-link" data-report="${n.year}"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>Open the full report →</p></button>` : null);
+  // something gone wrong (errors.js)
+  const errorLine = n => (n.kind === 'error' ? `<button class="news-item report-link" data-error-news="${n.id}"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>What to do →</p></button>` : null);
+  $('#modal').addEventListener('click', e => {
+    const err = e.target.closest('.news-log [data-error-news]'), rep = e.target.closest('.news-log [data-report]');
+    const n = err && game.news.find(x => String(x.id) === err.dataset.errorNews), r = rep && game.reports.find(x => String(x.year) === rep.dataset.report);
+    if (n) openError(n);
+    if (r) annualReport(r, { back: openNewsLog });
+  }, { signal });
+
   // the news archive: every headline so far, newest first, by year
   function openNewsLog() {
     const byYear = new Map();
@@ -23,13 +40,7 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
       if (!byYear.has(y)) byYear.set(y, []);
       byYear.get(y).push(n);
     }
-    // an annual report opens that year's full report
-    const item = n => {
-      const y = n.kind === 'report' ? n.year : null, has = y != null && game.reports.some(r => r.year === y);
-      if (has) return `<button class="news-item report-link" data-report="${y}"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>Open the full report →</p></button>`;
-      return errorLine(n) ?? adLine(n) ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b>${n.body ? `<p>${linkPlaces(n.body)}</p>` : ''}</div>`;
-    };
-    const items = [...byYear].map(([y, list]) => `<h3 class="year">${esc(y)}</h3>${list.map(item).join('')}`).join('');
+    const items = [...byYear].map(([y, list]) => `<h3 class="year">${esc(y)}</h3>${list.map(n => newsLine(n)).join('')}`).join('');
     openModal(`<div class="masthead"><span>Back issues</span><h1>${esc(game.scenario.gazette)}</h1><span>${MONTHS[game.date.month]} ${game.date.year}</span></div><div class="rule"></div>
       <div class="news-log">${items || '<p class="save-empty">No news yet.</p>'}</div>
       <button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news' });
@@ -38,15 +49,14 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
   const masthead = date => `<div class="masthead"><span>Est. ${game.startYear ?? 1830}</span><h1>${esc(game.scenario.gazette)}</h1><span>${esc(date)}</span></div><div class="rule"></div>`;
   // a news item. Urgent (showMe given): the game waits while it is open, and Show me goes there
   function gazette(item, { showMe } = {}) {
-    openModal(`${masthead(item.date)}${LOCO_SVG}<h2 class="headline">${linkPlaces(item.headline, { preferCity: item.kind === 'growth' })}</h2><p class="dek">${linkPlaces(item.body)}</p>
+    openModal(`${masthead(item.date)}${LOCO_SVG}<h2 class="headline">${headline(item)}</h2><p class="dek">${linkPlaces(item.body)}</p>
       ${showMe ? '<button class="btn brass" data-show-me>Show me</button> ' : ''}<button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news', pause: !!showMe });
     if (showMe) $('#modal [data-show-me]').onclick = showMe;
   }
   // the news that came while a dialog was open: one page
   function recap(items) {
-    const line = n => errorLine(n) ?? adLine(n) ?? `<div class="news-item"><time>${esc(n.date)}</time><b>${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}</b></div>`;
     openModal(`<div class="recap">${masthead(items.at(-1).date)}<h2 class="headline">While you were busy</h2>
-      <div class="news-log">${items.map(line).join('')}</div>
+      <div class="news-log">${items.map(n => newsLine(n, { brief: true })).join('')}</div>
       <button class="btn ghost" data-close>Close</button></div>`, 'paper', { help: 'news' });
   }
   // a new engine on the market: an advertisement of the day
@@ -60,8 +70,6 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     const l = adLoco(n);
     return l ? `<details class="news-ad"><summary class="news-item"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>See the advertisement</p></summary>${adHtml(l)}</details>` : null;
   };
-  // something gone wrong (errors.js): its line opens what to do, with the details to copy
-  const errorLine = n => (n.kind === 'error' ? `<button class="news-item report-link" data-error-news="${n.id}"><time>${esc(n.date)}</time><b>${esc(n.headline)}</b><p>What to do →</p></button>` : null);
   function advert(item) {
     const l = adLoco(item);
     if (!l) return gazette(item);
@@ -85,7 +93,7 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     const el = $('#ticker');
     const item = document.createElement('div');
     item.className = `tick ${n.kind}`;
-    item.innerHTML = `<small>${esc(n.date)}</small> ${linkPlaces(n.headline, { preferCity: n.kind === 'growth' })}`;
+    item.innerHTML = `<small>${esc(n.date)}</small> ${headline(n)}`;
     if (n.kind === 'error') { item.setAttribute('role', 'button'); item.onclick = () => openError(n); } // (it stays longer)
     el.prepend(item);
     while (el.children.length > 4) el.lastChild.remove();
@@ -150,5 +158,5 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     else if (n.kind === 'warning') toast(n.headline, 'warn');
   }
 
-  return { process, flushHeld, openNewsLog, annualReport };
+  return { process, flushHeld, openNewsLog };
 }
