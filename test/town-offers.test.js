@@ -14,7 +14,7 @@ function game(sizes = [VILLAGE, TOWN, CITY]) {
   const world = flatWorld(60, 20);
   sizes.forEach((size, k) => addCity(world, { name: ['Ash', 'Birch', 'Cedar', 'Dale'][k], x: 8 + k * 15, y: 10, size }));
   const g = createGame({ world });
-  g.reports = [{}, {}]; // two annual reports: a railroad with a name by now (see below)
+  g.reports = [{}]; // one annual report: a railroad with a name by now (see below)
   g.cash = 1e7;
   return g;
 }
@@ -80,14 +80,12 @@ test('accepting: the cash is yours, with no broker’s fee; 10,000 more shares, 
   assert.equal(acceptTownOffer(g, offer).ok, false, 'once');
 });
 
-test('no offers before the railroad has a name: not until its second annual report', () => {
+test('no offers before the railroad has a name: not until its first annual report', () => {
   const world = flatWorld(60, 20);
   [1, 2, 3].forEach((size, k) => addCity(world, { name: ['Ash', 'Birch', 'Cedar'][k], x: 8 + k * 15, y: 10, size }));
   const g = createGame({ world });
   g.cash = 1e7;
-  assert.equal(townOffer(g, at(g, 2), YES), null, 'the first station');
+  assert.equal(townOffer(g, at(g, 2), YES), null, 'the first station, before any report');
   g.reports.push({});
-  assert.equal(townOffer(g, at(g, 1), YES), null, 'after one report');
-  g.reports.push({});
-  assert.ok(townOffer(g, at(g, 0), YES), 'after two');
+  assert.ok(townOffer(g, at(g, 1), YES), 'after the first annual report');
 });
