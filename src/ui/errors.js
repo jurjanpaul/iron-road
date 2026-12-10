@@ -7,6 +7,7 @@ import { announce, fmtDate, routeOf } from '../game.js';
 
 /* global __BUILD__ */
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'; // (the commit it was built from: build.mjs)
+const REPORT_FORM = 'https://forms.gle/h3Bxnx5jJvw8CukX9'; // (JP's Google Form for problem reports)
 
 export function createErrors({ game, st, setSpeed, openModal, signal }) {
   const reports = new Map(); // error (message, first line of its stack) → its news item
@@ -54,14 +55,14 @@ export function createErrors({ game, st, setSpeed, openModal, signal }) {
   function openError(item) {
     const body = openModal(`<div class="error-sheet"><h2 class="headline">Something went wrong</h2>
       <p class="dek">The game ran into a problem it didn't expect. It is paused; you can play on, but if things look odd, save under a new name and reload.</p>
-      <p>Copy the error details and send them to the game's maker.</p>
+      <p>Copy the error details, then paste them into the report form.</p>
       <p class="copy-note" hidden></p>
-      <div class="fin-actions"><button class="btn" data-copy-error>Copy error details</button><button class="btn ghost" data-close>Close</button></div></div>`, 'paper', { help: 'news' });
+      <div class="fin-actions"><button class="btn" data-copy-error>Copy error details</button><a class="btn" data-report-error href="${REPORT_FORM}" target="_blank" rel="noopener">Report it</a><button class="btn ghost" data-close>Close</button></div></div>`, 'paper', { help: 'news' });
     body.querySelector('[data-copy-error]').onclick = async () => {
       const ok = await copy(JSON.stringify(item.details ?? { message: item.headline, date: item.date }, null, 2));
       const note = body.querySelector('.copy-note');
       note.hidden = false;
-      note.textContent = ok ? 'Copied: paste them where you report the problem.' : 'Couldn’t copy them in this browser.';
+      note.textContent = ok ? 'Copied: now Report it, and paste them into the form.' : 'Couldn’t copy them in this browser.';
     };
   }
   return { report, guard, openError };

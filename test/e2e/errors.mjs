@@ -39,6 +39,10 @@ await p.waitForSelector('#modal:not([hidden]) .error-sheet');
 const text = await p.textContent('#modal .error-sheet');
 assert.match(text, /The game ran into a problem it didn't expect\. It is paused/);
 assert.doesNotMatch(text, /Drawing went wrong|at |stack/i, 'no details on screen');
+// where to report it: the report form, in a tab of its own; copy first, then paste them there
+const report = await p.evaluate(() => { const a = document.querySelector('#modal .error-sheet a[data-report-error]'); return a && { href: a.href, target: a.target, rel: a.rel, text: a.textContent.trim() }; });
+assert.deepEqual(report, { href: 'https://forms.gle/h3Bxnx5jJvw8CukX9', target: '_blank', rel: 'noopener', text: 'Report it' }, 'a link to the report form');
+assert.match(text, /Copy the error details, then paste them into the report form/);
 await p.screenshot({ path: 'shots/error-popup.png' });
 await p.click('[data-copy-error]');
 await p.waitForSelector('#modal .copy-note:not([hidden])');

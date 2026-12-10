@@ -138,6 +138,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bar b { text-align: right; font-weight: 600; }
 .link { display: block; background: none; border: 0; padding: 2px 0; color: var(--brass-hi); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .btn { border: 1px solid var(--brass-hi); background: linear-gradient(180deg, var(--brass-hi), var(--brass)); color: var(--ink); font-weight: 600; padding: 7px 16px; border-radius: 9px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+a.btn { text-decoration: none; } /* (a link shown as a button: Report it) */
 .btn:hover { filter: brightness(1.07); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn.ghost { background: transparent; color: var(--brass-hi); border-color: var(--line); box-shadow: none; }
