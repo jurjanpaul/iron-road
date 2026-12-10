@@ -17,6 +17,7 @@ assert.doesNotMatch(page, /<script type="module">[\s\S]{1000,}/, 'no large inlin
 const plain = readFileSync('dist/index.html', 'utf8').length;
 assert.ok(page.length < plain / 3, `the loader page is a fraction of the plain one (${page.length} vs ${plain})`);
 assert.match(page, /<div id="loading">/, 'the page shows the loading splash at once (not hidden)');
+assert.match(page, /<meta name="color-scheme" content="dark">/, 'dark from the first paint (no white flash)');
 // the disguised file looks like a WebP and carries roughly the game's bytes
 const asset = readFileSync(join(OUT, ASSET));
 assert.equal(asset.subarray(0, 4).toString('ascii'), 'RIFF');

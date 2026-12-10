@@ -18,6 +18,8 @@ for (const [w, h, want, touch] of [[1440, 900, 800, false], [1024, 768, 800, tru
   const bg = await p.evaluate(() => [document.documentElement, document.body].map(e => getComputedStyle(e).backgroundColor));
   const theme = await p.getAttribute('meta[name="theme-color"]', 'content');
   assert.equal(theme, '#1c1a16');
+  // the page is dark from the very first paint (no white flash before the styles apply)
+  assert.equal(await p.getAttribute('meta[name="color-scheme"]', 'content'), 'dark', `${w} wide: color-scheme dark`);
   assert.deepEqual(bg, ['rgb(28, 26, 22)', 'rgb(28, 26, 22)'], `${w} wide: the page's background`);
   assert.deepEqual(errors, []);
   await ctx.close();
