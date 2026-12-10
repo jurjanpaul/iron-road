@@ -29,7 +29,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 /* (no page zoom by pinch or double tap, where the browser lets a page say so; the map zooms by itself) */
 html, body { touch-action: pan-x pan-y; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #173f57; color: var(--cream); font: 17px/1.35 var(--body); -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1a16; /* (the theme colour: Safari colours its bars from it) */ color: var(--cream); font: 17px/1.35 var(--body); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; cursor: pointer; }
 #stage { position: fixed; inset: 0; right: var(--side); }
 #stage canvas { display: block; }
