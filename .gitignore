@@ -1,3 +1,5 @@
 node_modules/
 shots/
 test/.e2e-times.json
+dist-standalone/
+dist-standalone-test/

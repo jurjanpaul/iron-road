@@ -86,6 +86,13 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   "shop" never finds "stop"); a multi-word query's phrase triples a section's score. Results replace the page
   (`#help.searching`); a result marks its words in the section opened (`mark.found`, gone after 4 s). Escape clears
   the search before it closes the help. test/help-search.test.js, test/e2e/help-search.mjs.
+- Standalone build (the self-hosted zip, not the artifact): `npm run pack` runs the build, then
+  `scripts/pack-standalone.mjs` writes `dist-standalone/` — `index.html` becomes a small loader (the inline CSS and the
+  skeleton stay, so the loading splash paints at once; text "Loading…"), and the minified game bundle is XOR-scrambled
+  into `assets/locomotive-plate.webp` behind a RIFF/WEBP header (posing as an image). The loader fetches it, unscrambles
+  it and injects the game as a module. OBFUSCATION, NOT SECURITY (the key ships in the loader). The artifact still
+  publishes the plain `dist/index.html`. help/content.js is left readable. test/pack-standalone.test.js and
+  test/e2e/standalone.mjs (served over http, since fetch is blocked on file://).
 - The clock bar over dialogs: with a dialog open (not the title screen) `.clock` is lifted above `#modal` (z 35)
   and the dialog opens below it (`--clock-bottom`, kept by ui.js with a ResizeObserver and on resize); fast, zoom, Game
   and ? rest meanwhile. It stays in reach over a dialog's pick lists too (inside #modal's layer); the help and the Stop
