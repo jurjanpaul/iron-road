@@ -1,7 +1,7 @@
 // Engine shops, as in the original: trains are built only there; the first station gets one free.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flatWorld, addCity } from '../src/world.js';
+import { flatWorld, addCity, T } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, buyTrain, buyImprovement, advance, availableLocos, IMPROVEMENTS, stopStation } from '../src/game.js';
 import { addRival } from '../src/rivals.js';
@@ -41,7 +41,7 @@ test("a rival's first station gets one too (so taking it over can bring you a sh
   assert.deepEqual(g.stations.at(-1).improvements, ['engineshop']);
 });
 
-test('a new train is built at the engine shop closest along the track to its first stop, and runs there first', () => {
+test('a new train is built at the engine shop closest along the track to its first stop (on the flat), and runs there first', () => {
   const { g, A, B, C } = line();
   const t = buyTrain(g, loco(g), ['passengers'], [C.id, B.id]).train;
   assert.equal(t.builtAt, A.id, 'the only shop: Ash');
@@ -54,6 +54,24 @@ test('a new train is built at the engine shop closest along the track to its fir
   buyImprovement(g, B.id, 'engineshop');
   const t2 = buyTrain(g, loco(g), ['passengers'], [C.id, A.id]).train;
   assert.equal(t2.builtAt, B.id);
+});
+
+// Ash (10) — Birch (26) — Cedar (38), each with an engine shop but Birch: Cedar nearer to Birch along the track
+// (12 squares to Ash's 16), but over mountains (laid there before them, as it were): Ash's is the quicker
+test('a new train is built at the engine shop quickest to reach its first stop along the track, not the nearest', () => {
+  const w = flatWorld(60, 30);
+  for (const [name, x] of [['Ash', 10], ['Birch', 26], ['Cedar', 38]]) addCity(w, { name, x, y: 10, size: 3 });
+  const g = createGame({ world: w });
+  g.cash = 5e6;
+  placeStation(g, 10, 10);
+  layTrack(g, findBuildPath(g.world, { x: 10, y: 10 }, { x: 38, y: 10 }));
+  placeStation(g, 26, 10); placeStation(g, 38, 10);
+  const [A, B, C] = g.stations;
+  buyImprovement(g, C.id, 'engineshop');
+  assert.equal(buyTrain(g, loco(g), ['passengers'], [B.id, C.id]).train.builtAt, C.id, 'on the flat: the nearest, Cedar');
+  for (let x = 27; x <= 37; x++) w.terrain[tileIndex(w, x, 10)] = T.MOUNTAINS;
+  g.trackVersion++;
+  assert.equal(buyTrain(g, loco(g), ['passengers'], [B.id, A.id]).train.builtAt, A.id, 'over mountains Cedar is slower to reach: Ash');
 });
 
 test('a train whose first stop has a shop starts right there', () => {

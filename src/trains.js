@@ -8,7 +8,8 @@ import { YOU } from './world.js';
 import { priorityAt, priorityRefit } from './priority.js';
 import { simplifyPlan, planProblem, planOf, routeOf, stopStation, carsNeeded } from './plans.js';
 import { trainRoute, setPath, wayFrom, goOn, headOn, nearestByRail, relocate, nearestStop } from './ways.js';
-import { tileIndex, pathLength } from './grid.js';
+import { tileIndex } from './grid.js';
+import { pathTime } from './track.js';
 
 export const availableLocos = g => g.scenario.locos.filter(l => l.year <= g.date.year);
 
@@ -23,15 +24,16 @@ export function trainSpeed(train, terrain, scenario) {
   return (mph * pull * gradeFactor(terrain) * (scenario?.trainPace ?? 1)) / 25;
 }
 
+// The engine shop a new train is built at: yours quickest to reach its first stop along the track (one there: that)
 export function engineShopFor(g, first) {
-  let best = null, bestLen = Infinity;
+  let best = null, bestTime = Infinity;
   for (const s of openStations(g)) {
     if (s.owner !== YOU || !hasImp(s, 'engineshop')) continue;
     if (s === first) return s;
     const path = trainRoute(g, s, first);
     if (!path) continue;
-    const len = pathLength(path);
-    if (len < bestLen) { best = s; bestLen = len; }
+    const time = pathTime(g.world, path);
+    if (time < bestTime) { best = s; bestTime = time; }
   }
   return best;
 }

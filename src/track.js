@@ -259,6 +259,9 @@ const atStation = world => tile => world.stationAt[tile] >= 0;
 // The time a step takes, in squares on the flat: its length, slowed down on the square it runs into (hills to four
 // fifths, mountains to three fifths of a train's speed, as trains.js trainSpeed has it; for every engine alike).
 const stepTime = (world, x, y, d) => stepLength(d) / gradeFactor(world.terrain[nextIndex(world, x, y, d)]);
+// how long a train takes along a path ([[x, y], …], each square next to the one before), in squares on the flat
+export const pathTime = (world, path) => path.slice(1).reduce((t, [x, y], k) =>
+  t + Math.hypot(x - path[k][0], y - path[k][1]) / gradeFactor(world.terrain[tileIndex(world, x, y)]), 0);
 // a train's step along built rails onto a square `ok` lets it run on: its time (Infinity: no way)
 const trainStep = (world, ok) => (x, y, d) => (linked(world, x, y, d) && ok(nextIndex(world, x, y, d)) ? stepTime(world, x, y, d) : Infinity);
 
