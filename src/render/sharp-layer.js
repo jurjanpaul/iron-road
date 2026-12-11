@@ -12,31 +12,31 @@ export function createSharpLayer({ app, cam, view, game, terrain, layers, coarse
   let job = null; // the piece being painted: { chunk, steps }
   const SLICE_MS = 6; // painting time a frame, so the view keeps moving smoothly
   const sharpFrames = []; // over how many frames each sharp piece was painted (for tests)
-  function addSharp(c, canvas) {
+  function addSharp(chunk, canvas) {
     const tex = new Texture({ source: new CanvasSource({ resource: canvas, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode: 'clamp-to-edge' }) });
     const sprite = new Sprite(tex);
-    sprite.position.set(c.tx * S, c.ty * S);
-    const coarse = coarseSprite.get(c);
+    sprite.position.set(chunk.tx * S, chunk.ty * S);
+    const coarse = coarseSprite.get(chunk);
     layers.terrain.addChildAt(sprite, layers.terrain.getChildIndex(coarse) + 1);
     coarse.visible = false;
-    sharp.set(c, { sprite, tex, canvas });
+    sharp.set(chunk, { sprite, tex, canvas });
   }
-  function dropSharp(c) {
-    const s = sharp.get(c);
-    if (!s) return;
-    s.sprite.destroy();
-    s.tex.destroy(true);
-    s.canvas.width = s.canvas.height = 0; // let the browser have the memory back at once
-    coarseSprite.get(c).visible = true;
-    sharp.delete(c);
-    lastSeen.delete(c);
+  function dropSharp(chunk) {
+    const entry = sharp.get(chunk);
+    if (!entry) return;
+    entry.sprite.destroy();
+    entry.tex.destroy(true);
+    entry.canvas.width = entry.canvas.height = 0; // let the browser have the memory back at once
+    coarseSprite.get(chunk).visible = true;
+    sharp.delete(chunk);
+    lastSeen.delete(chunk);
   }
   function stepSharp(now) {
     if (!(terrain.k < 1)) return;
-    const v = { x: -cam.x / view.z, y: -cam.y / view.z, w: app.screen.width / view.z, h: app.screen.height / view.z };
-    const wanted = needsSharp({ z: view.z, dpr: app.renderer.resolution, k: terrain.k }) ? inView(terrain.chunks, v, S) : [];
+    const viewport = { x: -cam.x / view.z, y: -cam.y / view.z, w: app.screen.width / view.z, h: app.screen.height / view.z };
+    const wanted = needsSharp({ z: view.z, dpr: app.renderer.resolution, k: terrain.k }) ? inView(terrain.chunks, viewport, S) : [];
     const plan = planSharp({ wanted, have: lastSeen, now });
-    for (const c of plan.evict) dropSharp(c);
+    for (const chunk of plan.evict) dropSharp(chunk);
     if (job && !wanted.slice(0, SHARP_MAX).includes(job.chunk)) job = null; // out of view before it was done
     if (!job && plan.next) job = { chunk: plan.next, steps: paintPiece(terrain.paint, game.world, S, plan.next, 1), frames: 0 };
     if (!job) return;
@@ -57,7 +57,7 @@ export function createSharpLayer({ app, cam, view, game, terrain, layers, coarse
   return {
     step: stepSharp,
     forget,
-    pieces: () => [...sharp].map(([c, s]) => ({ tx: c.tx, ty: c.ty, canvas: s.canvas })), // (for tests)
+    pieces: () => [...sharp].map(([chunk, entry]) => ({ tx: chunk.tx, ty: chunk.ty, canvas: entry.canvas })), // (for tests)
     frames: () => [...sharpFrames],
   };
 }

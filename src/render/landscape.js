@@ -6,24 +6,24 @@ import { S } from './units.js';
 
 export function createLandscape({ app, terrain, layer }) {
   const textures = new Map();
-  const sprites = terrain.chunks.map(c => {
+  const sprites = terrain.chunks.map(chunk => {
     // not garbage collected by PixiJS: it could only upload it again from the picture, which is gone
-    const source = new CanvasSource({ resource: c.canvas, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode: 'clamp-to-edge', autoGarbageCollect: false });
+    const source = new CanvasSource({ resource: chunk.canvas, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode: 'clamp-to-edge', autoGarbageCollect: false });
     const tex = new Texture({ source });
-    textures.set(c, tex);
-    const sp = new Sprite(tex);
-    sp.position.set(c.tx * S, c.ty * S);
-    sp.scale.set(1 / (terrain.k ?? 1)); // drawn coarser on a phone (see bakeScale): stretched to full size
-    layer.addChild(sp);
-    return sp;
+    textures.set(chunk, tex);
+    const sprite = new Sprite(tex);
+    sprite.position.set(chunk.tx * S, chunk.ty * S);
+    sprite.scale.set(1 / (terrain.k ?? 1)); // drawn coarser on a phone (see bakeScale): stretched to full size
+    layer.addChild(sprite);
+    return sprite;
   });
 
   // upload a piece's picture now, then let its memory go
-  function upload(c) {
-    const source = textures.get(c).source;
+  function upload(chunk) {
+    const source = textures.get(chunk).source;
     app.renderer.texture.initSource(source);
-    c.canvas.width = c.canvas.height = 0;
-    c.canvas = null;
+    chunk.canvas.width = chunk.canvas.height = 0;
+    chunk.canvas = null;
   }
   terrain.chunks.forEach(upload);
 
@@ -31,14 +31,14 @@ export function createLandscape({ app, terrain, layer }) {
   let repainting = 0, repaints = 0;
   async function repaint() {
     const run = ++repainting;
-    for (const c of terrain.chunks) {
+    for (const chunk of terrain.chunks) {
       if (run !== repainting) return; // lost again meanwhile: the newer run does it
-      c.canvas = terrain.repaint(c);
-      const source = textures.get(c).source;
-      source.resource = c.canvas;
+      chunk.canvas = terrain.repaint(chunk);
+      const source = textures.get(chunk).source;
+      source.resource = chunk.canvas;
       source.update();
-      upload(c);
-      await new Promise(res => setTimeout(res, 0));
+      upload(chunk);
+      await new Promise(resolve => setTimeout(resolve, 0));
     }
     repainting = 0;
     repaints++;
@@ -48,13 +48,13 @@ export function createLandscape({ app, terrain, layer }) {
 
   // the landscape changed at this square (an industry opened): the pieces showing it painted again, at once
   function repaintAt(x, y) {
-    for (const c of terrain.chunks) {
-      if (x < c.tx - 1 || x >= c.tx + c.tw + 1 || y < c.ty - 1 || y >= c.ty + c.th + 1) continue;
-      c.canvas = terrain.repaint(c);
-      const source = textures.get(c).source;
-      source.resource = c.canvas;
+    for (const chunk of terrain.chunks) {
+      if (x < chunk.tx - 1 || x >= chunk.tx + chunk.tw + 1 || y < chunk.ty - 1 || y >= chunk.ty + chunk.th + 1) continue;
+      chunk.canvas = terrain.repaint(chunk);
+      const source = textures.get(chunk).source;
+      source.resource = chunk.canvas;
       source.update();
-      upload(c);
+      upload(chunk);
     }
   }
 

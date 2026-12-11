@@ -30,7 +30,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     const watch = new ResizeObserver(() => app.queueResize?.() ?? app.resize?.());
     watch.observe(host);
     const destroy = app.destroy.bind(app);
-    app.destroy = (...a) => { watch.disconnect(); destroy(...a); };
+    app.destroy = (...args) => { watch.disconnect(); destroy(...args); };
   }
   const W = game.world.w * S, H = game.world.h * S;
 
@@ -40,13 +40,13 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
   for (const name of ['terrain', 'towns', 'track', 'overlay', 'stations', 'trains', 'smoke', 'shadows', 'labels', 'fx', 'clouds', 'ui'])
     cam.addChild((layers[name] = new Container({ label: name })));
 
-  const frameG = new Graphics();
-  for (let k = 1; k <= 6; k++) frameG.rect(-k * 6, -k * 6, W + k * 12, H + k * 12).stroke({ width: 6, color: 0x000000, alpha: 0.09 });
-  frameG.rect(-10, -10, W + 20, H + 20).stroke({ width: 3, color: 0xc9a24a, alpha: 0.8 });
-  frameG.rect(-16, -16, W + 32, H + 32).stroke({ width: 1, color: 0xc9a24a, alpha: 0.45 });
-  layers.terrain.addChild(frameG);
+  const frameGfx = new Graphics();
+  for (let k = 1; k <= 6; k++) frameGfx.rect(-k * 6, -k * 6, W + k * 12, H + k * 12).stroke({ width: 6, color: 0x000000, alpha: 0.09 });
+  frameGfx.rect(-10, -10, W + 20, H + 20).stroke({ width: 3, color: 0xc9a24a, alpha: 0.8 });
+  frameGfx.rect(-16, -16, W + 32, H + 32).stroke({ width: 1, color: 0xc9a24a, alpha: 0.45 });
+  layers.terrain.addChild(frameGfx);
   const landscape = createLandscape({ app, terrain, layer: layers.terrain });
-  const coarseSprite = new Map(terrain.chunks.map((c, i) => [c, landscape.sprites[i]]));
+  const coarseSprite = new Map(terrain.chunks.map((chunk, i) => [chunk, landscape.sprites[i]]));
   const towns = createTowns({ game, terrain, layer: layers.towns });
 
   // ---------- the parts ----------
@@ -102,7 +102,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
     trainHead: id => trainSprites.views.get(id)?.head,
     _view: id => trainSprites.views.get(id),
     // for tests: where each vehicle of a train is drawn
-    vehicles: id => { const v = trainSprites.views.get(id); return v ? v.parts.map(p => ({ x: p.g.x, y: p.g.y, visible: v.root.visible && p.g.visible })) : []; },
+    vehicles: id => { const view = trainSprites.views.get(id); return view ? view.parts.map(part => ({ x: part.sprite.x, y: part.sprite.y, visible: view.root.visible && part.sprite.visible })) : []; },
     setHover: overlay.setHover, setCatchment: overlay.setCatchment, setSelectedStation: overlay.setSelectedStation,
     setFocus: places.setFocus,
     setPreview: overlay.setPreview,

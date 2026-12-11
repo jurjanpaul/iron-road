@@ -15,29 +15,29 @@ export function createEffects({ game, layers, W, H, onScreen }) {
   const wind = { x: 9, y: -4 };
   function emitSmoke(x, y, strength = 1, life = 2.4, grey = false) {
     if (puffs.length >= MAX_PUFFS || !onScreen(x, y)) return;
-    let sp = spare.pop();
-    if (!sp) { sp = new Sprite(smokeTex); sp.anchor.set(0.5); layers.smoke.addChild(sp); }
-    sp.visible = true;
-    sp.position.set(x, y);
-    sp.tint = grey ? 0x8a8580 : 0xf4f2ee;
-    puffs.push({ sp, t: 0, life: life * (0.8 + Math.random() * 0.4), vx: wind.x + (Math.random() - 0.5) * 8, vy: wind.y + (Math.random() - 0.5) * 8, s0: 0.08 * strength, s1: 0.42 * strength, a0: 0.75 });
+    let sprite = spare.pop();
+    if (!sprite) { sprite = new Sprite(smokeTex); sprite.anchor.set(0.5); layers.smoke.addChild(sprite); }
+    sprite.visible = true;
+    sprite.position.set(x, y);
+    sprite.tint = grey ? 0x8a8580 : 0xf4f2ee;
+    puffs.push({ sprite, t: 0, life: life * (0.8 + Math.random() * 0.4), vx: wind.x + (Math.random() - 0.5) * 8, vy: wind.y + (Math.random() - 0.5) * 8, s0: 0.08 * strength, s1: 0.42 * strength, a0: 0.75 });
   }
   function stepSmoke(dt) {
     for (let i = puffs.length - 1; i >= 0; i--) {
-      const p = puffs[i];
-      p.t += dt;
-      const k = p.t / p.life;
-      if (k >= 1) { p.sp.visible = false; spare.push(p.sp); puffs[i] = puffs[puffs.length - 1]; puffs.pop(); continue; }
-      p.sp.x += p.vx * dt; p.sp.y += p.vy * dt;
-      p.sp.scale.set(p.s0 + (p.s1 - p.s0) * Math.sqrt(k));
-      p.sp.alpha = p.a0 * (1 - k) * (1 - k);
+      const puff = puffs[i];
+      puff.t += dt;
+      const progress = puff.t / puff.life;
+      if (progress >= 1) { puff.sprite.visible = false; spare.push(puff.sprite); puffs[i] = puffs[puffs.length - 1]; puffs.pop(); continue; }
+      puff.sprite.x += puff.vx * dt; puff.sprite.y += puff.vy * dt;
+      puff.sprite.scale.set(puff.s0 + (puff.s1 - puff.s0) * Math.sqrt(progress));
+      puff.sprite.alpha = puff.a0 * (1 - progress) * (1 - progress);
     }
   }
   // the chimneys of the works that are open (more open later: see openIndustries), and where on their square
-  const smoking = () => game.world.industries.filter(i => CHIMNEYS[i.type] && game.world.industryAt[tileIndexOf(game.world, i)] === i.id);
+  const smoking = () => game.world.industries.filter(industry => CHIMNEYS[industry.type] && game.world.industryAt[tileIndexOf(game.world, industry)] === industry.id);
   let open = smoking();
-  let chimneys = open.flatMap(i => CHIMNEYS[i.type].map(([ox, oy]) => ({ x: (i.x + 0.5 + ox) * S, y: (i.y + 0.5 + oy) * S, t: Math.random() })));
-  const reopen = () => { open = smoking(); chimneys = open.flatMap(i => CHIMNEYS[i.type].map(([ox, oy]) => ({ x: (i.x + 0.5 + ox) * S, y: (i.y + 0.5 + oy) * S, t: Math.random() }))); };
+  let chimneys = open.flatMap(industry => CHIMNEYS[industry.type].map(([ox, oy]) => ({ x: (industry.x + 0.5 + ox) * S, y: (industry.y + 0.5 + oy) * S, t: Math.random() })));
+  const reopen = () => { open = smoking(); chimneys = open.flatMap(industry => CHIMNEYS[industry.type].map(([ox, oy]) => ({ x: (industry.x + 0.5 + ox) * S, y: (industry.y + 0.5 + oy) * S, t: Math.random() }))); };
 
   // ---------- clouds ----------
   const clouds = [];
@@ -54,35 +54,35 @@ export function createEffects({ game, layers, W, H, onScreen }) {
     const shown = zoom < 0.95; // large transparent sprites are costly; only worth it from afar
     layers.clouds.visible = layers.shadows.visible = shown;
     if (!shown) return;
-    for (const c of clouds) {
-      c.x += c.v * dt; c.y -= c.v * 0.3 * dt;
-      if (c.x > W + 200) c.x = -700; if (c.y < -600) c.y = H + 100;
-      c.cloud.position.set(c.x, c.y); c.cloud.alpha = alpha;
-      c.shadow.position.set(c.x + 140, c.y + 110);
-      c.shadow.alpha = 0.16 * Math.min(1, (0.95 - zoom) * 4);
+    for (const cloud of clouds) {
+      cloud.x += cloud.v * dt; cloud.y -= cloud.v * 0.3 * dt;
+      if (cloud.x > W + 200) cloud.x = -700; if (cloud.y < -600) cloud.y = H + 100;
+      cloud.cloud.position.set(cloud.x, cloud.y); cloud.cloud.alpha = alpha;
+      cloud.shadow.position.set(cloud.x + 140, cloud.y + 110);
+      cloud.shadow.alpha = 0.16 * Math.min(1, (0.95 - zoom) * 4);
     }
   }
 
   // ---------- floating revenue ----------
   const floaters = [];
   function floatText(x, y, text) {
-    const t = new Text({ text, style: { fontFamily: FONT_HEAD, fontWeight: '700', fontSize: 17, fill: 0xf6d77a, stroke: { color: 0x2b2418, width: 4 } }, resolution: 3 });
-    t.anchor.set(0.5);
-    t.position.set(x, y - 14);
-    layers.fx.addChild(t);
-    floaters.push({ t, life: 2.4, age: 0 });
+    const label = new Text({ text, style: { fontFamily: FONT_HEAD, fontWeight: '700', fontSize: 17, fill: 0xf6d77a, stroke: { color: 0x2b2418, width: 4 } }, resolution: 3 });
+    label.anchor.set(0.5);
+    label.position.set(x, y - 14);
+    layers.fx.addChild(label);
+    floaters.push({ text: label, life: 2.4, age: 0 });
   }
 
 
   // a frame: mills puff, smoke drifts and fades, clouds sail, revenue rises and fades
   function step(dtReal, zoom) {
-    for (const c of chimneys) { c.t -= dtReal; if (c.t <= 0) { c.t = 0.35 + Math.random() * 0.3; emitSmoke(c.x, c.y, 1.3, 4, true); } }
+    for (const chimney of chimneys) { chimney.t -= dtReal; if (chimney.t <= 0) { chimney.t = 0.35 + Math.random() * 0.3; emitSmoke(chimney.x, chimney.y, 1.3, 4, true); } }
     stepSmoke(dtReal);
     stepClouds(dtReal, zoom);
     for (let i = floaters.length - 1; i >= 0; i--) {
-      const f = floaters[i]; f.age += dtReal;
-      f.t.y -= 14 * dtReal; f.t.alpha = Math.min(1, 3 * (1 - f.age / f.life));
-      if (f.age >= f.life) { f.t.destroy(); floaters.splice(i, 1); }
+      const floater = floaters[i]; floater.age += dtReal;
+      floater.text.y -= 14 * dtReal; floater.text.alpha = Math.min(1, 3 * (1 - floater.age / floater.life));
+      if (floater.age >= floater.life) { floater.text.destroy(); floaters.splice(i, 1); }
     }
   }
 
