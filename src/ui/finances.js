@@ -11,7 +11,7 @@ import { shareChartHTML, wireShareChart } from '../sharechart.js';
 import { climate } from '../climate.js';
 import { YOU } from '../world.js';
 
-const pct = r => `${(r * 100).toFixed(0)}%`;
+const pct = rate => `${(rate * 100).toFixed(0)}%`;
 
 export function openFinances({ game, openModal, toast, renderLedger }, tab = 'company') {
   const sheet = openModal('', 'paper finance');
@@ -20,40 +20,40 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   // the view shown, as a function giving its html: drawn afresh after the player's every action, and kept up to date
   // as the game goes on (sheet.live: only what changed is redrawn, so a chart being read is left alone)
   let view = null;
-  const show = v => { view = v; fillSheet(sheet, v()); wireShareChart(sheet, currency()); };
+  const show = makeHtml => { view = makeHtml; fillSheet(sheet, makeHtml()); wireShareChart(sheet, currency()); };
   let lastLive = 0;
   sheet.live = () => {
     const now = performance.now(), focus = document.activeElement;
     if (now - lastLive < 400 || (sheet.contains(focus) && focus.matches('select, input'))) return;
     lastLive = now;
-    if (patchSheet(sheet, view()).some(n => n.matches('.share-chart') || n.querySelector('.share-chart'))) wireShareChart(sheet, currency());
+    if (patchSheet(sheet, view()).some(node => node.matches('.share-chart') || node.querySelector('.share-chart'))) wireShareChart(sheet, currency());
   };
   const draw = () => show(tab === 'stocks' ? stocksHTML : companyHTML);
   const drawTakeover = owner => show(() => takeoverHTML(owner));
   const drawOperate = owner => show(() => operateHTML(owner));
   const stocksHTML = () => {
-    const pctOf = (s, n) => `${Math.round((100 * n) / s.shares)}%`;
-    const rows = companies(game).map(c => {
-      const s = c.stock;
-      const who = k => (+k === c.owner ? 'treasury' : +k === 0 ? 'you' : esc(companyName(game, k)));
-      const holders = [...Object.entries(s.holders).map(([k, n]) => `${who(k)} ${pctOf(s, n)}`), `public ${pctOf(s, floatOf(s))}`].join(' · ');
-      const trend = s.prev == null ? '' : s.price > s.prev * 1.005 ? '<span class="up">▲</span>' : s.price < s.prev * 0.995 ? '<span class="down">▼</span>' : '';
-      const president = c.owner === YOU ? 'You' : esc(rivalOf(game, c.owner).president.name);
-      const color = companyColor(game, c.owner);
-      const cost = buyCost(s);
-      const canTake = c.owner !== YOU && controller(s) === String(YOU);
+    const pctOf = (stock, shares) => `${Math.round((100 * shares) / stock.shares)}%`;
+    const rows = companies(game).map(company => {
+      const stock = company.stock;
+      const who = holder => (+holder === company.owner ? 'treasury' : +holder === 0 ? 'you' : esc(companyName(game, holder)));
+      const holders = [...Object.entries(stock.holders).map(([holder, shares]) => `${who(holder)} ${pctOf(stock, shares)}`), `public ${pctOf(stock, floatOf(stock))}`].join(' · ');
+      const trend = stock.prev == null ? '' : stock.price > stock.prev * 1.005 ? '<span class="up">▲</span>' : stock.price < stock.prev * 0.995 ? '<span class="down">▼</span>' : '';
+      const president = company.owner === YOU ? 'You' : esc(rivalOf(game, company.owner).president.name);
+      const color = companyColor(game, company.owner);
+      const cost = buyCost(stock);
+      const canTake = company.owner !== YOU && controller(stock) === String(YOU);
       // (your own railroad: at least a tenth of its shares stays outside its treasury)
-      const ownFull = c.owner === YOU && !treasuryRoom(s, YOU, BLOCK);
-      const tenders = floatOf(s) >= BLOCK ? '' : Object.entries(s.holders).filter(([k]) => k !== '0').map(([k, n]) =>
-        `<button class="btn small" data-tender="${c.owner}" data-holder="${k}" ${game.cash < tenderCost(s, k) || (c.owner === YOU && !treasuryRoom(s, YOU, n)) ? 'disabled' : ''}>`
-        + `Tender for ${+k === c.owner ? 'its treasury' : esc(companyName(game, k))}’s ${pctOf(s, n)} · ${money(tenderCost(s, k))}</button>`).join('');
-      return `<tr><td><b class="co" style="--c:${color}"><i class="co-dot"></i>${companyLink(game, c.owner, c.name)}</b><small>President: ${president}</small><small>${holders}</small>${ownFull ? '<small class="limit">At least 10% of its shares must stay outside its treasury</small>' : ''}</td>
-        <td class="price">${money(s.price)}${trend}</td>
-        <td class="acts"><button class="btn small" data-buy="${c.owner}" ${floatOf(s) < BLOCK || game.cash < cost || ownFull ? 'disabled' : ''}>Buy ${money(cost)}</button>
-          <button class="btn ghost small" data-sell="${c.owner}" ${(s.holders[0] ?? 0) < BLOCK ? 'disabled' : ''}>Sell ${money(sellProceeds(s))}</button>
-          ${canTake ? `<button class="btn small" data-operate="${c.owner}">Operate</button><button class="btn small" data-take="${c.owner}">Take over</button>` : ''}${tenders}</td></tr>`;
+      const ownFull = company.owner === YOU && !treasuryRoom(stock, YOU, BLOCK);
+      const tenders = floatOf(stock) >= BLOCK ? '' : Object.entries(stock.holders).filter(([holder]) => holder !== '0').map(([holder, shares]) =>
+        `<button class="btn small" data-tender="${company.owner}" data-holder="${holder}" ${game.cash < tenderCost(stock, holder) || (company.owner === YOU && !treasuryRoom(stock, YOU, shares)) ? 'disabled' : ''}>`
+        + `Tender for ${+holder === company.owner ? 'its treasury' : esc(companyName(game, holder))}’s ${pctOf(stock, shares)} · ${money(tenderCost(stock, holder))}</button>`).join('');
+      return `<tr><td><b class="co" style="--c:${color}"><i class="co-dot"></i>${companyLink(game, company.owner, company.name)}</b><small>President: ${president}</small><small>${holders}</small>${ownFull ? '<small class="limit">At least 10% of its shares must stay outside its treasury</small>' : ''}</td>
+        <td class="price">${money(stock.price)}${trend}</td>
+        <td class="acts"><button class="btn small" data-buy="${company.owner}" ${floatOf(stock) < BLOCK || game.cash < cost || ownFull ? 'disabled' : ''}>Buy ${money(cost)}</button>
+          <button class="btn ghost small" data-sell="${company.owner}" ${(stock.holders[0] ?? 0) < BLOCK ? 'disabled' : ''}>Sell ${money(sellProceeds(stock))}</button>
+          ${canTake ? `<button class="btn small" data-operate="${company.owner}">Operate</button><button class="btn small" data-take="${company.owner}">Take over</button>` : ''}${tenders}</td></tr>`;
     }).join('');
-    const threat = Object.entries(game.stock.holders).filter(([k, n]) => k !== '0' && n >= game.stock.shares * 0.25);
+    const threat = Object.entries(game.stock.holders).filter(([holder, shares]) => holder !== '0' && shares >= game.stock.shares * 0.25);
     return `${masthead('Exchange', 'Finances', fmtDate(game))}${tabs()}
       <table class="report summary">
         <tr><td>${companyLink(game, YOU, game.company)}’s cash</td><td>${money(game.cash)}</td></tr>
@@ -62,7 +62,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
         <tr><td>Market value <small>all ${game.stock.shares.toLocaleString('en-US')} shares at today’s price</small></td><td>${money(game.stock.price * game.stock.shares)}</td></tr>
       </table>
       ${shareChartHTML(game, currency(), chartWidth())}
-      ${threat.map(([k, n]) => `<p class="danger-note">${companyLink(game, +k, companyName(game, k))} holds ${pctOf(game.stock, n)} of ${companyLink(game, YOU, game.company)}. Above 50% it takes you over.</p>`).join('')}
+      ${threat.map(([holder, shares]) => `<p class="danger-note">${companyLink(game, +holder, companyName(game, holder))} holds ${pctOf(game.stock, shares)} of ${companyLink(game, YOU, game.company)}. Above 50% it takes you over.</p>`).join('')}
       <table class="report stocks"><tr><th>Railroad</th><th>Share</th><th></th></tr>${rows}</table>
       <p class="fin-note"><i>Your railroad buys and sells stock with its own cash, in blocks of ${BLOCK.toLocaleString('en-US')},
         through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other
@@ -73,10 +73,10 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       <button class="btn ghost" data-close>Close the books</button>`;
   };
   const companyHTML = () => {
-    const rows = [...game.bondList].sort((a, b) => a.rate - b.rate).map(b =>
-      `<tr><td>Issued ${b.issued}</td><td class="c">${pct(b.rate)}</td><td>${money(b.amount * b.rate)}</td><td>${money(b.amount)}</td></tr>`).join('');
-    const interest = game.bondList.reduce((t, b) => t + b.amount * b.rate, 0);
-    const dearest = game.bondList.reduce((a, b) => (!a || b.rate > a.rate ? b : a), null);
+    const rows = [...game.bondList].sort((a, b) => a.rate - b.rate).map(bond =>
+      `<tr><td>Issued ${bond.issued}</td><td class="c">${pct(bond.rate)}</td><td>${money(bond.amount * bond.rate)}</td><td>${money(bond.amount)}</td></tr>`).join('');
+    const interest = game.bondList.reduce((sum, bond) => sum + bond.amount * bond.rate, 0);
+    const dearest = game.bondList.reduce((dearest, bond) => (!dearest || bond.rate > dearest.rate ? bond : dearest), null);
     const last = game.reports.at(-1);
     return `${masthead('Board of Directors', 'Finances', fmtDate(game))}${tabs()}
       <table class="report"><tr><th>Bond</th><th style="text-align:center">Rate</th><th style="text-align:right">Interest / yr</th><th>Principal</th></tr>
@@ -103,10 +103,10 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   };
   // how the stockholders feel about the president (once they judge, from the third year)
   const stockholdersRow = () => {
-    const b = game.board;
-    if (!b || b.prices.length < JUDGED_FROM) return '';
-    const note = b.mood === MOODS.length - 1 ? (safeFromBoard(game) ? 'but the treasury’s half of the stock keeps you in office' : 'another year of a falling share price and they throw you out') : 'they want a rising share price';
-    return `<tr><td>Stockholders <small>${note}</small></td><td>${MOODS[b.mood]}</td></tr>`;
+    const board = game.board;
+    if (!board || board.prices.length < JUDGED_FROM) return '';
+    const note = board.mood === MOODS.length - 1 ? (safeFromBoard(game) ? 'but the treasury’s half of the stock keeps you in office' : 'another year of a falling share price and they throw you out') : 'they want a rising share price';
+    return `<tr><td>Stockholders <small>${note}</small></td><td>${MOODS[board.mood]}</td></tr>`;
   };
   // bankruptcy is big and cannot be undone: first say what it means and ask again
   const bankruptHTML = () => {
@@ -129,61 +129,61 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   };
   // taking over is big and cannot be undone: first show what it brings and ask again
   const takeoverHTML = owner => {
-    const t = takeoverSummary(game, owner);
-    const pctOf = (c, n) => `${Math.round((100 * n) / stockOf(game, c).shares)}%`;
-    const others = t.holdings.filter(h => h.owner !== YOU).map(h => `${pctOf(h.owner, h.shares)} of ${esc(h.name)}`).join(', ');
-    const yours = t.holdings.find(h => h.owner === YOU);
+    const summary = takeoverSummary(game, owner);
+    const pctOf = (company, shares) => `${Math.round((100 * shares) / stockOf(game, company).shares)}%`;
+    const others = summary.holdings.filter(holding => holding.owner !== YOU).map(holding => `${pctOf(holding.owner, holding.shares)} of ${esc(holding.name)}`).join(', ');
+    const yours = summary.holdings.find(holding => holding.owner === YOU);
     return `${masthead('Exchange', 'Take over?', fmtDate(game))}
       <div class="takeover-confirm">
-        <p class="dek">${esc(game.company)} would absorb <b>${esc(t.name)}</b>. This cannot be undone.</p>
+        <p class="dek">${esc(game.company)} would absorb <b>${esc(summary.name)}</b>. This cannot be undone.</p>
         <table class="report summary">
-          <tr><td>Its cash, added to yours</td><td>${money(t.cash)}</td></tr>
-          <tr><td>Its bonds, owed by you from then on</td><td>${money(t.bonds)}</td></tr>
-          <tr><td>Its stations</td><td>${t.stations} station${t.stations === 1 ? '' : 's'}</td></tr>
-          <tr><td>Its track</td><td>${t.track} squares</td></tr>
-          ${others ? `<tr><td>Stock it holds in other railroads: ${others}, if sold now</td><td>${money(t.holdingsValue)}</td></tr>` : ''}
+          <tr><td>Its cash, added to yours</td><td>${money(summary.cash)}</td></tr>
+          <tr><td>Its bonds, owed by you from then on</td><td>${money(summary.bonds)}</td></tr>
+          <tr><td>Its stations</td><td>${summary.stations} station${summary.stations === 1 ? '' : 's'}</td></tr>
+          <tr><td>Its track</td><td>${summary.track} squares</td></tr>
+          ${others ? `<tr><td>Stock it holds in other railroads: ${others}, if sold now</td><td>${money(summary.holdingsValue)}</td></tr>` : ''}
           ${yours ? `<tr><td>${pctOf(0, yours.shares)} of your own railroad’s stock, which becomes treasury stock</td><td>—</td></tr>` : ''}
         </table>
         <p class="fin-note"><i>Its trains ran unseen and do not come with it: run your own on its lines. Its rate wars with you end; those with other railroads become yours. The rest of its stock stays with its holders.</i></p>
-        <div class="fin-actions"><button class="btn" data-confirm-take="${owner}">Take over ${esc(t.name)}</button>
+        <div class="fin-actions"><button class="btn" data-confirm-take="${owner}">Take over ${esc(summary.name)}</button>
         <button class="btn ghost" data-cancel-take>Cancel</button></div>
       <button class="btn ghost" data-close>Close the books</button>
       </div>`;
   };
   // the chart is drawn at the room the dialog gives it
-  const chartWidth = () => { const cs = getComputedStyle(sheet); return sheet.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
+  const chartWidth = () => { const style = getComputedStyle(sheet); return sheet.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight); };
   // Operate Railroad, as in the original: run a railroad you control at arm's length
   let operating = null, buildFrom = null, buildTo = null, opResult = null; // opResult: the last order's outcome, shown under the buttons
   const operateHTML = owner => {
     operating = owner;
-    const r = rivalOf(game, owner), lim = operateLimits(game, owner);
+    const rival = rivalOf(game, owner), lim = operateLimits(game, owner);
     const own = stationsOf(game, owner);
-    const served = game.world.cities.filter(c => own.some(s => servesTown(game, s, c.id))).sort(byName);
+    const served = game.world.cities.filter(city => own.some(station => servesTown(game, station, city.id))).sort(byName);
     // From and To start empty, and are emptied again after each order to build
-    if (!served.some(c => c.id === buildFrom)) buildFrom = null;
+    if (!served.some(city => city.id === buildFrom)) buildFrom = null;
     const from = buildFrom == null ? null : game.world.cities[buildFrom];
     // towns to build to: new ones, or its own (a link between two of its towns): the nearest, and the towns and
     // cities further afield, in one list, alphabetically
     const { near, far } = from ? operateTargets(game, owner, from.id) : { near: [], far: [] };
     const targets = [...near, ...far].sort((a, b) => byName(a.city, b.city));
-    if (!targets.some(t => t.city.id === buildTo)) buildTo = null;
-    const option = t => `<option value="${t.city.id}" ${t.city.id === buildTo ? 'selected' : ''}>${esc(t.city.name)} · ${t.miles} miles${t.own ? ' · link' : ''}</option>`;
-    const fromOption = c => `<option value="${c.id}" ${c.id === buildFrom ? 'selected' : ''}>${esc(c.name)}</option>`;
-    const blank = v => `<option value="" disabled ${v == null ? 'selected' : ''}>Choose a town</option>`;
-    const profit = r.stock.months.reduce((a, b) => a + b, 0);
+    if (!targets.some(target => target.city.id === buildTo)) buildTo = null;
+    const option = target => `<option value="${target.city.id}" ${target.city.id === buildTo ? 'selected' : ''}>${esc(target.city.name)} · ${target.miles} miles${target.own ? ' · link' : ''}</option>`;
+    const fromOption = city => `<option value="${city.id}" ${city.id === buildFrom ? 'selected' : ''}>${esc(city.name)}</option>`;
+    const blank = value => `<option value="" disabled ${value == null ? 'selected' : ''}>Choose a town</option>`;
+    const profit = rival.stock.months.reduce((sum, month) => sum + month, 0);
     return `${masthead('Exchange', 'Operate', fmtDate(game))}
       <div class="operate">
-        <p class="dek">You control <b>${companyLink(game, owner, r.name)}</b>. It acts only on your orders: it builds when told to and issues no new bonds.</p>
+        <p class="dek">You control <b>${companyLink(game, owner, rival.name)}</b>. It acts only on your orders: it builds when told to and issues no new bonds.</p>
         <table class="report summary">
-          <tr><td>Its cash</td><td>${money(r.cash)}</td></tr>
-          <tr><td>Its bonds</td><td>${money(r.bonds)}</td></tr>
+          <tr><td>Its cash</td><td>${money(rival.cash)}</td></tr>
+          <tr><td>Its bonds</td><td>${money(rival.bonds)}</td></tr>
           <tr><td>Its stations</td><td>${own.length}</td></tr>
           <tr><td>Its profit, last 12 months</td><td>${money(profit)}</td></tr>
         </table>
         <h3>Treasury</h3>
-        <div class="fin-actions">${lim.take.map(a => `<button class="btn small" data-op-take="${a}" ${r.cash < a ? 'disabled' : ''}>Take ${money(a)}</button>`).join('')}
-          ${lim.give.map(a => `<button class="btn ghost small" data-op-give="${a}" ${game.cash < a ? 'disabled' : ''}>Give ${money(a)}</button>`).join('')}
-          <button class="btn ghost small" data-op-buyback ${r.bonds >= 500000 && r.cash >= 500000 ? '' : 'disabled'}>Buy back a $500,000 bond</button></div>
+        <div class="fin-actions">${lim.take.map(amount => `<button class="btn small" data-op-take="${amount}" ${rival.cash < amount ? 'disabled' : ''}>Take ${money(amount)}</button>`).join('')}
+          ${lim.give.map(amount => `<button class="btn ghost small" data-op-give="${amount}" ${game.cash < amount ? 'disabled' : ''}>Give ${money(amount)}</button>`).join('')}
+          <button class="btn ghost small" data-op-buyback ${rival.bonds >= 500000 && rival.cash >= 500000 ? '' : 'disabled'}>Buy back a $500,000 bond</button></div>
         <h3>Build track</h3>
         ${served.length ? `<div class="op-build"><label>From <select id="op-from">${blank(buildFrom)}${served.map(fromOption).join('')}</select></label>
           <label>to <select id="op-to" ${from ? '' : 'disabled'}>${blank(buildTo)}${targets.map(option).join('')}</select></label>
@@ -195,44 +195,44 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
       </div>
       <button class="btn ghost" data-close>Close the books</button>`;
   };
-  sheet.addEventListener('change', e => {
-    if (e.target.id === 'op-from') { buildFrom = +e.target.value; buildTo = null; opResult = null; drawOperate(operating); }
-    if (e.target.id === 'op-to') { buildTo = +e.target.value; opResult = null; drawOperate(operating); }
+  sheet.addEventListener('change', event => {
+    if (event.target.id === 'op-from') { buildFrom = +event.target.value; buildTo = null; opResult = null; drawOperate(operating); }
+    if (event.target.id === 'op-to') { buildTo = +event.target.value; opResult = null; drawOperate(operating); }
   });
-  sheet.onclick = e => {
-    const t = e.target.closest('[data-tab]');
-    if (t) { tab = t.dataset.tab; return draw(); }
-    const b = sel => e.target.closest(sel);
-    if (b('[data-operate]')) { opResult = null; buildFrom = buildTo = null; return drawOperate(+b('[data-operate]').dataset.operate); }
-    if (b('[data-op-back]')) { operating = null; opResult = null; return draw(); }
+  sheet.onclick = event => {
+    const tabBtn = event.target.closest('[data-tab]');
+    if (tabBtn) { tab = tabBtn.dataset.tab; return draw(); }
+    const match = sel => event.target.closest(sel);
+    if (match('[data-operate]')) { opResult = null; buildFrom = buildTo = null; return drawOperate(+match('[data-operate]').dataset.operate); }
+    if (match('[data-op-back]')) { operating = null; opResult = null; return draw(); }
     if (operating != null) {
-      const order = b('[data-op-take]') ? { take: +b('[data-op-take]').dataset.opTake } : b('[data-op-give]') ? { give: +b('[data-op-give]').dataset.opGive }
-        : b('[data-op-buyback]') ? { buyBack: true } : b('[data-op-build]') ? { build: { from: buildFrom, to: buildTo } } : null;
+      const order = match('[data-op-take]') ? { take: +match('[data-op-take]').dataset.opTake } : match('[data-op-give]') ? { give: +match('[data-op-give]').dataset.opGive }
+        : match('[data-op-buyback]') ? { buyBack: true } : match('[data-op-build]') ? { build: { from: buildFrom, to: buildTo } } : null;
       if (!order) return;
-      const r = rivalOf(game, operating), before = r.cash;
-      const res = operate(game, operating, order);
+      const rival = rivalOf(game, operating), before = rival.cash;
+      const result = operate(game, operating, order);
       // the outcome, right under the buttons: what was built and what it cost, or why not
-      const to = order.build && game.world.cities[order.build.to], spent = money(before - r.cash);
-      opResult = !res.ok ? { ok: false, text: res.error }
+      const to = order.build && game.world.cities[order.build.to], spent = money(before - rival.cash);
+      opResult = !result.ok ? { ok: false, text: result.error }
         : !order.build ? null
-        : res.rateWar ? { ok: true, text: `Built into a competitor’s station in ${to.name}, for ${spent}: a rate war begins` }
+        : result.rateWar ? { ok: true, text: `Built into a competitor’s station in ${to.name}, for ${spent}: a rate war begins` }
         : { ok: true, text: `Built to ${to.name}, for ${spent}` };
       if (order.build) buildFrom = buildTo = null; // ready for the next order
       drawOperate(operating); renderLedger();
       return;
     }
-    if (b('[data-take]')) return drawTakeover(+b('[data-take]').dataset.take);
-    if (b('[data-bankrupt]')) return show(bankruptHTML);
-    if (b('[data-cancel-bankrupt]')) return draw();
-    if (b('[data-confirm-bankrupt]')) { declareBankruptcy(game); draw(); renderLedger(); return; }
-    if (b('[data-cancel-take]')) return draw();
-    const r = b('[data-issue]') ? issueBond(game) : b('[data-repay]') ? repayBond(game)
-      : b('[data-tender]') ? tender(game, YOU, +b('[data-tender]').dataset.tender, b('[data-tender]').dataset.holder)
-      : b('[data-buy]') ? buyShares(game, YOU, +b('[data-buy]').dataset.buy) : b('[data-sell]') ? sellShares(game, YOU, +b('[data-sell]').dataset.sell)
-      : b('[data-confirm-take]') ? takeOver(game, +b('[data-confirm-take]').dataset.confirmTake) : null;
-    if (!r) return;
+    if (match('[data-take]')) return drawTakeover(+match('[data-take]').dataset.take);
+    if (match('[data-bankrupt]')) return show(bankruptHTML);
+    if (match('[data-cancel-bankrupt]')) return draw();
+    if (match('[data-confirm-bankrupt]')) { declareBankruptcy(game); draw(); renderLedger(); return; }
+    if (match('[data-cancel-take]')) return draw();
+    const result = match('[data-issue]') ? issueBond(game) : match('[data-repay]') ? repayBond(game)
+      : match('[data-tender]') ? tender(game, YOU, +match('[data-tender]').dataset.tender, match('[data-tender]').dataset.holder)
+      : match('[data-buy]') ? buyShares(game, YOU, +match('[data-buy]').dataset.buy) : match('[data-sell]') ? sellShares(game, YOU, +match('[data-sell]').dataset.sell)
+      : match('[data-confirm-take]') ? takeOver(game, +match('[data-confirm-take]').dataset.confirmTake) : null;
+    if (!result) return;
     draw(); renderLedger();
-    if (!r.ok) dialogNote(r.error, 'warn');
+    if (!result.ok) dialogNote(result.error, 'warn');
   };
   draw();
 }

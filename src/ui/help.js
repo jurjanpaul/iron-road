@@ -15,11 +15,11 @@ let searchIn = null; // the search, made the first time it is needed
 function load() {
   loading ??= new Promise((done, fail) => {
     if (window.__ironHorseHelp) return done(window.__ironHorseHelp);
-    const s = document.createElement('script');
-    s.src = `${BASE()}content.js`;
-    s.onload = () => (window.__ironHorseHelp ? done(window.__ironHorseHelp) : fail(new Error('empty')));
-    s.onerror = () => { loading = null; s.remove(); fail(new Error('unreachable')); };
-    document.head.append(s);
+    const script = document.createElement('script');
+    script.src = `${BASE()}content.js`;
+    script.onload = () => (window.__ironHorseHelp ? done(window.__ironHorseHelp) : fail(new Error('empty')));
+    script.onerror = () => { loading = null; script.remove(); fail(new Error('unreachable')); };
+    document.head.append(script);
   });
   return loading;
 }
@@ -51,9 +51,9 @@ export function openHelp(topic = 'introduction', { onOpen, onClose } = {}) {
   const field = el.querySelector('.help-search input');
   field.addEventListener('input', () => search(field.value));
   field.addEventListener('focus', () => { if (field.value.trim() && !searching()) search(field.value); });
-  field.addEventListener('keydown', e => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
+  field.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
     const first = el.querySelector('.search-results a');
     if (first) { field.blur(); first.click(); } // (the phone's keyboard goes down)
   });
@@ -72,27 +72,27 @@ export function closeHelp() {
 }
 
 // (Escape closes the help first, and nothing under it)
-function onEsc(e) {
-  if (e.key !== 'Escape' || !view) return;
-  e.stopImmediatePropagation(); e.preventDefault();
+function onEsc(event) {
+  if (event.key !== 'Escape' || !view) return;
+  event.stopImmediatePropagation(); event.preventDefault();
   const field = view.el.querySelector('.help-search input');
   if (searching() || (document.activeElement === field && field.value)) { field.value = ''; return search(''); } // (the search first)
   if (view.el.classList.contains('toc-open')) return toggleToc(false);
   closeHelp();
 }
-function onKey(e) { e.stopPropagation(); } // (the game's keys don't act while reading)
+function onKey(event) { event.stopPropagation(); } // (the game's keys don't act while reading)
 
-function onClick(e) {
-  const t = e.target;
-  if (t.closest('[data-help-close]')) return closeHelp();
-  if (t.closest('[data-help-back]')) return back();
-  if (t.closest('[data-help-toc]')) return toggleToc();
-  const a = t.closest('a[href]');
-  if (!a) return;
-  const href = a.getAttribute('href');
+function onClick(event) {
+  const target = event.target;
+  if (target.closest('[data-help-close]')) return closeHelp();
+  if (target.closest('[data-help-back]')) return back();
+  if (target.closest('[data-help-toc]')) return toggleToc();
+  const link = target.closest('a[href]');
+  if (!link) return;
+  const href = link.getAttribute('href');
   if (!href.startsWith('#')) return;
-  e.preventDefault(); toggleToc(false);
-  const result = a.closest('.search-results a');
+  event.preventDefault(); toggleToc(false);
+  const result = link.closest('.search-results a');
   if (result) { view.found = result.dataset.terms.split(' '); view.el.classList.remove('searching'); }
   go(href.slice(1));
 }
@@ -100,25 +100,25 @@ function onClick(e) {
 const searching = () => view.el.classList.contains('searching');
 // The results for `query` in the page's place (where it was scrolled to remembered); an empty query, the page back.
 async function search(query) {
-  const v = view, page = v.el.querySelector('.help-page');
+  const help = view, page = help.el.querySelector('.help-page');
   if (!query.trim()) {
     if (!searching()) return;
-    v.el.classList.remove('searching');
-    await show(v.history.at(-1) ?? 'introduction', false);
-    v.el.scrollTop = v.from ?? 0;
+    help.el.classList.remove('searching');
+    await show(help.history.at(-1) ?? 'introduction', false);
+    help.el.scrollTop = help.from ?? 0;
     return;
   }
   const book = await load().catch(() => null);
-  if (!book || view !== v || v.el.querySelector('.help-search input').value !== query) return; // (typed on meanwhile)
+  if (!book || view !== help || help.el.querySelector('.help-search input').value !== query) return; // (typed on meanwhile)
   searchIn ??= createHelpSearch(book);
   toggleToc(false);
-  if (!searching()) { v.from = v.el.scrollTop; v.el.classList.add('searching'); }
-  v.el.querySelector('[data-help-back]').disabled = false; // (back to the page)
+  if (!searching()) { help.from = help.el.scrollTop; help.el.classList.add('searching'); }
+  help.el.querySelector('[data-help-back]').disabled = false; // (back to the page)
   const results = searchIn(query);
   page.innerHTML = `<div class="search-results" aria-live="polite"><p class="count">${results.length
     ? `${results.length} section${results.length === 1 ? '' : 's'}` : `Nothing found for “${esc(query.trim())}”`}</p>
-    ${results.map(r => `<a href="#${r.id}" data-terms="${esc(r.terms.join(' '))}"><span class="ch">${esc(r.chapter)}</span><b class="t">${esc(r.title)}</b><p>${r.snippet}</p></a>`).join('')}</div>`;
-  v.el.scrollTop = 0;
+    ${results.map(result => `<a href="#${result.id}" data-terms="${esc(result.terms.join(' '))}"><span class="ch">${esc(result.chapter)}</span><b class="t">${esc(result.title)}</b><p>${result.snippet}</p></a>`).join('')}</div>`;
+  help.el.scrollTop = 0;
 }
 
 function toggleToc(open = !view.el.classList.contains('toc-open')) {
@@ -133,7 +133,7 @@ function toggleToc(open = !view.el.classList.contains('toc-open')) {
 }
 
 function back() {
-  if (searching()) { const v = view; v.el.classList.remove('searching'); show(v.history.at(-1), false).then(() => { v.el.scrollTop = v.from ?? 0; }); return; } // (the results: back to the page under them)
+  if (searching()) { const help = view; help.el.classList.remove('searching'); show(help.history.at(-1), false).then(() => { help.el.scrollTop = help.from ?? 0; }); return; } // (the results: back to the page under them)
   if (view.history.length < 2) return;
   view.history.pop();
   show(view.history.at(-1), false);
@@ -142,31 +142,31 @@ function back() {
 function go(topic) { show(topic, true); }
 
 async function show(topic, push) {
-  const v = view;
+  const help = view;
   let book;
   try { book = await load(); } catch {
-    v.el.querySelector('.help-page').innerHTML = `<h1>Help</h1><p class="help-error">The help could not be loaded. It is kept beside the
+    help.el.querySelector('.help-page').innerHTML = `<h1>Help</h1><p class="help-error">The help could not be loaded. It is kept beside the
       game and needs the connection the game came over; try again in a moment.</p>`;
     return;
   }
-  if (view !== v) return; // closed meanwhile
+  if (view !== help) return; // closed meanwhile
   const [cid, sid] = topic.split('/');
-  const chapter = book.chapters.find(c => c.id === cid) ?? book.chapters[0];
-  if (push && v.history.at(-1) !== topic) v.history.push(topic);
-  v.el.querySelector('[data-help-back]').disabled = v.history.length < 2;
-  v.el.dataset.chapter = chapter.id;
+  const chapter = book.chapters.find(chapter => chapter.id === cid) ?? book.chapters[0];
+  if (push && help.history.at(-1) !== topic) help.history.push(topic);
+  help.el.querySelector('[data-help-back]').disabled = help.history.length < 2;
+  help.el.dataset.chapter = chapter.id;
   const i = book.chapters.indexOf(chapter), prev = book.chapters[i - 1], next = book.chapters[i + 1];
-  v.el.querySelector('.help-toc').innerHTML = `<ol>${book.chapters.map(c => `<li class="${c === chapter ? 'on' : ''}">
-      <a href="#${c.id}" ${c === chapter ? 'aria-current="page"' : ''}>${esc(c.title)}</a>
-      ${c === chapter && c.sections.length ? `<ol>${c.sections.map(s => `<li><a href="#${c.id}/${s.id}">${esc(s.title)}</a></li>`).join('')}</ol>` : ''}</li>`).join('')}</ol>`;
-  const page = v.el.querySelector('.help-page');
+  help.el.querySelector('.help-toc').innerHTML = `<ol>${book.chapters.map(each => `<li class="${each === chapter ? 'on' : ''}">
+      <a href="#${each.id}" ${each === chapter ? 'aria-current="page"' : ''}>${esc(each.title)}</a>
+      ${each === chapter && each.sections.length ? `<ol>${each.sections.map(section => `<li><a href="#${each.id}/${section.id}">${esc(section.title)}</a></li>`).join('')}</ol>` : ''}</li>`).join('')}</ol>`;
+  const page = help.el.querySelector('.help-page');
   page.innerHTML = `${chapter.html}
     <nav class="help-pager">${prev ? `<a class="prev" href="#${prev.id}">‹ ${esc(prev.title)}</a>` : '<span></span>'}
       ${next ? `<a class="next" href="#${next.id}">${esc(next.title)} ›</a>` : ''}</nav>`;
   for (const img of page.querySelectorAll('img[src^="img/"]')) { img.loading = 'lazy'; img.src = BASE() + img.getAttribute('src'); }
-  for (const a of page.querySelectorAll('a[href^="http"]')) { a.target = '_blank'; a.rel = 'noopener'; }
+  for (const link of page.querySelectorAll('a[href^="http"]')) { link.target = '_blank'; link.rel = 'noopener'; }
   const target = sid && page.querySelector(`#help-${chapter.id}-${sid}`);
   if (target) target.scrollIntoView({ block: 'start' }); // (under the bar at the top: the headings' scroll margin)
-  else v.el.scrollTop = 0; // (the book scrolls as a whole)
-  if (v.found) { markFound(page, chapter.id, sid, v.found); v.found = null; }
+  else help.el.scrollTop = 0; // (the book scrolls as a whole)
+  if (help.found) { markFound(page, chapter.id, sid, help.found); help.found = null; }
 }
