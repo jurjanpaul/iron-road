@@ -6,24 +6,24 @@
 import { $, fillSheet } from './common.js';
 
 // st: the screen's state (modalOpen, modalPauses); help(topic) opens the help; onClose: after a dialog closes (not quietly)
-export function createModal({ st, help, onClose, signal }) {
+export function createModal({ st: uiState, help, onClose, signal }) {
   const modal = $('#modal');
   function openModal(html, cls = '', { pause = false, help = 'introduction' } = {}) {
     modal.innerHTML = `<div class="sheet ${cls}"><div class="sheet-head"><div class="head-content"></div><button class="help-x" data-help-here aria-label="Help" title="Help">?</button><button class="close-x" data-close aria-label="Close" title="Close">×</button></div><div class="sheet-body"></div></div>`;
-    modal.hidden = false; modal.scrollTop = 0; st.modalOpen = true; st.modalPauses = pause; // (each dialog from its top)
+    modal.hidden = false; modal.scrollTop = 0; uiState.modalOpen = true; uiState.modalPauses = pause; // (each dialog from its top)
     const body = modal.querySelector('.sheet-body');
     body.helpDefault = help;
     fillSheet(body, html);
     return body;
   }
   function closeModal({ quiet = false } = {}) {
-    modal.hidden = true; modal.innerHTML = ''; st.modalOpen = false; st.modalPauses = false;
+    modal.hidden = true; modal.innerHTML = ''; uiState.modalOpen = false; uiState.modalPauses = false;
     if (!quiet) onClose();
   }
-  modal.addEventListener('click', e => {
-    if (e.target === modal && !modal.querySelector('.intro')) closeModal();
-    if (e.target.closest('[data-close]')) closeModal();
-    if (e.target.closest('[data-help-here]')) { const b = modal.querySelector('.sheet-body'); help(b.helpTopic?.() ?? b.helpDefault); }
+  modal.addEventListener('click', event => {
+    if (event.target === modal && !modal.querySelector('.intro')) closeModal();
+    if (event.target.closest('[data-close]')) closeModal();
+    if (event.target.closest('[data-help-here]')) { const body = modal.querySelector('.sheet-body'); help(body.helpTopic?.() ?? body.helpDefault); }
   }, { signal });
   // the open dialog's body (null when none is open), for keeping it up to date
   const openBody = () => modal.querySelector('.sheet-body');

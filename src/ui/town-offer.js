@@ -4,15 +4,15 @@ import { fmtDate, acceptTownOffer } from '../game.js';
 import { money, esc, masthead } from './common.js';
 
 export function createTownOffer({ game, openModal, closeModal, toast }) {
-  function showOffer(o) {
-    const each = `${game.scenario?.currency ?? '$'}${o.price.toFixed(2)}`;
+  function showOffer(offer) {
+    const each = `${game.scenario?.currency ?? '$'}${offer.price.toFixed(2)}`;
     const sheet = openModal(`${masthead('Town council', 'An offer', fmtDate(game))}
-      <p class="dek town-offer">The council of ${esc(o.name)}, glad of the railway, offers to buy ${o.shares.toLocaleString('en-US')} new shares of ${esc(game.company)} at today’s price of ${each}: ${money(o.amount)} for your railroad, with no broker’s fee.</p>
-      <div class="fin-actions"><button class="btn" data-accept-offer>Accept ${money(o.amount)}</button><button class="btn ghost" data-close>Decline</button></div>`, 'paper', { help: 'stock-market/town-offers' });
+      <p class="dek town-offer">The council of ${esc(offer.name)}, glad of the railway, offers to buy ${offer.shares.toLocaleString('en-US')} new shares of ${esc(game.company)} at today’s price of ${each}: ${money(offer.amount)} for your railroad, with no broker’s fee.</p>
+      <div class="fin-actions"><button class="btn" data-accept-offer>Accept ${money(offer.amount)}</button><button class="btn ghost" data-close>Decline</button></div>`, 'paper', { help: 'stock-market/town-offers' });
     sheet.querySelector('[data-accept-offer]').onclick = () => {
-      if (!acceptTownOffer(game, o).ok) return;
+      if (!acceptTownOffer(game, offer).ok) return;
       closeModal();
-      toast(`${o.name} buys ${o.shares.toLocaleString('en-US')} new shares: ${money(o.amount)}`);
+      toast(`${offer.name} buys ${offer.shares.toLocaleString('en-US')} new shares: ${money(offer.amount)}`);
     };
   }
   return { showOffer };

@@ -25,37 +25,37 @@ export function createMinimap({ game, scene, terrain, signal }) {
     mctx.fillStyle = '#10171a'; mctx.fillRect(0, 0, w, h);
     mctx.translate(ox, oy);
     mctx.drawImage(terrain.mini, 0, 0, game.world.w * S * scale, game.world.h * S * scale);
-    const k = scale * S;
+    const tileSize = scale * S;
     mctx.fillStyle = '#2b2418';
     const { world } = game;
-    if (trackLayer.version !== game.trackVersion || trackLayer.k !== k) {
+    if (trackLayer.version !== game.trackVersion || trackLayer.k !== tileSize) {
       // redraw the minimap's rails only when the track changed
-      trackLayer.canvas.width = Math.ceil(world.w * k * 2); trackLayer.canvas.height = Math.ceil(world.h * k * 2);
+      trackLayer.canvas.width = Math.ceil(world.w * tileSize * 2); trackLayer.canvas.height = Math.ceil(world.h * tileSize * 2);
       const tctx = trackLayer.canvas.getContext('2d');
       tctx.scale(2, 2);
       for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
         const i = tileIndex(world, x, y);
         if (!world.track[i]) continue;
-        const o = world.trackOwner[i];
-        tctx.fillStyle = o === YOU || o === 255 ? '#2b2418' : hex(rivalOf(game, o)?.color ?? 0x2b2418);
-        tctx.fillRect(x * k, y * k, k, k);
+        const owner = world.trackOwner[i];
+        tctx.fillStyle = owner === YOU || owner === 255 ? '#2b2418' : hex(rivalOf(game, owner)?.color ?? 0x2b2418);
+        tctx.fillRect(x * tileSize, y * tileSize, tileSize, tileSize);
       }
-      trackLayer.version = game.trackVersion; trackLayer.k = k;
+      trackLayer.version = game.trackVersion; trackLayer.k = tileSize;
     }
-    mctx.drawImage(trackLayer.canvas, 0, 0, world.w * k, world.h * k);
-    for (const s of openStations(game)) { mctx.fillStyle = s.owner ? hex(rivalOf(game, s.owner).color) : '#f0c75e'; mctx.fillRect(s.x * k - 1.5, s.y * k - 1.5, k + 3, k + 3); }
+    mctx.drawImage(trackLayer.canvas, 0, 0, world.w * tileSize, world.h * tileSize);
+    for (const station of openStations(game)) { mctx.fillStyle = station.owner ? hex(rivalOf(game, station.owner).color) : '#f0c75e'; mctx.fillRect(station.x * tileSize - 1.5, station.y * tileSize - 1.5, tileSize + 3, tileSize + 3); }
     mctx.fillStyle = '#ffffff';
-    for (const t of game.trains) { const hd = scene.trainHead(t.id); if (hd) { mctx.beginPath(); mctx.arc(hd.x * scale, hd.y * scale, 2.2, 0, 7); mctx.fill(); } }
-    const v = scene.viewport();
+    for (const train of game.trains) { const head = scene.trainHead(train.id); if (head) { mctx.beginPath(); mctx.arc(head.x * scale, head.y * scale, 2.2, 0, 7); mctx.fill(); } }
+    const view = scene.viewport();
     mctx.strokeStyle = 'rgba(255,248,225,0.95)'; mctx.lineWidth = 1.2;
-    mctx.strokeRect(v.x * scale, v.y * scale, v.w * scale, v.h * scale);
+    mctx.strokeRect(view.x * scale, view.y * scale, view.w * scale, view.h * scale);
   }
-  const miniJump = e => {
-    const r = mini.getBoundingClientRect();
+  const miniJump = event => {
+    const rect = mini.getBoundingClientRect();
     const { scale, ox, oy } = miniFit();
-    scene.centerOn((e.clientX - r.left - ox) / scale, (e.clientY - r.top - oy) / scale);
+    scene.centerOn((event.clientX - rect.left - ox) / scale, (event.clientY - rect.top - oy) / scale);
   };
-  mini.addEventListener('pointerdown', e => { miniJump(e); mini.setPointerCapture(e.pointerId); mini.onpointermove = miniJump; }, sig);
+  mini.addEventListener('pointerdown', event => { miniJump(event); mini.setPointerCapture(event.pointerId); mini.onpointermove = miniJump; }, sig);
   mini.addEventListener('pointerup', () => (mini.onpointermove = null), sig);
   return { render: renderMini };
 }

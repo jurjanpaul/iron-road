@@ -4,18 +4,18 @@ import { saveGame } from '../save.js';
 import { STORE } from '../saves-ui.js';
 import { rememberView } from './common.js';
 
-export function createAutosave({ game, scene, st, signal }) {
+export function createAutosave({ game, scene, st: uiState, signal }) {
   const every = () => window.__ironHorseAutosaveSeconds ?? 180;
   let dueIn = every(), saving = false, saved = null;
   async function autosave() {
     if (!STORE || game.over || saving) return;
-    const sig = `${game.day}/${game.cash}/${game.trackVersion}/${game.trains.length}/${game.stations.length}/${game.company}`;
-    if (sig === saved) return; // nothing new since
+    const signature = `${game.day}/${game.cash}/${game.trackVersion}/${game.trains.length}/${game.stations.length}/${game.company}`;
+    if (signature === saved) return; // nothing new since
     saving = true;
-    rememberView(game, scene, st);
-    const r = await saveGame(STORE, game, Date.now(), { auto: true });
+    rememberView(game, scene, uiState);
+    const result = await saveGame(STORE, game, Date.now(), { auto: true });
     saving = false;
-    if (r.ok) saved = sig;
+    if (result.ok) saved = signature;
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosave(); }, { signal });
   window.addEventListener('pagehide', () => autosave(), { signal });

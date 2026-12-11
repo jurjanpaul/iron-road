@@ -9,7 +9,7 @@ import { announce, fmtDate, routeOf } from '../game.js';
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'; // (the commit it was built from: build.mjs)
 const REPORT_FORM = 'https://forms.gle/h3Bxnx5jJvw8CukX9'; // (JP's Google Form for problem reports)
 
-export function createErrors({ game, st, setSpeed, openModal, signal }) {
+export function createErrors({ game, st: uiState, setSpeed, openModal, signal }) {
   const reports = new Map(); // error (message, first line of its stack) → its news item
 
   // what the game looks like now, for the details
@@ -17,15 +17,15 @@ export function createErrors({ game, st, setSpeed, openModal, signal }) {
     const sheet = document.querySelector('#modal:not([hidden]) .sheet');
     return {
       date: fmtDate(game), day: +game.day.toFixed(2), map: game.world.region ?? 'generated', scenario: game.scenario?.id,
-      company: game.company, cash: Math.round(game.cash), speed: st.speedIdx,
+      company: game.company, cash: Math.round(game.cash), speed: uiState.speedIdx,
       dialog: sheet ? (sheet.querySelector('h1, h2, .head-content')?.textContent.trim().slice(0, 60) || sheet.className) : null,
-      selected: st.selected ?? null,
-      trains: game.trains.map(t => ({
-        id: t.id, state: t.state, vanished: !!t.vanished, at: t.at ?? null, route: routeOf(t), stopIdx: t.stopIdx ?? null, nextIdx: t.nextIdx ?? null, goTo: t.goTo ?? null,
-        seg: t.seg ?? null, segPos: t.segPos != null ? +t.segPos.toFixed(3) : null, pathLength: t.path?.length ?? null,
-        path: t.path ? t.path.slice(Math.max(0, (t.seg ?? 0) - 2), (t.seg ?? 0) + 4) : null,
+      selected: uiState.selected ?? null,
+      trains: game.trains.map(train => ({
+        id: train.id, state: train.state, vanished: !!train.vanished, at: train.at ?? null, route: routeOf(train), stopIdx: train.stopIdx ?? null, nextIdx: train.nextIdx ?? null, goTo: train.goTo ?? null,
+        seg: train.seg ?? null, segPos: train.segPos != null ? +train.segPos.toFixed(3) : null, pathLength: train.path?.length ?? null,
+        path: train.path ? train.path.slice(Math.max(0, (train.seg ?? 0) - 2), (train.seg ?? 0) + 4) : null,
       })),
-      rateWars: game.rateWars.map(w => ({ stations: w.stations, owners: w.owners, months: w.months })),
+      rateWars: game.rateWars.map(war => ({ stations: war.stations, owners: war.owners, months: war.months })),
     };
   }
 
@@ -48,8 +48,8 @@ export function createErrors({ game, st, setSpeed, openModal, signal }) {
   function guard(where, fn) {
     try { return fn(); } catch (e) { report(where, e); }
   }
-  window.addEventListener('error', e => report('page', e.error ?? e.message), { signal });
-  window.addEventListener('unhandledrejection', e => report('page (async)', e.reason), { signal });
+  window.addEventListener('error', event => report('page', event.error ?? event.message), { signal });
+  window.addEventListener('unhandledrejection', event => report('page (async)', event.reason), { signal });
 
   // the pop-up, for a news item of kind 'error'
   function openError(item) {
