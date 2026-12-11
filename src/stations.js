@@ -18,146 +18,146 @@ const MONTHLY_KEEP = {
   chemicals: 0.95, oil: 0.95, petroleum: 0.95, peat: 0.95, grain: 0.9, nitrate: 0.95, fertiliser: 0.95,
 };
 
-export const hasImp = (s, id) => s.improvements.includes(id);
-const keeps = (s, type) => s.improvements.some(id => IMPROVEMENTS[id].keeps?.includes(type));
-export const capFor = (s, type) => WAITING_CAP * (keeps(s, type) && !['mail', 'passengers'].includes(type) ? 2 : 1);
-export const loadDays = (g, s) => LOAD_DAYS * (hasImp(s, 'yard') ? 0.5 : 1);
-function stationName(g, x, y, type) {
-  const { world } = g;
+export const hasImp = (station, id) => station.improvements.includes(id);
+const keeps = (station, type) => station.improvements.some(id => IMPROVEMENTS[id].keeps?.includes(type));
+export const capFor = (station, type) => WAITING_CAP * (keeps(station, type) && !['mail', 'passengers'].includes(type) ? 2 : 1);
+export const loadDays = (game, station) => LOAD_DAYS * (hasImp(station, 'yard') ? 0.5 : 1);
+function stationName(game, x, y, type) {
+  const { world } = game;
   const near = nearest(world.cities, { x, y });
   const base = near ? near.name : 'Prairie';
   const close = near && distance(near, { x, y }) <= 5;
-  const used = n => openStations(g).some(s => s.name === n);
+  const used = name => openStations(game).some(station => station.name === name);
   const candidates = close
     ? [base, `${base} ${STATION_TYPES[type].name}`, `${base} Junction`, `East ${base}`, `West ${base}`]
     : [`${base} Crossing`, `${base} Siding`, `${base} Summit`, `${base} Falls`];
-  return candidates.find(n => !used(n)) ?? `${base} No. ${g.stations.length + 1}`;
+  return candidates.find(name => !used(name)) ?? `${base} No. ${game.stations.length + 1}`;
 }
 
 const UPGRADE = { depot: 'station', station: 'terminal' };
-export const nextStationType = s => UPGRADE[s.type] ?? null;
+export const nextStationType = station => UPGRADE[station.type] ?? null;
 
-export function upgradeStation(g, id) {
-  const s = g.stations[id];
-  const next = s && nextStationType(s);
-  if (!next) return { ok: false, error: `${s?.name ?? 'It'} is already a Terminal` };
-  const cost = STATION_TYPES[next].cost - STATION_TYPES[s.type].cost;
-  if (!spend(g, cost, 'stations', s.owner)) return { ok: false, error: 'Not enough cash' };
-  s.cost = (s.cost ?? 0) + cost;
-  s.type = next;
-  s.radius = STATION_TYPES[next].radius;
-  refreshStation(g, s);
-  return { ok: true, station: s };
+export function upgradeStation(game, id) {
+  const station = game.stations[id];
+  const next = station && nextStationType(station);
+  if (!next) return { ok: false, error: `${station?.name ?? 'It'} is already a Terminal` };
+  const cost = STATION_TYPES[next].cost - STATION_TYPES[station.type].cost;
+  if (!spend(game, cost, 'stations', station.owner)) return { ok: false, error: 'Not enough cash' };
+  station.cost = (station.cost ?? 0) + cost;
+  station.type = next;
+  station.radius = STATION_TYPES[next].radius;
+  refreshStation(game, station);
+  return { ok: true, station };
 }
 
-export function refreshStation(g, s) {
-  const c = catchment(g.world, s.x, s.y, s.radius);
-  s.supply = c.supply; s.demand = c.demand;
-  s.cities = [...c.cities]; s.industries = c.industries.map(i => i.id);
+export function refreshStation(game, station) {
+  const area = catchment(game.world, station.x, station.y, station.radius);
+  station.supply = area.supply; station.demand = area.demand;
+  station.cities = [...area.cities]; station.industries = area.industries.map(ind => ind.id);
 }
 
-export function buyImprovement(g, stationId, id) {
-  const s = g.stations[stationId], imp = IMPROVEMENTS[id];
-  if (!s || !imp) return { ok: false, error: 'Unknown improvement' };
-  if (hasImp(s, id)) return { ok: false, error: `${s.name} already has a ${imp.name}` };
-  if (!spend(g, imp.cost, 'stations')) return { ok: false, error: 'Not enough cash' };
-  s.cost = (s.cost ?? 0) + imp.cost;
-  s.improvements.push(id);
+export function buyImprovement(game, stationId, id) {
+  const station = game.stations[stationId], imp = IMPROVEMENTS[id];
+  if (!station || !imp) return { ok: false, error: 'Unknown improvement' };
+  if (hasImp(station, id)) return { ok: false, error: `${station.name} already has a ${imp.name}` };
+  if (!spend(game, imp.cost, 'stations')) return { ok: false, error: 'Not enough cash' };
+  station.cost = (station.cost ?? 0) + imp.cost;
+  station.improvements.push(id);
   return { ok: true };
 }
 
-export function deliveryRevenue(g, station, load) {
-  const from = g.stations[load.from];
+export function deliveryRevenue(game, station, load) {
+  const from = game.stations[load.from];
   const dist = distance(from, station);
-  const bonus = station.improvements.reduce((b, id) => b + (IMPROVEMENTS[id].bonus?.[load.type] ?? 0), 0);
-  return Math.round((revenueFor(load.type, dist, g.day - load.loadedDay, g.date.year + g.date.month / 12, g.startYear) * (1 + bonus)) / 10) * 10;
+  const bonus = station.improvements.reduce((sum, id) => sum + (IMPROVEMENTS[id].bonus?.[load.type] ?? 0), 0);
+  return Math.round((revenueFor(load.type, dist, game.day - load.loadedDay, game.date.year + game.date.month / 12, game.startYear) * (1 + bonus)) / 10) * 10;
 }
 
 // Credit the towns and industries around a station for traffic, so they can grow.
-export function credit(g, station, type) {
-  const { world } = g;
+export function credit(game, station, type) {
+  const { world } = game;
   if (type === 'passengers' || type === 'mail') {
     station.cities.forEach(id => (world.cities[id].served = (world.cities[id].served ?? 0) + 1 / station.cities.length));
     return;
   }
-  const sources = station.industries.map(id => world.industries[id]).filter(i => yieldsOf(i.type)[type]);
-  sources.forEach(i => (i.carried += 1 / sources.length));
+  const sources = station.industries.map(id => world.industries[id]).filter(ind => yieldsOf(ind.type)[type]);
+  sources.forEach(ind => (ind.carried += 1 / sources.length));
 }
 
 // A competitor's station whose area covers (x, y): no one may open a depot there.
-export const competitorAreaAt = (g, x, y, owner) =>
-  openStations(g).find(s => s.owner !== owner && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius) ?? null;
+export const competitorAreaAt = (game, x, y, owner) =>
+  openStations(game).find(station => station.owner !== owner && Math.max(Math.abs(station.x - x), Math.abs(station.y - y)) <= station.radius) ?? null;
 
-const hasStations = (g, owner) => openStations(g).some(s => s.owner === owner);
+const hasStations = (game, owner) => openStations(game).some(station => station.owner === owner);
 
 // Why `owner` may not open a station at (x, y), or null if it may: the one rule for the game, the Station tool and
 // the rivals. A railroad's first station can go anywhere; later ones only on its own track. With onTrack false, that
 // last rule is left out (a good site to lay a line to).
-export function stationProblem(g, x, y, owner = YOU, { onTrack = true } = {}) {
-  const { world } = g;
+export function stationProblem(game, x, y, owner = YOU, { onTrack = true } = {}) {
+  const { world } = game;
   const i = tileIndex(world, x, y);
   if (x < 0 || y < 0 || x >= world.w || y >= world.h) return 'Off the map';
   if (isWater(world.terrain[i])) return 'Cannot build on water';
   if (world.stationAt[i] >= 0) return 'There is already a station here';
   if (world.industryAt[i] >= 0) return 'An industry occupies this site';
-  if (onTrack && hasStations(g, owner) && !hasTrack(world, x, y, owner)) return 'Stations must be built on your track';
+  if (onTrack && hasStations(game, owner) && !hasTrack(world, x, y, owner)) return 'Stations must be built on your track';
   if (world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner) return 'Stations must be built on your track';
-  const theirs = competitorAreaAt(g, x, y, owner);
+  const theirs = competitorAreaAt(game, x, y, owner);
   if (theirs) return `Inside the area of ${theirs.name}, a competitor’s station`;
-  if (openStations(g).some(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < 3)) return 'Too close to another station';
+  if (openStations(game).some(station => Math.max(Math.abs(station.x - x), Math.abs(station.y - y)) < 3)) return 'Too close to another station';
   return null;
 }
 
-export const canPlaceStation = (g, x, y, owner = 0) => !stationProblem(g, x, y, owner, { onTrack: false });
+export const canPlaceStation = (game, x, y, owner = 0) => !stationProblem(game, x, y, owner, { onTrack: false });
 
-export function placeStation(g, x, y, owner = YOU) {
-  const { world } = g;
+export function placeStation(game, x, y, owner = YOU) {
+  const { world } = game;
   const type = 'depot'; // every station starts small; upgrade it later
   const spec = STATION_TYPES[type];
   const i = tileIndex(world, x, y);
-  const why = stationProblem(g, x, y, owner);
+  const why = stationProblem(game, x, y, owner);
   if (why) return { ok: false, error: why };
-  const first = !hasStations(g, owner); // a railroad's first station comes with an engine shop
-  if (!spend(g, spec.cost, 'stations', owner)) return { ok: false, error: 'Not enough cash' };
+  const first = !hasStations(game, owner); // a railroad's first station comes with an engine shop
+  if (!spend(game, spec.cost, 'stations', owner)) return { ok: false, error: 'Not enough cash' };
   const station = {
-    id: g.stations.length, name: stationName(g, x, y, type), type, x, y, radius: spec.radius,
-    waiting: {}, visited: false, built: fmtDate(g), improvements: first ? ['engineshop'] : [], owner, traffic: 0,
+    id: game.stations.length, name: stationName(game, x, y, type), type, x, y, radius: spec.radius,
+    waiting: {}, visited: false, built: fmtDate(game), improvements: first ? ['engineshop'] : [], owner, traffic: 0,
     cost: spec.cost, // on the books: what was paid for it, upgrades and improvements included (a first engine shop is free)
     // fixed for good: later track never turns the building. A first station on bare ground (null)
     // takes the direction of the first track laid from it.
     angle: world.track[i] ? stationAngle(world.track[i]) : null,
   };
   world.trackOwner[i] = owner;
-  refreshStation(g, station);
-  for (const k of Object.keys(station.supply)) station.waiting[k] = Math.min(2, station.supply[k]);
+  refreshStation(game, station);
+  for (const kind of Object.keys(station.supply)) station.waiting[kind] = Math.min(2, station.supply[kind]);
   world.stationAt[i] = station.id;
-  g.stations.push(station);
+  game.stations.push(station);
   return { ok: true, station };
 }
 
-// May `owner`'s trains call at station s? Its own, or one it is fighting a rate war for as the challenger.
-export const callable = (g, s, owner = 0) => !!s && (s.owner === owner || g.rateWars.some(w => w.stations[1] === s.id && w.owners[0] === owner));
+// May `owner`'s trains call at station? Its own, or one it is fighting a rate war for as the challenger.
+export const callable = (game, station, owner = 0) => !!station && (station.owner === owner || game.rateWars.some(war => war.stations[1] === station.id && war.owners[0] === owner));
 
 // The engine shop where a train for this first stop is built: the one nearest to it along your track.
 // Stations still without a direction take that of the track now through them.
-export function settleStations(g) {
-  const { world } = g;
-  for (const s of openStations(g)) {
-    const bits = world.track[tileIndexOf(world, s)];
-    if (s.angle == null && bits) s.angle = stationAngle(bits);
+export function settleStations(game) {
+  const { world } = game;
+  for (const station of openStations(game)) {
+    const bits = world.track[tileIndexOf(world, station)];
+    if (station.angle == null && bits) station.angle = stationAngle(bits);
   }
 }
 
 // A company's main station: the one that has earned it the most; before anything is earned, its oldest.
 // None for a company without stations. (Company names link to it.)
-export function mainStation(g, owner) {
+export function mainStation(game, owner) {
   let best = null;
-  for (const s of openStations(g)) if (s.owner === owner && (!best || (s.earned ?? 0) > (best.earned ?? 0))) best = s;
+  for (const station of openStations(game)) if (station.owner === owner && (!best || (station.earned ?? 0) > (best.earned ?? 0))) best = station;
   return best;
 }
 
 // the nearest of these industries to the station; of equally near ones, the oldest
-const nearestIndustry = (list, s) => list.reduce((a, b) => (distance(b, s) < distance(a, s) || (distance(b, s) === distance(a, s) && b.id < a.id) ? b : a));
+const nearestIndustry = (list, station) => list.reduce((best, ind) => (distance(ind, station) < distance(best, station) || (distance(ind, station) === distance(best, station) && ind.id < best.id) ? ind : best));
 
 // What becomes of a load delivered to a station whose area has an industry that uses it. A mill turns each load into a
 // load of what it makes (coal into steel, hops into beer), waiting at the station, and the load counts towards the
@@ -165,13 +165,13 @@ const nearestIndustry = (list, s) => list.reduce((a, b) => (distance(b, s) < dis
 // works), each kind gets an equal share of the load, both of what is made and of the growth, its nearest mill the
 // share of its kind. A producer that grows on it (a farm, on fertiliser) is the nearest one's,
 // counting towards its growth (growIndustries). Whether there was such an industry.
-export function convertDelivery(g, station, type) {
-  const users = station.industries.map(id => g.world.industries[id]).filter(i => usesOf(i.type).includes(type));
-  const mills = users.filter(i => isMill(i.type));
+export function convertDelivery(game, station, type) {
+  const users = station.industries.map(id => game.world.industries[id]).filter(ind => usesOf(ind.type).includes(type));
+  const mills = users.filter(ind => isMill(ind.type));
   if (mills.length) {
-    const kinds = [...new Set(mills.map(m => m.type))], share = 1 / kinds.length;
+    const kinds = [...new Set(mills.map(mill => mill.type))], share = 1 / kinds.length;
     for (const kind of kinds) {
-      nearestIndustry(mills.filter(m => m.type === kind), station).carried += share;
+      nearestIndustry(mills.filter(mill => mill.type === kind), station).carried += share;
       const made = INDUSTRY[kind].makes;
       station.waiting[made] = Math.min(capFor(station, made), (station.waiting[made] ?? 0) + share);
     }
@@ -183,14 +183,14 @@ export function convertDelivery(g, station, type) {
   return true;
 }
 
-export const stationUpkeep = s => STATION_TYPES[s.type].upkeep + s.improvements.reduce((n, id) => n + (IMPROVEMENTS[id].upkeep ?? 0), 0);
+export const stationUpkeep = station => STATION_TYPES[station.type].upkeep + station.improvements.reduce((sum, id) => sum + (IMPROVEMENTS[id].upkeep ?? 0), 0);
 
 // a month at every station: what waits there spoils a little (unless an improvement keeps it), and the month's
 // supply arrives, up to what the platform holds (`more`: good times bring more cargo)
-export function stationsMonthly(g, more) {
-  for (const s of openStations(g)) {
+export function stationsMonthly(game, more) {
+  for (const station of openStations(game)) {
     // (a dissolved railroad's)
-    for (const k of Object.keys(s.waiting)) if (!keeps(s, k)) s.waiting[k] *= MONTHLY_KEEP[k] ?? 0.9;
-    for (const [k, v] of Object.entries(s.supply)) s.waiting[k] = Math.min(capFor(s, k), (s.waiting[k] ?? 0) + v * more);
+    for (const kind of Object.keys(station.waiting)) if (!keeps(station, kind)) station.waiting[kind] *= MONTHLY_KEEP[kind] ?? 0.9;
+    for (const [kind, amount] of Object.entries(station.supply)) station.waiting[kind] = Math.min(capFor(station, kind), (station.waiting[kind] ?? 0) + amount * more);
   }
 }

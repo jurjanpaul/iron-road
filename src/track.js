@@ -13,9 +13,9 @@ export function segmentCost(world, x, y, d) {
   const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
   if (!inBounds(world, x, y) || !inBounds(world, nx, ny)) return Infinity;
   const i = tileIndex(world, nx, ny);
-  const t = world.terrain[i];
-  if (isWater(world.terrain[tileIndex(world, x, y)]) || isWater(t) || world.industryAt[i] >= 0) return Infinity;
-  let cost = TERRAIN_COST[t];
+  const terrain = world.terrain[i];
+  if (isWater(world.terrain[tileIndex(world, x, y)]) || isWater(terrain) || world.industryAt[i] >= 0) return Infinity;
+  let cost = TERRAIN_COST[terrain];
   if (isDiagonal(d)) cost *= 1.4;
   if (world.river[i]) cost += BRIDGE_COST;
   if (world.cityAt[i] >= 0) cost += CITY_RIGHT_OF_WAY;
@@ -50,38 +50,38 @@ const octile = (ax, ay, bx, by) => {
 function search(world, from, to, step, hScale, startOk = () => true, endOk = () => true, pivot = () => false) {
   const start = tileIndexOf(world, from) * 9 + (from.dir ?? NO_DIR); // (from.dir: arriving there that way, as a train on its way)
   const goal = tileIndexOf(world, to);
-  const g = new Map([[start, 0]]);
+  const gScore = new Map([[start, 0]]);
   const prev = new Map();
   const open = new MinHeap();
   open.push(start, 0);
   while (open.size) {
-    const s = open.pop();
-    const tile = Math.floor(s / 9), dirIn = s % 9;
-    if (tile === goal) return unwind(world, prev, s, g.get(s));
+    const state = open.pop();
+    const tile = Math.floor(state / 9), dirIn = state % 9;
+    if (tile === goal) return unwind(world, prev, state, gScore.get(state));
     const x = tileX(world, tile), y = tileY(world, tile); // (not tileXY: no array for each square searched)
-    const gs = g.get(s);
+    const gHere = gScore.get(state);
     for (let d = 0; d < 8; d++) {
       if (dirIn === NO_DIR ? !startOk(d) : !turnOk(dirIn, d) && !pivot(tile)) continue;
-      const c = step(x, y, d, dirIn);
-      if (c === Infinity) continue;
+      const cost = step(x, y, d, dirIn);
+      if (cost === Infinity) continue;
       const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
       const next = tileIndex(world, nx, ny);
       if (next === goal && !endOk(d)) continue;
-      const ns = next * 9 + d;
-      const ng = gs + c;
-      if (ng < (g.get(ns) ?? Infinity)) {
-        g.set(ns, ng);
-        prev.set(ns, s);
-        open.push(ns, ng + hScale * octile(nx, ny, to.x, to.y));
+      const nextState = next * 9 + d;
+      const gNext = gHere + cost;
+      if (gNext < (gScore.get(nextState) ?? Infinity)) {
+        gScore.set(nextState, gNext);
+        prev.set(nextState, state);
+        open.push(nextState, gNext + hScale * octile(nx, ny, to.x, to.y));
       }
     }
   }
   return null;
 }
 
-function unwind(world, prev, s, cost) {
+function unwind(world, prev, state, cost) {
   const tiles = [], dirs = [];
-  for (let cur = s; cur !== undefined; cur = prev.get(cur)) {
+  for (let cur = state; cur !== undefined; cur = prev.get(cur)) {
     const tile = Math.floor(cur / 9);
     tiles.push(tileXY(world, tile));
     if (cur % 9 !== NO_DIR) dirs.push(cur % 9);
@@ -221,11 +221,11 @@ export function trackBookValue(world, owner) {
     if (!bits) continue;
     for (let d = 0; d < 4; d++) {
       if (!(bits & (1 << d))) continue;
-      const v = trackValue[i * 4 + d];
-      if (!v) continue;
+      const value = trackValue[i * 4 + d];
+      if (!value) continue;
       const j = stepFrom(world, i, d);
       const end = stationAt[i] >= 0 && stationAt[j] < 0 ? j : i;
-      if (trackOwner[end] === owner) total += v;
+      if (trackOwner[end] === owner) total += value;
     }
   }
   return total;
@@ -260,8 +260,8 @@ const atStation = world => tile => world.stationAt[tile] >= 0;
 // fifths, mountains to three fifths of a train's speed, as trains.js trainSpeed has it; for every engine alike).
 const stepTime = (world, x, y, d) => stepLength(d) / gradeFactor(world.terrain[nextIndex(world, x, y, d)]);
 // how long a train takes along a path ([[x, y], …], each square next to the one before), in squares on the flat
-export const pathTime = (world, path) => path.slice(1).reduce((t, [x, y], k) =>
-  t + Math.hypot(x - path[k][0], y - path[k][1]) / gradeFactor(world.terrain[tileIndex(world, x, y)]), 0);
+export const pathTime = (world, path) => path.slice(1).reduce((time, [x, y], k) =>
+  time + Math.hypot(x - path[k][0], y - path[k][1]) / gradeFactor(world.terrain[tileIndex(world, x, y)]), 0);
 // a train's step along built rails onto a square `ok` lets it run on: its time (Infinity: no way)
 const trainStep = (world, ok) => (x, y, d) => (linked(world, x, y, d) && ok(nextIndex(world, x, y, d)) ? stepTime(world, x, y, d) : Infinity);
 
@@ -294,7 +294,7 @@ export function pruneTrack(world, owner, cuts, stations) {
   stubs(); // from the cuts back
   // track cut off from all the owner's stations
   const reached = new Set();
-  const stack = stations.map(s => tileIndexOf(world, s));
+  const stack = stations.map(station => tileIndexOf(world, station));
   stack.forEach(i => reached.add(i));
   while (stack.length) {
     const i = stack.pop();
@@ -317,7 +317,7 @@ export function keepFastestWays(world, owner, from, stations) {
   for (const d of linksAt(world, from)) reach(stepFrom(world, from, d));
   while (todo.length) { const i = todo.pop(); for (const d of linksAt(world, i)) reach(stepFrom(world, i, d)); }
   // the links on the fastest ways between each two of its stations there
-  const ends = stations.filter(s => there.has(tileIndexOf(world, s))), keep = new Set();
+  const ends = stations.filter(station => there.has(tileIndexOf(world, station))), keep = new Set();
   for (let a = 0; a < ends.length; a++) for (let b = a + 1; b < ends.length; b++) {
     const path = findTrainPath(world, ends[a], ends[b], owner) ?? [];
     for (let k = 1; k < path.length; k++) {
@@ -342,8 +342,8 @@ export function removeOwnersTrack(world, owner) {
   const touched = new Map();
   for (let i = 0; i < world.track.length; i++) if (world.trackOwner[i] === owner) {
     for (const d of linksAt(world, i)) {
-      const j = stepFrom(world, i, d), o = world.trackOwner[j];
-      if (o !== owner && o !== NO_OWNER) touched.set(o, [...(touched.get(o) ?? []), j]);
+      const j = stepFrom(world, i, d), neighbourOwner = world.trackOwner[j];
+      if (neighbourOwner !== owner && neighbourOwner !== NO_OWNER) touched.set(neighbourOwner, [...(touched.get(neighbourOwner) ?? []), j]);
     }
     removeTrackAt(world, ...tileXY(world, i));
     world.trackOwner[i] = NO_OWNER;
