@@ -280,10 +280,10 @@ function engine(loco, look, moving) {
   // chimney and headlamp
   const sx = smoke + 6;
   svg += stack(look.stack, sx, Math.round(bTop + 1), c);
-  if (motion) { // puffs of steam, four to a turn of the drivers, blown back as they rise
+  if (motion) { // soft puffs of steam (no outline, half strength), four to a turn of the drivers, blown back as they rise
     const n = 6, chuff = T / 4, top = Math.round(bTop + 1) - (look.stack === 'tall' ? 29 : look.stack === 'balloon' ? 25 : 20);
     css += `@keyframes lw-puff{0%{transform:translate(0,0) scale(.35);opacity:0}8%{opacity:.9}60%{opacity:.6}100%{transform:translate(-46px,-16px) scale(2.4);opacity:0}}`;
-    for (let k = 0; k < n; k++) steam += `<circle class="steam" cx="${fmt(sx)}" cy="${fmt(top)}" r="4.5" fill="#d9d3c6" stroke="#9c9381" stroke-width="0.6" style="transform-box:fill-box;transform-origin:center;opacity:0;animation:lw-puff ${(n * chuff).toFixed(3)}s ease-out ${(-k * chuff).toFixed(3)}s infinite"/>`;
+    for (let k = 0; k < n; k++) steam += `<circle class="steam" cx="${fmt(sx)}" cy="${fmt(top)}" r="4.5" fill="#d9d3c6" fill-opacity="0.5" style="transform-box:fill-box;transform-origin:center;opacity:0;animation:lw-puff ${(n * chuff).toFixed(3)}s ease-out ${(-k * chuff).toFixed(3)}s infinite"/>`;
   }
   if (look.lamp) svg += `<rect x="${fmt(front - 9)}" y="${fmt(bTop - 8)}" width="9" height="8" rx="1" fill="#2a2622" stroke="#141210" stroke-width="0.8"/><circle cx="${fmt(front - 0.8)}" cy="${fmt(bTop - 4)}" r="2.6" fill="#f3e2a0"/><path d="M${fmt(front - 10)} ${fmt(bTop - 8)} L${fmt(front - 4.5)} ${fmt(bTop - 11)} L${fmt(front + 1)} ${fmt(bTop - 8)} Z" fill="#2a2622"/>`;
   // cowcatcher

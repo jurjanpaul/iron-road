@@ -50,7 +50,7 @@ for (const id of ['gb', 'us', 'eu', 'nl']) {
 assert.doesNotMatch(await p.textContent('[data-map="nl"]'), /OpenStreetMap/, 'no credit in the description');
 assert.match(await p.textContent('[data-map="nl"]'), /Cadzand to Delfzijl/, 'from Cadzand to Delfzijl');
 // with a picture to set the scene
-assert.ok(await p.locator('.intro .intro-art svg').isVisible(), 'an intro picture');
+assert.ok(await p.locator('.intro .intro-art > svg').isVisible(), 'an intro picture');
 assert.ok((await p.locator('.intro .intro-art').boundingBox()).height > 120, 'of some size');
 // a suggested company name, picked at random
 const suggested = await p.inputValue('#company');

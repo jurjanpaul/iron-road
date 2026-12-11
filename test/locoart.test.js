@@ -67,6 +67,7 @@ test('an engine set moving: turning wheels, rods driven by the cranks, steam; st
   assert.ok(Math.min(...spins) < Math.max(...spins), 'small wheels turn faster');
   for (const k of ['lw-rod', 'lw-main', 'lw-head', 'lw-puff']) assert.match(moving, new RegExp(`@keyframes ${k}\\{`), k);
   assert.ok((moving.match(/class="steam"/g) ?? []).length >= 4, 'puffs of steam');
+  for (const puff of moving.match(/<circle class="steam"[^>]*>/g)) assert.doesNotMatch(puff, /stroke=/, 'soft steam: no outlined puffs');
   assert.equal(count(moving, 'drv'), count(still, 'drv'), 'the same engine');
 });
 
