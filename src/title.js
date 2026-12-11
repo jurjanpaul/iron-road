@@ -10,7 +10,7 @@ import { gameTitleHTML } from './game-title.js';
 import { OUTLINES } from './maps/outlines.js';
 
 // the map's own outline, softly behind the right of its option (part of it: it is larger than the option)
-const outline = id => { const o = OUTLINES[id]; return o ? `<span class="map-art" aria-hidden="true"><svg class="map-outline" viewBox="0 0 ${o.w} ${o.h}" aria-hidden="true"><filter id="soft-${id}"><feGaussianBlur stdDeviation="0.55"/></filter><path d="${o.d}" filter="url(#soft-${id})"/></svg></span>` : ''; };
+const outline = id => { const shape = OUTLINES[id]; return shape ? `<span class="map-art" aria-hidden="true"><svg class="map-outline" viewBox="0 0 ${shape.w} ${shape.h}" aria-hidden="true"><filter id="soft-${id}"><feGaussianBlur stdDeviation="0.55"/></filter><path d="${shape.d}" filter="url(#soft-${id})"/></svg></span>` : ''; };
 
 const MAP_ORDER = ['gb', 'us', 'eu', 'nl']; // Great Britain, the default, on the left
 
@@ -26,15 +26,15 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
   };
 
   function render() {
-    const sc = SCENARIOS[choice.map];
+    const scenario = SCENARIOS[choice.map];
     // (no × here: there is no game yet to go back to; it scrolls, as every dialog does)
     modal.innerHTML = `<div class="sheet paper intro-sheet"><div class="sheet-body"><div class="intro">
       <div class="intro-art">${introArt()}</div>
       <p class="kicker">A tribute to Sid Meier’s Railroad Tycoon (1990)</p>
       ${gameTitleHTML()}
-      <p>The age of steam is dawning. You have <b>${sc.currency}1,000,000</b> in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities. <button class="help-x title-help" data-help-here aria-label="Help" title="Help">?</button></p>
-      <fieldset class="maps"><legend>Map</legend>${MAP_ORDER.map(id => SCENARIOS[id]).map(s => `<label class="map-option" data-map="${s.id}">
-        <input type="radio" name="map" value="${s.id}" ${s.id === choice.map ? 'checked' : ''}><span><b>${s.name}, ${s.startYear}</b><small>${s.blurb}</small></span>${outline(s.id)}</label>`).join('')}</fieldset>
+      <p>The age of steam is dawning. You have <b>${scenario.currency}1,000,000</b> in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities. <button class="help-x title-help" data-help-here aria-label="Help" title="Help">?</button></p>
+      <fieldset class="maps"><legend>Map</legend>${MAP_ORDER.map(id => SCENARIOS[id]).map(option => `<label class="map-option" data-map="${option.id}">
+        <input type="radio" name="map" value="${option.id}" ${option.id === choice.map ? 'checked' : ''}><span><b>${option.name}, ${option.startYear}</b><small>${option.blurb}</small></span>${outline(option.id)}</label>`).join('')}</fieldset>
       <label class="company-field">Company <input id="company" value="${esc(choice.company ?? suggested[choice.map])}" maxlength="60" spellcheck="false"></label>
       <ol>
         <li>Choose the <b>Station</b> tool and build in a busy town.</li>
@@ -49,8 +49,8 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
     // a typed name is kept; the suggested one follows the map
     company.addEventListener('input', () => (choice.company = company.value.trim() || undefined));
     // picking a map changes only what depends on it, in place: nothing else moves
-    sheet.querySelectorAll('input[name=map]').forEach(r => (r.onchange = () => {
-      choice.map = r.value;
+    sheet.querySelectorAll('input[name=map]').forEach(radio => (radio.onchange = () => {
+      choice.map = radio.value;
       if (!choice.company) company.value = suggested[choice.map];
     }));
     sheet.querySelector('[data-help-here]').onclick = () => openHelp('introduction');
@@ -59,7 +59,7 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
       // each new game varies its map a little: town sizes and industry (see maps/real.js)
       onBegin({ map: choice.map, vary: window.__vary ?? Math.random().toString(36).slice(2, 8), company: choice.company ?? suggested[choice.map] }); // (__vary: a test's fixed map)
     };
-    wireSaves(sheet, { onLoad: g => { close(); onLoad(g); }, warn });
+    wireSaves(sheet, { onLoad: game => { close(); onLoad(game); }, warn });
   }
   render();
 }

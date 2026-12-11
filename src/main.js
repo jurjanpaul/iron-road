@@ -22,15 +22,15 @@ import { showTitle } from './title.js';
 
 // Safari on iPhone and iPad zooms the page on a pinch whatever the page says (the viewport tag, touch-action): its own
 // gesture events, cancelled, keep the game's furniture at its size. (The map's pinch is made of touch events: untouched.)
-for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, e => e.preventDefault(), { passive: false });
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, event => event.preventDefault(), { passive: false });
 import { marketHistory } from './stocks.js';
 import { takeoverSummary, takeOver } from './takeover.js';
 
 countMemory(); // (before the graphics start: see gpu-memory.js)
-try { for (const k of ['ironhorse:diag', 'ironhorse:diag-crash']) localStorage.removeItem(k); } catch {} // (the crash log of earlier versions)
+try { for (const key of ['ironhorse:diag', 'ironhorse:diag-crash']) localStorage.removeItem(key); } catch {} // (the crash log of earlier versions)
 
 let current = null;
-const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
 // Leave the current game (if any): its interface, its scene and the canvas go.
 function teardown() {
@@ -46,7 +46,7 @@ function teardown() {
 function title(choice = {}) {
   teardown();
   document.body.classList.add('on-title');
-  showTitle({ ...choice, onBegin: opts => boot(opts), onLoad: g => boot({ game: g }) });
+  showTitle({ ...choice, onBegin: opts => boot(opts), onLoad: game => boot({ game }) });
 }
 
 async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {}) {
@@ -59,15 +59,15 @@ async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {})
   if (!saved) rememberFresh(game.worldSpec, game.world);
   const label = loading.querySelector('p');
   // on a phone or tablet, a map too big for its memory is drawn coarser (Europe at half resolution)
-  const k = bakeScale({ w: game.world.w, h: game.world.h, S, limited: limitedDevice() });
-  const terrain = await bakeTerrain(game.world, S, f => (label.textContent = `Surveying the land… ${Math.round(f * 100)}%`), { k });
+  const scale = bakeScale({ w: game.world.w, h: game.world.h, S, limited: limitedDevice() });
+  const terrain = await bakeTerrain(game.world, S, frac => (label.textContent = `Surveying the land… ${Math.round(frac * 100)}%`), { k: scale });
   label.textContent = 'Surveying the land…';
   const host = document.getElementById('stage');
   host.innerHTML = '';
   const scene = await createScene(host, game, terrain, { antialias: !limitedDevice() });
-  const ui = createUI({ game, scene, terrain, onNewMap: opts => title(opts), onLoad: g => boot({ game: g }) });
+  const ui = createUI({ game, scene, terrain, onNewMap: opts => title(opts), onLoad: game => boot({ game }) });
   if (game.view) scene.centerOn(game.view.cx, game.view.cy, game.view.z); // where the player was looking
-  scene.app.ticker.add(t => ui.tick(Math.min(0.1, t.deltaMS / 1000)));
+  scene.app.ticker.add(ticker => ui.tick(Math.min(0.1, ticker.deltaMS / 1000)));
   current = { game, scene, ui, terrain };
   window.__game = { ...current, advance, held, api: { ...api, offerPriority, findBuildPath, routeVia, tilePieces, samplePiece, addRival, dissolveRival, takeoverSummary, marketHistory, takeOver } };
   window.__game.scene.W = scene.W; window.__game.scene.H = scene.H; // handy for tests and tinkering
@@ -75,9 +75,9 @@ async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {})
 }
 
 await Promise.all(['700 20px "Playfair Display"', '900 20px "Playfair Display"', '600 16px "EB Garamond"', '400 16px "EB Garamond"']
-  .map(f => document.fonts.load(f).catch(() => null)));
+  .map(font => document.fonts.load(font).catch(() => null)));
 document.getElementById('loading').hidden = true;
 // (tests start a game directly, past the title screen: a real map with a fixed variation, or the small
 // generated map: window.__boot({ map, vary }) or window.__boot({ seed, w, h }))
-window.__boot = opts => { const m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; return boot(opts); }; // (the title closed, as Begin does)
+window.__boot = opts => { const modal = document.getElementById('modal'); modal.hidden = true; modal.innerHTML = ''; return boot(opts); }; // (the title closed, as Begin does)
 title();

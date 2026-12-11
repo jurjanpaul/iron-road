@@ -13,23 +13,23 @@ export function savesHTML() {
   const list = listSaves(STORE);
   if (!list.length) return '<p class="save-empty">No saved games yet.</p>';
   // (the automatic save first: where the last game left off)
-  const auto = list.filter(s => s.auto), rest = list.filter(s => !s.auto);
-  return `<div class="saves">${[...auto, ...rest].map(s => { const c = saveCompatibility(s); return `<div class="save-row${s.auto ? ' auto' : ''}${c.ok ? '' : ' blocked'}">
-      <div class="save-id">${s.auto ? '<i class="save-auto">Continue where you left off</i>' : ''}<b>${esc(s.company)}</b><span>${esc(s.map)} · ${esc(s.date)}</span><small>${s.auto ? 'Saved automatically' : 'Saved'} ${esc(when(s.savedAt))} · v${esc(s.version ?? '?')}</small>${c.ok ? '' : `<em>${esc(c.reason)}</em>`}</div>
-      <button class="btn small brass" data-load="${s.id}" ${c.ok ? '' : 'disabled'}>Continue</button>
-      <button class="btn ghost small" data-del="${s.id}">Delete</button></div>`; }).join('')}</div>`;
+  const auto = list.filter(save => save.auto), rest = list.filter(save => !save.auto);
+  return `<div class="saves">${[...auto, ...rest].map(save => { const compat = saveCompatibility(save); return `<div class="save-row${save.auto ? ' auto' : ''}${compat.ok ? '' : ' blocked'}">
+      <div class="save-id">${save.auto ? '<i class="save-auto">Continue where you left off</i>' : ''}<b>${esc(save.company)}</b><span>${esc(save.map)} · ${esc(save.date)}</span><small>${save.auto ? 'Saved automatically' : 'Saved'} ${esc(when(save.savedAt))} · v${esc(save.version ?? '?')}</small>${compat.ok ? '' : `<em>${esc(compat.reason)}</em>`}</div>
+      <button class="btn small brass" data-load="${save.id}" ${compat.ok ? '' : 'disabled'}>Continue</button>
+      <button class="btn ghost small" data-del="${save.id}">Delete</button></div>`; }).join('')}</div>`;
 }
 
 // Continue and Delete (which asks once more) in a list rendered by savesHTML() into root's .saves-slot.
 export function wireSaves(root, { onLoad, warn }) {
-  root.addEventListener('click', async e => {
-    const load = e.target.closest('[data-load]');
+  root.addEventListener('click', async event => {
+    const load = event.target.closest('[data-load]');
     if (load) {
       try { onLoad(await loadSave(STORE, load.dataset.load)); }
       catch (err) { warn(`Could not load that game: ${err.message}`); }
       return;
     }
-    const del = e.target.closest('[data-del]');
+    const del = event.target.closest('[data-del]');
     if (!del) return;
     if (!del.dataset.armed) { del.dataset.armed = '1'; del.textContent = 'Really delete?'; del.classList.add('danger'); return; }
     deleteSave(STORE, del.dataset.del);

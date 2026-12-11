@@ -6,8 +6,8 @@ const INK = '#2b2116', SEPIA = '#7a5a2a', WASH = '#c9a96a', PAPER = '#efe3c4';
 function viaduct(x0, x1, y, bottom, span) {
   let arches = '', hatch = '';
   for (let x = x0; x < x1; x += span) {
-    const pier = 9, l = x + pier, r = Math.min(x + span, x1);
-    if (r - l > 12) arches += `M${l} ${bottom} V${y + 30} A${(r - l) / 2} ${(r - l) / 2} 0 0 1 ${r} ${y + 30} V${bottom} Z `;
+    const pier = 9, left = x + pier, right = Math.min(x + span, x1);
+    if (right - left > 12) arches += `M${left} ${bottom} V${y + 30} A${(right - left) / 2} ${(right - left) / 2} 0 0 1 ${right} ${y + 30} V${bottom} Z `;
     for (let k = 0; k < 4; k++) hatch += `M${x + 2 + k * 2} ${y + 6} V${bottom} `;
   }
   return `<path d="M${x0 - 6} ${y} H${x1 + 6} V${y + 6} H${x0 - 6} Z" fill="${INK}"/>
@@ -17,10 +17,10 @@ function viaduct(x0, x1, y, bottom, span) {
 }
 
 // a spoked wheel
-const wheel = (cx, cy, r) => {
+const wheel = (cx, cy, radius) => {
   let spokes = '';
-  for (let a = 0; a < 8; a++) { const t = (a * Math.PI) / 4; spokes += `M${cx} ${cy} L${(cx + Math.cos(t) * r).toFixed(1)} ${(cy + Math.sin(t) * r).toFixed(1)} `; }
-  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${PAPER}" stroke="${INK}" stroke-width="1.6"/><path d="${spokes}" stroke="${INK}" stroke-width="0.8"/><circle cx="${cx}" cy="${cy}" r="1.6" fill="${INK}"/>`;
+  for (let a = 0; a < 8; a++) { const angle = (a * Math.PI) / 4; spokes += `M${cx} ${cy} L${(cx + Math.cos(angle) * radius).toFixed(1)} ${(cy + Math.sin(angle) * radius).toFixed(1)} `; }
+  return `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${PAPER}" stroke="${INK}" stroke-width="1.6"/><path d="${spokes}" stroke="${INK}" stroke-width="0.8"/><circle cx="${cx}" cy="${cy}" r="1.6" fill="${INK}"/>`;
 };
 
 // the train, standing on its rails at y (rail level), engine's front at x
@@ -56,9 +56,9 @@ function train(x, y) {
 // every puff outlined, then all of them filled over the outlines, so only the cloud's edge shows
 function smoke(x, y) {
   const puffs = [[0, 0, 6], [8, -9, 9], [22, -16, 12], [42, -21, 14], [66, -24, 16], [94, -24, 17], [124, -21, 17], [154, -16, 16], [182, -10, 14], [206, -5, 11]];
-  const circles = (extra, attrs) => puffs.map(([dx, dy, r]) => `<circle cx="${x + dx}" cy="${y + dy}" r="${r + extra}" ${attrs}/>`).join('');
+  const circles = (extra, attrs) => puffs.map(([dx, dy, radius]) => `<circle cx="${x + dx}" cy="${y + dy}" r="${radius + extra}" ${attrs}/>`).join('');
   return `<g opacity="0.95">${circles(1.1, `fill="${INK}"`)}${circles(0, `fill="${PAPER}"`)}
-    ${puffs.slice(2).map(([dx, dy, r]) => `<path d="M${x + dx - r * 0.5} ${y + dy + r * 0.45} q${r * 0.5} ${r * 0.3} ${r} 0" stroke="${SEPIA}" stroke-width="0.8" fill="none"/>`).join('')}</g>`;
+    ${puffs.slice(2).map(([dx, dy, radius]) => `<path d="M${x + dx - radius * 0.5} ${y + dy + radius * 0.45} q${radius * 0.5} ${radius * 0.3} ${radius} 0" stroke="${SEPIA}" stroke-width="0.8" fill="none"/>`).join('')}</g>`;
 }
 
 export function introArt() {
@@ -66,9 +66,9 @@ export function introArt() {
   // sun rays behind the hills
   let rays = '';
   for (let k = 0; k < 24; k++) {
-    const t = Math.PI + (k + 0.5) * (Math.PI / 24);
+    const angle = Math.PI + (k + 0.5) * (Math.PI / 24);
     const len = k % 2 ? 120 : 170;
-    rays += `M${430 + Math.cos(t) * 36} ${118 + Math.sin(t) * 36} L${(430 + Math.cos(t) * len).toFixed(0)} ${(118 + Math.sin(t) * len).toFixed(0)} `;
+    rays += `M${430 + Math.cos(angle) * 36} ${118 + Math.sin(angle) * 36} L${(430 + Math.cos(angle) * len).toFixed(0)} ${(118 + Math.sin(angle) * len).toFixed(0)} `;
   }
   // river ripples under the viaduct
   let ripples = '';
