@@ -41,11 +41,11 @@ const NAMES = {
 };
 
 export function suggestCompany(map, rand = Math.random) {
-  const n = NAMES[map] ?? NAMES.us;
+  const names = NAMES[map] ?? NAMES.us;
   const pick = list => list[Math.floor(rand() * list.length)];
   for (;;) {
-    const p = pick(n.places), q = pick(n.places), r = pick(n.regions);
-    const name = pick(n.patterns).replace('{p}', p).replace('{q}', q).replace('{r}', r).replace('{c}', pick(n.compass)).replace('{s}', pick(n.suffix));
-    if (p !== q && p !== r && name.length <= 40 && !/\b(\w+) \1\b/.test(name)) return name; // no "Western Western"
+    const place = pick(names.places), other = pick(names.places), region = pick(names.regions);
+    const name = pick(names.patterns).replace('{p}', place).replace('{q}', other).replace('{r}', region).replace('{c}', pick(names.compass)).replace('{s}', pick(names.suffix));
+    if (place !== other && place !== region && name.length <= 40 && !/\b(\w+) \1\b/.test(name)) return name; // no "Western Western"
   }
 }

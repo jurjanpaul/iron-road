@@ -3,29 +3,29 @@ export class MinHeap {
   constructor() { this.items = []; }
   get size() { return this.items.length; }
   push(value, priority) {
-    const a = this.items;
-    a.push({ value, priority });
-    let i = a.length - 1;
+    const items = this.items;
+    items.push({ value, priority });
+    let i = items.length - 1;
     while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (a[p].priority <= a[i].priority) break;
-      [a[p], a[i]] = [a[i], a[p]]; i = p;
+      const parent = (i - 1) >> 1;
+      if (items[parent].priority <= items[i].priority) break;
+      [items[parent], items[i]] = [items[i], items[parent]]; i = parent;
     }
   }
   pop() {
-    const a = this.items;
-    const top = a[0];
-    const last = a.pop();
-    if (a.length) {
-      a[0] = last;
+    const items = this.items;
+    const top = items[0];
+    const last = items.pop();
+    if (items.length) {
+      items[0] = last;
       let i = 0;
       for (;;) {
-        const l = 2 * i + 1, r = l + 1;
-        let m = i;
-        if (l < a.length && a[l].priority < a[m].priority) m = l;
-        if (r < a.length && a[r].priority < a[m].priority) m = r;
-        if (m === i) break;
-        [a[m], a[i]] = [a[i], a[m]]; i = m;
+        const left = 2 * i + 1, right = left + 1;
+        let smallest = i;
+        if (left < items.length && items[left].priority < items[smallest].priority) smallest = left;
+        if (right < items.length && items[right].priority < items[smallest].priority) smallest = right;
+        if (smallest === i) break;
+        [items[smallest], items[i]] = [items[i], items[smallest]]; i = smallest;
       }
     }
     return top.value;

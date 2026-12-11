@@ -5,7 +5,7 @@ import { industryName } from './economy.js';
 import { inBounds, tileIndex, tileXY } from './grid.js';
 
 export const T = { OCEAN: 0, LAKE: 1, CLEAR: 2, WOODS: 3, HILLS: 4, MOUNTAINS: 5 };
-export const isWater = t => t === T.OCEAN || t === T.LAKE;
+export const isWater = terrain => terrain === T.OCEAN || terrain === T.LAKE;
 // trackOwner: which company owns the track or station on a square, if any
 export const NO_OWNER = 255;
 // Companies are numbered: YOU (0) is your railroad, rivals are 1… (g.rivals[owner - 1]).
@@ -19,18 +19,18 @@ const CITY_NAMES = [
 ];
 
 export function emptyWorld(w, h) {
-  const n = w * h;
-  const minus = () => new Int16Array(n).fill(-1);
+  const size = w * h;
+  const minus = () => new Int16Array(size).fill(-1);
   return {
     w, h,
-    terrain: new Uint8Array(n).fill(T.CLEAR),
-    elev: new Float32Array(n).fill(0.3),
-    river: new Uint8Array(n), rivers: [],
-    wet: new Float32Array(n).fill(0.4), shore: new Float32Array(n).fill(9),
-    track: new Uint8Array(n), trackOwner: new Uint8Array(n).fill(NO_OWNER),
+    terrain: new Uint8Array(size).fill(T.CLEAR),
+    elev: new Float32Array(size).fill(0.3),
+    river: new Uint8Array(size), rivers: [],
+    wet: new Float32Array(size).fill(0.4), shore: new Float32Array(size).fill(9),
+    track: new Uint8Array(size), trackOwner: new Uint8Array(size).fill(NO_OWNER),
     // what each stretch of track cost to build, for the books: one entry per square and direction N, NE,
     // E, SE (the other four are the same stretches seen from the other end; see segmentSlot in track.js)
-    trackValue: new Int32Array(n * 4),
+    trackValue: new Int32Array(size * 4),
     cityAt: minus(), industryAt: minus(), stationAt: minus(),
     cities: [], industries: [],
   };
@@ -40,10 +40,10 @@ export const flatWorld = (w, h) => emptyWorld(w, h);
 
 
 export function fbm(noise, x, y, octaves = 4) {
-  let a = 1, f = 1, sum = 0, norm = 0;
+  let amp = 1, freq = 1, sum = 0, norm = 0;
   for (let o = 0; o < octaves; o++) {
-    sum += a * noise(x * f, y * f);
-    norm += a; a *= 0.5; f *= 2;
+    sum += amp * noise(x * freq, y * freq);
+    norm += amp; amp *= 0.5; freq *= 2;
   }
   return (sum / norm + 1) / 2; // 0..1
 }
@@ -59,12 +59,12 @@ function shapeLand(world, rng) {
     // the Appalachian ridge runs diagonally SW -> NE
     const ridgeX = 0.12 + 0.3 * (1 - v) + 0.06 * (fbm(nRidge, v * 4, 0.3) - 0.5);
     const ridge = Math.exp(-(((u - ridgeX) / 0.1) ** 2));
-    const e = 0.08 + 0.3 * fbm(nElev, u * 5, v * 5) + 0.62 * ridge * (0.55 + 0.45 * fbm(nElev, u * 9 + 7, v * 9));
-    world.elev[i] = e;
+    const elev = 0.08 + 0.3 * fbm(nElev, u * 5, v * 5) + 0.62 * ridge * (0.55 + 0.45 * fbm(nElev, u * 9 + 7, v * 9));
+    world.elev[i] = elev;
     const wet = fbm(nWet, u * 6, v * 6);
     world.wet[i] = wet;
-    world.terrain[i] = e > 0.6 ? T.MOUNTAINS : e > 0.44 ? T.HILLS : wet > 0.58 ? T.WOODS : T.CLEAR;
-    if (e < 0.3 && wet > 0.74 && u < coastX - 0.08) world.terrain[i] = T.LAKE;
+    world.terrain[i] = elev > 0.6 ? T.MOUNTAINS : elev > 0.44 ? T.HILLS : wet > 0.58 ? T.WOODS : T.CLEAR;
+    if (elev < 0.3 && wet > 0.74 && u < coastX - 0.08) world.terrain[i] = T.LAKE;
   }
 }
 
@@ -96,7 +96,7 @@ function carveRivers(world, rng, count) {
     const [ax, ay] = tileXY(world, course[0]), [bx, by] = tileXY(world, course.at(-1));
     const straight = Math.abs(ax - bx) + Math.abs(ay - by);
     if (course.length > 6 && course.length < straight * 1.8 + 6) {
-      for (const c of course) world.river[c] = 1;
+      for (const tile of course) world.river[tile] = 1;
       world.rivers.push(course);
       r++;
     }
@@ -119,13 +119,13 @@ function placeCities(world, rng) {
   }
   cands.sort((a, b) => b.score - a.score);
   const target = Math.round((w * h) / 520);
-  for (const c of cands) {
+  for (const cand of cands) {
     if (world.cities.length >= target) break;
-    if (world.cities.some(o => Math.hypot(o.x - c.x, o.y - c.y) < 12)) continue;
+    if (world.cities.some(other => Math.hypot(other.x - cand.x, other.y - cand.y) < 12)) continue;
     const roll = rng();
     const size = roll < 0.25 ? 3 : roll < 0.65 ? 2 : 1;
     const nameI = Math.floor(rng() * names.length);
-    const city = { id: world.cities.length, name: names.splice(nameI, 1)[0], x: c.x, y: c.y, size, tiles: [], served: 0 };
+    const city = { id: world.cities.length, name: names.splice(nameI, 1)[0], x: cand.x, y: cand.y, size, tiles: [], served: 0 };
     growCity(world, city, rng);
     world.cities.push(city);
   }
@@ -148,25 +148,25 @@ export function growCity(world, city, rng) {
 
 const INDUSTRY_RULES = [
   // half the mines sit in the foothills within reach of a town, the rest deep in the mountains
-  { type: 'coalmine', count: 5, ok: t => t === T.HILLS || t === T.MOUNTAINS, nearTown: 9 },
-  { type: 'coalmine', count: 4, ok: t => t === T.HILLS || t === T.MOUNTAINS },
-  { type: 'cattlefarm', count: 10, ok: t => t === T.CLEAR },
-  { type: 'steelmill', count: 4, ok: t => t === T.CLEAR || t === T.WOODS },
+  { type: 'coalmine', count: 5, ok: terrain => terrain === T.HILLS || terrain === T.MOUNTAINS, nearTown: 9 },
+  { type: 'coalmine', count: 4, ok: terrain => terrain === T.HILLS || terrain === T.MOUNTAINS },
+  { type: 'cattlefarm', count: 10, ok: terrain => terrain === T.CLEAR },
+  { type: 'steelmill', count: 4, ok: terrain => terrain === T.CLEAR || terrain === T.WOODS },
 ];
 
 function placeIndustries(world, rng) {
   const { w, h } = world;
   for (const rule of INDUSTRY_RULES) {
     const count = Math.round(rule.count * (w * h) / (96 * 64));
-    for (let n = 0, tries = 0; n < count && tries < 20000; tries++) {
+    for (let placed = 0, tries = 0; placed < count && tries < 20000; tries++) {
       const x = rng.int(1, w - 2), y = rng.int(1, h - 2), i = tileIndex(world, x, y);
       if (!rule.ok(world.terrain[i]) || world.river[i] || world.cityAt[i] >= 0 || world.industryAt[i] >= 0) continue;
-      if (world.industries.some(o => Math.hypot(o.x - x, o.y - y) < 4)) continue;
-      if (rule.nearTown && !world.cities.some(c => { const d = Math.hypot(c.x - x, c.y - y); return d >= 3 && d <= rule.nearTown; })) continue;
+      if (world.industries.some(other => Math.hypot(other.x - x, other.y - y) < 4)) continue;
+      if (rule.nearTown && !world.cities.some(city => { const dist = Math.hypot(city.x - x, city.y - y); return dist >= 3 && dist <= rule.nearTown; })) continue;
       // steel mills want to be near a city, like the real thing
-      if (rule.type === 'steelmill' && !world.cities.some(c => Math.hypot(c.x - x, c.y - y) < 7)) continue;
+      if (rule.type === 'steelmill' && !world.cities.some(city => Math.hypot(city.x - x, city.y - y) < 7)) continue;
       addIndustry(world, rule.type, x, y);
-      n++;
+      placed++;
     }
   }
 }
@@ -174,17 +174,17 @@ function placeIndustries(world, rng) {
 
 
 function nearestCity(world, x, y) {
-  let best = null, bd = Infinity;
-  for (const c of world.cities) { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } }
+  let best = null, bestDist = Infinity;
+  for (const city of world.cities) { const dist = Math.hypot(city.x - x, city.y - y); if (dist < bestDist) { bestDist = dist; best = city; } }
   return best;
 }
 
 // opens: a year from which it works (oil, struck in 1859): till then not on the map (see openIndustries); place: the
 // real place it is named for (else the nearest town)
 export function addIndustry(world, type, x, y, { opens, place } = {}) {
-  const near = place ? null : nearestCity(world, x, y);
-  let name = `${place ?? (near ? near.name : 'Prairie')} ${industryName(type)}`;
-  if (world.industries.some(i => i.name === name)) name = `${name} No. ${world.industries.filter(i => i.name.startsWith(name)).length + 1}`;
+  const nearCity = place ? null : nearestCity(world, x, y);
+  let name = `${place ?? (nearCity ? nearCity.name : 'Prairie')} ${industryName(type)}`;
+  if (world.industries.some(other => other.name === name)) name = `${name} No. ${world.industries.filter(other => other.name.startsWith(name)).length + 1}`;
   const ind = { id: world.industries.length, type, x, y, name, level: 1, carried: 0, idle: 0, ...(opens ? { opens } : {}), ...(place ? { place } : {}) };
   if (!opens) world.industryAt[tileIndex(world, x, y)] = ind.id;
   world.industries.push(ind);
@@ -201,11 +201,11 @@ export function addCity(world, { name, x, y, size = 1 }) {
 // Signed distance (in tiles) to the nearest shore: positive on land, negative on water.
 export function computeShore(world) {
   const { w, h } = world;
-  const n = w * h;
+  const size = w * h;
   const water = i => isWater(world.terrain[i]);
-  const dist = new Float32Array(n).fill(Infinity);
+  const dist = new Float32Array(size).fill(Infinity);
   const queue = [];
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < size; i++) {
     const [x, y] = tileXY(world, i);
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy;
@@ -220,11 +220,11 @@ export function computeShore(world) {
       if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
       const j = tileIndex(world, nx, ny);
       if (water(j) !== water(i)) continue;
-      const nd = dist[i] + Math.hypot(dx, dy);
-      if (nd < dist[j]) { dist[j] = nd; queue.push(j); }
+      const nextDist = dist[i] + Math.hypot(dx, dy);
+      if (nextDist < dist[j]) { dist[j] = nextDist; queue.push(j); }
     }
   }
-  for (let i = 0; i < n; i++) world.shore[i] = (water(i) ? -1 : 1) * Math.min(dist[i], 12);
+  for (let i = 0; i < size; i++) world.shore[i] = (water(i) ? -1 : 1) * Math.min(dist[i], 12);
 }
 
 export function generateWorld({ seed = 'rails', w = 144, h = 96 } = {}) {

@@ -26,13 +26,13 @@ export function tilePieces(bits) {
 // heading through a bend, else a dead end's direction; horizontal with no track.
 export function stationAngle(bits) {
   const pieces = tilePieces(bits);
-  const piece = pieces.find(p => p.kind === 'line') ?? pieces.find(p => p.kind === 'curve') ?? pieces[0];
+  const piece = pieces.find(piece => piece.kind === 'line') ?? pieces.find(piece => piece.kind === 'curve') ?? pieces[0];
   if (!piece) return 0;
-  const unit = d => { const [x, y] = DIRS[d]; const n = Math.hypot(x, y); return [x / n, y / n]; };
+  const unit = d => { const [x, y] = DIRS[d]; const len = Math.hypot(x, y); return [x / len, y / len]; };
   let [x, y] = unit(piece.kind === 'stub' ? piece.a : piece.b);
   if (piece.kind === 'curve') { const [ix, iy] = unit(opposite(piece.a)); x += ix; y += iy; }
-  let a = Math.atan2(y, x);
-  if (a <= -Math.PI / 2 + 1e-9) a += Math.PI;
-  if (a > Math.PI / 2 + 1e-9) a -= Math.PI;
-  return a;
+  let angle = Math.atan2(y, x);
+  if (angle <= -Math.PI / 2 + 1e-9) angle += Math.PI;
+  if (angle > Math.PI / 2 + 1e-9) angle -= Math.PI;
+  return angle;
 }

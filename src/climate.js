@@ -25,21 +25,21 @@ const ODDS = { recession: [0.3, 0.7], normal: [0.4, 0.6], prosperity: [0.55, 0.4
 
 export const MIN_MONTHS = 6; // no climate lasts less than half a year
 export const newEconomy = () => ({ state: 'normal', months: 0 });
-export const climate = g => CLIMATES[g.economy.state];
+export const climate = game => CLIMATES[game.economy.state];
 
 // Once a month: after its first six months, a climate of average length m changes with odds 1/(m − 5),
 // which keeps m its average length.
-export function climateMonthly(g) {
-  const now = g.economy.state;
-  g.economy.months += 1;
-  if (g.economy.months <= MIN_MONTHS) return;
-  if (nextRandom(g) >= 1 / (CLIMATES[now].months - MIN_MONTHS + 1)) return;
+export function climateMonthly(game) {
+  const now = game.economy.state;
+  game.economy.months += 1;
+  if (game.economy.months <= MIN_MONTHS) return;
+  if (nextRandom(game) >= 1 / (CLIMATES[now].months - MIN_MONTHS + 1)) return;
   const ways = NEXT_CLIMATE[now], odds = ODDS[now] ?? [1];
-  const r = nextRandom(g);
+  const roll = nextRandom(game);
   let k = 0, acc = odds[0];
-  while (r >= acc && k < ways.length - 1) acc += odds[++k];
-  g.economy.state = ways[k];
-  g.economy.months = 0;
-  const c = climate(g);
-  return { headline: c.headline, body: c.body };
+  while (roll >= acc && k < ways.length - 1) acc += odds[++k];
+  game.economy.state = ways[k];
+  game.economy.months = 0;
+  const current = climate(game);
+  return { headline: current.headline, body: current.body };
 }

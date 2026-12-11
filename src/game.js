@@ -42,7 +42,7 @@ export function createGame({ seed, w = 144, h = 96, world, map, company, vary } 
     day: 0,
     date: { year, month: 0, day: 1 },
     cash: 1000000, bondList: [{ amount: BOND_SIZE, rate: CLIMATES[newEconomy().state].bond, issued: year }], // (half the capital: a bond at the rate for a first one)
-    get bonds() { return this.bondList.reduce((t, b) => t + b.amount, 0); },
+    get bonds() { return this.bondList.reduce((sum, bond) => sum + bond.amount, 0); },
     stations: [], trains: [], trainSeq: 0,
     news: [], newsSeq: 0,
     revenueTotal: 0,
@@ -58,69 +58,69 @@ export function createGame({ seed, w = 144, h = 96, world, map, company, vary } 
   };
 }
 
-function monthly(g) {
-  const change = climateMonthly(g);
-  if (change) announce(g, change.headline, change.body, 'economy');
-  const more = climate(g).supply; // good times bring more cargo
-  stationsMonthly(g, more);
-  rivalsMonthly(g);
-  monthlyMarket(g);
-  priorityMonthly(g);
+function monthly(game) {
+  const change = climateMonthly(game);
+  if (change) announce(game, change.headline, change.body, 'economy');
+  const more = climate(game).supply; // good times bring more cargo
+  stationsMonthly(game, more);
+  rivalsMonthly(game);
+  monthlyMarket(game);
+  priorityMonthly(game);
 }
 
-function yearly(g) {
-  growIndustries(g);
-  growCities(g);
-  openStations(g).forEach(s => refreshStation(g, s));
-  const costs = annualCosts(g);
-  g.cash -= costs.upkeep + costs.interest;
-  for (const k of ['trainMaint', 'trackMaint', 'stationMaint', 'interest']) g.ledger[k] += costs[k];
+function yearly(game) {
+  growIndustries(game);
+  growCities(game);
+  openStations(game).forEach(station => refreshStation(game, station));
+  const costs = annualCosts(game);
+  game.cash -= costs.upkeep + costs.interest;
+  for (const key of ['trainMaint', 'trackMaint', 'stationMaint', 'interest']) game.ledger[key] += costs[key];
   // as in the original: a negative cash position at the year end is charged 12%
-  if (g.cash < 0) { const od = Math.round(-g.cash * OVERDRAFT_RATE); g.cash -= od; g.ledger.interest += od; }
-  for (const t of g.trains) {
-    t.lastYear = { revenue: t.revenueYear, maint: trainMaintenance(g, t) }; // for the train's report
-    t.wear += t.serviced ? WEAR.maintained : WEAR.neglected; t.serviced = false;
+  if (game.cash < 0) { const overdraft = Math.round(-game.cash * OVERDRAFT_RATE); game.cash -= overdraft; game.ledger.interest += overdraft; }
+  for (const train of game.trains) {
+    train.lastYear = { revenue: train.revenueYear, maint: trainMaintenance(game, train) }; // for the train's report
+    train.wear += train.serviced ? WEAR.maintained : WEAR.neglected; train.serviced = false;
   }
-  const L = g.ledger;
-  const report = { year: g.date.year, ...L, net: L.revenue + (L.other ?? 0) - L.trainMaint - L.trackMaint - L.stationMaint - L.interest, cash: g.cash, bonds: g.bonds };
-  g.reports.push(report);
-  announce(g, `Annual Report for ${g.date.year}`, '', 'report', { year: g.date.year });
+  const ledger = game.ledger;
+  const report = { year: game.date.year, ...ledger, net: ledger.revenue + (ledger.other ?? 0) - ledger.trainMaint - ledger.trackMaint - ledger.stationMaint - ledger.interest, cash: game.cash, bonds: game.bonds };
+  game.reports.push(report);
+  announce(game, `Annual Report for ${game.date.year}`, '', 'report', { year: game.date.year });
   // the stockholders' verdict on the year, in the report (once they judge), and their news after it
-  judgeStockholders(g);
-  if (g.board.prices.length >= JUDGED_FROM) report.mood = g.board.mood;
-  rivalsYearly(g);
-  splitStocks(g); // (the new year's stock: after the stockholders have judged the old one's)
-  for (const t of g.trains) t.revenueYear = 0;
-  g.ledger = newLedger();
+  judgeStockholders(game);
+  if (game.board.prices.length >= JUDGED_FROM) report.mood = game.board.mood;
+  rivalsYearly(game);
+  splitStocks(game); // (the new year's stock: after the stockholders have judged the old one's)
+  for (const train of game.trains) train.revenueYear = 0;
+  game.ledger = newLedger();
 }
 
 // A new engine on the market, at the start of its year: an advertisement in the news (not urgent).
-function advertiseEngines(g) {
-  for (const l of g.scenario.locos.filter(l => l.year === g.date.year)) {
-    announce(g, `Now available: the ${l.name}`,
-      `A ${l.wheels} of ${l.mph} miles an hour that draws ${l.power} carriages at speed, to be had at any engine shop of your railroad for ${cash(g, l.price)}.`,
-      'engine', { loco: l.id });
+function advertiseEngines(game) {
+  for (const loco of game.scenario.locos.filter(loco => loco.year === game.date.year)) {
+    announce(game, `Now available: the ${loco.name}`,
+      `A ${loco.wheels} of ${loco.mph} miles an hour that draws ${loco.power} carriages at speed, to be had at any engine shop of your railroad for ${cash(game, loco.price)}.`,
+      'engine', { loco: loco.id });
   }
 }
-function tickCalendar(g, before) {
-  const d0 = Math.floor(before), d1 = Math.floor(g.day);
+function tickCalendar(game, before) {
+  const d0 = Math.floor(before), d1 = Math.floor(game.day);
   for (let d = d0 + 1; d <= d1; d++) {
     if (d % DAYS_PER_MONTH !== 0) continue;
-    monthly(g);
-    if (g.date.month === 11) { yearly(g); g.date.month = 0; g.date.year++; openIndustries(g); advertiseEngines(g); }
-    else g.date.month++;
+    monthly(game);
+    if (game.date.month === 11) { yearly(game); game.date.month = 0; game.date.year++; openIndustries(game); advertiseEngines(game); }
+    else game.date.month++;
   }
-  g.date.day = 1 + (d1 % DAYS_PER_MONTH);
+  game.date.day = 1 + (d1 % DAYS_PER_MONTH);
 }
 
-export function advance(g, days) {
+export function advance(game, days) {
   let remaining = days;
   while (remaining > 1e-9) {
     const dt = Math.min(0.25, remaining);
-    const before = g.day;
-    g.day += dt;
-    for (const t of g.trains) stepTrain(g, t, dt);
-    tickCalendar(g, before);
+    const before = game.day;
+    game.day += dt;
+    for (const train of game.trains) stepTrain(game, train, dt);
+    tickCalendar(game, before);
     remaining -= dt;
   }
 }

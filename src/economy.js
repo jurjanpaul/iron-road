@@ -69,7 +69,7 @@ export const yieldsOf = type => INDUSTRY[type].yields ?? {};
 export const usesOf = type => INDUSTRY[type].takes ?? (INDUSTRY[type].grows ? [INDUSTRY[type].grows] : []);
 // an industry's name, and its name for many of them: steel mills, factories, salt works
 export const industryName = type => INDUSTRY[type].name;
-export const industryPlural = type => { const l = industryName(type).toLowerCase(); return /works$/.test(l) ? l : /y$/.test(l) ? `${l.slice(0, -1)}ies` : `${l}s`; };
+export const industryPlural = type => { const lower = industryName(type).toLowerCase(); return /works$/.test(lower) ? lower : /y$/.test(lower) ? `${lower.slice(0, -1)}ies` : `${lower}s`; };
 
 // Each map's economy: the wagons there are, its industries, and what towns buy besides passengers and mail (from
 // towns of size 2 on, and more from cities, size 3). Each real map has its region's; `small` is the small generated
@@ -105,40 +105,40 @@ export const economyOf = world => ECONOMIES[world.economy ?? 'small'];
 // what a town of this size buys, besides passengers and mail
 export const townBuys = (eco, size) => [...(size >= 2 ? eco.towns[2] : []), ...(size >= 3 ? eco.towns[3] : [])];
 
-export function catchment(world, cx, cy, r) {
+export function catchment(world, cx, cy, radius) {
   const supply = {}, demand = new Set(), cities = new Set(), industries = [];
   const eco = economyOf(world), carried = new Set(eco.cars);
-  const add = (k, v) => { supply[k] = (supply[k] ?? 0) + v; };
-  for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+  const add = (kind, amount) => { supply[kind] = (supply[kind] ?? 0) + amount; };
+  for (let y = cy - radius; y <= cy + radius; y++) for (let x = cx - radius; x <= cx + radius; x++) {
     if (!inBounds(world, x, y)) continue;
     const i = tileIndex(world, x, y);
-    const c = world.cityAt[i];
-    if (c >= 0) {
-      const city = world.cities[c];
-      cities.add(c);
-      for (const [k, v] of Object.entries(CITY_SUPPLY)) add(k, v * (0.6 + 0.2 * city.size));
+    const cityId = world.cityAt[i];
+    if (cityId >= 0) {
+      const city = world.cities[cityId];
+      cities.add(cityId);
+      for (const [kind, amount] of Object.entries(CITY_SUPPLY)) add(kind, amount * (0.6 + 0.2 * city.size));
       demand.add('passengers'); demand.add('mail');
-      townBuys(eco, city.size).forEach(k => demand.add(k));
+      townBuys(eco, city.size).forEach(kind => demand.add(kind));
     }
-    const ind = world.industryAt[i];
-    if (ind >= 0) {
-      industries.push(world.industries[ind]);
-      const { type, level } = world.industries[ind];
-      for (const [k, v] of Object.entries(yieldsOf(type))) if (carried.has(k)) add(k, v * LEVEL_OUTPUT[level ?? 1]);
-      usesOf(type).forEach(d => carried.has(d) && demand.add(d));
+    const industryId = world.industryAt[i];
+    if (industryId >= 0) {
+      industries.push(world.industries[industryId]);
+      const { type, level } = world.industries[industryId];
+      for (const [kind, amount] of Object.entries(yieldsOf(type))) if (carried.has(kind)) add(kind, amount * LEVEL_OUTPUT[level ?? 1]);
+      usesOf(type).forEach(kind => carried.has(kind) && demand.add(kind));
     }
   }
   // Mills first use what is mined or grown within the same area, up to their capacity, in the order of INDUSTRY
   // (so salt made into chemicals here can be made into goods here too).
-  const mills = industries.filter(i => isMill(i.type)).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+  const mills = industries.filter(ind => isMill(ind.type)).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
   for (const mill of mills) {
     const spec = INDUSTRY[mill.type];
     let room = converterCapacity(mill), used = 0;
-    for (const k of spec.takes) {
-      const take = Math.min(room, supply[k] ?? 0);
+    for (const kind of spec.takes) {
+      const take = Math.min(room, supply[kind] ?? 0);
       if (take <= 0) continue;
-      supply[k] -= take; room -= take; used += take;
-      if (supply[k] <= 1e-9) delete supply[k];
+      supply[kind] -= take; room -= take; used += take;
+      if (supply[kind] <= 1e-9) delete supply[kind];
     }
     if (used > 0) add(spec.makes, used);
   }
