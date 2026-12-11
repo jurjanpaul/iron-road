@@ -26,7 +26,7 @@ import { gameTitleHTML } from './game-title.js';
 import { ICONS } from './ui/icons.js';
 
 // drawn, not typed: iOS shows the ❚❚ and ▶ characters as emoji
-const icon = d => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+const icon = path => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${path}" fill="currentColor"/></svg>`;
 const SPEED_ICONS = [icon('M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z'), icon('M4 2.2 13.5 8 4 13.8z'), icon('M1 2.5 8 8 1 13.5zM8 2.5 15 8 8 13.5z')];
 
 const ICON = {
@@ -55,46 +55,46 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   setCurrency(game.scenario.currency);
   const ac = new AbortController();
   const sig = { signal: ac.signal };
-  const st = { tool: 'inspect', railhead: null, pending: null, speedIdx: 1, selected: null, modalOpen: false, lastTile: null, seenNews: game.news.length, held: [], pressPause: false, refresh: 0, dirty: true };
+  const uiState = { tool: 'inspect', railhead: null, pending: null, speedIdx: 1, selected: null, modalOpen: false, lastTile: null, seenNews: game.news.length, held: [], pressPause: false, refresh: 0, dirty: true };
   // ---------- the parts ----------
   // the help: the game waits while it is open; closing it goes back to where it was (a dialog stays open under it)
-  const help = topic => openHelp(topic, { onOpen: () => (st.helpOpen = true), onClose: () => (st.helpOpen = false) });
+  const help = topic => openHelp(topic, { onOpen: () => (uiState.helpOpen = true), onClose: () => (uiState.helpOpen = false) });
   // dialogs (closing one lets news held meanwhile through)
-  const { openModal, closeModal, openBody } = createModal({ st, help, onClose: () => news.flushHeld(), signal: ac.signal });
+  const { openModal, closeModal, openBody } = createModal({ st: uiState, help, onClose: () => news.flushHeld(), signal: ac.signal });
   // errors: reported as news, never fatal
-  const errors = createErrors({ game, st, setSpeed, openModal, signal: ac.signal });
-  const autosave = createAutosave({ game, scene, st, signal: ac.signal });
+  const errors = createErrors({ game, st: uiState, setSpeed, openModal, signal: ac.signal });
+  const autosave = createAutosave({ game, scene, st: uiState, signal: ac.signal });
   const places = createPlaces(game);
   const { linkPlaces } = places;
   const { showOffer } = createTownOffer({ game, openModal, closeModal, toast });
-  const tools = createMapTools({ game, scene, st, toast, select, setTool, openStation, openFocus, showOffer });
-  const { renderContext, trainStatus, focusHTML } = createPanel({ game, st, places, toolHTML: tools.toolHTML });
-  const { openTrainList, confirmRetire } = createTrains({ game, st, openModal, closeModal, toast, places, trainStatus });
-  const { openGameMenu, gameOver, overBanner } = createGameMenu({ game, scene, st, openModal, closeModal, onNewMap, onLoad });
+  const tools = createMapTools({ game, scene, st: uiState, toast, select, setTool, openStation, openFocus, showOffer });
+  const { renderContext, trainStatus, focusHTML } = createPanel({ game, st: uiState, places, toolHTML: tools.toolHTML });
+  const { openTrainList, confirmRetire } = createTrains({ game, st: uiState, openModal, closeModal, toast, places, trainStatus });
+  const { openGameMenu, gameOver, overBanner } = createGameMenu({ game, scene, st: uiState, openModal, closeModal, onNewMap, onLoad });
   // the game-over banner: only for a game that is over (one loaded so, too)
   $('#over-banner').hidden = true;
-  if (game.over) { const n = game.news.findLast(x => x.kind === 'over'); if (n) overBanner(n); }
+  if (game.over) { const overNews = game.news.findLast(item => item.kind === 'over'); if (overNews) overBanner(overNews); }
   const cancel = tools.cancel;
   // what the dialogs in ./ui/ need from the panel (all function declarations, so usable from here on)
   const ui = { game, openModal, closeModal, toast, renderLedger, select, setTool, linkPlaces };
   const openFinances = tab => showFinances(ui, tab);
   const news = createNews(ui, {
-    st, scene, focusPlace, openFinances, openError: errors.openError, signal: ac.signal,
-    onOver: n => { gameOver(n); overBanner(n); if (STORE) deleteSave(STORE, 'auto'); }, // (nothing left to continue)
+    st: uiState, scene, focusPlace, openFinances, openError: errors.openError, signal: ac.signal,
+    onOver: item => { gameOver(item); overBanner(item); if (STORE) deleteSave(STORE, 'auto'); }, // (nothing left to continue)
   });
   const { openNewsLog } = news;
   // (a new train starts at your station in focus)
-  const openTrainDialog = existing => showTrainDialog(ui, existing, { first: !existing && st.selected?.kind === 'station' ? st.selected.id : null });
+  const openTrainDialog = existing => showTrainDialog(ui, existing, { first: !existing && uiState.selected?.kind === 'station' ? uiState.selected.id : null });
 
   // ---------- toolbar ----------
   const toolsEl = $('#tools');
   toolsEl.innerHTML = TOOLS.map(([id, label, key]) =>
     `<button class="tool" data-tool="${id}" title="${label} (${key})">${ICON[id]}<span>${label}</span><kbd>${key}</kbd></button>`).join('');
-  toolsEl.addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); }, sig);
+  toolsEl.addEventListener('click', event => { const button = event.target.closest('[data-tool]'); if (button) setTool(button.dataset.tool); }, sig);
 
-  $('#speed').innerHTML = ['Pause', 'Play', 'Fast'].map((n, i) =>
-    `<button data-speed="${i}" title="${n}" aria-label="${n}">${SPEED_ICONS[i]}</button>`).join('');
-  $('#speed').addEventListener('click', e => { const b = e.target.closest('[data-speed]'); if (b) setSpeed(+b.dataset.speed); }, sig);
+  $('#speed').innerHTML = ['Pause', 'Play', 'Fast'].map((label, i) =>
+    `<button data-speed="${i}" title="${label}" aria-label="${label}">${SPEED_ICONS[i]}</button>`).join('');
+  $('#speed').addEventListener('click', event => { const button = event.target.closest('[data-speed]'); if (button) setSpeed(+button.dataset.speed); }, sig);
   $('#zoom-in').onclick = () => scene.zoomBy(1.4);
   $('#zoom-out').onclick = () => scene.zoomBy(1 / 1.4);
   $('#finance-btn').onclick = () => openFinances();
@@ -108,32 +108,32 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#news-btn').onclick = openNewsLog;
   $('#trains-btn').onclick = () => openTrainList();
   // something on the map in focus (not the tool in hand): the tab is a button (focusIsThing), opening its view in a dialog
-  function focusIsThing() { return st.tool === 'inspect' && !!focusHTML(st.selected); }
-  $('#focus').onclick = e => {
-    const t = st.selected?.kind === 'train' && trainById(game, st.selected.id);
-    if (t) follow(t); // a train in focus: follow it (again)
-    if (focusIsThing()) return openFocus(st.selected);
+  function focusIsThing() { return uiState.tool === 'inspect' && !!focusHTML(uiState.selected); }
+  $('#focus').onclick = event => {
+    const train = uiState.selected?.kind === 'train' && trainById(game, uiState.selected.id);
+    if (train) follow(train); // a train in focus: follow it (again)
+    if (focusIsThing()) return openFocus(uiState.selected);
     sheet.open(); $('#side .scroll').scrollTop = 0;
   };
   $('#drawer-toggle').onclick = () => sheet.toggle();
 
   function setSpeed(i) {
-    st.speedIdx = i;
-    document.querySelectorAll('#speed button').forEach(b => b.classList.toggle('on', +b.dataset.speed === i));
+    uiState.speedIdx = i;
+    document.querySelectorAll('#speed button').forEach(button => button.classList.toggle('on', +button.dataset.speed === i));
   }
-  setSpeed(Math.min(game.view?.speed ?? st.speedIdx, GAME_SPEEDS - 1)); // a loaded game resumes at the speed it was saved at
+  setSpeed(Math.min(game.view?.speed ?? uiState.speedIdx, GAME_SPEEDS - 1)); // a loaded game resumes at the speed it was saved at
 
   function setTool(tool) {
     // the game over: nothing more to build or buy (Survey still looks around)
     if (game.over && tool !== 'inspect') { toast('The game is over: start a new one or load a saved game', 'warn'); return; }
     if (tool === 'train') { openTrainDialog(); return; }
     // (choosing Lay Track again forgets the starting point, so you can start afresh anywhere; the outline stays)
-    const again = tool === 'track' && st.tool === 'track';
-    st.tool = tool;
+    const again = tool === 'track' && uiState.tool === 'track';
+    uiState.tool = tool;
     tools.reset({ keepRailhead: tool === 'track' && !again });
-    document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+    document.querySelectorAll('.tool').forEach(button => button.classList.toggle('on', button.dataset.tool === tool));
     document.body.dataset.tool = tool;
-    st.dirty = true;
+    uiState.dirty = true;
   }
 
   // ---------- toasts ----------
@@ -147,14 +147,14 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
 
   function select(sel) {
-    st.selected = sel;
+    uiState.selected = sel;
     // a train in focus is always followed (until the map is dragged or clicked); anything else, not
     const train = sel?.kind === 'train' && trainById(game, sel.id);
-    if (train) follow(train); else st.following = null;
+    if (train) follow(train); else uiState.following = null;
     scene.setSelectedStation(sel?.kind === 'station' ? game.stations[sel.id] : null);
     scene.setFocus(sel);
-    st.dirty = true;
-    if (st.tool === 'inspect') sheet.open();
+    uiState.dirty = true;
+    if (uiState.tool === 'inspect') sheet.open();
     $('#side .scroll').scrollTop = 0; // the focused item's details begin at the top of the panel
   }
 
@@ -162,27 +162,27 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   scene.on('click', tools.click);
   scene.on('rightClick', () => cancel());
 
-  window.addEventListener('keydown', e => {
-    if (e.target.closest('input, textarea') || st.modalOpen) { if (e.key === 'Escape' && st.modalOpen) closeModal(); return; }
-    if (tools.numpadKey(e.code)) return;
-    const k = e.key.toLowerCase();
-    const tool = TOOLS.find(([, , key]) => key.toLowerCase() === k);
+  window.addEventListener('keydown', event => {
+    if (event.target.closest('input, textarea') || uiState.modalOpen) { if (event.key === 'Escape' && uiState.modalOpen) closeModal(); return; }
+    if (tools.numpadKey(event.code)) return;
+    const key = event.key.toLowerCase();
+    const tool = TOOLS.find(([, , toolKey]) => toolKey.toLowerCase() === key);
     if (tool) return setTool(tool[0]);
-    if (e.key === ' ') { e.preventDefault(); setSpeed(st.speedIdx === 0 ? (st.lastSpeed ?? 2) : (st.lastSpeed = st.speedIdx, 0)); }
-    if (k === 'f') return openFinances();
-    if (k === 'g') return openGameMenu();
-    if (k === 'd') return setTool('depot');
-    if (e.key === 'Escape') cancel();
-    if (e.key === '+' || e.key === '=') scene.zoomBy(1.3);
-    if (e.key === '-') scene.zoomBy(1 / 1.3);
+    if (event.key === ' ') { event.preventDefault(); setSpeed(uiState.speedIdx === 0 ? (uiState.lastSpeed ?? 2) : (uiState.lastSpeed = uiState.speedIdx, 0)); }
+    if (key === 'f') return openFinances();
+    if (key === 'g') return openGameMenu();
+    if (key === 'd') return setTool('depot');
+    if (event.key === 'Escape') cancel();
+    if (event.key === '+' || event.key === '=') scene.zoomBy(1.3);
+    if (event.key === '-') scene.zoomBy(1 / 1.3);
   }, sig);
 
   // ---------- places: bring one into focus ----------
   // make a place the focus, and bring the map to it
   function focusPlace(code) {
     const [kind, id] = code.split(':');
-    if (st.modalOpen) closeModal();
-    st.following = null;
+    if (uiState.modalOpen) closeModal();
+    uiState.following = null;
     setTool('inspect');
     const at = kind === 's' ? game.stations[+id] : game.world.cities[+id];
     if (!at) return;
@@ -194,41 +194,41 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     $('#date').textContent = fmtDate(game);
     $('#cash').textContent = money(game.cash);
     $('#cash').classList.toggle('neg', game.cash < 0);
-    const f = focusOf(game, st.selected, st.tool);
-    if ($('#focus-name').textContent !== f.name) $('#focus-name').textContent = f.name;
-    const kind = STATION_TYPES[st.tool] ? `${f.kind} · ${money(STATION_TYPES[st.tool].cost)}` : f.kind; // (the new station's price)
+    const focus = focusOf(game, uiState.selected, uiState.tool);
+    if ($('#focus-name').textContent !== focus.name) $('#focus-name').textContent = focus.name;
+    const kind = STATION_TYPES[uiState.tool] ? `${focus.kind} · ${money(STATION_TYPES[uiState.tool].cost)}` : focus.kind; // (the new station's price)
     if ($('#focus-kind').textContent !== kind) $('#focus-kind').textContent = kind;
     $('#focus').classList.toggle('thing', focusIsThing());
     $('#finance-btn').classList.toggle('threat', threatened(game)); // (a rival holds a quarter of your shares)
   }
 
-  document.body.addEventListener('click', e => {
-    const place = e.target.closest('[data-place]');
+  document.body.addEventListener('click', event => {
+    const place = event.target.closest('[data-place]');
     // from a pop-up (the Trains list): close it, then bring the place or train into focus
-    const co = e.target.closest('[data-company]'), main = co && mainStation(game, +co.dataset.company);
-    if (main) { e.preventDefault(); return focusPlace(`s:${main.id}`); } // a railroad's name: its main station
-    if (place) { e.preventDefault(); if (place.closest('#modal')) closeModal(); return focusPlace(place.dataset.place); }
-    const tr = e.target.closest('[data-train]');
-    if (tr) { if (tr.closest('#modal')) closeModal(); const t = trainById(game, +tr.dataset.train); select({ kind: 'train', id: t.id }); setTool('inspect'); return; }
-    const ed = e.target.closest('[data-edit]');
-    if (ed) return openTrainDialog(trainById(game, +ed.dataset.edit));
-    const rt = e.target.closest('[data-retire]');
-    if (rt) return confirmRetire(trainById(game, +rt.dataset.retire));
-    const up = e.target.closest('[data-upgrade]');
-    if (up) {
-      const r = upgradeStation(game, +up.dataset.upgrade);
-      if (!r.ok) return toast(r.error, 'warn');
-      scene.redrawStations(); scene.setSelectedStation(r.station); st.dirty = true;
-      return toast(`${r.station.name} upgraded to a ${STATION_TYPES[r.station.type].name}`);
+    const companyEl = event.target.closest('[data-company]'), main = companyEl && mainStation(game, +companyEl.dataset.company);
+    if (main) { event.preventDefault(); return focusPlace(`s:${main.id}`); } // a railroad's name: its main station
+    if (place) { event.preventDefault(); if (place.closest('#modal')) closeModal(); return focusPlace(place.dataset.place); }
+    const trainEl = event.target.closest('[data-train]');
+    if (trainEl) { if (trainEl.closest('#modal')) closeModal(); const train = trainById(game, +trainEl.dataset.train); select({ kind: 'train', id: train.id }); setTool('inspect'); return; }
+    const editEl = event.target.closest('[data-edit]');
+    if (editEl) return openTrainDialog(trainById(game, +editEl.dataset.edit));
+    const retireEl = event.target.closest('[data-retire]');
+    if (retireEl) return confirmRetire(trainById(game, +retireEl.dataset.retire));
+    const upgradeEl = event.target.closest('[data-upgrade]');
+    if (upgradeEl) {
+      const result = upgradeStation(game, +upgradeEl.dataset.upgrade);
+      if (!result.ok) return toast(result.error, 'warn');
+      scene.redrawStations(); scene.setSelectedStation(result.station); uiState.dirty = true;
+      return toast(`${result.station.name} upgraded to a ${STATION_TYPES[result.station.type].name}`);
     }
-    const imp = e.target.closest('[data-imp]');
-    if (imp) {
-      const r = buyImprovement(game, +imp.dataset.st, imp.dataset.imp);
-      if (!r.ok) return toast(r.error, 'warn');
-      scene.redrawStations(); st.dirty = true;
-      return toast(`${IMPROVEMENTS[imp.dataset.imp].name} built at ${game.stations[+imp.dataset.st].name}`);
+    const impEl = event.target.closest('[data-imp]');
+    if (impEl) {
+      const result = buyImprovement(game, +impEl.dataset.st, impEl.dataset.imp);
+      if (!result.ok) return toast(result.error, 'warn');
+      scene.redrawStations(); uiState.dirty = true;
+      return toast(`${IMPROVEMENTS[impEl.dataset.imp].name} built at ${game.stations[+impEl.dataset.st].name}`);
     }
-    if (e.target.closest('[data-cancel]')) cancel();
+    if (event.target.closest('[data-cancel]')) cancel();
   }, sig);
 
   // The panel's view of something on the map, in a dialog (its buttons work as in the panel), kept up to date: from the
@@ -241,24 +241,24 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       return view && `<header><h1>${esc(focusOf(game, sel, 'inspect').name)}</h1></header><div class="focus-view">${view}</div><div class="fin-actions"><button class="btn ghost" data-close>Close</button></div>`;
     };
     fillSheet(body, html());
-    body.live = () => { const h = html(); if (h) patchSheet(body, h); else closeModal(); };
+    body.live = () => { const rendered = html(); if (rendered) patchSheet(body, rendered); else closeModal(); };
   }
   function openStation(id) { openFocus({ kind: 'station', id }); }
 
   // Following a train: its engine kept in the middle of the part of the map in sight (below the top bar and, on a
   // phone, above the panel across the bottom).
   function centreInSight(x, y, z) {
-    const r = scene.app.canvas.getBoundingClientRect(), side = $('#side').getBoundingClientRect(), bar = $('.clock').getBoundingClientRect();
-    const top = Math.max(r.top, bar.bottom), bottom = side.left <= r.left + 1 && side.top > top + 40 ? Math.min(r.bottom, side.top) : r.bottom;
-    const dy = (r.top + r.bottom) / 2 - (top + bottom) / 2; // screen pixels the middle of what is in sight lies above the canvas's
+    const rect = scene.app.canvas.getBoundingClientRect(), side = $('#side').getBoundingClientRect(), bar = $('.clock').getBoundingClientRect();
+    const top = Math.max(rect.top, bar.bottom), bottom = side.left <= rect.left + 1 && side.top > top + 40 ? Math.min(rect.bottom, side.top) : rect.bottom;
+    const dy = (rect.top + rect.bottom) / 2 - (top + bottom) / 2; // screen pixels the middle of what is in sight lies above the canvas's
     scene.centerOn(x, y + dy / (z ?? scene.view.z), z);
   }
-  function follow(t) {
-    st.following = t.id;
-    const h = scene.trainHead(t.id);
-    if (h) centreInSight(h.x, h.y, Math.max(scene.view.z, 1.6));
+  function follow(train) {
+    uiState.following = train.id;
+    const head = scene.trainHead(train.id);
+    if (head) centreInSight(head.x, head.y, Math.max(scene.view.z, 1.6));
   }
-  scene.on('panStart', () => (st.following = null)); // dragging the map stops following; zooming does not
+  scene.on('panStart', () => (uiState.following = null)); // dragging the map stops following; zooming does not
 
   const { render: renderMini } = createMinimap({ game, scene, terrain, signal: ac.signal });
 
@@ -269,11 +269,11 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   // ---------- main tick ----------
   // each frame: the game's step, the map drawn, the screen around it (an error in any of them reported, not fatal)
   // the game waits while a dialog that pauses it, the help or the Stop press is open (the clock's speed aside)
-  const waiting = () => !!(st.modalPauses || st.helpOpen || st.pressPause);
+  const waiting = () => !!(uiState.modalPauses || uiState.helpOpen || uiState.pressPause);
   function tick(dtReal) {
-    const rate = waiting() ? 0 : daysPerSecond(game.scenario, st.speedIdx); // (days a second)
+    const rate = waiting() ? 0 : daysPerSecond(game.scenario, uiState.speedIdx); // (days a second)
     const days = game.over ? 0 : rate * dtReal;
-    const earnedBefore = game.trains.map(t => t.lastEarned);
+    const earnedBefore = game.trains.map(train => train.lastEarned);
     if (days) errors.guard('game step', () => advance(game, Math.min(days, 5)));
     errors.guard('drawing', () => scene.frame(dtReal, rate));
     errors.guard('screen', () => screenTick(dtReal, earnedBefore));
@@ -281,28 +281,28 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   function screenTick(dtReal, earnedBefore) {
     autosave.step(dtReal);
     // what can be paid for shows at once when the cash changes: the route surveyed, a station's site, a dialog's button
-    if (game.cash !== st.cashSeen) { st.cashSeen = game.cash; tools.cashChanged(); openBody()?.live?.(); }
-    game.trains.forEach((t, k) => {
-      if (t.lastEarned && t.lastEarned !== earnedBefore[k]) {
-        const h = scene.trainHead(t.id);
-        if (h) scene.floatText(h.x, h.y, `+${money(t.lastEarned.amount)}`);
+    if (game.cash !== uiState.cashSeen) { uiState.cashSeen = game.cash; tools.cashChanged(); openBody()?.live?.(); }
+    game.trains.forEach((train, k) => {
+      if (train.lastEarned && train.lastEarned !== earnedBefore[k]) {
+        const head = scene.trainHead(train.id);
+        if (head) scene.floatText(head.x, head.y, `+${money(train.lastEarned.amount)}`);
       }
     });
-    if (st.following != null) { const h = scene.trainHead(st.following); if (h) centreInSight(h.x, h.y); }
-    for (const e of game.events.splice(0)) {
-      if (e.kind === 'town') scene.growCity(e.cityId, e.tiles);
-      else if (e.kind === 'industry') scene.openIndustry(game.world.industries[e.id]);
+    if (uiState.following != null) { const head = scene.trainHead(uiState.following); if (head) centreInSight(head.x, head.y); }
+    for (const gameEvent of game.events.splice(0)) {
+      if (gameEvent.kind === 'town') scene.growCity(gameEvent.cityId, gameEvent.tiles);
+      else if (gameEvent.kind === 'industry') scene.openIndustry(game.world.industries[gameEvent.id]);
     }
-    const sig = `${game.trackVersion}/${game.stations.length}/${game.stations.reduce((n, s) => n + s.owner, 0)}/${game.stations.reduce((n, s) => n + s.type.length, 0)}`;
-    if (sig !== st.drawn) { st.drawn = sig; scene.redrawTrack(); scene.redrawStations(); }
+    const sig = `${game.trackVersion}/${game.stations.length}/${game.stations.reduce((sum, station) => sum + station.owner, 0)}/${game.stations.reduce((sum, station) => sum + station.type.length, 0)}`;
+    if (sig !== uiState.drawn) { uiState.drawn = sig; scene.redrawTrack(); scene.redrawStations(); }
     // a station in focus that has gone (its railroad dissolved): its square instead
-    const gone = st.selected?.kind === 'station' && game.stations[st.selected.id];
+    const gone = uiState.selected?.kind === 'station' && game.stations[uiState.selected.id];
     if (gone?.gone) select({ kind: 'tile', x: gone.x, y: gone.y });
     news.process();
-    st.refresh -= dtReal;
+    uiState.refresh -= dtReal;
     // the side panel needn't keep up with every frame: twice a second is plenty
-    if (st.refresh <= 0 || st.dirty) {
-      st.refresh = 0.5; st.dirty = false;
+    if (uiState.refresh <= 0 || uiState.dirty) {
+      uiState.refresh = 0.5; uiState.dirty = false;
       renderLedger(); renderContext(); renderMini();
       openBody()?.live?.(); // (a dialog kept up to date as the game goes on)
     }
@@ -310,5 +310,5 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   setTool('inspect');
   renderLedger(); // the date and cash at once, in the game's currency (not the page's placeholder)
-  return { tick, destroy: () => { ac.abort(); clockSize.disconnect(); clearTimeout(toastTimer); closeModal(); closeHelp(); }, following: () => st.following, stopFollowing: () => (st.following = null) }; // (the last two for tests)
+  return { tick, destroy: () => { ac.abort(); clockSize.disconnect(); clearTimeout(toastTimer); closeModal(); closeHelp(); }, following: () => uiState.following, stopFollowing: () => (uiState.following = null) }; // (the last two for tests)
 }
