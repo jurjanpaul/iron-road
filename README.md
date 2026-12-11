@@ -67,7 +67,7 @@ Serve `dist/` with any static file server and open it in a browser.
 - Towns, hills, coalfields and ironworks: placed by hand from their real positions.
 - Inspired by Sid Meier's *Railroad Tycoon* (MicroProse, 1990), designed by Sid Meier and Bruce Shelley, itself inspired by the board game *1830*.
 
-Designed, directed and playtested by [Jurjan-Paul Medema](https://www.linkedin.com/in/jurjanpaulmedema), and built with Anthropic's Claude Code.
+Designed, directed and playtested by [Jurjan-Paul Medema](https://www.linkedin.com/in/jurjanpaulmedema), and built with Anthropic's Claude Code in one, weeks long, session.
 
 ## Licence
 
