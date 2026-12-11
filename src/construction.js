@@ -11,20 +11,20 @@ import { trackBanned } from './finance.js';
 import { tileIndex, tileIndexOf } from './grid.js';
 
 // What building along a path costs now: land and labour follow the economic climate.
-export const trackCost = (g, path) => Math.round(path.cost * climate(g).build);
+export const trackCost = (game, path) => Math.round(path.cost * climate(game).build);
 
 export function trackSegments(world, owner = YOU) {
-  let n = 0;
-  world.track.forEach((b, i) => { if (world.trackOwner[i] === owner) for (let d = 0; d < 8; d++) if (b & (1 << d)) n++; });
-  return n / 2;
+  let count = 0;
+  world.track.forEach((bits, i) => { if (world.trackOwner[i] === owner) for (let d = 0; d < 8; d++) if (bits & (1 << d)) count++; });
+  return count / 2;
 }
 
-export function layTrack(g, path, owner = YOU) {
+export function layTrack(game, path, owner = YOU) {
   if (!path) return { ok: false, error: 'No route there' };
-  if (owner === YOU && trackBanned(g)) return { ok: false, error: 'Since the bankruptcy, no new track until every bond is repaid and there is cash in hand' };
+  if (owner === YOU && trackBanned(game)) return { ok: false, error: 'Since the bankruptcy, no new track until every bond is repaid and there is cash in hand' };
   const [sx, sy] = path.tiles[0];
-  if (!hasTrack(g.world, sx, sy, owner)) return { ok: false, error: 'Track must start from your railway' };
-  const { world } = g;
+  if (!hasTrack(game.world, sx, sy, owner)) return { ok: false, error: 'Track must start from your railway' };
+  const { world } = game;
   const others = ([x, y]) => world.trackOwner[tileIndex(world, x, y)] !== NO_OWNER && world.trackOwner[tileIndex(world, x, y)] !== owner;
   if (path.tiles.slice(0, -1).some(others) || path.dirs.some((d, k) => crossesCompetitor(world, ...path.tiles[k], d, owner)))
     return { ok: false, error: 'You cannot cross a competitor’s track' };
@@ -32,43 +32,43 @@ export function layTrack(g, path, owner = YOU) {
   const [ex, ey] = path.tiles.at(-1);
   let target = null;
   if (others([ex, ey])) {
-    target = g.stations[world.stationAt[tileIndex(world, ex, ey)]];
+    target = game.stations[world.stationAt[tileIndex(world, ex, ey)]];
     if (!target) return { ok: false, error: 'You cannot join a competitor’s track' };
-    const war = warAt(g, target);
+    const war = warAt(game, target);
     // the challenger may link to the disputed station from another side too: it is still the one war
     if (war && war.owners[0] === owner) target = 'joined';
     else if (war) return { ok: false, error: `There is already a rate war over ${target.name}` };
-    const ban = target !== 'joined' && warBan(g, target, owner);
-    if (ban) return { ok: false, error: `Having lost the rate war over ${target.name}, ${owner === YOU ? 'you' : companyName(g, owner)} may try again only after ${WAR_BAN_MONTHS} months: from ${banEnds(ban)}` };
+    const ban = target !== 'joined' && warBan(game, target, owner);
+    if (ban) return { ok: false, error: `Having lost the rate war over ${target.name}, ${owner === YOU ? 'you' : companyName(game, owner)} may try again only after ${WAR_BAN_MONTHS} months: from ${banEnds(ban)}` };
     // no rate war between you and a railroad you control
-    if (target !== 'joined' && owner === YOU && controlledBy(g, target.owner)) return { ok: false, error: `You control ${companyName(g, target.owner)}: no rate war against yourself` };
-    if (target !== 'joined' && target.owner === YOU && controlledBy(g, owner)) return { ok: false, error: `${companyName(g, owner)} is under your control` };
+    if (target !== 'joined' && owner === YOU && controlledBy(game, target.owner)) return { ok: false, error: `You control ${companyName(game, target.owner)}: no rate war against yourself` };
+    if (target !== 'joined' && target.owner === YOU && controlledBy(game, owner)) return { ok: false, error: `${companyName(game, owner)} is under your control` };
   }
-  if (!spend(g, trackCost(g, path), 'track', owner)) return { ok: false, error: 'Not enough cash' };
+  if (!spend(game, trackCost(game, path), 'track', owner)) return { ok: false, error: 'Not enough cash' };
   // on the books: each new stretch at what it cost (stretches already there cost nothing)
-  const build = climate(g).build;
+  const build = climate(game).build;
   const fresh = path.dirs.map((d, k) => { const [x, y] = path.tiles[k]; return linked(world, x, y, d) ? null : [segmentSlot(world, x, y, d), Math.round(segmentCost(world, x, y, d) * build)]; });
   buildPath(world, path, owner);
-  for (const f of fresh) if (f) world.trackValue[f[0]] = f[1];
-  settleStations(g);
-  g.trackVersion++;
-  if (target && target !== 'joined') startRateWar(g, target, owner);
+  for (const seg of fresh) if (seg) world.trackValue[seg[0]] = seg[1];
+  settleStations(game);
+  game.trackVersion++;
+  if (target && target !== 'joined') startRateWar(game, target, owner);
   return { ok: true, railhead: { x: ex, y: ey }, rateWar: !!target };
 }
 
-export function layStep(g, from, d) {
-  const cost = segmentCost(g.world, from.x, from.y, d);
+export function layStep(game, from, d) {
+  const cost = segmentCost(game.world, from.x, from.y, d);
   if (cost === Infinity) return { ok: false, error: 'Cannot build there' };
-  if (!canLeave(g.world, from.x, from.y, d)) return { ok: false, error: 'Too sharp a corner — trains turn at most 45° per mile' };
+  if (!canLeave(game.world, from.x, from.y, d)) return { ok: false, error: 'Too sharp a corner — trains turn at most 45° per mile' };
   const to = { x: from.x + DIRS[d][0], y: from.y + DIRS[d][1] };
-  return layTrack(g, { tiles: [[from.x, from.y], [to.x, to.y]], dirs: [d], cost: (g.world.track[tileIndexOf(g.world, from)] & (1 << d)) ? 0 : cost });
+  return layTrack(game, { tiles: [[from.x, from.y], [to.x, to.y]], dirs: [d], cost: (game.world.track[tileIndexOf(game.world, from)] & (1 << d)) ? 0 : cost });
 }
 
-export function tearUp(g, x, y) {
-  const i = tileIndex(g.world, x, y);
-  if (g.world.stationAt[i] >= 0) return { ok: false, error: 'Stations cannot be demolished' };
-  if (g.world.track[i] && g.world.trackOwner[i] !== 0) return { ok: false, error: 'That track is not yours' };
-  if (!removeTrackAt(g.world, x, y)) return { ok: false, error: 'No track here' };
-  g.trackVersion++;
+export function tearUp(game, x, y) {
+  const i = tileIndex(game.world, x, y);
+  if (game.world.stationAt[i] >= 0) return { ok: false, error: 'Stations cannot be demolished' };
+  if (game.world.track[i] && game.world.trackOwner[i] !== 0) return { ok: false, error: 'That track is not yours' };
+  if (!removeTrackAt(game.world, x, y)) return { ok: false, error: 'No track here' };
+  game.trackVersion++;
   return { ok: true };
 }

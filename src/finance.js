@@ -8,34 +8,34 @@ import { trainMaintenance } from './trains.js';
 import { YOU } from './world.js';
 
 // What the railway costs to run for a year: trains, track and stations, and bond interest.
-export function annualCosts(g) {
-  const trainMaint = g.trains.reduce((n, t) => n + trainMaintenance(g, t), 0);
-  const trackMaint = trackSegments(g.world) * TRACK_UPKEEP;
-  const stationMaint = stationsOf(g, YOU).reduce((n, s) => n + stationUpkeep(s), 0);
-  const interest = Math.round(g.bondList.reduce((t, b) => t + b.amount * b.rate, 0));
+export function annualCosts(game) {
+  const trainMaint = game.trains.reduce((sum, train) => sum + trainMaintenance(game, train), 0);
+  const trackMaint = trackSegments(game.world) * TRACK_UPKEEP;
+  const stationMaint = stationsOf(game, YOU).reduce((sum, station) => sum + stationUpkeep(station), 0);
+  const interest = Math.round(game.bondList.reduce((sum, bond) => sum + bond.amount * bond.rate, 0));
   return { trainMaint, trackMaint, stationMaint, interest, upkeep: trainMaint + trackMaint + stationMaint };
 }
 
 // As in the original: the climate's rate (2% in a boom to 6% in a panic), plus 1% for each bond outstanding,
 // plus 1% for each bankruptcy declared. Once the next bond would cost 9%, none can be sold.
 export const BOND_RATE_LIMIT = 0.09;
-export const nextBondRate = g => Math.round((climate(g).bond + 0.01 * g.bondList.length + 0.01 * (g.bankruptcies ?? 0)) * 1000) / 1000;
-export const canIssueBond = g => nextBondRate(g) < BOND_RATE_LIMIT - 1e-9;
+export const nextBondRate = game => Math.round((climate(game).bond + 0.01 * game.bondList.length + 0.01 * (game.bankruptcies ?? 0)) * 1000) / 1000;
+export const canIssueBond = game => nextBondRate(game) < BOND_RATE_LIMIT - 1e-9;
 
-export function issueBond(g) {
-  if (!canIssueBond(g)) return { ok: false, error: `The bankers will lend no more: a new bond would cost ${Math.round(nextBondRate(g) * 100)}%` };
-  const bond = { amount: BOND_SIZE, rate: nextBondRate(g), issued: g.date.year };
-  g.bondList.push(bond);
-  g.cash += BOND_SIZE;
+export function issueBond(game) {
+  if (!canIssueBond(game)) return { ok: false, error: `The bankers will lend no more: a new bond would cost ${Math.round(nextBondRate(game) * 100)}%` };
+  const bond = { amount: BOND_SIZE, rate: nextBondRate(game), issued: game.date.year };
+  game.bondList.push(bond);
+  game.cash += BOND_SIZE;
   return { ok: true, bond };
 }
 
-export function repayBond(g) {
-  if (!g.bondList.length) return { ok: false, error: 'No bonds outstanding' };
-  if (g.cash < BOND_SIZE) return { ok: false, error: 'Not enough cash to repay a bond' };
-  const dearest = g.bondList.reduce((a, b) => (b.rate > a.rate ? b : a));
-  g.bondList.splice(g.bondList.indexOf(dearest), 1);
-  g.cash -= dearest.amount;
+export function repayBond(game) {
+  if (!game.bondList.length) return { ok: false, error: 'No bonds outstanding' };
+  if (game.cash < BOND_SIZE) return { ok: false, error: 'Not enough cash to repay a bond' };
+  const dearest = game.bondList.reduce((dearest, bond) => (bond.rate > dearest.rate ? bond : dearest));
+  game.bondList.splice(game.bondList.indexOf(dearest), 1);
+  game.cash -= dearest.amount;
   return { ok: true, bond: dearest };
 }
 
@@ -44,22 +44,22 @@ export function repayBond(g) {
 // leaving the public 100,000 shares. Until the cash is positive and every bond repaid, no new track.
 export const RESTARTED_SHARES = 100000;
 // What a bankruptcy would do to the bonds, shown before it is declared: { repaid, cancelled, left }.
-export function bankruptcyPlan(g) {
-  const dearestFirst = [...g.bondList].sort((a, b) => b.rate - a.rate);
-  let cash = g.cash, k = 0;
+export function bankruptcyPlan(game) {
+  const dearestFirst = [...game.bondList].sort((a, b) => b.rate - a.rate);
+  let cash = game.cash, k = 0;
   while (k < dearestFirst.length && cash >= dearestFirst[k].amount) cash -= dearestFirst[k++].amount;
   const rest = dearestFirst.slice(k), cut = Math.floor(rest.length / 2);
-  return { repaid: dearestFirst.slice(0, k), cancelled: rest.slice(0, cut), left: g.bondList.filter(b => rest.slice(cut).includes(b)) };
+  return { repaid: dearestFirst.slice(0, k), cancelled: rest.slice(0, cut), left: game.bondList.filter(bond => rest.slice(cut).includes(bond)) };
 }
 
-export function declareBankruptcy(g) {
-  const { repaid, cancelled, left } = bankruptcyPlan(g);
-  g.cash -= repaid.reduce((n, b) => n + b.amount, 0);
-  g.bondList = left;
-  g.stock.holders = {};
-  g.stock.shares = RESTARTED_SHARES;
-  g.bankruptcies = (g.bankruptcies ?? 0) + 1;
-  announce(g, `${g.company} declares bankruptcy`, `The court cancels ${cancelled.length ? `half its bonds` : 'none of its bonds'} and its stock starts afresh. Until its debts are paid it may lay no new track, and new bonds will cost it more.`, 'bankruptcy');
+export function declareBankruptcy(game) {
+  const { repaid, cancelled, left } = bankruptcyPlan(game);
+  game.cash -= repaid.reduce((sum, bond) => sum + bond.amount, 0);
+  game.bondList = left;
+  game.stock.holders = {};
+  game.stock.shares = RESTARTED_SHARES;
+  game.bankruptcies = (game.bankruptcies ?? 0) + 1;
+  announce(game, `${game.company} declares bankruptcy`, `The court cancels ${cancelled.length ? `half its bonds` : 'none of its bonds'} and its stock starts afresh. Until its debts are paid it may lay no new track, and new bonds will cost it more.`, 'bankruptcy');
   return { ok: true, cancelled: cancelled.length };
 }
-export const trackBanned = g => (g.bankruptcies ?? 0) > 0 && (g.cash <= 0 || g.bondList.length > 0);
+export const trackBanned = game => (game.bankruptcies ?? 0) > 0 && (game.cash <= 0 || game.bondList.length > 0);
