@@ -31,19 +31,19 @@ function place(pop, root) {
   if (matchMedia('(max-width: 600px)').matches) {
     // (what the screen shows: the page less what lies below it, out of sight or under the keyboard, which on an iPhone
     // covers the page without shortening it; with the keyboard up, the list may take nearly all that is left)
-    const vv = window.visualViewport, below = vv ? innerHeight - vv.height - vv.offsetTop : 0;
+    const visualViewport = window.visualViewport, below = visualViewport ? innerHeight - visualViewport.height - visualViewport.offsetTop : 0;
     const hidden = Math.max(0, Math.round(below), homeScreenCutHere()), keyboard = below > homeScreenCutHere() + 80;
-    const shown = innerHeight - hidden - (vv?.offsetTop ?? 0);
+    const shown = innerHeight - hidden - (visualViewport?.offsetTop ?? 0);
     pop.style.left = pop.style.top = '';
     if (pop.contains(document.activeElement) && document.activeElement.matches('input')) {
-      const from = Math.max(vv?.offsetTop ?? 0, ceiling), lost = from - (vv?.offsetTop ?? 0); // (under the bar)
+      const from = Math.max(visualViewport?.offsetTop ?? 0, ceiling), lost = from - (visualViewport?.offsetTop ?? 0); // (under the bar)
       const room = (keyboard ? shown - 2 * GAP : Math.min(shown, innerHeight / 2) - 2 * GAP) - lost;
       pop.style.top = ceiling ? `${from + GAP}px` : `calc(${from + GAP}px + env(safe-area-inset-top))`; pop.style.bottom = 'auto';
       pop.style.maxHeight = `${Math.round(room)}px`;
       return;
     }
     if (under) {
-      const top = under.getBoundingClientRect().bottom + 6, room = (vv?.offsetTop ?? 0) + shown - GAP - top;
+      const top = under.getBoundingClientRect().bottom + 6, room = (visualViewport?.offsetTop ?? 0) + shown - GAP - top;
       if (room >= 180) { pop.style.top = `${top}px`; pop.style.bottom = 'auto'; pop.style.maxHeight = `${Math.round(room)}px`; return; }
     }
     pop.style.bottom = `calc(${hidden + GAP}px + ${keyboard ? '0px' : 'env(safe-area-inset-bottom)'})`;
@@ -51,17 +51,17 @@ function place(pop, root) {
     return;
   }
   pop.style.bottom = pop.style.maxHeight = '';
-  const a = (under || root.querySelector(pop.dataset.for))?.getBoundingClientRect();
-  if (!a) return;
-  const w = pop.offsetWidth, below = innerHeight - a.bottom, above = a.top - ceiling;
+  const openerRect = (under || root.querySelector(pop.dataset.for))?.getBoundingClientRect();
+  if (!openerRect) return;
+  const width = pop.offsetWidth, below = innerHeight - openerRect.bottom, above = openerRect.top - ceiling;
   // (no room for all of it on either side: as much as fits on the roomier side, the rest scrolls)
   if (pop.offsetHeight > Math.max(below, above) - 12) pop.style.maxHeight = `${Math.max(below, above) - 12}px`;
-  const h = pop.offsetHeight;
-  const top = below >= h + 8 || below >= above ? a.bottom + 4 : a.top - h - 4;
+  const height = pop.offsetHeight;
+  const top = below >= height + 8 || below >= above ? openerRect.bottom + 4 : openerRect.top - height - 4;
   // hanging from its opener's left edge; or, where that would run past the dialog's right, from its right edge
   const right = Math.min(innerWidth, pop.closest('.sheet')?.getBoundingClientRect().right ?? innerWidth) - 8;
-  const left = a.left + w > right ? a.right - w : a.left;
-  pop.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
+  const left = openerRect.left + width > right ? openerRect.right - width : openerRect.left;
+  pop.style.left = `${Math.max(8, Math.min(left, innerWidth - width - 8))}px`;
   pop.style.top = `${Math.max(ceiling + 8, top)}px`;
 }
 
@@ -69,17 +69,17 @@ function place(pop, root) {
 // shrinks only what the screen shows, the visual viewport), and as its search field gains or loses focus; until
 // `root` is gone.
 export function keepPlaced(root, isOpen) {
-  const vv = window.visualViewport;
+  const visualViewport = window.visualViewport;
   const follow = () => {
-    if (!root.isConnected) { removeEventListener('resize', follow); vv?.removeEventListener('resize', follow); vv?.removeEventListener('scroll', follow); }
+    if (!root.isConnected) { removeEventListener('resize', follow); visualViewport?.removeEventListener('resize', follow); visualViewport?.removeEventListener('scroll', follow); }
     else if (isOpen()) placeList(root);
   };
   root.closest('#modal')?.addEventListener('scroll', follow, { passive: true });
   root.addEventListener('focusin', follow);
   root.addEventListener('focusout', () => requestAnimationFrame(follow)); // (once the focus has gone)
   addEventListener('resize', follow);
-  vv?.addEventListener('resize', follow);
-  vv?.addEventListener('scroll', follow);
+  visualViewport?.addEventListener('resize', follow);
+  visualViewport?.addEventListener('scroll', follow);
 }
 
 // A list is shaded at its top while some of its choices are above what shows, and at its foot while some are below
@@ -88,9 +88,9 @@ export function shades(pop) {
   const list = pop.querySelector('.choices'), up = pop.querySelector('.shade.up'), down = pop.querySelector('.shade.down');
   if (!list || !up || !down) return;
   const update = () => {
-    const l = list.getBoundingClientRect(), p = pop.getBoundingClientRect();
-    up.hidden = list.scrollTop <= 1; up.style.top = `${l.top - p.top}px`;
-    down.hidden = list.scrollTop + list.clientHeight >= list.scrollHeight - 1; down.style.bottom = `${p.bottom - l.bottom}px`;
+    const listRect = list.getBoundingClientRect(), popRect = pop.getBoundingClientRect();
+    up.hidden = list.scrollTop <= 1; up.style.top = `${listRect.top - popRect.top}px`;
+    down.hidden = list.scrollTop + list.clientHeight >= list.scrollHeight - 1; down.style.bottom = `${popRect.bottom - listRect.bottom}px`;
   };
   list.onscroll = update;
   update();

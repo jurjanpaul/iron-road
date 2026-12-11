@@ -6,54 +6,54 @@ import MiniSearch from 'minisearch';
 
 const BLOCK = /<\/?(?:p|li|ul|ol|h[1-6]|div|figure|figcaption|table|thead|tbody|tr|td|th|dl|dt|dd|br|nav|section|aside|header)\b[^>]*>/gi;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = s => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === '#'
-  ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e.toLowerCase()] ?? m);
+const decode = text => text.replace(/&(#x?[0-9a-f]+|\w+);/gi, (match, entity) => entity[0] === '#'
+  ? String.fromCodePoint(entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : +entity.slice(1)) : ENTITIES[entity.toLowerCase()] ?? match);
 // (block elements part words; inline ones, such as links, are taken out without a trace)
 const plain = html => decode(html.replace(/<!--[\s\S]*?-->/g, ' ').replace(BLOCK, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 
 // The book's sections: [{ id ('trains' for a chapter's opening, 'trains/buying'), chapter, title, text }]
 export function helpSections(book) {
-  return book.chapters.flatMap(c => {
-    const parts = c.html.split(/<h2 id="help-[^"]+"[^>]*>[\s\S]*?<\/h2>/);
-    const opening = { id: c.id, chapter: c.title, title: c.title, text: plain(parts[0].replace(/<h1[^>]*>[\s\S]*?<\/h1>/, '')) };
-    return [opening, ...c.sections.map((s, k) => ({ id: `${c.id}/${s.id}`, chapter: c.title, title: s.title, text: plain(parts[k + 1] ?? '') }))];
+  return book.chapters.flatMap(chapter => {
+    const parts = chapter.html.split(/<h2 id="help-[^"]+"[^>]*>[\s\S]*?<\/h2>/);
+    const opening = { id: chapter.id, chapter: chapter.title, title: chapter.title, text: plain(parts[0].replace(/<h1[^>]*>[\s\S]*?<\/h1>/, '')) };
+    return [opening, ...chapter.sections.map((section, k) => ({ id: `${chapter.id}/${section.id}`, chapter: chapter.title, title: section.title, text: plain(parts[k + 1] ?? '') }))];
   });
 }
 
-const esc = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+const esc = text => text.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 const WORD = /([\p{L}\p{N}]+)/u; // (as the index splits words: "engine's" is "engine" and "s")
 // a word found: one of the terms matched, as the index has them
 const isFound = (word, terms) => terms.includes(word.toLowerCase());
-const word = t => new RegExp(`(?<![\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u');
+const word = term => new RegExp(`(?<![\\p{L}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u');
 
 // Some 150 characters of the text from just before the phrase searched for, or else the first word found, as HTML
 // with the words found (the terms matched, as the index has them) marked.
 export function snippet(text, terms, length = 150, phrase = null) {
   const lower = text.toLowerCase();
   const at = phrase ? lower.indexOf(phrase) : -1;
-  const first = at >= 0 ? at : Math.min(...terms.map(t => lower.search(word(t))).filter(i => i >= 0), Infinity);
+  const first = at >= 0 ? at : Math.min(...terms.map(term => lower.search(word(term))).filter(i => i >= 0), Infinity);
   let from = first === Infinity ? 0 : Math.max(0, first - 40);
   if (from) from = text.indexOf(' ', from) + 1 || from; // (from a word's beginning)
   let to = Math.min(text.length, from + length);
   if (to < text.length) to = text.lastIndexOf(' ', to) > from ? text.lastIndexOf(' ', to) : to;
-  const part = text.slice(from, to).split(WORD).map((p, k) => (k % 2 && isFound(p, terms) ? `<mark>${esc(p)}</mark>` : esc(p))).join('');
+  const part = text.slice(from, to).split(WORD).map((piece, k) => (k % 2 && isFound(piece, terms) ? `<mark>${esc(piece)}</mark>` : esc(piece))).join('');
   return `${from ? '…' : ''}${part}${to < text.length ? '…' : ''}`;
 }
 
 // search(query) -> [{ id, chapter, title, text, terms, snippet }], best first
 export function createHelpSearch(book) {
-  const ms = new MiniSearch({ fields: ['title', 'text'], storeFields: ['chapter', 'title', 'text'] });
-  ms.addAll(helpSections(book));
+  const miniSearch = new MiniSearch({ fields: ['title', 'text'], storeFields: ['chapter', 'title', 'text'] });
+  miniSearch.addAll(helpSections(book));
   const options = fuzzy => ({ boost: { title: 3 }, combineWith: 'AND', prefix: (term, i, all) => i === all.length - 1, fuzzy: fuzzy ? 0.2 : false });
   return query => {
-    const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
-    if (!q) return [];
-    let results = ms.search(q, options(false));
-    if (!results.length) results = ms.search(q, options(true));
-    const phrase = q.includes(' ') && q.replace(/[^\p{L}\p{N} ]/gu, '').trim();
-    const has = r => phrase && `${r.title} ${r.text}`.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').includes(phrase);
-    return results.map(r => ({ ...r, score: r.score * (has(r) ? 3 : 1) })).sort((a, b) => b.score - a.score)
-      .map(r => ({ id: r.id, chapter: r.chapter, title: r.title, text: r.text, terms: r.terms, snippet: snippet(r.text, r.terms, 150, phrase || null) }));
+    const normalized = query.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!normalized) return [];
+    let results = miniSearch.search(normalized, options(false));
+    if (!results.length) results = miniSearch.search(normalized, options(true));
+    const phrase = normalized.includes(' ') && normalized.replace(/[^\p{L}\p{N} ]/gu, '').trim();
+    const has = result => phrase && `${result.title} ${result.text}`.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').includes(phrase);
+    return results.map(result => ({ ...result, score: result.score * (has(result) ? 3 : 1) })).sort((a, b) => b.score - a.score)
+      .map(result => ({ id: result.id, chapter: result.chapter, title: result.title, text: result.text, terms: result.terms, snippet: snippet(result.text, result.terms, 150, phrase || null) }));
   };
 }
 
@@ -62,19 +62,19 @@ export function markFound(page, chapter, sid, terms) {
   const start = sid ? page.querySelector(`#help-${chapter}-${sid}`) : page.firstElementChild;
   if (!start) return;
   const marks = [];
-  for (let e = sid ? start.nextElementSibling : start; e && e.tagName !== 'H2' && !e.matches('.help-pager'); e = e.nextElementSibling) {
-    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), nodes = [];
+  for (let element = sid ? start.nextElementSibling : start; element && element.tagName !== 'H2' && !element.matches('.help-pager'); element = element.nextElementSibling) {
+    const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT), nodes = [];
     while (walk.nextNode()) nodes.push(walk.currentNode);
-    for (const n of nodes) {
-      const parts = n.data.split(WORD);
-      if (!parts.some((w, k) => k % 2 && isFound(w, terms))) continue;
+    for (const node of nodes) {
+      const parts = node.data.split(WORD);
+      if (!parts.some((piece, k) => k % 2 && isFound(piece, terms))) continue;
       const frag = document.createDocumentFragment();
-      parts.forEach((w, k) => {
-        if (k % 2 && isFound(w, terms)) { const m = document.createElement('mark'); m.className = 'found'; m.textContent = w; frag.append(m); marks.push(m); }
-        else if (w) frag.append(w);
+      parts.forEach((piece, k) => {
+        if (k % 2 && isFound(piece, terms)) { const mark = document.createElement('mark'); mark.className = 'found'; mark.textContent = piece; frag.append(mark); marks.push(mark); }
+        else if (piece) frag.append(piece);
       });
-      n.replaceWith(frag);
+      node.replaceWith(frag);
     }
   }
-  setTimeout(() => { for (const m of marks) if (m.isConnected) m.replaceWith(m.textContent); }, 4000);
+  setTimeout(() => { for (const mark of marks) if (mark.isConnected) mark.replaceWith(mark.textContent); }, 4000);
 }
