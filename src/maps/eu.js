@@ -98,8 +98,8 @@ const IRONWORKS = [
   [48.1, 20.7], [45.3, 21.9], [48.72, 37.55], [50.5, 8.0],
 ];
 
-const LAKES = { rings: GEO.lakes.map(l => l.ring) };
-const RIVERS = GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]) => [lat, lon]) }));
+const LAKES = { rings: GEO.lakes.map(lake => lake.ring) };
+const RIVERS = GEO.rivers.map(river => ({ name: river.name, line: river.line.map(([lon, lat]) => [lat, lon]) }));
 
 // The rest of Europe's economy around 1900 (see economy.js): the vineyards of Bordeaux,
 // Champagne, Burgundy, the Rhine and the Douro for their wineries; hops from Saaz, the Hallertau and Poperinge for

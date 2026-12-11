@@ -34,14 +34,14 @@ export function mapFrame({ bbox, km, midLat }) {
 // ---------- geometry helpers (in squares) ----------
 function segDist(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay;
-  const t = dx || dy ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))) : 0;
-  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+  const param = dx || dy ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))) : 0;
+  return Math.hypot(px - ax - param * dx, py - ay - param * dy);
 }
 function lineDist(px, py, pts) {
   if (pts.length === 1) return Math.hypot(px - pts[0][0], py - pts[0][1]);
-  let d = Infinity;
-  for (let k = 1; k < pts.length; k++) d = Math.min(d, segDist(px, py, pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]));
-  return d;
+  let dist = Infinity;
+  for (let k = 1; k < pts.length; k++) dist = Math.min(dist, segDist(px, py, pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]));
+  return dist;
 }
 
 // Even-odd scanline fill of polygons at each row's centre: calls fill(i) for each square inside.
@@ -62,13 +62,13 @@ function scanFill(world, rings, fill) {
 // detail from their outline instead (terrain.js), and left out of the shore of the sea around them.
 const ISLET_MAX = 1.5; // squares²
 function ringArea(ring) {
-  let a = 0;
-  for (let k = 0; k < ring.length; k++) { const [x1, y1] = ring[k], [x2, y2] = ring[(k + 1) % ring.length]; a += x1 * y2 - x2 * y1; }
-  return Math.abs(a) / 2;
+  let area = 0;
+  for (let k = 0; k < ring.length; k++) { const [x1, y1] = ring[k], [x2, y2] = ring[(k + 1) % ring.length]; area += x1 * y2 - x2 * y1; }
+  return Math.abs(area) / 2;
 }
 // Chaikin's corner cutting: a coarse outline (Natural Earth gives these islands 4–9 points) made round
 function smoothRing(ring, times) {
-  for (let t = 0; t < times; t++) {
+  for (let pass = 0; pass < times; pass++) {
     const out = [];
     for (let k = 0; k < ring.length; k++) {
       const [x1, y1] = ring[k], [x2, y2] = ring[(k + 1) % ring.length];
@@ -87,9 +87,9 @@ function smoothRing(ring, times) {
 // Returns the coasts left with no squares at all (gone: to be painted from their outlines, like small islands) and
 // the channels' outlines (for the shore along them) and the squares made sea (cut).
 function separateCoasts(world, rings, def, frame) {
-  const { w, h } = world, n = w * h;
+  const { w, h } = world, size = w * h;
   const areas = rings.map(ringArea);
-  const coastOf = new Int32Array(n).fill(-1);
+  const coastOf = new Int32Array(size).fill(-1);
   // each land square's coast: the smallest one around its centre
   rings.forEach((ring, k) => scanFill(world, [ring], i => {
     if (world.terrain[i] !== T.OCEAN && (coastOf[i] < 0 || areas[k] < areas[coastOf[i]])) coastOf[i] = k;
@@ -98,14 +98,14 @@ function separateCoasts(world, rings, def, frame) {
   // an island joined by rail counts as part of the (largest) coast it touches
   for (const [lat, lon] of def.joined ?? []) {
     const [px, py] = frame.project(lat, lon);
-    const k = rings.findIndex(r => pointIn(r, px, py));
+    const k = rings.findIndex(ring => pointIn(ring, px, py));
     if (k < 0) continue;
     let to = -1;
-    for (let i = 0; i < n; i++) if (coastOf[i] === k) for (const [dx, dy] of DIRS) {
-      const [ix, iy] = tileXY(world, i), x = ix + dx, y = iy + dy, c = inBounds(world, x, y) ? coastOf[tileIndex(world, x, y)] : -1;
-      if (c >= 0 && c !== k && (to < 0 || areas[c] > areas[to])) to = c;
+    for (let i = 0; i < size; i++) if (coastOf[i] === k) for (const [dx, dy] of DIRS) {
+      const [ix, iy] = tileXY(world, i), x = ix + dx, y = iy + dy, neighbourCoast = inBounds(world, x, y) ? coastOf[tileIndex(world, x, y)] : -1;
+      if (neighbourCoast >= 0 && neighbourCoast !== k && (to < 0 || areas[neighbourCoast] > areas[to])) to = neighbourCoast;
     }
-    if (to >= 0) for (let i = 0; i < n; i++) if (coastOf[i] === k) coastOf[i] = to;
+    if (to >= 0) for (let i = 0; i < size; i++) if (coastOf[i] === k) coastOf[i] = to;
   }
   const cut = [];
   const sea = i => { world.terrain[i] = T.OCEAN; coastOf[i] = -1; cut.push(i); };
@@ -134,48 +134,48 @@ function separateCoasts(world, rings, def, frame) {
     }
   }
   // crumbs: a square or two cut off from the rest of its coast by the above becomes sea too
-  const part = new Int32Array(n).fill(-1), sizes = [], biggest = new Map();
-  for (let i = 0; i < n; i++) {
+  const part = new Int32Array(size).fill(-1), sizes = [], biggest = new Map();
+  for (let i = 0; i < size; i++) {
     if (coastOf[i] < 0 || part[i] >= 0) continue;
-    const id = sizes.length, todo = [i], k = coastOf[i];
-    let size = 0;
+    const id = sizes.length, todo = [i], coast = coastOf[i];
+    let count = 0;
     part[i] = id;
     while (todo.length) {
       const j = todo.pop(), [x, y] = tileXY(world, j);
-      size++;
+      count++;
       for (const [dx, dy] of DIRS) {
-        const nx = x + dx, ny = y + dy, m = tileIndex(world, nx, ny);
-        if (nx >= 0 && ny >= 0 && nx < w && ny < h && part[m] < 0 && coastOf[m] === k) { part[m] = id; todo.push(m); }
+        const nx = x + dx, ny = y + dy, neighbour = tileIndex(world, nx, ny);
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && part[neighbour] < 0 && coastOf[neighbour] === coast) { part[neighbour] = id; todo.push(neighbour); }
       }
     }
-    sizes.push(size);
-    biggest.set(k, Math.max(biggest.get(k) ?? 0, size));
+    sizes.push(count);
+    biggest.set(coast, Math.max(biggest.get(coast) ?? 0, count));
   }
-  for (let i = 0; i < n; i++) if (part[i] >= 0 && sizes[part[i]] <= 2 && biggest.get(coastOf[i]) > 2) sea(i);
+  for (let i = 0; i < size; i++) if (part[i] >= 0 && sizes[part[i]] <= 2 && biggest.get(coastOf[i]) > 2) sea(i);
   world.coastOf = Array.from(coastOf);
   const left = new Set(coastOf);
-  return { gone: rings.filter((r, k) => !left.has(k) && k !== main), channels, cut };
+  return { gone: rings.filter((ring, k) => !left.has(k) && k !== main), channels, cut };
 }
 function pointIn(ring, x, y) {
-  let c = false;
+  let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
-  return c;
+  return inside;
 }
 
 // The coastline where seas are cut out of the land (def.seas: a map's sea as it was, drawn over today's land) and
 // islands put back (def.isles): the land's edges not under a sea, the seas' edges over land (and not under another
 // sea or an island), and the islands' edges; as single stretches (two-point rings) for refineShore.
 function coastOf(land, seas, isles) {
-  const mid = (r, k) => { const [ax, ay] = r[k], [bx, by] = r[(k + 1) % r.length]; return [(ax + bx) / 2, (ay + by) / 2]; };
-  const inLand = (x, y) => land.reduce((n, r) => n + (pointIn(r, x, y) ? 1 : 0), 0) % 2 === 1;
+  const mid = (ring, k) => { const [ax, ay] = ring[k], [bx, by] = ring[(k + 1) % ring.length]; return [(ax + bx) / 2, (ay + by) / 2]; };
+  const inLand = (x, y) => land.reduce((count, ring) => count + (pointIn(ring, x, y) ? 1 : 0), 0) % 2 === 1;
   const out = [];
-  const edges = (r, keep) => { for (let k = 0; k < r.length; k++) if (keep(...mid(r, k))) out.push([r[k], r[(k + 1) % r.length]]); };
-  for (const r of land) edges(r, (x, y) => !seas.some(s => pointIn(s, x, y)));
-  for (const s of seas) edges(s, (x, y) => inLand(x, y) && !seas.some(o => o !== s && pointIn(o, x, y)) && !isles.some(i => pointIn(i, x, y)));
-  for (const r of isles) edges(r, () => true);
+  const edges = (ring, keep) => { for (let k = 0; k < ring.length; k++) if (keep(...mid(ring, k))) out.push([ring[k], ring[(k + 1) % ring.length]]); };
+  for (const ring of land) edges(ring, (x, y) => !seas.some(sea => pointIn(sea, x, y)));
+  for (const sea of seas) edges(sea, (x, y) => inLand(x, y) && !seas.some(other => other !== sea && pointIn(other, x, y)) && !isles.some(isle => pointIn(isle, x, y)));
+  for (const isle of isles) edges(isle, () => true);
   return out;
 }
 
@@ -190,13 +190,13 @@ function shapeRelief(world, rng, ranges) {
     const i = tileIndex(world, x, y);
     if (isWater(world.terrain[i])) { world.elev[i] = 0; continue; }
     const px = x + 0.5, py = y + 0.5;
-    const m = 0.85 + 0.3 * (fbm(nMod, px * 0.15, py * 0.15) - 0.5);
-    let e = 0.1 + 0.16 * fbm(nBase, px * 0.08, py * 0.08);
-    for (const r of ranges) e += r.h * m * Math.exp(-((lineDist(px, py, r.pts) / r.w) ** 2));
-    world.elev[i] = e;
+    const mod = 0.85 + 0.3 * (fbm(nMod, px * 0.15, py * 0.15) - 0.5);
+    let elev = 0.1 + 0.16 * fbm(nBase, px * 0.08, py * 0.08);
+    for (const range of ranges) elev += range.h * mod * Math.exp(-((lineDist(px, py, range.pts) / range.w) ** 2));
+    world.elev[i] = elev;
     const wet = fbm(nWet, px * 0.12, py * 0.12);
     world.wet[i] = wet;
-    world.terrain[i] = e > 0.6 ? T.MOUNTAINS : e > 0.44 ? T.HILLS : wet > 0.63 ? T.WOODS : T.CLEAR;
+    world.terrain[i] = elev > 0.6 ? T.MOUNTAINS : elev > 0.44 ? T.HILLS : wet > 0.63 ? T.WOODS : T.CLEAR;
   }
 }
 
@@ -204,10 +204,10 @@ function paintLakes(world, lakes, frame, km) {
   // each lake on its own: where outlines overlap (a bay drawn over its lake), even-odd would cancel them out
   for (const ring of lakes.rings ?? []) scanFill(world, [ring], i => { if (!isWater(world.terrain[i]) || world.terrain[i] === T.LAKE) { world.terrain[i] = T.LAKE; world.elev[i] = 0; } });
   for (const lake of lakes.lines ?? []) {
-    const pts = lake.pts, r = (lake.radius ?? 0) / km;
+    const pts = lake.pts, radius = (lake.radius ?? 0) / km;
     for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
-      const d = lineDist(x + 0.5, y + 0.5, pts);
-      if (d <= Math.max(0.55, r)) world.terrain[tileIndex(world, x, y)] = T.LAKE;
+      const dist = lineDist(x + 0.5, y + 0.5, pts);
+      if (dist <= Math.max(0.55, radius)) world.terrain[tileIndex(world, x, y)] = T.LAKE;
     }
   }
 }
@@ -235,8 +235,8 @@ function paintRivers(world, rivers, throughLakes, enter = false) {
     outer: for (let k = 1; k < pts.length; k++) {
       const [ax, ay] = pts[k - 1], [bx, by] = pts[k];
       const steps = Math.ceil(Math.hypot(bx - ax, by - ay) * 4);
-      for (let s = 0; s <= steps; s++) {
-        const x = Math.floor(ax + ((bx - ax) * s) / steps), y = Math.floor(ay + ((by - ay) * s) / steps);
+      for (let step = 0; step <= steps; step++) {
+        const x = Math.floor(ax + ((bx - ax) * step) / steps), y = Math.floor(ay + ((by - ay) * step) / steps);
         if (push(x, y)) continue;
         if (enter && course.length < 3) { course = []; continue; } // (nor a stray square or two of it before)
         if (!throughLakes || !inBounds(world, x, y) || world.terrain[tileIndex(world, x, y)] === T.OCEAN) break outer;
@@ -265,25 +265,25 @@ function refineShore(world, rings) {
     let lake = world.terrain[i] === T.LAKE;
     for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (inBounds(world, nx, ny) && world.terrain[tileIndex(world, nx, ny)] === T.LAKE) lake = true; }
     if (lake) continue;
-    let d = Infinity;
+    let dist = Infinity;
     const cx = Math.floor((x + 0.5) / C), cy = Math.floor((y + 0.5) / C);
     for (let yy = Math.max(0, cy - 1); yy <= Math.min(ch - 1, cy + 1); yy++)
       for (let xx = Math.max(0, cx - 1); xx <= Math.min(cw - 1, cx + 1); xx++) {
-        const e = cells[yy * cw + xx];
-        for (let k = 0; k < e.length; k += 4) d = Math.min(d, segDist(x + 0.5, y + 0.5, e[k], e[k + 1], e[k + 2], e[k + 3]));
+        const cell = cells[yy * cw + xx];
+        for (let k = 0; k < cell.length; k += 4) dist = Math.min(dist, segDist(x + 0.5, y + 0.5, cell[k], cell[k + 1], cell[k + 2], cell[k + 3]));
       }
-    if (d === Infinity) continue;
-    world.shore[i] = (isWater(world.terrain[i]) ? -1 : 1) * Math.max(0.03, Math.min(d, Math.abs(world.shore[i]) + 0.5));
+    if (dist === Infinity) continue;
+    world.shore[i] = (isWater(world.terrain[i]) ? -1 : 1) * Math.max(0.03, Math.min(dist, Math.abs(world.shore[i]) + 0.5));
   }
 }
 
-function nearestSite(world, x, y, ok, r = 3) {
-  let best = null, bd = Infinity;
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+function nearestSite(world, x, y, ok, radius = 3) {
+  let best = null, bestDist = Infinity;
+  for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
     const nx = x + dx, ny = y + dy;
     if (!inBounds(world, nx, ny) || !ok(tileIndex(world, nx, ny))) continue;
-    const d = Math.hypot(dx, dy);
-    if (d < bd) { bd = d; best = { x: nx, y: ny }; }
+    const dist = Math.hypot(dx, dy);
+    if (dist < bestDist) { bestDist = dist; best = { x: nx, y: ny }; }
   }
   return best;
 }
@@ -292,8 +292,8 @@ function nearestSite(world, x, y, ok, r = 3) {
 // (cities stay cities); and growCity picks how many squares within the size, from the same stream.
 function sizeThisGame(size, vrng) {
   if (!vrng || size === 3) return size;
-  const r = vrng();
-  return r < 0.2 ? Math.max(1, size - 1) : r > 0.8 ? Math.min(3, size + 1) : size;
+  const roll = vrng();
+  return roll < 0.2 ? Math.max(1, size - 1) : roll > 0.8 ? Math.min(3, size + 1) : size;
 }
 
 // Each town on the land nearest its real site. With variation, every town's centre is placed before any
@@ -302,8 +302,8 @@ function sizeThisGame(size, vrng) {
 function placeTowns(world, cities, frame, rng, vrng) {
   const placed = [];
   for (const [name, lat, lon, size] of cities) {
-    const t = frame.latLonToTile(lat, lon);
-    const site = nearestSite(world, t.x, t.y, i => !isWater(world.terrain[i]) && world.cityAt[i] < 0);
+    const tile = frame.latLonToTile(lat, lon);
+    const site = nearestSite(world, tile.x, tile.y, i => !isWater(world.terrain[i]) && world.cityAt[i] < 0);
     if (!site) continue;
     const city = addCity(world, { name, ...site, size: sizeThisGame(size, vrng) });
     if (vrng) { placed.push(city); continue; } // the centre stays claimed; grown below
@@ -326,40 +326,40 @@ function placeIndustry(world, def, frame, rng, vrng) {
   for (const [list, type] of [[def.coal, 'coalmine'], [def.iron, 'steelmill']])
     for (const [lat, lon] of list) {
       if (vrng && vrng() > OPEN) continue;
-      const t = frame.latLonToTile(lat, lon);
+      const tile = frame.latLonToTile(lat, lon);
       const [jx, jy] = vrng ? [vrng.int(-1, 1), vrng.int(-1, 1)] : [0, 0];
-      const site = nearestSite(world, Math.max(0, Math.min(world.w - 1, t.x + jx)), Math.max(0, Math.min(world.h - 1, t.y + jy)), free);
+      const site = nearestSite(world, Math.max(0, Math.min(world.w - 1, tile.x + jx)), Math.max(0, Math.min(world.h - 1, tile.y + jy)), free);
       if (site) addIndustry(world, type, site.x, site.y);
     }
-  const r = vrng ?? rng;
-  for (let n = 0, tries = 0; n < def.farms && tries < 20000; tries++) {
-    const x = r.int(1, world.w - 2), y = r.int(1, world.h - 2), i = tileIndex(world, x, y);
+  const source = vrng ?? rng;
+  for (let placedCount = 0, tries = 0; placedCount < def.farms && tries < 20000; tries++) {
+    const x = source.int(1, world.w - 2), y = source.int(1, world.h - 2), i = tileIndex(world, x, y);
     if (world.terrain[i] !== T.CLEAR || !free(i)) continue;
-    if (world.industries.some(o => Math.hypot(o.x - x, o.y - y) < 4)) continue;
+    if (world.industries.some(other => Math.hypot(other.x - x, other.y - y) < 4)) continue;
     addIndustry(world, 'cattlefarm', x, y);
-    n++;
+    placedCount++;
   }
   // the region's other industries: at their real sites, open three times in four,
   // then scattered over the land that suits them
   for (const [type, list] of Object.entries(def.sites ?? {}))
     for (const [k, [lat, lon, place]] of list.entries()) {
       // (the last site of a type is always open if none before it was: every industry is on every map)
-      if (vrng && vrng() > OPEN && !(k === list.length - 1 && !world.industries.some(i => i.type === type))) continue;
-      const t = frame.latLonToTile(lat, lon);
+      if (vrng && vrng() > OPEN && !(k === list.length - 1 && !world.industries.some(ind => ind.type === type))) continue;
+      const tile = frame.latLonToTile(lat, lon);
       const [jx, jy] = vrng ? [vrng.int(-1, 1), vrng.int(-1, 1)] : [0, 0];
-      const site = nearestSite(world, Math.max(0, Math.min(world.w - 1, t.x + jx)), Math.max(0, Math.min(world.h - 1, t.y + jy)), free);
+      const site = nearestSite(world, Math.max(0, Math.min(world.w - 1, tile.x + jx)), Math.max(0, Math.min(world.h - 1, tile.y + jy)), free);
       if (!site) continue;
       const opens = def.opens?.[type];
       addIndustry(world, type, site.x, site.y, { opens, place });
       if (opens) later.add(tileIndexOf(world, site));
     }
   for (const [type, { n: count, on }] of Object.entries(def.scatter ?? {}))
-    for (let n = 0, tries = 0; n < count && tries < 20000; tries++) {
-      const x = r.int(1, world.w - 2), y = r.int(1, world.h - 2), i = tileIndex(world, x, y);
+    for (let placedCount = 0, tries = 0; placedCount < count && tries < 20000; tries++) {
+      const x = source.int(1, world.w - 2), y = source.int(1, world.h - 2), i = tileIndex(world, x, y);
       if (!on.includes(world.terrain[i]) || !free(i)) continue;
-      if (world.industries.some(o => Math.hypot(o.x - x, o.y - y) < 3)) continue;
+      if (world.industries.some(other => Math.hypot(other.x - x, other.y - y) < 3)) continue;
       addIndustry(world, type, x, y);
-      n++;
+      placedCount++;
     }
   besideMills(world, def.id, free);
   world.economy = def.id;
@@ -373,13 +373,13 @@ const BESIDE = { brewery: 'hopgarden', distillery: 'grainfarm', winery: 'vineyar
 function besideMills(world, economy, free) {
   const eco = ECONOMIES[economy];
   for (const mill of [...world.industries]) {
-    const near = BESIDE[mill.type];
-    if (!near || !eco.industries.includes(near)) continue;
-    const inputs = INDUSTRY[mill.type].takes.filter(k => eco.cars.includes(k));
-    const within = (a, r) => Math.max(Math.abs(a.x - mill.x), Math.abs(a.y - mill.y)) <= r;
-    if (world.industries.some(i => i !== mill && inputs.some(k => yieldsOf(i.type)[k]) && within(i, 2))) continue;
+    const besideType = BESIDE[mill.type];
+    if (!besideType || !eco.industries.includes(besideType)) continue;
+    const inputs = INDUSTRY[mill.type].takes.filter(kind => eco.cars.includes(kind));
+    const within = (other, radius) => Math.max(Math.abs(other.x - mill.x), Math.abs(other.y - mill.y)) <= radius;
+    if (world.industries.some(other => other !== mill && inputs.some(kind => yieldsOf(other.type)[kind]) && within(other, 2))) continue;
     const site = aroundFirst(world, mill.x, mill.y, free, { from: 1, to: 2 });
-    if (site) addIndustry(world, near, site.x, site.y, { place: mill.place });
+    if (site) addIndustry(world, besideType, site.x, site.y, { place: mill.place });
   }
 }
 
@@ -399,10 +399,10 @@ export function generateReal(def, { vary } = {}) {
   if (vary != null) world.vary = vary;
   // islands smaller than about a square and a half are no land squares: they are painted from their outlines
   const islet = ring => ringArea(ring) < ISLET_MAX;
-  const land = rings.filter(r => !islet(r));
-  world.islets = rings.filter(islet).map(r => smoothRing(r, 3));
+  const land = rings.filter(ring => !islet(ring));
+  world.islets = rings.filter(islet).map(ring => smoothRing(ring, 3));
   // land; or (def.seas) land, the seas cut out of it, and islands in them (def.isles) put back: see coastOf
-  const [main, isles] = [rings.slice(0, nLand).filter(r => !islet(r)), rings.slice(nLand).filter(r => !islet(r))];
+  const [main, isles] = [rings.slice(0, nLand).filter(ring => !islet(ring)), rings.slice(nLand).filter(ring => !islet(ring))];
   paintLand(world, seas.length ? main : land);
   if (seas.length) {
     for (const sea of seas) scanFill(world, [sea], i => (world.terrain[i] = T.OCEAN));
@@ -411,12 +411,12 @@ export function generateReal(def, { vary } = {}) {
   const coast = seas.length ? coastOf(main, seas, isles) : land;
   const { gone, channels, cut } = separateCoasts(world, land, def, frame);
   for (const ring of gone) world.islets.push(smoothRing(ring, 3));
-  shapeRelief(world, rng, def.ranges.map(r => ({ ...r, pts: proj(r.line), w: r.w / def.km })));
+  shapeRelief(world, rng, def.ranges.map(range => ({ ...range, pts: proj(range.line), w: range.w / def.km })));
   paintLakes(world, {
     rings: def.lakes.rings?.map(ring => ring.map(([lon, lat]) => frame.project(lat, lon))),
-    lines: def.lakes.lines?.map(l => ({ ...l, pts: proj(l.line) })),
+    lines: def.lakes.lines?.map(line => ({ ...line, pts: proj(line.line) })),
   }, frame, def.km);
-  paintRivers(world, def.rivers.map(r => ({ ...r, pts: proj(r.line) })), !!def.riversThroughLakes, !!def.riversEnter);
+  paintRivers(world, def.rivers.map(river => ({ ...river, pts: proj(river.line) })), !!def.riversThroughLakes, !!def.riversEnter);
   placeTowns(world, def.cities, frame, rng, vrng);
   computeShore(world);
   refineShore(world, [...coast, ...channels]); // (a strait's banks: its channel's sides)

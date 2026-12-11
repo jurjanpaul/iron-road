@@ -140,7 +140,7 @@ const COALFIELDS = [
 const IRONWORKS = [[50.605, 5.5], [50.64, 5.58], [50.82, 6.25], [51.51, 6.85], [51.48, 7.5], [51.89, 6.38]];
 
 const RIVERS = [
-  ...GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]) => [lat, lon]) })),
+  ...GEO.rivers.map(river => ({ name: river.name, line: river.line.map(([lon, lat]) => [lat, lon]) })),
   // the Delta's lesser rivers, and the Ruhr, the Lippe, the Vecht and the Berkel
   { name: 'Oude Maas', line: [[51.89, 4.42], [51.86, 4.36], [51.845, 4.31], [51.83, 4.4], [51.82, 4.5], [51.81, 4.6], [51.815, 4.65]] },
   { name: 'Spui', line: [[51.845, 4.33], [51.82, 4.34], [51.795, 4.32]] },
@@ -154,10 +154,10 @@ const RIVERS = [
 
 // the box around the map, a little larger: the land before the seas are cut out of it (see real.js)
 const PAD = 0.3;
-const frameRing = b => [[b.west - PAD, b.south - PAD], [b.east + PAD, b.south - PAD], [b.east + PAD, b.north + PAD], [b.west - PAD, b.north + PAD]];
+const frameRing = bbox => [[bbox.west - PAD, bbox.south - PAD], [bbox.east + PAD, bbox.south - PAD], [bbox.east + PAD, bbox.north + PAD], [bbox.west - PAD, bbox.north + PAD]];
 
 // towns and industry beyond the map's edges are left out (they would be pushed onto the edge)
-const inside = b => ([lat, lon]) => lat > b.south && lat < b.north && lon > b.west && lon < b.east;
+const inside = bbox => ([lat, lon]) => lat > bbox.south && lat < bbox.north && lon > bbox.west && lon < bbox.east;
 const onMap = inside(NL_BBOX);
 
 // The Low Countries' economy in the 1840s (see economy.js): Groningen's and Zeeland's
@@ -190,11 +190,11 @@ const NL_SITES = {
 // The Dutch names of Belgian and German towns (towns with no Dutch name of their own, such as Düsseldorf or Essen,
 // keep theirs)
 const DUTCH = { Brussels: 'Brussel', Ghent: 'Gent', Antwerp: 'Antwerpen', Cologne: 'Keulen', Aachen: 'Aken', Kleve: 'Kleef', Emmerich: 'Emmerik', Jülich: 'Gulik' };
-const filterSites = sites => Object.fromEntries(Object.entries(sites).map(([t, l]) => [t, l.filter(([lat, lon]) => onMap([lat, lon]))]));
+const filterSites = sites => Object.fromEntries(Object.entries(sites).map(([type, list]) => [type, list.filter(([lat, lon]) => onMap([lat, lon]))]));
 
 export const NL = {
   id: 'nl', seed: 'netherlands', ...FRAME,
-  land: [frameRing(NL_BBOX)], seas: [...GEO.seas, ...GEO.lakes.map(l => l.ring), ...ZUIDERZEE, ...DELTA], isles: [...GEO.land, ...ISLES],
+  land: [frameRing(NL_BBOX)], seas: [...GEO.seas, ...GEO.lakes.map(lake => lake.ring), ...ZUIDERZEE, ...DELTA], isles: [...GEO.land, ...ISLES],
   lakes: { rings: [HAARLEMMERMEER, ...FRISIAN_LAKES] }, ranges: RANGES, rivers: RIVERS, riversEnter: true,
   cities: NL_CITIES.filter(([, lat, lon]) => onMap([lat, lon])).map(([name, ...rest]) => [DUTCH[name] ?? name, ...rest]), coal: COALFIELDS.filter(onMap), iron: IRONWORKS.filter(onMap),
   farms: 32, sites: filterSites(NL_SITES), scatter: { grainfarm: { n: 6, on: [T.CLEAR] }, dairy: { n: 10, on: [T.CLEAR] }, sheepfarm: { n: 4, on: [T.CLEAR, T.WOODS] } },

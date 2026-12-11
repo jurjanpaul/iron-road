@@ -69,8 +69,8 @@ const IRONWORKS = [
   [41.41, -75.66], [40.06, -80.72], [35.05, -85.31], [41.98, -73.42], [44.05, -73.46], [38.55, -82.73],
 ];
 
-const LAKES = { rings: GEO.lakes.map(l => l.ring) };
-const RIVERS = GEO.rivers.map(r => ({ name: r.name, line: r.line.map(([lon, lat]) => [lat, lon]) }));
+const LAKES = { rings: GEO.lakes.map(lake => lake.ring) };
+const RIVERS = GEO.rivers.map(river => ({ name: river.name, line: river.line.map(([lon, lat]) => [lat, lon]) }));
 
 // The rest of the economy of the eastern states (see economy.js): cotton shipped from
 // Charleston, Savannah and Mobile, and through New York and Boston, for the mills of Lowell, Lawrence and Fall River;
