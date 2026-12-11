@@ -10,7 +10,7 @@ export const AREAS = {
   'src/ui/icons.js': ['dialogs'], 'src/title.js': ['title', 'title-phone', 'game-name', 'gb', 'netherlands'],  'src/game-title.js': ['game-name', 'title', 'title-phone'], 'src/template.html': ['game-name'], 'src/names.js': ['title'], 'src/intro-art.js': ['title', 'title-phone'],
   'src/maps/outlines.js': ['title', 'title-phone'], 'scripts/map-outlines.mjs': ['title'],
   'src/gpu-memory.js': ['redraw'],
-  'src/saves-ui.js': ['autosave', 'save', 'title', 'title-phone', 'feedback'],
+  'src/saves-ui.js': ['autosave', 'save', 'title', 'title-phone', 'feedback', 'save-file'],
   // dialogs and panels
   'src/ui/help.js': ['help', 'help-search'], 'src/ui/help-search.js': ['help-search'], 'scripts/help-bundle.mjs': ['help'],
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],

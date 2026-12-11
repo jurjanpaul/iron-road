@@ -219,3 +219,60 @@ export function deleteSave(storage, id) {
   try { storage.removeItem(slot(id)); } catch {}
   try { storage.setItem(INDEX, JSON.stringify(listSaves(storage).filter(save => save.id !== id))); } catch {}
 }
+
+// ---------- a saved game as a downloadable binary file (.sav) ----------
+// The file is the save's own payload — the bytes the base64 in localStorage stands for — behind a short magic, so an
+// imported file can be told apart from anything else. The save already carries its metadata (version, map, company,
+// date), so the container needs nothing more.
+const FILE_MAGIC = Uint8Array.of(0x4d, 0x49, 0x52, 0x31); // 'MIR1'
+const hasMagic = bytes => bytes.length >= FILE_MAGIC.length && FILE_MAGIC.every((byte, i) => bytes[i] === byte);
+
+export function encodeSaveFile(saveText) {
+  if (!saveText?.startsWith(FORMAT)) throw new Error('Not a saved game');
+  const payload = fromBase64(saveText.slice(FORMAT.length));
+  const bytes = new Uint8Array(FILE_MAGIC.length + payload.length);
+  bytes.set(FILE_MAGIC);
+  bytes.set(payload, FILE_MAGIC.length);
+  return bytes;
+}
+
+export function decodeSaveFile(data) {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  if (!hasMagic(bytes)) throw new Error('That is not a Magnate of the Iron Road save file');
+  return FORMAT + toBase64(bytes.subarray(FILE_MAGIC.length));
+}
+
+// A safe, telling filename: the game name, the company and the in-game date.
+const fileWord = text => String(text).normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
+export function saveFileName(meta) {
+  return ['magnate', fileWord(meta.company), fileWord(meta.date)].filter(Boolean).join('-') + '.sav';
+}
+
+// The bytes of a stored game and a filename for them.
+export function exportSave(storage, id) {
+  const text = storage.getItem(slot(id));
+  if (!text) throw new Error('That saved game is missing');
+  const meta = listSaves(storage).find(save => save.id === id) ?? { company: 'game', date: '' };
+  return { bytes: encodeSaveFile(text), name: saveFileName(meta) };
+}
+
+// Bring a .sav file in as a new saved game (never overwriting one). Rejects anything that is not a save this version
+// can load. Returns the new save's meta.
+export async function importSave(storage, data, now = Date.now()) {
+  const text = decodeSaveFile(data);
+  const header = await readSaveHeader(text);
+  const compat = saveCompatibility(header);
+  if (!compat.ok) throw new Error(compat.reason);
+  const game = await decodeGame(text); // proves it really loads, and gives its details
+  const id = `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const meta = { id, map: game.scenario.name, company: game.company, savedAt: now, date: fmtDate(game),
+    format: header.format, version: header.version, size: text.length };
+  try {
+    storage.setItem(slot(id), text);
+    storage.setItem(INDEX, JSON.stringify([...listSaves(storage).filter(save => save.id !== id), meta]));
+  } catch (e) {
+    try { storage.removeItem(slot(id)); } catch {}
+    throw new Error(`Could not import: the browser's storage is full or unavailable (${e.message})`);
+  }
+  return meta;
+}

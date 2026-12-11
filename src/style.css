@@ -379,7 +379,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .save-now { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 6px 0 4px; }
 .saves-title { font: 700 15px var(--head); letter-spacing: 0.1em; text-transform: uppercase; color: #6a4a1a; margin: 18px 0 8px; text-align: left; }
 .saves { display: grid; gap: 6px; text-align: left; }
-.save-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid #c9b48a; border-radius: 10px; background: rgba(255, 255, 255, 0.45); }
+.save-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid #c9b48a; border-radius: 10px; background: rgba(255, 255, 255, 0.45); }
 .save-id b { display: block; font: 700 16px var(--head); }
 .save-id span { display: block; font-size: 15px; color: #3a2e1c; }
 .save-id small { display: block; font-style: italic; color: #6a5634; font-size: 13.5px; }
@@ -389,6 +389,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 #context .btn.ghost.danger { display: block; width: 100%; margin-top: 8px; }
 .paper .btn.ghost.danger { color: #8a1d12; border-color: #b4483a; }
 .save-empty { font-style: italic; color: #6a5634; text-align: left; }
+.saves-io { margin-top: 10px; text-align: left; }
 .game-menu { width: min(600px, 100%); }
 .intro .saves-title { text-align: left; }
 @media (max-width: 820px) { .game-btn { padding: 4px 7px; font-size: 13px; } .save-row { grid-template-columns: 1fr auto; } .save-row .btn.ghost { grid-column: 2; } }
