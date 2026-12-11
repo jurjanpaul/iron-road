@@ -27,8 +27,8 @@ function rows(ctx, x, y, w, h, color, gap, width = 0.8, dash = null) {
   ctx.setLineDash([]);
 }
 const dot = (ctx, x, y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
-function barrels(ctx, x, y, n, color = '#7a4a24') {
-  for (let k = 0; k < n; k++) { dot(ctx, x + (k % 3) * 3.2, y + Math.floor(k / 3) * 3.2, 1.4, color); dot(ctx, x + (k % 3) * 3.2, y + Math.floor(k / 3) * 3.2, 0.6, '#3a2412'); }
+function barrels(ctx, x, y, count, color = '#7a4a24') {
+  for (let k = 0; k < count; k++) { dot(ctx, x + (k % 3) * 3.2, y + Math.floor(k / 3) * 3.2, 1.4, color); dot(ctx, x + (k % 3) * 3.2, y + Math.floor(k / 3) * 3.2, 0.6, '#3a2412'); }
 }
 // a mill's long roof with rows of skylights
 function mill(ctx, x, y, w, h, roof, windows = 0) {
@@ -224,9 +224,9 @@ const PAINT = {
 
 // Paints this industry if it is one of these; whether it was.
 export function paintIndustry(ctx, ind, cx, cy, S, rng) {
-  const p = PAINT[ind.type];
-  if (!p) return false;
-  p(ctx, cx, cy, S, rng);
+  const paint = PAINT[ind.type];
+  if (!paint) return false;
+  paint(ctx, cx, cy, S, rng);
   return true;
 }
 export const PAINTED = Object.keys(PAINT);
@@ -260,9 +260,9 @@ export function paintIndustries(ctx, world, S, near) {
       house(ctx, cx - S * 0.06, cy + S * 0.02, S * 0.24, S * 0.16, '#9b2f25', true);
       ctx.fillStyle = '#c9c6bf'; ctx.beginPath(); ctx.arc(cx + S * 0.13, cy - S * 0.04, S * 0.06, 0, Math.PI * 2); ctx.fill();
     } else if (ind.type === 'coalmine') {
-      const grd = ctx.createRadialGradient(cx + 2, cy + 2, 1, cx + 2, cy + 2, S * 0.42);
-      grd.addColorStop(0, '#2a2622'); grd.addColorStop(1, 'rgba(40,36,32,0)');
-      ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(cx + 2, cy + 2, S * 0.42, 0, Math.PI * 2); ctx.fill();
+      const gradient = ctx.createRadialGradient(cx + 2, cy + 2, 1, cx + 2, cy + 2, S * 0.42);
+      gradient.addColorStop(0, '#2a2622'); gradient.addColorStop(1, 'rgba(40,36,32,0)');
+      ctx.fillStyle = gradient; ctx.beginPath(); ctx.arc(cx + 2, cy + 2, S * 0.42, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#1e1b18'; ctx.beginPath(); ctx.ellipse(cx + S * 0.12, cy + S * 0.12, S * 0.2, S * 0.14, 0.4, 0, Math.PI * 2); ctx.fill();
       house(ctx, cx - S * 0.18, cy + S * 0.05, S * 0.2, S * 0.14, '#5a4a3c', true);
       ctx.strokeStyle = '#7a5532'; ctx.lineWidth = 2;

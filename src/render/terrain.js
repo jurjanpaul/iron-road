@@ -20,9 +20,9 @@ const C = {
 };
 
 function valueNoise(seed) {
-  const r = makeRng(seed);
+  const rng = makeRng(seed);
   const N = 256, grid = new Float32Array(N * N);
-  for (let i = 0; i < grid.length; i++) grid[i] = r();
+  for (let i = 0; i < grid.length; i++) grid[i] = rng();
   const at = (x, y) => grid[((y & 255) << 8) | (x & 255)];
   const noise = (x, y) => {
     const xi = Math.floor(x), yi = Math.floor(y);
@@ -51,13 +51,13 @@ function sampler(world, field) {
 function reliefGrid(world, noise) {
   const R = 4, gw = world.w * R, gh = world.h * R;
   const elev = sampler(world, world.elev);
-  let g = new Float32Array(gw * gh);
+  let grid = new Float32Array(gw * gh);
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
     const tx = (x + 0.5) / R, ty = (y + 0.5) / R;
     const e = elev(tx, ty);
     const rough = 0.012 + 0.16 * smooth(0.36, 0.62, e);
     const ridged = 1 - Math.abs(2 * noise(tx * 0.9 + 40, ty * 0.9) - 1);
-    g[y * gw + x] = e + rough * ((noise(tx * 1.7, ty * 1.7) - 0.5) * 1.4 + (ridged - 0.6) * 1.6);
+    grid[y * gw + x] = e + rough * ((noise(tx * 1.7, ty * 1.7) - 0.5) * 1.4 + (ridged - 0.6) * 1.6);
   }
   for (let pass = 0; pass < 3; pass++) {
     const o = new Float32Array(gw * gh);
@@ -66,21 +66,21 @@ function reliefGrid(world, noise) {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx, yy = y + dy;
         if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
-        s += g[yy * gw + xx]; n++;
+        s += grid[yy * gw + xx]; n++;
       }
       o[y * gw + x] = s / n;
     }
-    g = o;
+    grid = o;
   }
-  return { g, gw, gh, R };
+  return { grid, gw, gh, R };
 }
 
 function groundFields(world, S, noise) {
   const shore = sampler(world, world.shore), wet = sampler(world, world.wet);
   const woodsField = Float32Array.from(world.terrain, t => (t === T.WOODS ? 1 : 0));
   const woods = sampler(world, woodsField);
-  const { g, gw, gh, R } = reliefGrid(world, noise);
-  const relief = (gx, gy) => g[Math.max(0, Math.min(gh - 1, gy)) * gw + Math.max(0, Math.min(gw - 1, gx))];
+  const { grid, gw, gh, R } = reliefGrid(world, noise);
+  const relief = (gx, gy) => grid[Math.max(0, Math.min(gh - 1, gy)) * gw + Math.max(0, Math.min(gw - 1, gx))];
   const cell = S / R;
   const shadeGrid = new Float32Array(gw * gh);
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
@@ -111,24 +111,24 @@ function isletField(world) {
   });
   const grids = new Map(); // square → (GRID+1)² distances at its grid points, filled when first needed
   const gridOf = key => {
-    let g = grids.get(key);
-    if (g) return g;
+    let grid = grids.get(key);
+    if (grid) return grid;
     const rings = near.get(key), [x0, y0] = tileXY(world, key);
-    g = new Float32Array((GRID + 1) ** 2);
+    grid = new Float32Array((GRID + 1) ** 2);
     for (let j = 0; j <= GRID; j++) for (let i = 0; i <= GRID; i++) {
       let best = -Infinity;
       for (const ring of rings) best = Math.max(best, signedDistance(ring, x0 + i / GRID, y0 + j / GRID));
-      g[j * (GRID + 1) + i] = best;
+      grid[j * (GRID + 1) + i] = best;
     }
-    grids.set(key, g);
-    return g;
+    grids.set(key, grid);
+    return grid;
   };
   return (tx, ty) => {
     const sx = Math.floor(tx), sy = Math.floor(ty), key = tileIndex(world, sx, sy);
     if (sx < 0 || sy < 0 || sx >= world.w || sy >= world.h || !flag[key]) return -Infinity;
-    const g = gridOf(key), fx = (tx - sx) * GRID, fy = (ty - sy) * GRID;
+    const grid = gridOf(key), fx = (tx - sx) * GRID, fy = (ty - sy) * GRID;
     const i = Math.min(GRID - 1, Math.floor(fx)), j = Math.min(GRID - 1, Math.floor(fy)), u = fx - i, v = fy - j, n = GRID + 1;
-    return lerp(lerp(g[j * n + i], g[j * n + i + 1], u), lerp(g[(j + 1) * n + i], g[(j + 1) * n + i + 1], u), v);
+    return lerp(lerp(grid[j * n + i], grid[j * n + i + 1], u), lerp(grid[(j + 1) * n + i], grid[(j + 1) * n + i + 1], u), v);
   };
 }
 function signedDistance(ring, x, y) {
