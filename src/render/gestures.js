@@ -5,48 +5,47 @@ const TAP_SLOP = 6; // pixels a press may wander and still count as a tap
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function createGestures(handlers) {
-  const h = handlers;
   const points = new Map(); // pointerId -> {x, y}
   let mode = null; // { kind: 'press', ... } | { kind: 'pinch', ... } | null
 
   const reset = () => { points.clear(); mode = null; };
-  const forget = e => {
-    points.delete(e.pointerId);
-    if (!points.size || (mode?.kind === 'press' && mode.id === e.pointerId)) mode = null;
+  const forget = event => {
+    points.delete(event.pointerId);
+    if (!points.size || (mode?.kind === 'press' && mode.id === event.pointerId)) mode = null;
     if (mode?.kind === 'pinch' && points.size < 2) mode = null;
   };
 
   return {
-    down(e) {
-      if (e.isPrimary) reset();
+    down(event) {
+      if (event.isPrimary) reset();
       if (points.size >= 2) return; // a third finger plays no part
-      points.set(e.pointerId, { x: e.x, y: e.y });
+      points.set(event.pointerId, { x: event.x, y: event.y });
       if (points.size === 2) {
-        const [[ia, a], [ib, b]] = [...points.entries()];
-        mode = { kind: 'pinch', ids: [ia, ib], d: Math.max(1, dist(a, b)) };
-      } else mode = { kind: 'press', id: e.pointerId, x: e.x, y: e.y, last: { x: e.x, y: e.y }, moved: false, ev: e };
+        const [[idA, pointA], [idB, pointB]] = [...points.entries()];
+        mode = { kind: 'pinch', ids: [idA, idB], d: Math.max(1, dist(pointA, pointB)) };
+      } else mode = { kind: 'press', id: event.pointerId, x: event.x, y: event.y, last: { x: event.x, y: event.y }, moved: false, ev: event };
     },
-    move(e) {
-      if (!points.has(e.pointerId)) { if (!points.size) h.hover?.({ x: e.x, y: e.y }, e); return; }
-      points.set(e.pointerId, { x: e.x, y: e.y });
+    move(event) {
+      if (!points.has(event.pointerId)) { if (!points.size) handlers.hover?.({ x: event.x, y: event.y }, event); return; }
+      points.set(event.pointerId, { x: event.x, y: event.y });
       if (mode?.kind === 'pinch') {
-        const [a, b] = mode.ids.map(id => points.get(id));
-        if (!a || !b) return;
-        const d = Math.max(1, dist(a, b));
-        h.pinch?.((a.x + b.x) / 2, (a.y + b.y) / 2, d / mode.d);
-        mode.d = d;
-      } else if (mode?.kind === 'press' && mode.id === e.pointerId) {
-        if (!mode.moved && dist(mode, e) > TAP_SLOP) { mode.moved = true; h.panStart?.(); }
-        if (mode.moved) { h.pan?.(e.x - mode.last.x, e.y - mode.last.y); mode.last = { x: e.x, y: e.y }; }
+        const [pointA, pointB] = mode.ids.map(id => points.get(id));
+        if (!pointA || !pointB) return;
+        const distance = Math.max(1, dist(pointA, pointB));
+        handlers.pinch?.((pointA.x + pointB.x) / 2, (pointA.y + pointB.y) / 2, distance / mode.d);
+        mode.d = distance;
+      } else if (mode?.kind === 'press' && mode.id === event.pointerId) {
+        if (!mode.moved && dist(mode, event) > TAP_SLOP) { mode.moved = true; handlers.panStart?.(); }
+        if (mode.moved) { handlers.pan?.(event.x - mode.last.x, event.y - mode.last.y); mode.last = { x: event.x, y: event.y }; }
       }
     },
-    up(e) {
-      if (!points.has(e.pointerId)) return;
-      const tap = mode?.kind === 'press' && mode.id === e.pointerId && !mode.moved ? mode.ev : null;
+    up(event) {
+      if (!points.has(event.pointerId)) return;
+      const tap = mode?.kind === 'press' && mode.id === event.pointerId && !mode.moved ? mode.ev : null;
       const wasPinch = mode?.kind === 'pinch';
-      forget(e);
+      forget(event);
       if (wasPinch) mode = null; // the finger left behind after a pinch neither pans nor taps
-      if (tap) h.tap?.({ x: e.x, y: e.y }, tap);
+      if (tap) handlers.tap?.({ x: event.x, y: event.y }, tap);
     },
     cancel: forget,
     lost: forget,

@@ -20,7 +20,7 @@ export function createTrackLayer({ game, layer }) {
     let sig = '';
     for (let y = by; y < Math.min(world.h, by + TRACK_BLOCK); y++) for (let x = bx; x < Math.min(world.w, bx + TRACK_BLOCK); x++) {
       const i = tileIndex(world, x, y), bits = world.track[i];
-      if (bits) { const o = world.trackOwner[i]; sig += `${i}:${bits}:${o}:${o === YOU ? '' : rivalOf(game, o)?.color ?? ''};`; }
+      if (bits) { const owner = world.trackOwner[i]; sig += `${i}:${bits}:${owner}:${owner === YOU ? '' : rivalOf(game, owner)?.color ?? ''};`; }
     }
     return sig;
   }
@@ -43,20 +43,20 @@ export function createTrackLayer({ game, layer }) {
     strokePaths(base, ballast, { width: S * 0.32, color: 0xb3a68c, alpha: 0.9 });
     strokePaths(base, bridges, { width: S * 0.5, color: 0x3a2a1a, alpha: 0.6 });
     strokePaths(base, bridges, { width: S * 0.4, color: 0x7a5a3a });
-    strokePaths(base, bridges.flatMap(p => [offsetLine(p, S * 0.2), offsetLine(p, -S * 0.2)]), { width: 1.4, color: 0x3a2a1a });
-    for (const pts of rails) walk(pts, 4.2, (x, y, a) => {
-      const dx = -Math.sin(a) * S * 0.15, dy = Math.cos(a) * S * 0.15;
+    strokePaths(base, bridges.flatMap(path => [offsetLine(path, S * 0.2), offsetLine(path, -S * 0.2)]), { width: 1.4, color: 0x3a2a1a });
+    for (const pts of rails) walk(pts, 4.2, (x, y, angle) => {
+      const dx = -Math.sin(angle) * S * 0.15, dy = Math.cos(angle) * S * 0.15;
       ties.moveTo(x - dx, y - dy).lineTo(x + dx, y + dy);
     });
     if (rails.length) ties.stroke({ width: 2, color: 0x5a3f2a });
     // your rails are steel-grey; a rival's are painted in its company colour
     for (const [owner, list] of railsBy) {
-      const railLines = list.flatMap(p => [offsetLine(p, S * 0.075), offsetLine(p, -S * 0.075)]);
+      const railLines = list.flatMap(path => [offsetLine(path, S * 0.075), offsetLine(path, -S * 0.075)]);
       const color = owner === YOU ? 0x34373c : rivalOf(game, owner)?.color ?? 0x34373c;
       strokePaths(top, railLines, { width: owner === YOU ? 1.7 : 2.2, color });
       strokePaths(top, railLines, { width: 0.6, color: 0xdfe2e6, alpha: owner === YOU ? 0.8 : 0.5 });
     }
-    [base, ties, top].forEach((g, k) => trackLayers[k].addChild(g));
+    [base, ties, top].forEach((gfx, k) => trackLayers[k].addChild(gfx));
     return [base, ties, top];
   }
   let trackRedraws = 0; // blocks drawn (for tests)
@@ -66,7 +66,7 @@ export function createTrackLayer({ game, layer }) {
       const key = `${bx},${by}`, sig = blockSig(world, bx, by), old = trackBlocks.get(key);
       if ((old?.sig ?? '') === sig) continue;
       // destroyed with their drawings (context), so their memory, GPU too, is freed at once
-      old?.parts.forEach(g => g.destroy({ context: true }));
+      old?.parts.forEach(gfx => gfx.destroy({ context: true }));
       if (!sig) { trackBlocks.delete(key); continue; }
       trackBlocks.set(key, { sig, parts: drawBlock(world, bx, by) });
       trackRedraws++;

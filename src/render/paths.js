@@ -23,7 +23,7 @@ export function offsetLine(pts, off) {
   });
 }
 
-export function strokePaths(g, paths, style) {
-  for (const pts of paths) { g.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]); }
-  g.stroke({ cap: 'round', join: 'round', ...style });
+export function strokePaths(gfx, paths, style) {
+  for (const pts of paths) { gfx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) gfx.lineTo(pts[k][0], pts[k][1]); }
+  gfx.stroke({ cap: 'round', join: 'round', ...style });
 }

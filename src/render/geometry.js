@@ -2,9 +2,9 @@ import { DIRS, opposite } from '../dirs.js';
 
 const edge = (cx, cy, d, S) => [cx + (DIRS[d][0] * S) / 2, cy + (DIRS[d][1] * S) / 2];
 
-function quad(p0, c, p1, t) {
+function quad(p0, ctrl, p1, t) {
   const u = 1 - t;
-  return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]];
+  return [u * u * p0[0] + 2 * u * t * ctrl[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * ctrl[1] + t * t * p1[1]];
 }
 
 function sampleSegment(p0, p1, ctrl, n) {
@@ -17,10 +17,10 @@ function sampleSegment(p0, p1, ctrl, n) {
 }
 
 export function samplePiece(piece, x, y, S, n = 8) {
-  const c = [(x + 0.5) * S, (y + 0.5) * S];
-  if (piece.kind === 'stub') return sampleSegment(c, edge(c[0], c[1], piece.a, S), null, 2);
-  const p0 = edge(c[0], c[1], piece.a, S), p1 = edge(c[0], c[1], piece.b, S);
-  return sampleSegment(p0, p1, piece.kind === 'curve' ? c : null, piece.kind === 'curve' ? n : 2);
+  const centre = [(x + 0.5) * S, (y + 0.5) * S];
+  if (piece.kind === 'stub') return sampleSegment(centre, edge(centre[0], centre[1], piece.a, S), null, 2);
+  const p0 = edge(centre[0], centre[1], piece.a, S), p1 = edge(centre[0], centre[1], piece.b, S);
+  return sampleSegment(p0, p1, piece.kind === 'curve' ? centre : null, piece.kind === 'curve' ? n : 2);
 }
 
 function dirBetween([ax, ay], [bx, by]) {
@@ -34,34 +34,34 @@ export function routePolyline(tiles, S) {
     const last = pts.at(-1);
     if (!last || Math.hypot(last[0] - p[0], last[1] - p[1]) > 1e-6) pts.push(p);
   });
-  tiles.forEach((t, k) => {
-    const c = [(t[0] + 0.5) * S, (t[1] + 0.5) * S];
-    const inE = k > 0 ? dirBetween(t, tiles[k - 1]) : -1;
-    const out = k < tiles.length - 1 ? dirBetween(t, tiles[k + 1]) : -1;
-    if (inE < 0) push(sampleSegment(c, edge(c[0], c[1], out, S), null, 2));
-    else if (out < 0) push(sampleSegment(edge(c[0], c[1], inE, S), c, null, 2));
-    else if (opposite(inE) === out) push(sampleSegment(edge(c[0], c[1], inE, S), edge(c[0], c[1], out, S), null, 2));
-    else push(sampleSegment(edge(c[0], c[1], inE, S), edge(c[0], c[1], out, S), c, 8));
+  tiles.forEach((tile, k) => {
+    const centre = [(tile[0] + 0.5) * S, (tile[1] + 0.5) * S];
+    const inE = k > 0 ? dirBetween(tile, tiles[k - 1]) : -1;
+    const out = k < tiles.length - 1 ? dirBetween(tile, tiles[k + 1]) : -1;
+    if (inE < 0) push(sampleSegment(centre, edge(centre[0], centre[1], out, S), null, 2));
+    else if (out < 0) push(sampleSegment(edge(centre[0], centre[1], inE, S), centre, null, 2));
+    else if (opposite(inE) === out) push(sampleSegment(edge(centre[0], centre[1], inE, S), edge(centre[0], centre[1], out, S), null, 2));
+    else push(sampleSegment(edge(centre[0], centre[1], inE, S), edge(centre[0], centre[1], out, S), centre, 8));
   });
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   return { pts, cum, length: cum.at(-1) };
 }
 
-export function pointAt(poly, s) {
+export function pointAt(poly, dist) {
   const { pts, cum } = poly;
   if (pts.length < 2) return { x: pts[0][0], y: pts[0][1], angle: 0 };
-  if (s <= 0) {
+  if (dist <= 0) {
     const a = Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]);
-    return { x: pts[0][0] + Math.cos(a) * s, y: pts[0][1] + Math.sin(a) * s, angle: a };
+    return { x: pts[0][0] + Math.cos(a) * dist, y: pts[0][1] + Math.sin(a) * dist, angle: a };
   }
-  if (s >= poly.length) {
+  if (dist >= poly.length) {
     const n = pts.length - 1;
     return { x: pts[n][0], y: pts[n][1], angle: Math.atan2(pts[n][1] - pts[n - 1][1], pts[n][0] - pts[n - 1][0]) };
   }
   let lo = 0, hi = cum.length - 1;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
-  const t = (s - cum[lo]) / (cum[hi] - cum[lo] || 1);
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= dist) lo = m; else hi = m; }
+  const t = (dist - cum[lo]) / (cum[hi] - cum[lo] || 1);
   const [x0, y0] = pts[lo], [x1, y1] = pts[hi];
   return { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, angle: Math.atan2(y1 - y0, x1 - x0) };
 }

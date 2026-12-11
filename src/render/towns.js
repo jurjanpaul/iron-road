@@ -43,22 +43,22 @@ function paintAtlas() {
   ctx.lineCap = 'round';
   // roof colours dealt from a well-shuffled deck per town size, so each colour is as common as the others
   const decks = [1, 2, 3].map(size => {
-    const need = designs.filter(d => d.size === size).length * HOUSES[size];
+    const need = designs.filter(design => design.size === size).length * HOUSES[size];
     const deck = Array.from({ length: need }, (_, i) => ROOFS[i % ROOFS.length]), rng = makeRng(`roofs-${size}`);
     for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
     return deck;
   });
-  designs.forEach((d, n) => {
-    d.x = (n % cols) * cell; d.y = Math.floor(n / cols) * cell;
-    ctx.save(); ctx.translate(d.x + cell / 2, d.y + cell / 2); ctx.scale(RES, RES);
-    paintSquare(ctx, d.size, d.centre, makeRng(d.seed), () => decks[d.size - 1].pop());
+  designs.forEach((design, n) => {
+    design.x = (n % cols) * cell; design.y = Math.floor(n / cols) * cell;
+    ctx.save(); ctx.translate(design.x + cell / 2, design.y + cell / 2); ctx.scale(RES, RES);
+    paintSquare(ctx, design.size, design.centre, makeRng(design.seed), () => decks[design.size - 1].pop());
     ctx.restore();
   });
   // the soft patch, in the last cell: solid to 85% of its radius, then fading out
-  const n = designs.length, px = (n % cols) * cell, py = Math.floor(n / cols) * cell;
-  const g = ctx.createRadialGradient(px + cell / 2, py + cell / 2, 0, px + cell / 2, py + cell / 2, cell / 2);
-  g.addColorStop(0, '#fff'); g.addColorStop(0.85, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g; ctx.fillRect(px, py, cell, cell);
+  const last = designs.length, px = (last % cols) * cell, py = Math.floor(last / cols) * cell;
+  const gradient = ctx.createRadialGradient(px + cell / 2, py + cell / 2, 0, px + cell / 2, py + cell / 2, cell / 2);
+  gradient.addColorStop(0, '#fff'); gradient.addColorStop(0.85, '#fff'); gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gradient; ctx.fillRect(px, py, cell, cell);
   return { canvas, designs, patch: { x: px, y: py }, cell };
 }
 
@@ -77,11 +77,11 @@ export function createTowns({ game, terrain, layer }) {
   const grown = new Set(); // squares a town grew onto: forest may show there, so the ground is painted over first
 
   const patch = (x, y, radius, tint, alpha) => {
-    const sp = new Sprite(patchTex);
-    sp.anchor.set(0.5); sp.position.set((x + 0.5) * S, (y + 0.5) * S);
-    sp.width = sp.height = radius * 2 * S; sp.tint = tint; sp.alpha = alpha;
-    grounds.addChild(sp);
-    return sp;
+    const sprite = new Sprite(patchTex);
+    sprite.anchor.set(0.5); sprite.position.set((x + 0.5) * S, (y + 0.5) * S);
+    sprite.width = sprite.height = radius * 2 * S; sprite.tint = tint; sprite.alpha = alpha;
+    grounds.addChild(sprite);
+    return sprite;
   };
   function design(city, x, y) {
     const rng = tileRng(world.seed, x, y, 2);
@@ -91,26 +91,26 @@ export function createTowns({ game, terrain, layer }) {
 
   function build(city) {
     const old = views.get(city.id);
-    if (old) for (const o of old.all) o.destroy();
+    if (old) for (const item of old.all) item.destroy();
     const all = [], key = (x, y) => tileIndex(world, x, y), here = new Set(city.tiles.map(([x, y]) => key(x, y)));
     for (const [x, y] of city.tiles) {
       const i = key(x, y);
       if (grown.has(i) && !world.river[i]) all.push(patch(x, y, 0.6, terrain.groundAt(x, y), 0.9));
       all.push(patch(x, y, 0.62, TRODDEN, 0.35));
     }
-    const g = new Graphics();
+    const gfx = new Graphics();
     const segs = [];
     for (const [x, y] of city.tiles) for (const [dx, dy] of [[1, 0], [0, 1]]) if (here.has(key(x + dx, y + dy))) segs.push([x, y, x + dx, y + dy]);
     for (const [width, color, alpha] of [[S * 0.16, 0x786446, 0.6], [S * 0.1, 0xd8c79f, 1]]) {
-      for (const [a, b, c, d] of segs) g.moveTo((a + 0.5) * S, (b + 0.5) * S).lineTo((c + 0.5) * S, (d + 0.5) * S);
-      if (segs.length) g.stroke({ width, color, alpha, cap: 'round' });
+      for (const [x1, y1, x2, y2] of segs) gfx.moveTo((x1 + 0.5) * S, (y1 + 0.5) * S).lineTo((x2 + 0.5) * S, (y2 + 0.5) * S);
+      if (segs.length) gfx.stroke({ width, color, alpha, cap: 'round' });
     }
-    streets.addChild(g); all.push(g);
+    streets.addChild(gfx); all.push(gfx);
     const squares = city.tiles.map(([x, y]) => {
-      const sp = new Sprite(tex.get(design(city, x, y)));
-      sp.anchor.set(0.5); sp.position.set((x + 0.5) * S, (y + 0.5) * S); sp.scale.set(1 / RES);
-      houses.addChild(sp); all.push(sp);
-      return sp;
+      const sprite = new Sprite(tex.get(design(city, x, y)));
+      sprite.anchor.set(0.5); sprite.position.set((x + 0.5) * S, (y + 0.5) * S); sprite.scale.set(1 / RES);
+      houses.addChild(sprite); all.push(sprite);
+      return sprite;
     });
     views.set(city.id, { all, squares, segs: segs.length });
   }
@@ -123,7 +123,7 @@ export function createTowns({ game, terrain, layer }) {
     // (for tests) houses: squares drawn; streets: street segments; designs, and the atlas's size
     stats(id) {
       const vs = id == null ? [...views.values()] : [views.get(id)];
-      return { houses: vs.reduce((n, v) => n + v.squares.length, 0), streets: vs.reduce((n, v) => n + v.segs, 0),
+      return { houses: vs.reduce((count, view) => count + view.squares.length, 0), streets: vs.reduce((count, view) => count + view.segs, 0),
         designs: atlas.designs.length, atlasMB: (atlas.canvas.width * atlas.canvas.height * 4) / 1e6 };
     },
   };

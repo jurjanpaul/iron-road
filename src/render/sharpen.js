@@ -8,10 +8,10 @@ export const SHARP_MAX = 12;
 export const needsSharp = ({ z, dpr, k }) => k < 1 && z * dpr > k * 1.15;
 
 // The pieces overlapping a view (in world pixels), the one under its middle first.
-export function inView(chunks, v, S) {
-  const cx = v.x + v.w / 2, cy = v.y + v.h / 2;
-  const overlaps = c => c.tx * S < v.x + v.w && (c.tx + c.tw) * S > v.x && c.ty * S < v.y + v.h && (c.ty + c.th) * S > v.y;
-  const dist = c => Math.hypot((c.tx + c.tw / 2) * S - cx, (c.ty + c.th / 2) * S - cy);
+export function inView(chunks, view, S) {
+  const cx = view.x + view.w / 2, cy = view.y + view.h / 2;
+  const overlaps = chunk => chunk.tx * S < view.x + view.w && (chunk.tx + chunk.tw) * S > view.x && chunk.ty * S < view.y + view.h && (chunk.ty + chunk.th) * S > view.y;
+  const dist = chunk => Math.hypot((chunk.tx + chunk.tw / 2) * S - cx, (chunk.ty + chunk.th / 2) * S - cy);
   return chunks.filter(overlaps).sort((a, b) => dist(a) - dist(b));
 }
 

@@ -11,7 +11,7 @@ export function chunkLayout(w, h) {
 }
 
 // Memory for the drawn landscape: four bytes a pixel, at `k` times full resolution.
-export const bakeBytes = (w, h, S, k) => w * h * (S * k) ** 2 * 4;
+export const bakeBytes = (w, h, S, scale) => w * h * (S * scale) ** 2 * 4;
 // A phone or tablet (and any device that says it has little memory) gets this much for the landscape, counting the
 // smaller copies the graphics card keeps for zooming out (a third more). Europe at full resolution (~310 MB) is
 // known not to work on an iPhone, and games on crowded maps were lost on phones, so the US and the Netherlands
@@ -21,7 +21,7 @@ const SCALES = [1, 0.75, 0.5, 0.25];
 // How sharp to draw the landscape: the finest scale that fits, never coarser than a quarter.
 export function bakeScale({ w, h, S, limited }) {
   if (!limited) return 1;
-  return SCALES.find(k => bakeBytes(w, h, S, k) * MIPMAPS <= LIMITED_BUDGET) ?? SCALES.at(-1);
+  return SCALES.find(scale => bakeBytes(w, h, S, scale) * MIPMAPS <= LIMITED_BUDGET) ?? SCALES.at(-1);
 }
 // Phones and tablets: a coarse pointer, or the browser reporting 4 GB of memory or less.
 export const limitedDevice = () =>

@@ -40,8 +40,8 @@ export function createCamera({ app, cam, game, W, H }) {
   let vis = { x0: 0, y0: 0, x1: 0, y1: 0 };
   const onScreen = (x, y) => x > vis.x0 && x < vis.x1 && y > vis.y0 && y < vis.y1;
   function updateVisible() {
-    const m = 80 / view.z;
-    vis = { x0: -cam.x / view.z - m, y0: -cam.y / view.z - m, x1: (app.screen.width - cam.x) / view.z + m, y1: (app.screen.height - cam.y) / view.z + m };
+    const margin = 80 / view.z;
+    vis = { x0: -cam.x / view.z - margin, y0: -cam.y / view.z - margin, x1: (app.screen.width - cam.x) / view.z + margin, y1: (app.screen.height - cam.y) / view.z + margin };
   }
   const viewport = () => ({ x: -cam.x / view.z, y: -cam.y / view.z, w: app.screen.width / view.z, h: app.screen.height / view.z });
 

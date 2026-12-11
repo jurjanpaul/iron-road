@@ -2,26 +2,26 @@
 import { Texture } from 'pixi.js';
 
 export function softTexture(size, stops) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  stops.forEach(([o, col]) => g.addColorStop(o, col));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
-  return Texture.from(c);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  stops.forEach(([offset, col]) => gradient.addColorStop(offset, col));
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, size, size);
+  return Texture.from(canvas);
 }
 
 export function cloudTexture(seed) {
-  const c = document.createElement('canvas');
-  c.width = 384; c.height = 220;
-  const ctx = c.getContext('2d');
-  let s = seed;
-  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const canvas = document.createElement('canvas');
+  canvas.width = 384; canvas.height = 220;
+  const ctx = canvas.getContext('2d');
+  let state = seed;
+  const rand = () => ((state = (state * 16807) % 2147483647) / 2147483647);
   for (let k = 0; k < 14; k++) {
-    const x = 70 + r() * 240, y = 70 + r() * 80, rad = 40 + r() * 50;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-    g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(0.6, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 384, 220);
+    const x = 70 + rand() * 240, y = 70 + rand() * 80, rad = 40 + rand() * 50;
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    gradient.addColorStop(0, 'rgba(255,255,255,0.75)'); gradient.addColorStop(0.6, 'rgba(255,255,255,0.35)'); gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 220);
   }
-  return Texture.from(c);
+  return Texture.from(canvas);
 }
