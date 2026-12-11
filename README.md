@@ -6,7 +6,7 @@
 
 ![The title screen of Magnate of the Iron Road](docs/images/title.png)
 
-> **🤖 AI disclosure.** Effectively all of this project — code, tests, help text and artwork — was written by **Anthropic's Claude Code** in a single, weeks long, session. A human ([Jurjan-Paul Medema](https://www.linkedin.com/in/jurjanpaulmedema)) set the direction, prompted, and verified it by playing rather than by reviewing every line.
+> **🤖 AI disclosure.** Effectively all of this project — code, tests, help text and artwork — was written by **Anthropic's Claude Code** in a single weeks-long session. A human ([Jurjan-Paul Medema](https://www.linkedin.com/in/jurjanpaulmedema)) set the direction, prompted, and verified it by playing rather than by reviewing every line.
 
 The age of steam is dawning. You begin with £1,000,000 in capital — half of it borrowed — and a map drawn from real coastlines, rivers, hills and towns. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities, float your railroad on the stock market, and out-manoeuvre your rivals in rate wars and takeovers.
 
@@ -69,7 +69,7 @@ Serve `dist/` with any static file server and open it in a browser.
 - Towns, hills, coalfields and ironworks: placed by hand from their real positions.
 - Inspired by Sid Meier's *Railroad Tycoon* (MicroProse, 1990), designed by Sid Meier and Bruce Shelley, itself inspired by the board game *1830*.
 
-Designed, directed and playtested by [Jurjan-Paul Medema](https://www.linkedin.com/in/jurjanpaulmedema), and built with Anthropic's Claude Code in one, weeks long, session.
+Designed, directed and playtested by [Jurjan-Paul Medema](https://www.linkedin.com/in/jurjanpaulmedema), and built with Anthropic's Claude Code in one weeks-long session.
 
 ## Licence
 
