@@ -73,7 +73,7 @@ function wheel(cls, cx, r, color, motion) {
 const SPEED = 80; // along the rail, per second
 const turn = (r) => (2 * Math.PI * r) / SPEED; // seconds per turn of a wheel of radius r
 const spin = (cx, cy, r, motion, inner) => `<g style="${motion.anim('lw-spin', turn(r), cx, cy)}">${inner}</g>`;
-const anim = (name, dur, ox = 0, oy = 0, delay = 0) => `transform-box:view-box;transform-origin:${fmt(ox)}px ${fmt(oy)}px;animation:${name} ${dur.toFixed(3)}svg linear ${delay.toFixed(3)}svg infinite`;
+const anim = (name, dur, ox = 0, oy = 0, delay = 0) => `transform-box:view-box;transform-origin:${fmt(ox)}px ${fmt(oy)}px;animation:${name} ${dur.toFixed(3)}s linear ${delay.toFixed(3)}s infinite`;
 // keyframes from samples of a transform over one turn of the drivers (from the crank pin at the bottom, turning
 // forwards: clockwise for an engine facing right)
 function keyframes(name, at, n = 36) {
@@ -243,7 +243,7 @@ function engine(loco, look, moving) {
       css += keyframes('lw-head', th => `translateX(${fmt(head(th).qx - rest)}px)`);
       css += keyframes('lw-main', th => { const { px, py, qx } = head(th); return `translate(${fmt(px)}px,${fmt(py)}px) rotate(${fmt(Math.atan2(cy - py, qx - px) * 180 / Math.PI)}deg)`; });
       svg += `<g style="${anim('lw-head', T)}"><line x1="${fmt(rest)}" y1="${fmt(cy)}" x2="${fmt(smoke + 10)}" y2="${fmt(cy)}" stroke="#c0c4c8" stroke-width="1.4"/><rect x="${fmt(rest - 2.5)}" y="${fmt(cy - 2)}" width="5" height="4" rx="0.8" fill="#8a8e92" stroke="#141210" stroke-width="0.5"/></g>`;
-      main = `<line x1="0" y1="0" x2="${fmt(L)}" y2="0" stroke="#c0c4c8" stroke-width="2.4" stroke-linecap="round" style="transform-box:view-box;transform-origin:0 0;animation:lw-main ${T.toFixed(3)}svg linear infinite"/>`;
+      main = `<line x1="0" y1="0" x2="${fmt(L)}" y2="0" stroke="#c0c4c8" stroke-width="2.4" stroke-linecap="round" style="transform-box:view-box;transform-origin:0 0;animation:lw-main ${T.toFixed(3)}s linear infinite"/>`;
     }
     svg += `<rect x="${fmt(smoke - 2)}" y="${fmt(cy - 5)}" width="16" height="10" rx="2" fill="${c.boiler}" stroke="#141210" stroke-width="1"/><rect x="${fmt(smoke - 2)}" y="${fmt(cy - 1)}" width="16" height="1.5" fill="${c.band}"/>`;
     svg += main;
@@ -283,7 +283,7 @@ function engine(loco, look, moving) {
   if (motion) { // puffs of steam, four to a turn of the drivers, blown back as they rise
     const n = 6, chuff = T / 4, top = Math.round(bTop + 1) - (look.stack === 'tall' ? 29 : look.stack === 'balloon' ? 25 : 20);
     css += `@keyframes lw-puff{0%{transform:translate(0,0) scale(.35);opacity:0}8%{opacity:.9}60%{opacity:.6}100%{transform:translate(-46px,-16px) scale(2.4);opacity:0}}`;
-    for (let k = 0; k < n; k++) steam += `<circle class="steam" cx="${fmt(sx)}" cy="${fmt(top)}" r="4.5" fill="#d9d3c6" stroke="#9c9381" stroke-width="0.6" style="transform-box:fill-box;transform-origin:center;opacity:0;animation:lw-puff ${(n * chuff).toFixed(3)}svg ease-out ${(-k * chuff).toFixed(3)}svg infinite"/>`;
+    for (let k = 0; k < n; k++) steam += `<circle class="steam" cx="${fmt(sx)}" cy="${fmt(top)}" r="4.5" fill="#d9d3c6" stroke="#9c9381" stroke-width="0.6" style="transform-box:fill-box;transform-origin:center;opacity:0;animation:lw-puff ${(n * chuff).toFixed(3)}s ease-out ${(-k * chuff).toFixed(3)}s infinite"/>`;
   }
   if (look.lamp) svg += `<rect x="${fmt(front - 9)}" y="${fmt(bTop - 8)}" width="9" height="8" rx="1" fill="#2a2622" stroke="#141210" stroke-width="0.8"/><circle cx="${fmt(front - 0.8)}" cy="${fmt(bTop - 4)}" r="2.6" fill="#f3e2a0"/><path d="M${fmt(front - 10)} ${fmt(bTop - 8)} L${fmt(front - 4.5)} ${fmt(bTop - 11)} L${fmt(front + 1)} ${fmt(bTop - 8)} Z" fill="#2a2622"/>`;
   // cowcatcher

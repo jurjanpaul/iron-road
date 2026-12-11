@@ -69,3 +69,11 @@ test('an engine set moving: turning wheels, rods driven by the cranks, steam; st
   assert.ok((moving.match(/class="steam"/g) ?? []).length >= 4, 'puffs of steam');
   assert.equal(count(moving, 'drv'), count(still, 'drv'), 'the same engine');
 });
+
+// (a browser drops an animation whose times are not plain seconds, and the engine stands still: no error anywhere)
+test('a moving engine\'s animations are valid CSS: name, a time in seconds, timing, an optional delay, infinite', () => {
+  const moving = locoArt(all.find(l => l.id === 'american'), { moving: true });
+  const animations = [...moving.matchAll(/animation:([^;"]+)/g)].map(m => m[1].trim());
+  assert.ok(animations.length >= 8, `${animations.length} animations`);
+  for (const value of animations) assert.match(value, /^[\w-]+ -?\d+(\.\d+)?s (linear|ease-out) (-?\d+(\.\d+)?s )?infinite$/, value);
+});
