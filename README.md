@@ -6,7 +6,7 @@
 
 ![The title screen of Magnate of the Iron Road](docs/images/title.png)
 
-> **🤖 AI disclosure.** Effectively all of this project — code, tests, help text and artwork — was written by **Anthropic's Claude Code** in a single, weeks-long session. A human ([Jurjan-Paul Medema](https://www.linkedin.com/in/jurjanpaulmedema)) set the direction, prompted, and verified it by playing rather than by reviewing every line.
+> **🤖 AI disclosure.** Effectively all of this project — code, tests, help text and artwork — was written by **Anthropic's Claude Code** in a single, weeks long, session. A human ([Jurjan-Paul Medema](https://www.linkedin.com/in/jurjanpaulmedema)) set the direction, prompted, and verified it by playing rather than by reviewing every line.
 
 The age of steam is dawning. You begin with £1,000,000 in capital — half of it borrowed — and a map drawn from real coastlines, rivers, hills and towns. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities, float your railroad on the stock market, and out-manoeuvre your rivals in rate wars and takeovers.
 
