@@ -116,7 +116,7 @@ export function routePlan(game, dialog) {
     // what the train owns (new: will own): of each kind of wagon the most any stop's set has (said by kind when there
     // are more kinds than one); a refit buys only those it lacks
     const need = wagonsNeeded(saved), most = carsNeeded(saved), more = owned == null ? 0 : Math.max(0, most - owned);
-    const many = count => `<b>${count} wagon${count === 1 ? '' : 's'}</b>`;
+    const many = cars => `<b>${cars} wagon${cars === 1 ? '' : 's'}</b>`;
     const kinds = Object.entries(need).sort(([typeA, countA], [typeB, countB]) => countB - countA || CARGO[typeA].name.localeCompare(CARGO[typeB].name)).map(([cargo, count]) => `${count} ${CARGO[cargo].name.toLowerCase()}`);
     const byKind = kinds.length > 1 ? `: ${kinds.join(', ')}` : '';
     const summary = !count ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}${byKind}</p>`
