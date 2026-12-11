@@ -50,7 +50,7 @@ const RIVALS = {
     { name: 'Zeeuwsche Spoorweg', president: 'Cornelis de Wolff' },
   ],
 };
-export const rivalRoster = g => RIVALS[g.scenario?.id] ?? RIVALS.us;
+export const rivalRoster = game => RIVALS[game.scenario?.id] ?? RIVALS.us;
 const SPAWN_DAYS = [180, 720, 1440]; // rivals appear after six months, two years and four years
 // At most three rivals in business. When one has gone (dissolved, or taken over by you), a new one may be chartered:
 // not within a year, and then with these odds each month.
@@ -59,143 +59,143 @@ const NEWCOMER_WAIT = 360, NEWCOMER_ODDS = 1 / 6;
 // A rival's colour: the first of these no other rival in business has (so the first three are blue, purple, green).
 const COLORS = [0x2f5fa8, 0x8a3a8a, 0x2f8a6a];
 
-export function addRival(g, { cash = 1000000 } = {}) {
-  const id = g.rivals.length + 1;
-  const roster = rivalRoster(g);
+export function addRival(game, { cash = 1000000 } = {}) {
+  const id = game.rivals.length + 1;
+  const roster = rivalRoster(game);
   // the next name not yet used; in a long game, the names come round again as new companies: the New Allegheny Central
-  const used = name => g.rivals.some(r => r.name === name);
+  const used = name => game.rivals.some(rival => rival.name === name);
   const again = roster[(id - 1) % roster.length];
-  const spec = roster.find(s => !used(s.name)) ?? { ...again, name: used(`New ${again.name}`) ? `${again.name} (${id})` : `New ${again.name}` };
-  const taken = g.rivals.filter(r => r.active).map(r => r.color);
-  const color = COLORS.find(c => !taken.includes(c)) ?? COLORS[(id - 1) % COLORS.length];
-  const r = {
-    id, name: spec.name, color, active: true, founded: g.day,
+  const spec = roster.find(candidate => !used(candidate.name)) ?? { ...again, name: used(`New ${again.name}`) ? `${again.name} (${id})` : `New ${again.name}` };
+  const taken = game.rivals.filter(rival => rival.active).map(rival => rival.color);
+  const color = COLORS.find(hue => !taken.includes(hue)) ?? COLORS[(id - 1) % COLORS.length];
+  const rival = {
+    id, name: spec.name, color, active: true, founded: game.day,
     president: { name: spec.president },
     cash, bonds: 500000, revenueYear: 0, costYear: 0,
     stock: newStock(),
   };
-  g.rivals.push(r);
-  return r;
+  game.rivals.push(rival);
+  return rival;
 }
 
-function spawn(g) {
-  const next = g.rivals.length;
-  if (g.rivals.filter(r => r.active).length >= MAX_RIVALS) return;
-  if (next < SPAWN_DAYS.length) { if (g.day < SPAWN_DAYS[next]) return; } // the first three, on their schedule
-  else if (g.day < (g.rivalGone ?? 0) + NEWCOMER_WAIT || nextRandom(g) >= NEWCOMER_ODDS) return; // later ones, in time
-  const mine = stationsOf(g, YOU);
-  const towns = g.world.cities
-    .filter(c => !servedBy(g, c.id, () => true))
-    .map(c => ({ c, far: mine.length ? Math.min(...mine.map(s => distance(s, c))) : 50 }))
-    .filter(t => t.far >= 15)
-    .sort((a, b) => b.c.size - a.c.size || b.far - a.far);
-  const pick = towns[Math.floor(nextRandom(g) * Math.min(3, towns.length))];
+function spawn(game) {
+  const next = game.rivals.length;
+  if (game.rivals.filter(rival => rival.active).length >= MAX_RIVALS) return;
+  if (next < SPAWN_DAYS.length) { if (game.day < SPAWN_DAYS[next]) return; } // the first three, on their schedule
+  else if (game.day < (game.rivalGone ?? 0) + NEWCOMER_WAIT || nextRandom(game) >= NEWCOMER_ODDS) return; // later ones, in time
+  const mine = stationsOf(game, YOU);
+  const towns = game.world.cities
+    .filter(city => !servedBy(game, city.id, () => true))
+    .map(city => ({ city, far: mine.length ? Math.min(...mine.map(station => distance(station, city))) : 50 }))
+    .filter(town => town.far >= 15)
+    .sort((a, b) => b.city.size - a.city.size || b.far - a.far);
+  const pick = towns[Math.floor(nextRandom(game) * Math.min(3, towns.length))];
   if (!pick) return;
-  const r = addRival(g);
-  const site = siteIn(g, pick.c, r.id);
-  if (!site || !placeStation(g, site.x, site.y, r.id).ok) { g.rivals.pop(); return; }
-  announce(g, `${r.name} chartered in ${pick.c.name}`, `${r.president.name} has founded a new railroad. Expect competition.`, 'rival');
+  const rival = addRival(game);
+  const site = siteIn(game, pick.city, rival.id);
+  if (!site || !placeStation(game, site.x, site.y, rival.id).ok) { game.rivals.pop(); return; }
+  announce(game, `${rival.name} chartered in ${pick.city.name}`, `${rival.president.name} has founded a new railroad. Expect competition.`, 'rival');
 }
 
 // Twice a year a rival lays a line from its network to a promising town.
-function expand(g, r) {
-  const own = ownStations(g, r);
+function expand(game, rival) {
+  const own = ownStations(game, rival);
   if (!own.length) return;
   const cands = [];
-  for (const c of g.world.cities) {
-    if (own.some(s => servesTown(g, s, c.id))) continue;
-    let from = null, d = Infinity;
-    for (const s of own) { const e = distance(s, c); if (e < d) { d = e; from = s; } }
-    if (d < 6 || d > 24) continue;
-    const contested = servedBy(g, c.id, s => s.owner !== r.id);
-    if (contested && nextRandom(g) > 0.3) continue; // only sometimes picks a fight
-    cands.push({ c, from, score: c.size * 8 - d * 0.6 + (contested ? 4 : 0) + nextRandom(g) * 4 });
+  for (const city of game.world.cities) {
+    if (own.some(station => servesTown(game, station, city.id))) continue;
+    let from = null, nearestDist = Infinity;
+    for (const station of own) { const dist = distance(station, city); if (dist < nearestDist) { nearestDist = dist; from = station; } }
+    if (nearestDist < 6 || nearestDist > 24) continue;
+    const contested = servedBy(game, city.id, station => station.owner !== rival.id);
+    if (contested && nextRandom(game) > 0.3) continue; // only sometimes picks a fight
+    cands.push({ city, from, score: city.size * 8 - nearestDist * 0.6 + (contested ? 4 : 0) + nextRandom(game) * 4 });
   }
-  for (const { c, from } of cands.sort((a, b) => b.score - a.score).slice(0, 3)) {
+  for (const { city, from } of cands.sort((a, b) => b.score - a.score).slice(0, 3)) {
     // a town a competitor already serves: build into its station and fight a rate war for it
-    const theirs = nearest(openStations(g).filter(s => s.owner !== r.id && isLive(g, s) && servesTown(g, s, c.id) && !warAt(g, s) && !warBan(g, s, r.id)), from);
+    const theirs = nearest(openStations(game).filter(station => station.owner !== rival.id && isLive(game, station) && servesTown(game, station, city.id) && !warAt(game, station) && !warBan(game, station, rival.id)), from);
     if (theirs) {
-      const path = findBuildPath(g.world, from, theirs, r.id, { reuse: true });
-      if (!path || trackCost(g, path) > r.cash * 0.8) continue;
-      if (layTrack(g, path, r.id).ok) return;
+      const path = findBuildPath(game.world, from, theirs, rival.id, { reuse: true });
+      if (!path || trackCost(game, path) > rival.cash * 0.8) continue;
+      if (layTrack(game, path, rival.id).ok) return;
       continue;
     }
-    const site = siteIn(g, c, r.id);
+    const site = siteIn(game, city, rival.id);
     if (!site) continue;
-    const path = findBuildPath(g.world, from, site, r.id, { reuse: true });
-    if (!path || trackCost(g, path) + 25000 > r.cash * 0.8) continue;
-    if (!layTrack(g, path, r.id).ok) continue;
-    if (placeStation(g, site.x, site.y, r.id).ok) announce(g, `${r.name} reaches ${c.name}`, '', 'news');
+    const path = findBuildPath(game.world, from, site, rival.id, { reuse: true });
+    if (!path || trackCost(game, path) + 25000 > rival.cash * 0.8) continue;
+    if (!layTrack(game, path, rival.id).ok) continue;
+    if (placeStation(game, site.x, site.y, rival.id).ok) announce(game, `${rival.name} reaches ${city.name}`, '', 'news');
     return;
   }
 }
 
 // A rival railroad trades stock with its own cash, keeping a reserve for building:
 // it defends itself when raided, buys its own stock cheap, and raids undervalued railroads.
-function trade(g, r) {
-  const me = String(r.id);
-  const can = price => r.cash >= BLOCK * price * (1 + BROKER_FEE) + 300000;
-  const ownTreasury = r.stock.holders[me] ?? 0;
-  const half = r.stock.shares / 2;
-  const boss = controller(r.stock);
+function trade(game, rival) {
+  const me = String(rival.id);
+  const can = price => rival.cash >= BLOCK * price * (1 + BROKER_FEE) + 300000;
+  const ownTreasury = rival.stock.holders[me] ?? 0;
+  const half = rival.stock.shares / 2;
+  const boss = controller(rival.stock);
   if (boss !== null && boss !== me) return; // a railroad controlled by another does not trade on its own
-  const affords = cost => r.cash >= cost + 300000;
+  const affords = cost => rival.cash >= cost + 300000;
   // defend against a raider: buy back its own stock, or once the public has none, tender for the raider's
-  const raider = Object.entries(r.stock.holders).filter(([who, n]) => who !== me && n >= r.stock.shares * 0.3).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const raider = Object.entries(rival.stock.holders).filter(([who, shares]) => who !== me && shares >= rival.stock.shares * 0.3).sort((a, b) => b[1] - a[1])[0]?.[0];
   if (raider && ownTreasury <= half) {
-    if (floatOf(r.stock) >= BLOCK) { if (can(r.stock.price)) { buyShares(g, r.id, r.id); return; } }
-    else if (affords(tenderCost(r.stock, raider))) { tender(g, r.id, r.id, raider); return; }
+    if (floatOf(rival.stock) >= BLOCK) { if (can(rival.stock.price)) { buyShares(game, rival.id, rival.id); return; } }
+    else if (affords(tenderCost(rival.stock, raider))) { tender(game, rival.id, rival.id, raider); return; }
   }
-  if (nextRandom(g) > 0.25) return;
-  const options = companies(g).map(c => ({ ...c, value: fundamentalValue(g, c.owner) / c.stock.price }));
+  if (nextRandom(game) > 0.25) return;
+  const options = companies(game).map(company => ({ ...company, value: fundamentalValue(game, company.owner) / company.stock.price }));
   // the best bargain: its own stock (up to half) or another railroad's
   const target = options
-    .filter(o => o.value > 1.15 && (o.owner !== r.id || ownTreasury < r.stock.shares / 2))
+    .filter(option => option.value > 1.15 && (option.owner !== rival.id || ownTreasury < rival.stock.shares / 2))
     .sort((a, b) => b.value - a.value)[0];
-  if (target && floatOf(target.stock) >= BLOCK) { if (can(target.stock.price)) { buyShares(g, r.id, target.owner); return; } }
-  else if (target && target.owner !== r.id) {
+  if (target && floatOf(target.stock) >= BLOCK) { if (can(target.stock.price)) { buyShares(game, rival.id, target.owner); return; } }
+  else if (target && target.owner !== rival.id) {
     // no public stock: tender for the holding that gives it control, the cheapest one if several do
     const mine = target.stock.holders[me] ?? 0;
-    const holder = Object.entries(target.stock.holders).filter(([who, n]) => who !== me && mine <= half && mine + n > half)
+    const holder = Object.entries(target.stock.holders).filter(([who, shares]) => who !== me && mine <= half && mine + shares > half)
       .sort((a, b) => a[1] - b[1])[0]?.[0];
-    if (holder && affords(tenderCost(target.stock, holder))) { tender(g, r.id, target.owner, holder); return; }
+    if (holder && affords(tenderCost(target.stock, holder))) { tender(game, rival.id, target.owner, holder); return; }
   }
-  const sell = options.find(o => o.owner !== r.id && (o.stock.holders[me] ?? 0) >= BLOCK && o.value < 0.7);
-  if (sell) sellShares(g, r.id, sell.owner);
+  const sell = options.find(option => option.owner !== rival.id && (option.stock.holders[me] ?? 0) >= BLOCK && option.value < 0.7);
+  if (sell) sellShares(game, rival.id, sell.owner);
 }
 
-function linkUp(g, r) {
-  const plan = planLink(g, r);
-  if (plan && trackCost(g, plan.path) < r.cash - 100000) layTrack(g, plan.path, r.id);
+function linkUp(game, rival) {
+  const plan = planLink(game, rival);
+  if (plan && trackCost(game, plan.path) < rival.cash - 100000) layTrack(game, plan.path, rival.id);
 }
 
-export function rivalsMonthly(g) {
-  spawn(g);
-  const month = Math.round(g.day / 30);
-  for (const r of g.rivals.filter(x => x.active)) {
+export function rivalsMonthly(game) {
+  spawn(game);
+  const month = Math.round(game.day / 30);
+  for (const rival of game.rivals.filter(rival => rival.active)) {
     // how long its share price has been below 5 (not in its first two years: a new railroad is still building)
-    r.lowMonths = r.stock.price < LOW_PRICE && g.day - (r.founded ?? 0) > GRACE_DAYS ? (r.lowMonths ?? 0) + 1 : 0;
-    const ctl = controlledBy(g, r.id);
+    rival.lowMonths = rival.stock.price < LOW_PRICE && game.day - (rival.founded ?? 0) > GRACE_DAYS ? (rival.lowMonths ?? 0) + 1 : 0;
+    const ctl = controlledBy(game, rival.id);
     // under your control it builds only on your orders, and it is at peace with you
-    if (ctl) endWarsBetween(g, YOU, r.id, w => `${g.company} now controls ${r.name}, so the two make peace; ${g.stations[w.stations[1]].name} stays ${companyName(g, w.owners[1])}’s.`);
-    else if ((month + r.id) % 6 === 0) expand(g, r); // a new town every six months, cash permitting
-    else if ((month + r.id) % 3 === 1) linkUp(g, r); // and links its stations where that pays
-    earnings(g, r, ctl);
-    trade(g, r);
+    if (ctl) endWarsBetween(game, YOU, rival.id, war => `${game.company} now controls ${rival.name}, so the two make peace; ${game.stations[war.stations[1]].name} stays ${companyName(game, war.owners[1])}’s.`);
+    else if ((month + rival.id) % 6 === 0) expand(game, rival); // a new town every six months, cash permitting
+    else if ((month + rival.id) % 3 === 1) linkUp(game, rival); // and links its stations where that pays
+    earnings(game, rival, ctl);
+    trade(game, rival);
   }
-  scoreRateWars(g);
-  for (const s of openStations(g)) s.traffic = 0;
+  scoreRateWars(game);
+  for (const station of openStations(game)) station.traffic = 0;
 }
 
-export function rivalsYearly(g) {
+export function rivalsYearly(game) {
   // a rival whose share price has stayed below $5 for two years may fold (not one you control: it is yours to run)
-  for (const r of g.rivals.filter(x => x.active)) if ((r.lowMonths ?? 0) >= LOW_MONTHS && !controlledBy(g, r.id) && nextRandom(g) < DISSOLVE_ODDS) dissolveRival(g, r);
-  for (const r of g.rivals.filter(x => x.active)) {
-    r.revenueYear = 0; r.costYear = 0;
+  for (const rival of game.rivals.filter(rival => rival.active)) if ((rival.lowMonths ?? 0) >= LOW_MONTHS && !controlledBy(game, rival.id) && nextRandom(game) < DISSOLVE_ODDS) dissolveRival(game, rival);
+  for (const rival of game.rivals.filter(rival => rival.active)) {
+    rival.revenueYear = 0; rival.costYear = 0;
     // a prosperous rival enlarges a depot in its biggest town (not one you control: it acts on your orders)
-    if (r.cash > 500000 && !controlledBy(g, r.id)) {
-      const depot = ownStations(g, r).filter(s => s.type !== 'terminal').sort((a, b) => b.supply.passengers - a.supply.passengers)[0];
-      if (depot) upgradeStation(g, depot.id, r.id);
+    if (rival.cash > 500000 && !controlledBy(game, rival.id)) {
+      const depot = ownStations(game, rival).filter(station => station.type !== 'terminal').sort((a, b) => b.supply.passengers - a.supply.passengers)[0];
+      if (depot) upgradeStation(game, depot.id, rival.id);
     }
   }
 }
@@ -209,17 +209,17 @@ export const LOW_MONTHS = 24;
 export const DISSOLVE_ODDS = 0.5; // at each year's end, once it has been below $5 that long
 export const GRACE_DAYS = 720;
 
-export function dissolveRival(g, r, why = 'After years of a falling share price, ' + r.president.name + '’s railroad has folded.') {
-  const { world } = g;
+export function dissolveRival(game, rival, why = 'After years of a falling share price, ' + rival.president.name + '’s railroad has folded.') {
+  const { world } = game;
   // its rate wars are lost: the other side takes or keeps the station (which stays on the map)
-  forfeitWars(g, r.id, `${r.name} has been dissolved.`);
+  forfeitWars(game, rival.id, `${rival.name} has been dissolved.`);
   // its stations and track vanish (another railroad's line that ran into one of its stations now stops short of it)
-  for (const s of g.stations) if (s.owner === r.id && !s.gone) { s.gone = true; world.stationAt[tileIndexOf(world, s)] = -1; }
-  const touched = removeOwnersTrack(world, r.id); // other railroads' squares that were joined to it
+  for (const s of game.stations) if (s.owner === rival.id && !s.gone) { s.gone = true; world.stationAt[tileIndexOf(world, s)] = -1; }
+  const touched = removeOwnersTrack(world, rival.id); // other railroads' squares that were joined to it
   // other rivals' lines into it that now lead nowhere go too (they never leave a line unfinished); yours stay as built
-  for (const [o, cuts] of touched) if (o !== YOU) pruneTrack(world, o, cuts, stationsOf(g, o));
-  for (const c of companies(g)) delete c.stock.holders[r.id];
-  closeCompany(g, r);
-  r.dissolved = true;
-  announce(g, `${r.name} dissolved`, `${why} Its track and stations are gone, and its stock is worthless.`, 'rival');
+  for (const [owner, cuts] of touched) if (owner !== YOU) pruneTrack(world, owner, cuts, stationsOf(game, owner));
+  for (const company of companies(game)) delete company.stock.holders[rival.id];
+  closeCompany(game, rival);
+  rival.dissolved = true;
+  announce(game, `${rival.name} dissolved`, `${why} Its track and stations are gone, and its stock is worthless.`, 'rival');
 }

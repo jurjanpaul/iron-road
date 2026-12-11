@@ -11,27 +11,27 @@ export const JUDGED_FROM = 3; // the first judgement at the end of the third yea
 const YEARS = 5;
 
 export const newBoard = () => ({ mood: 0, prices: [] });
-export const safeFromBoard = g => (g.stock.holders[YOU] ?? 0) * 2 >= g.stock.shares;
+export const safeFromBoard = game => (game.stock.holders[YOU] ?? 0) * 2 >= game.stock.shares;
 
 // The average yearly return on the stock over the last five years (from the year-end prices).
 function averageReturn(prices) {
   const last = prices.slice(-(YEARS + 1));
-  const returns = last.slice(1).map((p, i) => p / last[i] - 1);
+  const returns = last.slice(1).map((price, i) => price / last[i] - 1);
   return returns.length ? returns.reduce((a, b) => a + b, 0) / returns.length : 0;
 }
 
-export function judgeStockholders(g) {
-  const b = (g.board ??= newBoard());
-  b.prices.push(g.stock.price);
-  if (b.prices.length > YEARS + 1) b.prices.shift();
-  if (b.prices.length < JUDGED_FROM || g.over) return;
+export function judgeStockholders(game) {
+  const board = (game.board ??= newBoard());
+  board.prices.push(game.stock.price);
+  if (board.prices.length > YEARS + 1) board.prices.shift();
+  if (board.prices.length < JUDGED_FROM || game.over) return;
   // a year with the price up and a good five years calms them; up, but still recovering from worse: no change
-  if (b.prices.at(-1) > b.prices.at(-2)) { if (averageReturn(b.prices) > 0) b.mood = Math.max(0, b.mood - 1); return; }
-  if (b.mood < MOODS.length - 1) {
-    b.mood++;
-    if (b.mood === MOODS.length - 1) announce(g, 'Stockholders angry', `Another bad year and they will throw the president of ${g.company} out of office.`, 'board');
+  if (board.prices.at(-1) > board.prices.at(-2)) { if (averageReturn(board.prices) > 0) board.mood = Math.max(0, board.mood - 1); return; }
+  if (board.mood < MOODS.length - 1) {
+    board.mood++;
+    if (board.mood === MOODS.length - 1) announce(game, 'Stockholders angry', `Another bad year and they will throw the president of ${game.company} out of office.`, 'board');
     return;
   }
-  if (safeFromBoard(g)) return; // angry, but outvoted
-  endGame(g, 'President thrown out!', `The stockholders of ${g.company}, tired of a falling share price, have thrown you out of office.`, 'Thrown out by the stockholders');
+  if (safeFromBoard(game)) return; // angry, but outvoted
+  endGame(game, 'President thrown out!', `The stockholders of ${game.company}, tired of a falling share price, have thrown you out of office.`, 'Thrown out by the stockholders');
 }

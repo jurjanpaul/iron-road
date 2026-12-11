@@ -12,17 +12,17 @@ import { distance } from './grid.js';
 
 // ---------- the towns its stations serve, and sites for new ones ----------
 // A station serves a town when its catchment covers any of the town's blocks.
-export const servesTown = (g, s, cityId) =>
-  g.world.cities[cityId].tiles.some(([x, y]) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= s.radius);
-export const servedBy = (g, cityId, pred) => openStations(g).some(s => pred(s) && servesTown(g, s, cityId));
-export const ownStations = (g, r) => stationsOf(g, r.id).filter(s => s.linked !== false);
+export const servesTown = (game, station, cityId) =>
+  game.world.cities[cityId].tiles.some(([x, y]) => Math.max(Math.abs(station.x - x), Math.abs(station.y - y)) <= station.radius);
+export const servedBy = (game, cityId, pred) => openStations(game).some(station => pred(station) && servesTown(game, station, cityId));
+export const ownStations = (game, rival) => stationsOf(game, rival.id).filter(station => station.linked !== false);
 
 // A spot for a depot in a town: as near its centre as possible, as long as the depot serves it.
-export function siteIn(g, city, owner) {
+export function siteIn(game, city, owner) {
   const spots = [];
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) spots.push({ x: city.x + dx, y: city.y + dy, d: Math.hypot(dx, dy) });
-  const serves = p => city.tiles.some(([x, y]) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= 2);
-  return spots.sort((a, b) => a.d - b.d).find(p => serves(p) && canPlaceStation(g, p.x, p.y, owner)) ?? null;
+  const serves = spot => city.tiles.some(([x, y]) => Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y)) <= 2);
+  return spots.sort((a, b) => a.d - b.d).find(spot => serves(spot) && canPlaceStation(game, spot.x, spot.y, owner)) ?? null;
 }
 
 // ---------- its traffic and earnings ----------
@@ -38,71 +38,71 @@ export const RIVAL_TRAIN = 3000;   // yearly maintenance of the trains serving o
 // its stations change. Not part of the game state.
 const NETS = new WeakMap();
 const STOP_DELAY = 2; // squares' worth of time lost calling at a station on the way
-export function network(g, r) {
-  const own = ownStations(g, r);
-  const key = `${g.trackVersion}:${own.map(s => s.id).join(',')}`;
-  let n = NETS.get(r);
-  if (!n || n.key !== key) {
+export function network(game, rival) {
+  const own = ownStations(game, rival);
+  const key = `${game.trackVersion}:${own.map(station => station.id).join(',')}`;
+  let net = NETS.get(rival);
+  if (!net || net.key !== key) {
     // direct runs between each pair, then routes that call at stations on the way (a train may stop and
     // reverse there, as yours do), with a short delay for each stop
-    const k = own.length, D = own.map(() => new Array(k).fill(Infinity));
-    for (let i = 0; i < k; i++) { D[i][i] = 0; for (let j = i + 1; j < k; j++) D[i][j] = D[j][i] = trainPathTime(g.world, own[i], own[j], r.id) ?? Infinity; }
-    for (let m = 0; m < k; m++) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) {
+    const count = own.length, D = own.map(() => new Array(count).fill(Infinity));
+    for (let i = 0; i < count; i++) { D[i][i] = 0; for (let j = i + 1; j < count; j++) D[i][j] = D[j][i] = trainPathTime(game.world, own[i], own[j], rival.id) ?? Infinity; }
+    for (let m = 0; m < count; m++) for (let i = 0; i < count; i++) for (let j = 0; j < count; j++) {
       const via = D[i][m] + D[m][j] + STOP_DELAY;
       if (via < D[i][j]) D[i][j] = via;
     }
-    n = { key, d: new Map() };
-    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) n.d.set(`${Math.min(own[i].id, own[j].id)},${Math.max(own[i].id, own[j].id)}`, D[i][j]);
-    NETS.set(r, n);
+    net = { key, d: new Map() };
+    for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) net.d.set(`${Math.min(own[i].id, own[j].id)},${Math.max(own[i].id, own[j].id)}`, D[i][j]);
+    NETS.set(rival, net);
   }
-  return (a, b) => (a === b ? 0 : n.d.get(a.id < b.id ? `${a.id},${b.id}` : `${b.id},${a.id}`) ?? Infinity);
+  return (from, to) => (from === to ? 0 : net.d.get(from.id < to.id ? `${from.id},${to.id}` : `${to.id},${from.id}`) ?? Infinity);
 }
 
 // One month of a rival's modelled traffic: each station's supply goes over its track to whichever of its
 // stations accepting it pays best: paid by the distance between them as the crow flies, less the longer the way takes.
-function modelMonth(g, r, dist) {
-  const own = ownStations(g, r);
+function modelMonth(game, rival, dist) {
+  const own = ownStations(game, rival);
   let revenue = 0, loads = 0;
   const service = new Map(), earned = new Map();
-  for (const s of own) {
-    for (const [type, rate] of Object.entries(s.supply)) {
+  for (const station of own) {
+    for (const [type, rate] of Object.entries(station.supply)) {
       // the destination that pays best per load, after running costs, as a player would choose
       let best = null, route = 0, pay = 0, net = 0;
-      for (const t of own) {
-        if (t === s || !t.demand.has(type)) continue;
-        const d = dist(s, t), straight = distance(t, s);
-        if (d === Infinity || straight < 3) continue;
-        const p = revenueFor(type, straight, d * 3, g.date.year + g.date.month / 12, g.startYear);
-        if (p - d * RIVAL_RUN > net) { best = t; route = d; pay = p; net = p - d * RIVAL_RUN; }
+      for (const dest of own) {
+        if (dest === station || !dest.demand.has(type)) continue;
+        const time = dist(station, dest), straight = distance(dest, station);
+        if (time === Infinity || straight < 3) continue;
+        const fare = revenueFor(type, straight, time * 3, game.date.year + game.date.month / 12, game.startYear);
+        if (fare - time * RIVAL_RUN > net) { best = dest; route = time; pay = fare; net = fare - time * RIVAL_RUN; }
       }
       if (!best) continue;
-      const carried = rate * RIVAL_CARRY * climate(g).supply; // good times bring more cargo, for them too
+      const carried = rate * RIVAL_CARRY * climate(game).supply; // good times bring more cargo, for them too
       revenue += carried * pay;
       loads += carried * route;
       // earned half where picked up, half where delivered, as your stations count it
-      earned.set(s, (earned.get(s) ?? 0) + (carried * pay) / 2);
+      earned.set(station, (earned.get(station) ?? 0) + (carried * pay) / 2);
       earned.set(best, (earned.get(best) ?? 0) + (carried * pay) / 2);
       // loads handled at both ends, as your stations' traffic counts them
-      service.set(s, (service.get(s) ?? 0) + carried);
+      service.set(station, (service.get(station) ?? 0) + carried);
       service.set(best, (service.get(best) ?? 0) + carried);
     }
   }
   return { revenue, loads, service, earned };
 }
-const modelProfit = m => m.revenue - m.loads * RIVAL_RUN;
+const modelProfit = model => model.revenue - model.loads * RIVAL_RUN;
 
-export function earnings(g, r, controlled = false) {
-  const own = ownStations(g, r);
-  const { revenue, loads, service, earned } = modelMonth(g, r, network(g, r));
-  for (const s of own) { s.service = service.get(s) ?? 0; s.earned = (s.earned ?? 0) + (earned.get(s) ?? 0); }
-  const costs = own.reduce((n, s) => n + (stationUpkeep(s) + RIVAL_TRAIN) / 12, 0) + loads * RIVAL_RUN + (trackSegments(g.world, r.id) * TRACK_UPKEEP) / 12 + (r.bonds * 0.06) / 12;
+export function earnings(game, rival, controlled = false) {
+  const own = ownStations(game, rival);
+  const { revenue, loads, service, earned } = modelMonth(game, rival, network(game, rival));
+  for (const station of own) { station.service = service.get(station) ?? 0; station.earned = (station.earned ?? 0) + (earned.get(station) ?? 0); }
+  const costs = own.reduce((sum, station) => sum + (stationUpkeep(station) + RIVAL_TRAIN) / 12, 0) + loads * RIVAL_RUN + (trackSegments(game.world, rival.id) * TRACK_UPKEEP) / 12 + (rival.bonds * 0.06) / 12;
   const profit = Math.round(revenue - costs);
-  r.cash += profit;
-  r.revenueYear += revenue; r.costYear += costs;
-  r.stock.months.push(profit);
-  if (r.stock.months.length > 12) r.stock.months.shift();
+  rival.cash += profit;
+  rival.revenueYear += revenue; rival.costYear += costs;
+  rival.stock.months.push(profit);
+  if (rival.stock.months.length > 12) rival.stock.months.shift();
   // borrows when short; a railroad you control may not issue bonds (as in the original)
-  if (!controlled && r.cash < 0 && r.bonds < 2000000) { r.cash += 250000; r.bonds += 250000; }
+  if (!controlled && rival.cash < 0 && rival.bonds < 2000000) { rival.cash += 250000; rival.bonds += 250000; }
 }
 
 // ---------- new links ----------
@@ -110,9 +110,9 @@ export function earnings(g, r, controlled = false) {
 // none): built when the model says it pays for itself within twelve years. (Track is dear next to what
 // trains earn, as in the original: a railroad builds for the long haul.)
 const PAYBACK_YEARS = 12;
-export function planLink(g, r, onlyBetween = null) {
-  const own = ownStations(g, r), dist = network(g, r);
-  const base = modelProfit(modelMonth(g, r, dist));
+export function planLink(game, rival, onlyBetween = null) {
+  const own = ownStations(game, rival), dist = network(game, rival);
+  const base = modelProfit(modelMonth(game, rival, dist));
   const pairs = [];
   for (const a of own) for (const b of own) {
     if (a.id >= b.id) continue;
@@ -126,12 +126,12 @@ export function planLink(g, r, onlyBetween = null) {
     : p.detour === Infinity ? p.straight - q.straight : q.detour - p.detour);
   let best = null;
   for (const { a, b } of pairs.slice(0, 6)) {
-    const path = findBuildPath(g.world, a, b, r.id, { reuse: true });
+    const path = findBuildPath(game.world, a, b, rival.id, { reuse: true });
     if (!path) continue;
     const len = path.tiles.length - 1;
-    const linkedDist = (x, y) => Math.min(dist(x, y), dist(x, a) + len + dist(b, y), dist(x, b) + len + dist(a, y));
-    const gain = modelProfit(modelMonth(g, r, linkedDist)) - base - (len * TRACK_UPKEEP) / 12;
-    const worth = gain * 12 * PAYBACK_YEARS - trackCost(g, path);
+    const linkedDist = (from, to) => Math.min(dist(from, to), dist(from, a) + len + dist(b, to), dist(from, b) + len + dist(a, to));
+    const gain = modelProfit(modelMonth(game, rival, linkedDist)) - base - (len * TRACK_UPKEEP) / 12;
+    const worth = gain * 12 * PAYBACK_YEARS - trackCost(game, path);
     if (worth > 0 && (!best || worth > best.worth)) best = { path, worth, a, b };
   }
   return best;
