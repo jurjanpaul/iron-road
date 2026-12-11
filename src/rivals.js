@@ -172,7 +172,7 @@ function linkUp(game, rival) {
 export function rivalsMonthly(game) {
   spawn(game);
   const month = Math.round(game.day / 30);
-  for (const rival of game.rivals.filter(rival => rival.active)) {
+  for (const rival of game.rivals.filter(each => each.active)) {
     // how long its share price has been below 5 (not in its first two years: a new railroad is still building)
     rival.lowMonths = rival.stock.price < LOW_PRICE && game.day - (rival.founded ?? 0) > GRACE_DAYS ? (rival.lowMonths ?? 0) + 1 : 0;
     const ctl = controlledBy(game, rival.id);
@@ -189,8 +189,8 @@ export function rivalsMonthly(game) {
 
 export function rivalsYearly(game) {
   // a rival whose share price has stayed below $5 for two years may fold (not one you control: it is yours to run)
-  for (const rival of game.rivals.filter(rival => rival.active)) if ((rival.lowMonths ?? 0) >= LOW_MONTHS && !controlledBy(game, rival.id) && nextRandom(game) < DISSOLVE_ODDS) dissolveRival(game, rival);
-  for (const rival of game.rivals.filter(rival => rival.active)) {
+  for (const rival of game.rivals.filter(each => each.active)) if ((rival.lowMonths ?? 0) >= LOW_MONTHS && !controlledBy(game, rival.id) && nextRandom(game) < DISSOLVE_ODDS) dissolveRival(game, rival);
+  for (const rival of game.rivals.filter(each => each.active)) {
     rival.revenueYear = 0; rival.costYear = 0;
     // a prosperous rival enlarges a depot in its biggest town (not one you control: it acts on your orders)
     if (rival.cash > 500000 && !controlledBy(game, rival.id)) {

@@ -130,7 +130,7 @@ export function openFinances({ game, openModal, toast, renderLedger }, tab = 'co
   // taking over is big and cannot be undone: first show what it brings and ask again
   const takeoverHTML = owner => {
     const summary = takeoverSummary(game, owner);
-    const pctOf = (company, shares) => `${Math.round((100 * shares) / stockOf(game, company).shares)}%`;
+    const pctOf = (owner, shares) => `${Math.round((100 * shares) / stockOf(game, owner).shares)}%`;
     const others = summary.holdings.filter(holding => holding.owner !== YOU).map(holding => `${pctOf(holding.owner, holding.shares)} of ${esc(holding.name)}`).join(', ');
     const yours = summary.holdings.find(holding => holding.owner === YOU);
     return `${masthead('Exchange', 'Take over?', fmtDate(game))}
