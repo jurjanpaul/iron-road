@@ -14,29 +14,29 @@ export const OFFER_CHANCE = [0, 0.2, 1 / 3, 0.5]; // by town size: village, town
 export const TOWN_BUDGET = [0, 100000, 300000, 1000000];
 export const OFFERS_FROM = 1; // annual reports: not before the first (towns reached in the first year make no offer)
 
-// After your station s is built: an offer from the biggest town it newly brings onto your railway, or null.
+// After your station is built: an offer from the biggest town it newly brings onto your railway, or null.
 // { city, name, shares, price, amount }. Each town has its one chance, when your railway first reaches it.
 // (roll: the chance, decided; by default the game's own dice)
-export function townOffer(g, s, roll = null) {
-  if (s.owner !== YOU) return null;
-  if ((g.reports?.length ?? 0) < OFFERS_FROM) return null; // a new railroad: no name yet that a council would buy into
-  const asked = new Set(g.townsAsked ?? []);
-  const yours = openStations(g).filter(o => o !== s && o.owner === YOU);
-  const towns = g.world.cities.filter(c => !asked.has(c.id) && servesTown(g, s, c.id) && !yours.some(o => servesTown(g, o, c.id)));
+export function townOffer(game, station, roll = null) {
+  if (station.owner !== YOU) return null;
+  if ((game.reports?.length ?? 0) < OFFERS_FROM) return null; // a new railroad: no name yet that a council would buy into
+  const asked = new Set(game.townsAsked ?? []);
+  const yours = openStations(game).filter(other => other !== station && other.owner === YOU);
+  const towns = game.world.cities.filter(town => !asked.has(town.id) && servesTown(game, station, town.id) && !yours.some(other => servesTown(game, other, town.id)));
   if (!towns.length) return null;
-  g.townsAsked = [...asked, ...towns.map(c => c.id)];
-  const city = towns.reduce((a, b) => (b.size > a.size ? b : a));
-  const price = g.stock.price, amount = BLOCK * price;
+  game.townsAsked = [...asked, ...towns.map(town => town.id)];
+  const city = towns.reduce((biggest, town) => (town.size > biggest.size ? town : biggest));
+  const price = game.stock.price, amount = BLOCK * price;
   if (amount > TOWN_BUDGET[city.size]) return null; // more than it can afford
-  if ((roll ?? nextRandom(g)) >= OFFER_CHANCE[city.size]) return null;
+  if ((roll ?? nextRandom(game)) >= OFFER_CHANCE[city.size]) return null;
   return { city: city.id, name: city.name, shares: BLOCK, price, amount };
 }
 
 // Accepting: new shares, all to the public; the money to your railroad, with no broker's fee.
-export function acceptTownOffer(g, offer) {
+export function acceptTownOffer(game, offer) {
   if (offer.done) return { ok: false, error: 'Already accepted' };
   offer.done = true;
-  g.stock.shares += offer.shares;
-  g.cash += offer.amount;
+  game.stock.shares += offer.shares;
+  game.cash += offer.amount;
   return { ok: true };
 }
