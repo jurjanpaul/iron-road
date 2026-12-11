@@ -1,8 +1,8 @@
 <h1>Money</h1>
 
-<p class="lead">You start with a million in capital: half your shareholders' money, half a bond the railroad must pay
+<p class="lead">You start with a million in capital: half your shareholders’ money, half a bond the railroad must pay
 interest on. Revenue comes in with every delivery; costs are counted once a year. Keep enough cash to build and to pay
-the year's bills.</p>
+the year’s bills.</p>
 <p>Here: your cash and the Finances dialog, bonds to raise more, what each year costs and how the annual report
 sums it up, what your stockholders expect of you, and the way out when it all goes wrong.</p>
 
@@ -11,8 +11,8 @@ sums it up, what your stockholders expect of you, and the way out when it all go
 stations and buying trains and improvements are paid at once; you cannot spend money you do not have (a route you cannot
 afford shows in red, see <a href="#track/laying">laying track</a>). Buttons for what you cannot pay for are greyed out,
 and come back by themselves as soon as the cash is there.</p>
-<p>Fares come in as trains deliver. The year's running costs are paid at the end of December, and they can take your
-cash below zero. Cash below zero at a year's end costs <b>12% interest</b> on what is owed.</p>
+<p>Fares come in as trains deliver. The year’s running costs are paid at the end of December, and they can take your
+cash below zero. Cash below zero at a year’s end costs <b>12% interest</b> on what is owed.</p>
 
 <h2 id="finances">The Finances dialog</h2>
 <figure>
@@ -21,7 +21,7 @@ cash below zero. Cash below zero at a year's end costs <b>12% interest</b> on wh
 </figure>
 <p><b>Finances</b> (or <kbd>F</kbd>) has two tabs. <b>Company</b> shows the bonds outstanding, the
 <a href="#news/climate">economic climate</a>, cash, <a href="#money/book-value">book value</a>, revenue so far this
-year, last year's operating profit and how your <a href="#money/stockholders">stockholders</a> feel; below the bond
+year, last year’s operating profit and how your <a href="#money/stockholders">stockholders</a> feel; below the bond
 buttons is <a href="#money/bankruptcy">Declare bankruptcy</a>. <b>Stock market</b> is a chapter of its own: <a href="#stock-market">the stock
 market</a>. Both keep up to date while the game runs.</p>
 
@@ -35,30 +35,30 @@ year.</p>
 <div class="example"><b>Example</b>In a normal year, with the starting bond outstanding, a second bond might cost 5%:
 25,000 a year in interest. If a new line it pays for earns more than that, it was worth it.</div>
 
-<h2 id="costs">The year's costs</h2>
+<h2 id="costs">The year’s costs</h2>
 <table>
   <tr><th>Cost</th><th>How much a year</th></tr>
   <tr><td>Train maintenance</td><td>Engine upkeep + 500 a car + wear; a quarter for trains maintained at a shop (<a href="#trains/upkeep">maintenance and wear</a>)</td></tr>
   <tr><td>Track maintenance</td><td>150 a square of track</td></tr>
   <tr><td>Station maintenance</td><td>Depot 2,000, Station 3,000, Terminal 4,000, plus Restaurants and Hotels (<a href="#stations/improvements">improvements</a>)</td></tr>
-  <tr><td>Bond interest</td><td>Each bond's rate on 500,000</td></tr>
+  <tr><td>Bond interest</td><td>Each bond’s rate on 500,000</td></tr>
 </table>
 
 <h2 id="annual-report">The annual report</h2>
 <figure>
   <img src="img/annual-report.webp" alt="The annual report for 1828: revenue, train, track and station maintenance, bond interest, operating profit, and the capital invested in track, stations and rolling stock">
-  <figcaption>Each January: the year's report from the Board of Directors.</figcaption>
+  <figcaption>Each January: the year’s report from the Board of Directors.</figcaption>
 </figure>
-<p>At the start of every year the Board of Directors publishes the past year's report: revenue, each kind of
+<p>At the start of every year the Board of Directors publishes the past year’s report: revenue, each kind of
 maintenance, interest and the <b>operating profit</b>; then the capital invested in track, stations and trains, and cash
-and bonds at the year's end, and the verdict of your <a href="#money/stockholders">stockholders</a>. Old reports are kept with the <a href="#news/back-issues">back issues</a> of the
+and bonds at the year’s end, and the verdict of your <a href="#money/stockholders">stockholders</a>. Old reports are kept with the <a href="#news/back-issues">back issues</a> of the
 newspaper.</p>
 
 <h2 id="stockholders">Your stockholders</h2>
 <p>Your stockholders want a rising share price. From the end of your third year, each annual report gives their
 verdict: <b>Pleased</b>, <b>Uneasy</b>, <b>Unhappy</b> or <b>Angry</b>.</p>
 <table>
-  <tr><th>The year's share price</th><th>Stockholders</th></tr>
+  <tr><th>The year’s share price</th><th>Stockholders</th></tr>
   <tr><td>Up, and up over the last five years</td><td>Calmer by a step</td></tr>
   <tr><td>Up, but still down over the last five years</td><td>No change</td></tr>
   <tr><td>Down</td><td>Angrier by a step</td></tr>
@@ -73,15 +73,15 @@ first, and asked again.</p>
 <ul>
   <li>Your cash repays what bonds it can.</li>
   <li>Half of the bonds left are cancelled (rounded down).</li>
-  <li>Your railroad's own stock, and what other railroads hold of it, is cancelled: the public holds all 100,000
+  <li>Your railroad’s own stock, and what other railroads hold of it, is cancelled: the public holds all 100,000
     shares.</li>
   <li>No new track until every bond is repaid and there is cash in hand.</li>
   <li>Every bankruptcy makes new bonds 1% dearer, so after a few you cannot borrow at all.</li>
 </ul>
 
 <h2 id="book-value">Book value</h2>
-<p>A railroad's <b>book value</b> (its net worth) is what it owns less what it owes: cash less bonds, plus every station,
+<p>A railroad’s <b>book value</b> (its net worth) is what it owns less what it owes: cash less bonds, plus every station,
 train and stretch of track at what it cost, plus stock in other railroads at what selling it would fetch. What you
-retire, replace, tear up or lose in a <a href="#rivals/rate-wars">rate war</a> is written off. The railroad's own stock
+retire, replace, tear up or lose in a <a href="#rivals/rate-wars">rate war</a> is written off. The railroad’s own stock
 (treasury stock) does not count. Book value and profits drive the <a href="#stock-market/share-price">share
 price</a>.</p>
