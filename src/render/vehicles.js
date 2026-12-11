@@ -176,9 +176,9 @@ export function drawEngineTender(gfx, loco) {
 }
 
 export function drawCar(gfx, type, loaded) {
-  const st = CAR_STYLE[type];
+  const style = CAR_STYLE[type];
   gfx.roundRect(-6.5, -3.2, 14.5, 8, 1.5).fill({ color: 0x000000, alpha: 0.28 });
-  gfx.roundRect(-7.5, -3.6, 15, 7.2, 1.2).fill(st.body);
+  gfx.roundRect(-7.5, -3.6, 15, 7.2, 1.2).fill(style.body);
   if (type === 'coal') {
     gfx.rect(-6.5, -2.6, 13, 5.2).fill(0x48484b);
     if (loaded) { gfx.roundRect(-6.2, -2.3, 12.4, 4.6, 2).fill(0x101010); for (let k = 0; k < 6; k++) gfx.circle(-4.5 + k * 1.8, (k % 2) - 0.5, 0.6).fill(0x5a5a5a); }
@@ -186,24 +186,24 @@ export function drawCar(gfx, type, loaded) {
     gfx.rect(-7, -3, 14, 6).fill(0x2a2d31);
     if (loaded) for (const y of [-1.9, 0, 1.9]) gfx.rect(-6, y - 0.7, 12, 1.4).fill(0x9aa8b6);
   } else if (type === 'livestock') {
-    gfx.rect(-6.8, -2.9, 13.6, 5.8).fill(st.roof);
-    for (let x = -6; x <= 6; x += 2) gfx.rect(x, -2.9, 0.7, 5.8).fill(st.trim);
-  } else if (st.kind === 'open') {
+    gfx.rect(-6.8, -2.9, 13.6, 5.8).fill(style.roof);
+    for (let x = -6; x <= 6; x += 2) gfx.rect(x, -2.9, 0.7, 5.8).fill(style.trim);
+  } else if (style.kind === 'open') {
     gfx.rect(-6.5, -2.6, 13, 5.2).fill({ color: 0x000000, alpha: 0.3 });
-    if (loaded) { gfx.roundRect(-6.2, -2.3, 12.4, 4.6, 2).fill(st.load); for (let k = 0; k < 5; k++) gfx.circle(-4.5 + k * 2.2, (k % 2) - 0.5, 0.5).fill({ color: 0x000000, alpha: 0.25 }); }
-  } else if (st.kind === 'flat') {
-    gfx.rect(-7, -3, 14, 6).fill(st.body);
-    if (loaded) for (const x of [-5.6, -1.4, 2.8]) gfx.roundRect(x, -2.4, 3.6, 4.8, 0.8).fill(st.load).stroke({ width: 0.4, color: 0x000000, alpha: 0.4 });
-  } else if (st.kind === 'tubs') {
-    gfx.rect(-7, -3, 14, 6).fill(st.body);
-    for (const x of [-3.4, 3.4]) { gfx.circle(x, 0, 2.9).fill(st.load); if (loaded) gfx.circle(x, 0, 2).fill(0x0c0a08); }
-  } else if (st.kind === 'tank') {
-    gfx.roundRect(-7, -2.8, 14, 5.6, 2.8).fill(st.body);
-    gfx.rect(-7, -0.5, 14, 1).fill(st.load);
+    if (loaded) { gfx.roundRect(-6.2, -2.3, 12.4, 4.6, 2).fill(style.load); for (let k = 0; k < 5; k++) gfx.circle(-4.5 + k * 2.2, (k % 2) - 0.5, 0.5).fill({ color: 0x000000, alpha: 0.25 }); }
+  } else if (style.kind === 'flat') {
+    gfx.rect(-7, -3, 14, 6).fill(style.body);
+    if (loaded) for (const x of [-5.6, -1.4, 2.8]) gfx.roundRect(x, -2.4, 3.6, 4.8, 0.8).fill(style.load).stroke({ width: 0.4, color: 0x000000, alpha: 0.4 });
+  } else if (style.kind === 'tubs') {
+    gfx.rect(-7, -3, 14, 6).fill(style.body);
+    for (const x of [-3.4, 3.4]) { gfx.circle(x, 0, 2.9).fill(style.load); if (loaded) gfx.circle(x, 0, 2).fill(0x0c0a08); }
+  } else if (style.kind === 'tank') {
+    gfx.roundRect(-7, -2.8, 14, 5.6, 2.8).fill(style.body);
+    gfx.rect(-7, -0.5, 14, 1).fill(style.load);
     gfx.circle(0, 0, 1.4).fill(loaded ? 0x1a1816 : 0x6a6a66);
   } else {
-    gfx.roundRect(-6.8, -2.6, 13.6, 5.2, 1).fill(st.roof);
+    gfx.roundRect(-6.8, -2.6, 13.6, 5.2, 1).fill(style.roof);
     gfx.rect(-6.2, -0.6, 12.4, 1.2).fill({ color: 0xffffff, alpha: 0.12 });
-    gfx.rect(-7.5, -3.6, 15, 0.6).fill(st.trim); gfx.rect(-7.5, 3, 15, 0.6).fill(st.trim);
+    gfx.rect(-7.5, -3.6, 15, 0.6).fill(style.trim); gfx.rect(-7.5, 3, 15, 0.6).fill(style.trim);
   }
 }
