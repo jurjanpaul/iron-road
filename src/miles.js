@@ -6,4 +6,4 @@ import { EU } from './maps/eu.js';
 import { NL } from './maps/nl.js';
 
 const KM_A_SQUARE = { gb: GB.km, us: US.km, eu: EU.km, nl: NL.km };
-export const milesBetween = (world, a, b) => Math.round((distance(a, b) * (KM_A_SQUARE[world.region] ?? 16)) / 1.609);
+export const milesBetween = (world, from, to) => Math.round((distance(from, to) * (KM_A_SQUARE[world.region] ?? 16)) / 1.609);

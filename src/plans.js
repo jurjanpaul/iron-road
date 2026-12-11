@@ -7,11 +7,11 @@ import { INDUSTRY } from './economy.js';
 
 // What is wrong with a route, if anything: 2–9 stops at your stations; a station may come more than once, but never
 // twice in a row, nor last when it is first (after the last stop a train goes back to the first by itself).
-export function routeProblem(g, stops) {
+export function routeProblem(game, stops) {
   if (stops.length < 2 || stops.length > MAX_STOPS) return `Choose 2–${MAX_STOPS} stops`;
-  if (!stops.every(id => callable(g, g.stations[id]))) return 'Your trains can only call at your own stations';
+  if (!stops.every(id => callable(game, game.stations[id]))) return 'Your trains can only call at your own stations';
   if (stops.some((id, k) => k > 0 && id === stops[k - 1])) return 'A train cannot call at the same station twice in a row';
-  if (stops.at(-1) === stops[0]) return `No need to end at ${g.stations[stops[0]].name}: after the last stop the train goes back to the first by itself`;
+  if (stops.at(-1) === stops[0]) return `No need to end at ${game.stations[stops[0]].name}: after the last stop the train goes back to the first by itself`;
   return null;
 }
 
@@ -20,9 +20,9 @@ export function routeProblem(g, stops) {
 // route is built, a station may follow itself; the train never calls twice in a row.
 export function simplifyPlan(plan) {
   const out = [];
-  for (const s of plan) {
-    if (out.length && out.at(-1).station === s.station) out[out.length - 1] = s;
-    else out.push(s);
+  for (const stop of plan) {
+    if (out.length && out.at(-1).station === stop.station) out[out.length - 1] = stop;
+    else out.push(stop);
   }
   while (out.length > 1 && out.at(-1).station === out[0].station) out.pop();
   return out;
@@ -30,11 +30,11 @@ export function simplifyPlan(plan) {
 
 // What is wrong with a plan (a route whose stops name the wagons the train leaves them with), if anything: its
 // stations as for any route (routeProblem); the first stop names its wagons; no set longer than a train pulls.
-export function planProblem(g, plan) {
-  const bad = routeProblem(g, plan.map(s => s.station));
+export function planProblem(game, plan) {
+  const bad = routeProblem(game, plan.map(stop => stop.station));
   if (bad) return bad;
   if (!plan[0].wagons) return 'The first stop must say which wagons the train has';
-  if (plan.some(s => s.wagons?.length > MAX_CARS)) return `A train pulls at most ${MAX_CARS} cars`; // (or none: an engine alone)
+  if (plan.some(stop => stop.wagons?.length > MAX_CARS)) return `A train pulls at most ${MAX_CARS} cars`; // (or none: an engine alone)
   return null;
 }
 
@@ -44,7 +44,7 @@ export function planProblem(g, plan) {
 // of the route, in order; the station of stop k; the wagons it leaves stop k with (also for a route still being put
 // together: the last stop at or before k that names any).
 export const routeFrom = (ids, cars = null) => ids.map((station, k) => ({ station, wagons: k === 0 && cars ? [...cars] : null }));
-export const routeOf = train => train.route.map(s => s.station);
+export const routeOf = train => train.route.map(stop => stop.station);
 export const stopStation = (train, k) => train.route[k]?.station;
 export function leavesWith(route, k) {
   for (let j = k; j >= 0; j--) if (route[j]?.wagons) return route[j].wagons;
@@ -55,8 +55,8 @@ export function leavesWith(route, k) {
 // left without: planProblem says so.)
 export function planOf(cars, stops) {
   let before = cars;
-  return stops.map(s => {
-    const station = typeof s === 'object' ? s.station : s, own = typeof s === 'object' ? s.wagons : null;
+  return stops.map(stop => {
+    const station = typeof stop === 'object' ? stop.station : stop, own = typeof stop === 'object' ? stop.wagons : null;
     before = own ?? before;
     return { station, wagons: before ? [...before] : null };
   });
@@ -65,10 +65,10 @@ export function planOf(cars, stops) {
 // two mail at one stop and two coal at another needs four.) wagonsNeeded: by kind.
 export function wagonsNeeded(route) {
   const most = {};
-  for (const s of route) {
+  for (const stop of route) {
     const here = {};
-    for (const c of s.wagons ?? []) here[c] = (here[c] ?? 0) + 1;
-    for (const [c, n] of Object.entries(here)) most[c] = Math.max(most[c] ?? 0, n);
+    for (const type of stop.wagons ?? []) here[type] = (here[type] ?? 0) + 1;
+    for (const [type, count] of Object.entries(here)) most[type] = Math.max(most[type] ?? 0, count);
   }
   return most;
 }
@@ -80,12 +80,12 @@ export const carsNeeded = route => Object.values(wagonsNeeded(route)).reduce((a,
 export function routeWithout(route, id) {
   const out = [];
   let carry = null;
-  for (const s of route) {
-    if (s.station === id) { carry = s.wagons ?? carry; continue; }
-    const wagons = s.wagons ?? carry, prev = out.at(-1);
+  for (const stop of route) {
+    if (stop.station === id) { carry = stop.wagons ?? carry; continue; }
+    const wagons = stop.wagons ?? carry, prev = out.at(-1);
     carry = null;
-    if (prev?.station === s.station) prev.wagons = wagons ? [...wagons] : prev.wagons;
-    else out.push({ station: s.station, wagons: wagons ? [...wagons] : null });
+    if (prev?.station === stop.station) prev.wagons = wagons ? [...wagons] : prev.wagons;
+    else out.push({ station: stop.station, wagons: wagons ? [...wagons] : null });
   }
   while (out.length > 1 && out.at(-1).station === out[0].station) { const last = out.pop(); carry = last.wagons ?? carry; }
   if (out.length && !out[0].wagons) out[0].wagons = [...(carry ?? leavesWith(route, route.length - 1))];
@@ -96,23 +96,23 @@ export function routeWithout(route, id) {
 // What a route offers each cargo: { cargo: [{ from, to }] }, the pairs of stops where a load of it can be picked up
 // (supplied there, or made there by a mill in the station's area) and delivered (another stop that wants it). Only
 // cargo with at least one pair: the wagons that suit the route, as a train loads only what it can deliver.
-export function routeCargo(g, stops) {
+export function routeCargo(game, stops) {
   const ids = [...new Set(stops)];
-  const at = id => g.stations[id];
-  const made = s => new Set((s.industries ?? []).map(i => INDUSTRY[g.world.industries[i].type].makes).filter(Boolean));
+  const at = id => game.stations[id];
+  const made = station => new Set((station.industries ?? []).map(i => INDUSTRY[game.world.industries[i].type].makes).filter(Boolean));
   const out = {};
   for (const from of ids) {
-    const s = at(from), here = new Set([...Object.keys(s.supply).filter(k => s.supply[k] > 0), ...made(s)]);
-    for (const k of here) for (const to of ids) if (to !== from && at(to).demand.has(k)) (out[k] ??= []).push({ from, to });
+    const station = at(from), here = new Set([...Object.keys(station.supply).filter(kind => station.supply[kind] > 0), ...made(station)]);
+    for (const kind of here) for (const to of ids) if (to !== from && at(to).demand.has(kind)) (out[kind] ??= []).push({ from, to });
   }
   return out;
 }
 
 // Which wagons suit the wagons of stop k: cargo loaded there for another stop on the route. By kind: [{ from, to }].
-export function stopCargo(g, route, k) {
-  const stops = route.map(s => s.station), out = {};
-  for (const [kind, pairs] of Object.entries(routeCargo(g, stops))) {
-    const here = pairs.filter(p => p.from === stops[k]);
+export function stopCargo(game, route, k) {
+  const stops = route.map(stop => stop.station), out = {};
+  for (const [kind, pairs] of Object.entries(routeCargo(game, stops))) {
+    const here = pairs.filter(pair => pair.from === stops[k]);
     if (here.length) out[kind] = here;
   }
   return out;
