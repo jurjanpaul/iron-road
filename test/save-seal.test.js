@@ -6,11 +6,8 @@ import assert from 'node:assert/strict';
 import { inflateRawSync, deflateRawSync } from 'node:zlib';
 import { createGame } from '../src/game.js';
 import { encodeGame, decodeGame, readSaveHeader, saveGame, loadSave, listSaves, encodeSaveFile, importSave } from '../src/save.js';
+import { memoryStorage } from './helpers.js';
 
-const fakeStore = () => {
-  const entries = new Map();
-  return { entries, getItem: key => (entries.has(key) ? entries.get(key) : null), setItem: (key, value) => entries.set(key, String(value)), removeItem: key => entries.delete(key) };
-};
 const aGame = () => { const game = createGame({ seed: 'seal', company: 'Honest Railroad' }); game.cash = 123456; return game; };
 
 // What a tinkerer would do: unpack the save, change the cash (as many digits, so nothing else moves), pack it again.
@@ -45,15 +42,15 @@ test('any byte changed counts: in the raw data after the text too', async () => 
 });
 
 test('a save in the browser\'s storage, edited there: refused', async () => {
-  const store = fakeStore(), game = aGame();
+  const store = memoryStorage(), game = aGame();
   const { id } = await saveGame(store, game);
-  const key = [...store.entries.keys()].find(name => store.getItem(name).includes(':') && name.endsWith(id));
+  const key = Array.from({ length: store.length }, (_, k) => store.key(k)).find(name => name.endsWith(`:${id}`));
   store.setItem(key, tamper(store.getItem(key)));
   await assert.rejects(loadSave(store, id), /altered/);
 });
 
 test('a .sav file, edited: not imported', async () => {
-  const store = fakeStore();
+  const store = memoryStorage();
   const file = encodeSaveFile(tamper(await encodeGame(aGame())));
   await assert.rejects(importSave(store, file), /altered/);
   assert.deepEqual(listSaves(store), [], 'nothing added');
@@ -64,5 +61,5 @@ test('saves from before the seal: refused as too old, in the storage and as file
   const old = `IH1:${text.slice(text.indexOf(':') + 1)}`;
   await assert.rejects(decodeGame(old), /too old/);
   const oldFile = Uint8Array.of(0x4d, 0x49, 0x52, 0x31, 1, 2, 3); // ('MIR1': the file's old marker)
-  await assert.rejects(importSave(fakeStore(), oldFile), /too old/);
+  await assert.rejects(importSave(memoryStorage(), oldFile), /too old/);
 });

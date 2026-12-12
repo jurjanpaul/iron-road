@@ -184,7 +184,7 @@ const REACHING = {
 // chain across it. One hand grips his lapel; the other holds up a fat bundle of bank notes.
 // Drawn facing us, centred on x 0, from y 0 (his waist, below the picture's edge) up; some 170 high, his head
 // (chin to crown) 46.
-const NOTE = '#dfe0c4', NOTE_EDGE = '#efeedc', NOTE_INK = '#5a6a4a', WHISKERS = '#9a8f82', COAT = '#2e2a2c', SLEEVE = '#3a3538', COAT_FOLD = '#4a4448', LAPEL = '#3e383c', VEST = '#9a7a44', VEST_FIGURE = '#6a5226', GREY = '#b4aa9e', GREY_LINE = '#857a6e', GOLD = '#d9b44a', SHIRT = '#f6f1e4';
+const NOTE = '#dfe0c4', NOTE_EDGE = '#efeedc', NOTE_INK = '#5a6a4a', WHISKERS = '#9a8f82', COAT = '#2e2a2c', SLEEVE = '#3a3538', COAT_FOLD = '#4a4448', LAPEL = '#3e383c', VEST = '#9a7a44', VEST_FIGURE = '#6a5226', GREY_LINE = '#857a6e', GOLD = '#d9b44a', SHIRT = '#f6f1e4';
 const mirrored = svg => `${svg}<g transform="scale(-1 1)">${svg}</g>`; // drawn for his right side (our left), and again for his left
 function magnate() {
   const line = 1.1;

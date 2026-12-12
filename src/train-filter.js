@@ -2,9 +2,7 @@
 // route, has the text's letters in that order, anything between them (fuzzy: "wnch" finds Winchester); case, accents
 // and the text's spaces don't matter. Its station, if chosen, is on the train's route. Both set, a train matches both.
 import { routeOf } from './plans.js';
-
-// a name as searched: lower case, without accents
-export const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+import { plain } from './format.js';
 
 // are the query's characters in the name, in that order? (each found after the one before)
 const fuzzy = (name, query) => {

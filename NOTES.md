@@ -20,8 +20,9 @@ node test/visual/<name>.mjs          # screenshot scripts: PNGs in shots/ to loo
 ```
 
 Browser tests need Chrome at `/usr/bin/google-chrome` (headless, SwiftShader WebGL); setup in `test/browser.mjs`.
-They start games directly (`window.__boot`, past the title) on a small generated map (100×70) unless about a real
-map; two at a time, slowest first (`test/.e2e-times.json`). Europe can take over 90 s to load beside another test.
+They open the game with `?test` (`PAGE` in browser.mjs), which alone gives them `window.__game` and `window.__boot`
+(src/main.js; players get neither: test/e2e/no-tinkering.mjs). They start games directly (`window.__boot`, past the
+title) on a small generated map (100×70) unless about a real map; two at a time, slowest first (`test/.e2e-times.json`). Europe can take over 90 s to load beside another test.
 
 **Before publishing:** unit tests, the full browser suite, the Help pictures, `npm run build`, commit (with the
 attribution lines), then `publish_files` of the changed dist files in patch mode.
@@ -78,8 +79,10 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - `src/ui.js`: the frame round the map (toolbar, focus, keys, clicks, the tick); `src/ui/`: `modal.js` (every
   dialog's frame), `autosave.js`, `panel.js`, `map-tools.js` (the tools on the map, with
   their own state: `reset` when a tool is taken up), `places.js` (links to stations, towns, railroads),
-  `trains.js`, `game-menu.js`, `finances.js`, `train-dialog.js` (with `route-plan.js`, `route-drag.js` and
-  `pick-list.js`: the lists over it), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`,
+  `trains.js` (the Trains pop-up; its filter `train-filter-bar.js`, matching by `src/train-filter.js`: fuzzy, the
+  letters in order in a train's or a station's name), `game-menu.js`, `finances.js`, `train-dialog.js` (with
+  `route-plan.js`, `route-drag.js` and `pick-list.js`: the lists over it; `station-list.js`, the list of stations,
+  shared with the Trains filter), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`,
   `common.js` (with `masthead`, every dialog's newspaper head). `src/title.js` and `src/saves-ui.js`: the title screen (the map is generated only after Begin).
 - Help search (`ui/help-search.js`, MiniSearch): each section (a chapter's opening, each <h2>) a document, the
   title boosted; every word must match (AND), the last as a prefix; fuzzy only when nothing matches as typed (so
@@ -307,8 +310,11 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 ## Saves and compatibility
 
 - A save holds the game state with the map's towns and industries (`VARIED`) and only what differs from the fresh
-  land, regenerated from the map's seed. `SAVE_FORMAT` 9; older than `MIN_SAVE_FORMAT` are refused (JP chose, 29
-  November 2026, to drop all older-save layers). A change to the land itself or to the shape of saved state needs a
+  land, regenerated from the map's seed. `SAVE_FORMAT` 15 (game 0.21.0); older than `MIN_SAVE_FORMAT` are refused
+  (JP chose, 29 November and again 12 December 2026, to drop older-save layers: no migrations left).
+- Every save is sealed (`sealOf`: a keyed 128-bit hash of its bytes, in front of them, container `IH2:`, .sav files
+  `MIR2`); a save changed afterwards is refused as altered. Only against editing by hand: the key is in the code.
+  Unsealed saves (`IH1:`, `MIR1`) are refused as too old, and offer no Export. A change to the land itself or to the shape of saved state needs a
   new format with a migration (`MIGRATIONS`); new fields with defaults (`?? 0`) need none. Sizes: a new game ~12 KB,
   ten to fifteen years ~20–26 KB.
 - `test/golden.test.js`: a fixed ten-year game on two maps must end exactly the same; after an intended rule change,

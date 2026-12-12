@@ -111,7 +111,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#trains-btn').onclick = () => openTrainList();
   // something on the map in focus (not the tool in hand): the tab is a button (focusIsThing), opening its view in a dialog
   function focusIsThing() { return uiState.tool === 'inspect' && !!focusHTML(uiState.selected); }
-  $('#focus').onclick = event => {
+  $('#focus').onclick = () => {
     const train = uiState.selected?.kind === 'train' && trainById(game, uiState.selected.id);
     if (train) follow(train); // a train in focus: follow it (again)
     if (focusIsThing()) return openFocus(uiState.selected);

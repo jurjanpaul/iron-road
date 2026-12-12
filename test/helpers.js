@@ -9,3 +9,12 @@ export function stationNear(game, city, owner) {
   }
   throw new Error(`no site near ${city.name}`);
 }
+
+// The browser's storage (localStorage), in memory: saved games in tests.
+export function memoryStorage() {
+  const entries = new Map();
+  return {
+    getItem: key => (entries.has(key) ? entries.get(key) : null), setItem: (key, value) => entries.set(key, String(value)), removeItem: key => entries.delete(key),
+    get length() { return entries.size; }, key: index => [...entries.keys()][index],
+  };
+}

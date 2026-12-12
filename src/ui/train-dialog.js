@@ -3,6 +3,7 @@ import { esc, money, fillSheet, dialogNote } from './common.js';
 import { buyTrain, refitTrain, replaceEngine, renameTrain, TRAIN_NAME_MAX, CAR_PRICE, availableLocos, MAX_STOPS, callable, engineShopFor, planProblem, openStations, ownedCars, carsNeeded, simplifyPlan, stopNext } from '../game.js';
 import { routePlan } from './route-plan.js';
 import { pickList, placeList, keepPlaced } from './pick-list.js';
+import { focusSearch } from './station-list.js';
 import { locoArt } from '../render/locoart.js';
 import { YOU } from '../world.js';
 
@@ -139,7 +140,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
       return;
     } else return;
     redraw(card);
-    focusSearch();
+    focusSearch(sheet);
   };
   // Drawn again after each change, without moving what is on the screen: the dialog stays scrolled where it was, and
   // the stop just changed stays where it was on the screen (a list closing above it, a wagon taken off).
@@ -166,9 +167,5 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
   sheet.addEventListener('pointerover', route.hover);
   sheet.addEventListener('pointerout', route.unhover);
   dialog.redraw = () => { if (sheet.isConnected) redraw(); };
-  // the station box's search field, ready to type in (with a keyboard: on a touch screen it would bring up the keys)
-  function focusSearch() {
-    if (matchMedia('(pointer: fine)').matches) sheet.querySelector('.pick-pop input[name="find-station"]')?.focus();
-  }
   draw();
 }

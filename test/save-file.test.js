@@ -3,11 +3,8 @@ import assert from 'node:assert/strict';
 import { createGame } from '../src/game.js';
 import { encodeGame, decodeGame, saveGame, listSaves, loadSave,
   encodeSaveFile, decodeSaveFile, saveFileName, exportSave, importSave } from '../src/save.js';
+import { memoryStorage } from './helpers.js';
 
-const fakeStore = () => {
-  const entries = new Map();
-  return { getItem: key => (entries.has(key) ? entries.get(key) : null), setItem: (key, value) => entries.set(key, String(value)), removeItem: key => entries.delete(key) };
-};
 // A quick game on the default generated map; the ampersand in the name tests filename sanitising.
 const aGame = () => createGame({ seed: 'savefile', company: 'Baltimore & Ohio' });
 
@@ -41,7 +38,7 @@ test('saveFileName is a sanitised .sav name carrying company and date', () => {
 });
 
 test('exportSave returns bytes and a .sav filename for a stored game', async () => {
-  const store = fakeStore();
+  const store = memoryStorage();
   const meta = await saveGame(store, aGame(), Date.UTC(2026, 10, 20));
   const { bytes, name } = exportSave(store, meta.id);
   assert.ok(bytes instanceof Uint8Array && bytes.length > 0);
@@ -51,11 +48,11 @@ test('exportSave returns bytes and a .sav filename for a stored game', async () 
 });
 
 test('exportSave throws for a missing game', () => {
-  assert.throws(() => exportSave(fakeStore(), 'nope'), /missing/i);
+  assert.throws(() => exportSave(memoryStorage(), 'nope'), /missing/i);
 });
 
 test('importSave adds a new game without overwriting, and can be repeated', async () => {
-  const store = fakeStore();
+  const store = memoryStorage();
   const original = await saveGame(store, aGame(), Date.UTC(2026, 10, 20));
   const { bytes } = exportSave(store, original.id);
   const before = listSaves(store).length;
@@ -75,5 +72,5 @@ test('importSave adds a new game without overwriting, and can be repeated', asyn
 });
 
 test('importSave rejects a file that is not a save', async () => {
-  await assert.rejects(importSave(fakeStore(), new Uint8Array([9, 9, 9, 9, 9])), /save file/i);
+  await assert.rejects(importSave(memoryStorage(), new Uint8Array([9, 9, 9, 9, 9])), /save file/i);
 });

@@ -11,8 +11,6 @@ import { servesTown, servedBy, ownStations, siteIn, earnings, planLink } from '.
 import { findBuildPath, pruneTrack, removeOwnersTrack } from './track.js';
 import { YOU } from './world.js';
 import { nextRandom } from './rng.js';
-import { climate } from './climate.js';
-import { cash } from './format.js';
 import { distance, nearest, tileIndexOf } from './grid.js';
 
 // Fictional companies and presidents for each map.

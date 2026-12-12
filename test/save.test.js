@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, placeStation, layTrack, buyTrain, advance, availableLocos, issueBond, buyImprovement, upgradeStation, announce, bookValue } from '../src/game.js';
 import { findBuildPath } from '../src/track.js';
 import { encodeGame, decodeGame, saveGame, listSaves, loadSave, deleteSave, rememberFresh } from '../src/save.js';
+import { memoryStorage } from './helpers.js';
 
 // A game in full swing on the default generated map.
 function busyGame() {
@@ -65,14 +66,6 @@ test('Great Britain saves restore too', async () => {
   assert.equal(g2.scenario.currency, '£');
   assert.equal(snapshot(g2), snapshot(game));
 });
-
-function memoryStorage() {
-  const entries = new Map();
-  return {
-    getItem: key => (entries.has(key) ? entries.get(key) : null), setItem: (key, value) => entries.set(key, String(value)), removeItem: key => entries.delete(key),
-    get length() { return entries.size; }, key: index => [...entries.keys()][index],
-  };
-}
 
 test('the save list names each save clearly, newest first; saves load and delete', async () => {
   const store = memoryStorage();

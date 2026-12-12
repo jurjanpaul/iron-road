@@ -4,7 +4,7 @@
 import { esc, byName } from './common.js';
 import { callable, openStations } from '../game.js';
 import { YOU } from '../world.js';
-import { plain } from '../train-filter.js';
+import { plain } from '../format.js';
 import { shades } from './pick-list.js';
 
 // the field and the choices: `chosen` marked; `tag(station)` after a name; `first`, a choice before them all
@@ -22,6 +22,11 @@ export function findStation(event) {
   for (const button of event.target.closest('.pick-pop').querySelectorAll('[data-station-choice]')) button.parentElement.hidden = query && !button.dataset.name.includes(query);
   shades(event.target.closest('.pick-pop'));
   return true;
+}
+
+// the open list's search field, ready to type in (with a keyboard: on a touch screen it would bring up the keys)
+export function focusSearch(root) {
+  if (matchMedia('(pointer: fine)').matches) root.querySelector('.pick-pop input[name="find-station"]')?.focus();
 }
 
 // Enter in the search field takes the first station left

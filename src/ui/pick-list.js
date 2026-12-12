@@ -67,13 +67,23 @@ function place(pop, root) {
 
 // The open list stays placed as the dialog scrolls or the window changes (and above the keyboard: on an iPhone it
 // shrinks only what the screen shows, the visual viewport), and as its search field gains or loses focus; until
-// `root` is gone.
+// `root` is gone. Not while a press (mouse or finger) is held in the dialog, though: pressing the list's × takes the
+// focus from its search field, and the list moving then (on a phone, from the top of the screen back down) would take
+// the × from under the finger, the tap landing on whatever was beneath. It is placed again once the press ends.
 export function keepPlaced(root, isOpen) {
   const visualViewport = window.visualViewport;
+  let pressed = false;
   const follow = () => {
-    if (!root.isConnected) { removeEventListener('resize', follow); visualViewport?.removeEventListener('resize', follow); visualViewport?.removeEventListener('scroll', follow); }
-    else if (isOpen()) placeList(root);
+    if (!root.isConnected) {
+      removeEventListener('resize', follow); visualViewport?.removeEventListener('resize', follow); visualViewport?.removeEventListener('scroll', follow);
+      removeEventListener('pointerup', released, true); removeEventListener('pointercancel', released, true);
+    } else if (isOpen() && !pressed) placeList(root);
   };
+  // (after the press: once its click has been handled, which comes in the same turn as its release)
+  const released = () => { if (pressed) { pressed = false; requestAnimationFrame(follow); } };
+  root.addEventListener('pointerdown', () => { pressed = true; }, true);
+  addEventListener('pointerup', released, true);
+  addEventListener('pointercancel', released, true);
   root.closest('#modal')?.addEventListener('scroll', follow, { passive: true });
   root.addEventListener('focusin', follow);
   root.addEventListener('focusout', () => requestAnimationFrame(follow)); // (once the focus has gone)

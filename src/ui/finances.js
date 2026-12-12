@@ -13,7 +13,7 @@ import { YOU } from '../world.js';
 
 const pct = rate => `${(rate * 100).toFixed(0)}%`;
 
-export function openFinances({ game, openModal, toast, renderLedger }, tab = 'company') {
+export function openFinances({ game, openModal, renderLedger }, tab = 'company') {
   const sheet = openModal('', 'paper finance');
   sheet.helpTopic = () => (operating != null ? 'stock-market/operate' : tab === 'stocks' ? 'stock-market' : 'money');
   const tabs = () => `<div class="tabs"><button class="${tab === 'company' ? 'on' : ''}" data-tab="company">Company</button><button class="${tab === 'stocks' ? 'on' : ''}" data-tab="stocks">Stock market</button></div>`;
