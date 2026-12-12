@@ -37,9 +37,11 @@ const ICON = {
   remove: '<svg viewBox="0 0 24 24"><path d="M5 19 14 10M12 4l8 8M14 4c3 0 6 3 6 6"/></svg>',
   train: ICONS.engine,
 };
+// in the order a beginner uses them: look around, build a station, lay track to the next town, buy a train; and last,
+// the one for undoing
 const TOOLS = [
-  ['inspect', 'Survey', 'I'], ['track', 'Lay Track', 'T'], ['depot', 'Station', 'S'],
-  ['remove', 'Remove Track', 'R'], ['train', 'Buy Train', 'B'],
+  ['inspect', 'Survey', 'I'], ['depot', 'Station', 'S'], ['track', 'Lay Track', 'T'],
+  ['train', 'Buy Train', 'B'], ['remove', 'Remove Track', 'R'],
 ];
 
 export function createUI({ game, scene, terrain, onNewMap, onLoad }) {

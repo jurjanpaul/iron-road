@@ -51,6 +51,9 @@ for (const device of [{ viewport: { width: 1280, height: 800 } }, { viewport: { 
   assert.ok(fr.every(v => v >= 10), `the folder's corners rounded (${fr})`);
   assert.ok(Math.abs(tab.left - folder.left) < 1, 'the tab on the left edge of the folder');
 
+  // the tools in the order a beginner uses them: look around, build a station, lay track to the next, buy a train; and
+  // last, the one for undoing
+  assert.deepEqual(await p.$$eval('#tools .tool span', es => es.map(e => e.textContent)), ['Survey', 'Station', 'Lay Track', 'Buy Train', 'Remove Track']);
   // the button rules
   const tool = await p.$eval('#tools .tool.on', e => { const c = getComputedStyle(e); return { bg: c.backgroundImage, border: c.borderTopColor }; });
   assert.equal(tool.bg, 'none', 'the chosen tool is not filled gold');
