@@ -433,7 +433,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .filter-station { flex: 0 1 auto; min-width: 0; max-width: 100%; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid rgba(40, 30, 18, 0.3); border-radius: 8px; background: #fbf6e8; color: rgba(40, 30, 18, 0.6); font: 16px var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .filter-station.set { color: var(--ink); font-weight: 600; border-color: #b08a3a; }
 .filter-station .caret { margin-left: 8px; color: #8f7835; font-size: 12px; }
-.train-list tr[hidden] { display: none; }
+.report.train-list tr[hidden] { display: none; } /* (a filtered-out train: over the phone layout's grid too) */
 .report.train-list td { vertical-align: top; }
 .report.train-list td.num, .report.train-list th:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 .report.train-list td:last-child { font-weight: 400; }

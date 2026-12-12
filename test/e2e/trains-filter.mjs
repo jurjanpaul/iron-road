@@ -1,5 +1,5 @@
-// The Trains pop-up's filter, at its top: a text field on the left (the start of any word of a train's name, or of a
-// station's on its route) and on the right the station box of the train dialog (a train calling there); both set, a
+// The Trains pop-up's filter, at its top: a text field on the left (its letters in order, anything between them, in a
+// train's name or in a station's on its route) and on the right the station box of the train dialog (a train calling there); both set, a
 // train matches both. Nothing matching: says so. Opened again, the filter is empty. On a phone too, in one row.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, buildStations, closeModals } from '../browser.mjs';
@@ -13,7 +13,9 @@ const ids = await buildStations(page, 4);
 await closeModals(page);
 // three trains: stations 0–1, 1–2, 2–3, with names of their own
 const [first, second, third] = await page.evaluate(ids => {
-  const { game, api } = window.__game, names = ['Alpha Express', 'Beta Local', 'Gamma Freight'];
+  const { game, api } = window.__game;
+  ['Ashford', 'Birchwood', 'Cedarton', 'Dunmore'].forEach((name, k) => { game.stations[ids[k]].name = name; }); // (names of the test's own)
+  const names = ['No. 1 Alpha Express', 'No. 2 Beta Local', 'No. 12 Gamma Freight'];
   return [[0, 1], [1, 2], [2, 3]].map(([from, to], k) => {
     const train = api.buyTrain(game, api.availableLocos(game)[0].id, ['mail'], [ids[from], ids[to]]).train;
     train.name = names[k];
@@ -21,7 +23,8 @@ const [first, second, third] = await page.evaluate(ids => {
   });
 }, ids);
 const stationName = id => page.evaluate(id => window.__game.game.stations[id].name, id);
-const shown = () => page.$$eval('#modal .train-list tbody tr[data-row]', rows => rows.filter(row => !row.hidden).map(row => row.querySelector('.train-name').textContent));
+// (the trains to be seen: on the screen, not just marked hidden)
+const shown = () => page.$$eval('#modal .train-list tbody tr[data-row]', rows => rows.filter(row => row.getClientRects().length).map(row => row.querySelector('.train-name').textContent));
 const type = async text => { await page.fill('#modal input[name="find-train"]', text); await page.waitForTimeout(100); };
 const chooseStation = async id => {
   await page.click('#modal [data-pick-filter-station]');
@@ -48,19 +51,19 @@ assert.ok(box.y + box.height <= list.y, 'above the list');
 assert.match(await page.textContent('#modal [data-pick-filter-station]'), /Any station/);
 await page.screenshot({ path: 'shots/trains-filter-1.png' });
 
-// the text: the start of a word of a train's name
+// the text: its letters in order in a train's name, anything between them
 await type('loc');
 assert.deepEqual(await shown(), [second]);
 await type('GAMMA fr');
 assert.deepEqual(await shown(), [third], 'case ignored; more than one word');
-await type('xpress');
-assert.deepEqual(await shown(), [], 'not inside a word');
+await type('xprs');
+assert.deepEqual(await shown(), [first], 'inside a word, with gaps');
+await type('zzz');
+assert.deepEqual(await shown(), [], 'nothing matching: no train');
 assert.match(await page.textContent('#modal .train-filter-none'), /No train matches/);
-// … or of a station's on its route
-const lastStation = await stationName(ids[3]);
-await type(lastStation.slice(0, 3));
-assert.ok((await shown()).includes(third), 'a station on its route');
-assert.ok(!(await shown()).includes(first), 'not a train that does not call there (unless its own name matches)');
+// … or in a station's on its route
+await type('dnmr');
+assert.deepEqual(await shown(), [third], 'Dunmore, on its route');
 await type('');
 assert.deepEqual(await shown(), [first, second, third], 'cleared: every train');
 assert.equal(await page.locator('#modal .train-filter-none').count() && await page.isVisible('#modal .train-filter-none'), false);
@@ -149,6 +152,26 @@ assert.ok(phoneField.x + phoneField.width <= phoneBox.x && Math.abs(phoneField.y
 assert.ok(phoneField.x >= sheet.x && phoneBox.x + phoneBox.width <= sheet.x + sheet.width, 'within the dialog');
 assert.ok(phoneField.width >= 120, 'room to type');
 await page.screenshot({ path: 'shots/trains-filter-phone.png' });
+// filtering works there as well (rows drawn in a phone's layout): by number, by name; nothing matching, no train
+await type('2');
+assert.deepEqual(await shown(), [second, third], 'on a phone: No. 2 and No. 12');
+await type('1');
+assert.deepEqual(await shown(), [first, third], 'on a phone: No. 1 and No. 12');
+await type('gam');
+assert.deepEqual(await shown(), [third], 'on a phone: by name');
+await type('zzz');
+assert.deepEqual(await shown(), [], 'on a phone: nothing matching, none shown');
+assert.ok(await page.isVisible('#modal .train-filter-none'), 'and it says so');
+await page.screenshot({ path: 'shots/trains-filter-phone-none.png' });
+await type('');
+assert.deepEqual(await shown(), [first, second, third]);
+// the game's own names: "No. 4 …"; its number finds it
+await page.evaluate(() => { const { game, api } = window.__game; api.buyTrain(game, api.availableLocos(game)[0].id, ['mail'], [game.stations[0].id, game.stations[1].id]); });
+await open();
+const own = await page.evaluate(() => window.__game.game.trains.at(-1).name);
+assert.match(own, /^No\. 4 /);
+await type('no. 4');
+assert.deepEqual(await shown(), [own], '"No. 4"');
 
 assert.deepEqual(errors, []);
 await browser.close();

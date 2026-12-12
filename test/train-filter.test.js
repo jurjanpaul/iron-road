@@ -1,5 +1,6 @@
-// The Trains pop-up's filter: the text matches the start of any word in a train's name or in the name of a station on
-// its route (case and accents ignored); the station chosen must be on its route; set both, a train must match both.
+// The Trains pop-up's filter: the text's letters in order (anything between them) in a train's name or in the name of
+// a station on its route (case, accents and the text's spaces ignored); the station chosen must be on its route; set
+// both, a train must match both.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
@@ -35,22 +36,30 @@ test('an empty filter matches every train', () => {
   assert.deepEqual(matching(game, { text: '   ', station: null }), ['Coastal Flyer', 'Inland Mail'], 'spaces alone');
 });
 
-test('the text: the start of any word of the train\'s name', () => {
+test('the text: its letters in order in the train\'s name, anything between them (fuzzy)', () => {
   const { game } = fourTowns();
-  assert.deepEqual(matching(game, { text: 'coast', station: null }), ['Coastal Flyer']);
-  assert.deepEqual(matching(game, { text: 'fly', station: null }), ['Coastal Flyer'], 'a later word');
+  assert.deepEqual(matching(game, { text: 'coast', station: null }), ['Coastal Flyer'], 'a word\'s start');
+  assert.deepEqual(matching(game, { text: 'astal', station: null }), ['Coastal Flyer'], 'inside a word');
+  assert.deepEqual(matching(game, { text: 'cfly', station: null }), ['Coastal Flyer'], 'gaps between the letters');
   assert.deepEqual(matching(game, { text: 'MAIL', station: null }), ['Inland Mail'], 'case ignored');
-  assert.deepEqual(matching(game, { text: 'astal', station: null }), [], 'not inside a word');
   assert.deepEqual(matching(game, { text: 'coastal fl', station: null }), ['Coastal Flyer'], 'more than one word');
+  assert.deepEqual(matching(game, { text: 'inlandmail', station: null }), ['Inland Mail'], 'spaces in the text don\'t matter');
+  assert.deepEqual(matching(game, { text: 'lc', station: null }), [], 'not out of order');
 });
 
-test('the text: the start of any word of a station on the route', () => {
+test('the text: its letters in order in the name of a station on the route', () => {
   const { game } = fourTowns();
   assert.deepEqual(matching(game, { text: 'york', station: null }), ['Coastal Flyer'], 'New York');
+  assert.deepEqual(matching(game, { text: 'nyk', station: null }), ['Coastal Flyer'], 'New York, with gaps');
   assert.deepEqual(matching(game, { text: 'zur', station: null }), ['Coastal Flyer'], 'accents ignored: Zürich');
-  assert.deepEqual(matching(game, { text: 'hertog', station: null }), ['Inland Mail'], "after the 's-");
+  assert.deepEqual(matching(game, { text: 'rich', station: null }), ['Coastal Flyer'], 'inside a word');
+  assert.deepEqual(matching(game, { text: 'bosch', station: null }), ['Inland Mail'], "'s-Hertogenbosch");
   assert.deepEqual(matching(game, { text: 'haag', station: null }), ['Inland Mail']);
-  assert.deepEqual(matching(game, { text: 'rich', station: null }), [], 'not inside a word');
+});
+
+test('the text: within one name (the train\'s, or one station\'s), not spread over several', () => {
+  const { game } = fourTowns();
+  assert.deepEqual(matching(game, { text: 'zurichnewyork', station: null }), [], 'both on its route, but no one name has it all');
 });
 
 test('the station: on the route', () => {
@@ -64,4 +73,14 @@ test('the text and the station both set: a train must match both', () => {
   assert.deepEqual(matching(game, { text: 'coast', station: byTown('New York') }), ['Coastal Flyer']);
   assert.deepEqual(matching(game, { text: 'inland', station: byTown('New York') }), []);
   assert.deepEqual(matching(game, { text: 'york', station: byTown('Den Haag') }), []);
+});
+
+test('a number: as any other text (its own number in a train\'s name, and the one in its engine\'s)', () => {
+  const { game, coastal, inland } = fourTowns();
+  coastal.name = 'No. 2 Locomotion No. 1'; inland.name = 'No. 12 Rocket';
+  assert.deepEqual(matching(game, { text: '2', station: null }), ['No. 2 Locomotion No. 1', 'No. 12 Rocket']);
+  assert.deepEqual(matching(game, { text: '1', station: null }), ['No. 2 Locomotion No. 1', 'No. 12 Rocket'], 'the engine\'s No. 1 too');
+  assert.deepEqual(matching(game, { text: '12', station: null }), ['No. 12 Rocket']);
+  inland.name = 'Night Mail'; // (renamed: its number gone with it)
+  assert.deepEqual(matching(game, { text: '12', station: null }), []);
 });
