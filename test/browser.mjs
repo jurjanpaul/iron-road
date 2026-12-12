@@ -135,7 +135,11 @@ export const planOnPage = page => page.$$eval('#modal .plan-stop', lis => lis.ma
 export async function pickTrain(page, id) {
   await page.click('#trains-btn');
   await page.waitForSelector('#modal .trains-sheet');
-  if (id !== undefined) await page.click(`#modal .train-list [data-train="${id}"]`);
+  if (id === undefined) return;
+  await page.click(`#modal .train-list [data-train="${id}"]`);
+  // (then in focus: the panel shows it once drawn again, a frame later)
+  await page.waitForFunction(id => document.getElementById('focus-kind').textContent === 'Train'
+    && document.getElementById('focus-name').textContent === window.__game.game.trains.find(train => train.id === id)?.name, id);
 }
 
 // Where a map square is on the page now (its middle; with { corner: true }, its top-left corner), for clicks and taps.

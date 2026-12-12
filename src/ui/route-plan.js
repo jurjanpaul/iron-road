@@ -9,13 +9,14 @@
 // just removed `dialog.undo`, what is tapped `dialog.tapped` ({ k, i }: i a wagon's place in its set, or 'engine').
 // click() takes the control's buttons and says if it took one; tap() a tap beside them; drag() starts a drag at a
 // stop's dot or handle, or at a wagon; hover() and unhover() show a name under the mouse.
-import { esc, byName } from './common.js';
-import { MAX_STOPS, MAX_CARS, callable, planProblem, openStations, trainSpeed, carsNeeded, wagonsNeeded, simplifyPlan } from '../game.js';
+import { esc } from './common.js';
+import { MAX_STOPS, MAX_CARS, planProblem, trainSpeed, carsNeeded, wagonsNeeded, simplifyPlan } from '../game.js';
 import { stopCargo } from '../plans.js';
 import { CARGO, economyOf } from '../economy.js';
-import { T, YOU } from '../world.js';
+import { T } from '../world.js';
 import { carArt, locoBackArt, cropArt } from '../render/carart.js';
-import { pickList, shades } from './pick-list.js';
+import { pickList } from './pick-list.js';
+import { stationChoices, findStation, firstStation } from './station-list.js';
 import { dragStop, dragWagon } from './route-drag.js';
 
 // The pictures: the band where wagons are drawn (an engine's chimney rises above it); in a row at most ROW_H pixels
@@ -30,8 +31,6 @@ const back = (stem = 0) => `<svg viewBox="0 0 29 ${33 + stem}" width="29" height
 // midway (in the row of the stop before; for the first stop, halfway down the arrow back, made STEM longer for it):
 // its flat point as wide as the line, placed from the line's own left, so the two meet pixel for pixel.
 const TRIANGLE = '<svg class="heading-tri" viewBox="0 0 15 10" width="15" height="10" aria-hidden="true"><path d="M0 0H15L9 10H6Z"/></svg>', STEM = 16;
-// a name as the station search compares it: without accents, in lower case ("ko" finds Königsberg)
-const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const art = cargo => cropArt(carArt(cargo, false), ...BAND);
 const pickPicture = cargo => { const picture = cropArt(carArt(cargo, true), ...BAND); return picture.replace('<svg ', `<svg width="${Math.round((picture.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
 // a name over a wagon or the engine (and the train's speed for the engine): tapped, with a × for a wagon (`off`); under
@@ -79,16 +78,11 @@ export function routePlan(game, dialog) {
   // stop already there, first "— no station —": removes it.
   function stationBox(k) {
     const ids = stops();
-    const choice = station => {
-      const at = ids.flatMap((id, j) => (id === station.id ? [j + 1] : []));
-      return `<li><button data-station-choice="${station.id}" data-name="${esc(plain(station.name))}" class="${station.id === ids[k] ? 'hl' : ''}">${esc(station.name)}${station.owner !== YOU ? ' <small>rate war</small>' : ''}${at.length ? `<span class="tag">stop ${at.join(', ')}</span>` : ''}</button></li>`;
-    };
-    const all = openStations(game).filter(station => callable(game, station)).sort(byName);
+    const tag = station => { const at = ids.flatMap((id, j) => (id === station.id ? [j + 1] : [])); return at.length ? `<span class="tag">stop ${at.join(', ')}</span>` : ''; };
     return pickList({
       cls: 'stations-pop', opener: k < ids.length ? `[data-pick-station='${k}']` : '[data-add-stop]',
       title: k < ids.length ? `Stop ${k + 1}: a station` : `Stop ${k + 1}: add a station`,
-      body: `<input name="find-station" type="search" placeholder="Find a station…" autocomplete="off" spellcheck="false">
-        <ul class="choices">${k < ids.length ? `<li><button class="no-station" data-unstop="${k}">— no station —</button></li>` : ''}${all.map(choice).join('')}</ul>`,
+      body: stationChoices(game, { chosen: ids[k], tag, first: k < ids.length ? `<li><button class="no-station" data-unstop="${k}">— no station —</button></li>` : '' }),
     });
   }
   // the kinds of wagon, with pictures, in one list A to Z; those that suit this stop's wagons (stopCargo: what the
@@ -172,19 +166,11 @@ export function routePlan(game, dialog) {
   }
   // The search field narrows the list of stations as you type; Enter takes the first left.
   function input(event) {
-    if (event.target.name !== 'find-station') return false;
-    const query = plain(event.target.value.trim());
-    for (const button of event.target.closest('.pick-pop').querySelectorAll('[data-station-choice]')) button.parentElement.hidden = query && !button.dataset.name.includes(query);
-    shades(event.target.closest('.pick-pop'));
-    return true;
+    return findStation(event);
   }
   function key(event) {
     if (event.key === 'Escape' && dialog.pick) { dialog.pick = null; event.stopPropagation(); return true; }
-    if (event.key === 'Enter' && event.target.name === 'find-station') {
-      const first = [...event.target.closest('.pick-pop').querySelectorAll('[data-station-choice]:not(:disabled)')].find(button => !button.parentElement.hidden);
-      first?.click();
-      return false;
-    }
+    firstStation(event);
     return false;
   }
 
