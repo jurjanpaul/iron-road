@@ -339,7 +339,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .level span { margin-left: 6px; font-style: italic; color: var(--cream-dim); }
 
 .intro-art { margin: 0 0 14px; line-height: 0; }
-.intro-art svg { width: 100%; height: auto; aspect-ratio: 560 / 210; display: block; }
+.intro-art svg { width: 100%; height: auto; aspect-ratio: 560 / 269; display: block; }
 /* the map: a choice of one, as radio buttons */
 .intro .maps { border: 0; padding: 0; margin: 14px 0 12px; display: grid; gap: 6px; text-align: left; } /* (the maps one under another) */
 /* each map's outline, softly behind the right of its option: a part of it, cut off by the option's edges */

@@ -65,6 +65,7 @@ assert.ok(await p.isChecked('[data-map="gb"] input'), 'Great Britain chosen');
 const layout = () => p.evaluate(() => ({ same: document.querySelector('.intro').dataset.mark === 'x', scroll: document.querySelector('#modal .sheet-body').scrollTop,
   begin: Math.round(document.querySelector('[data-begin]').getBoundingClientRect().top), maps: Math.round(document.querySelector('.maps').getBoundingClientRect().top) }));
 await p.evaluate(() => { document.querySelector('.intro').dataset.mark = 'x'; document.querySelector('#modal .sheet-body').scrollTop = 80; });
+await p.locator('[data-map="us"]').scrollIntoViewIfNeeded(); // (the click itself would otherwise scroll it into view)
 const before = await layout();
 await p.click('[data-map="us"]');
 assert.deepEqual(await layout(), before, 'the page stays put: not redrawn, not scrolled, nothing moved');

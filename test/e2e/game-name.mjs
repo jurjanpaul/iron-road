@@ -86,7 +86,10 @@ for (const vp of [{ viewport: { width: 1280, height: 900 } }, { viewport: { widt
   assert.ok(Math.abs(ink.cowcatcher - ink.road.right) <= 2, `the cowcatcher ends at ${ink.cowcatcher}, the d at ${ink.road.right}`);
   assert.ok(Math.abs(ink.wheels - ink.lowerRule) <= 1.5, `the wheels (to ${ink.wheels}) on the lower rule (from ${ink.lowerRule})`);
   const up = ink.ruleMiddle - ink.magnate.baseline, down = ink.road.top - ink.ruleMiddle, sizes = 0.7307 / 1.172;
-  assert.ok(down / up > sizes * 0.9 && down / up < sizes * 1.15, `the gaps ${up} above and ${down} below the rules in proportion to the lines (${(down / up).toFixed(2)})`);
+  // (allowing a pixel of rounding either way: where the title lands on a fraction of a pixel, the rules snap to a
+  // different pixel row than the letters)
+  const [least, most] = [(down - 1) / (up + 1), (down + 1) / (up - 1)];
+  assert.ok(most > sizes * 0.9 && least < sizes * 1.15, `the gaps ${up} above and ${down} below the rules in proportion to the lines (${(down / up).toFixed(2)})`);
   const at = await p.$eval('.intro .t-engine', e => e.getBoundingClientRect().x);
   await p.waitForTimeout(300);
   assert.equal(await p.$eval('.intro .t-engine', e => e.getBoundingClientRect().x), at, 'the engine stays in place');

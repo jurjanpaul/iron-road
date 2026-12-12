@@ -3,14 +3,15 @@
 // and carriages as the game draws them, the engine's wheels, rods and steam going. Then printed in sepia, in the
 // paper's inks, so the colour of the game itself comes as a surprise. Plain SVG; no images to load.
 import { locoArt, locoLeft } from './render/locoart.js';
-import { carArt } from './render/carart.js';
 import { ROOFS } from './render/house.js';
 import { LOCOS } from './rules.js';
 import { makeRng } from './rng.js';
 
-const W = 560, H = 210;
-const RAIL_Y = 178, SCALE = 0.6; // the line along the front, and the size of the train on it
+const W = 560, H = 269;
+const RAIL_Y = 238, SCALE = 1.8; // the line along the front, and the size of the train on it (nearly twice the game's)
+const DY = 16; // all the land is laid this much lower, under a taller sky
 const num = n => +n.toFixed(1);
+const fine = n => +n.toFixed(2); // for the small parts of figures and carriages
 
 // the map's colours (terrain.js, house.js), and the morning's
 const GRASS = ['#b3bd6c', '#7f9f4c', '#d2c07a', '#99ad5a', '#a9b866']; // dry, lush, ripe, between
@@ -34,11 +35,11 @@ const strip = (ridge, x0, x1, top, bottom) =>
   `${line(sample(x => ridge(x) + top, x0, x1))} ${line(sample(x => ridge(x) + bottom, x0, x1).reverse()).replace(/^M/, 'L')} Z`;
 
 // ---------- the land ----------
-const farRidge = x => 80 + 7 * Math.sin(x / 61) + 4 * Math.sin(x / 23 + 1);
-const nearRidge = x => 94 + 6 * Math.sin(x / 47 + 2) + 3 * Math.sin(x / 17);
-const leftHill = x => 101 + 0.0009 * (x - 118) ** 2 + 2.5 * Math.sin(x / 19);
-const rightHill = x => 97 + 0.0011 * (x - 472) ** 2 + 2 * Math.sin(x / 23 + 1);
-const valley = x => 146 + 2 * Math.sin(x / 70);
+const farRidge = x => DY + 80 + 7 * Math.sin(x / 61) + 4 * Math.sin(x / 23 + 1);
+const nearRidge = x => DY + 94 + 6 * Math.sin(x / 47 + 2) + 3 * Math.sin(x / 17);
+const leftHill = x => DY + 101 + 0.0009 * (x - 118) ** 2 + 2.5 * Math.sin(x / 19);
+const rightHill = x => DY + 97 + 0.0011 * (x - 472) ** 2 + 2 * Math.sin(x / 23 + 1);
+const valley = x => DY + 146 + 2 * Math.sin(x / 70);
 
 // a hillside of fields: bands that follow the ridge, each cut into fields of the map's grass colours, hedged
 function fields(ridge, x0, x1, rng) {
@@ -97,16 +98,6 @@ function church(x, ground) {
 }
 
 
-// the river, out from under the viaduct and down the valley to the left
-function river() {
-  const centre = [[296, 145], [282, 149], [250, 153], [210, 156], [160, 158], [100, 160], [40, 161], [-10, 162]];
-  const width = [2, 3, 4.5, 6, 7.5, 9, 10, 11];
-  const edge = sign => centre.map(([x, y], i) => [x, y + (sign * width[i]) / 2]);
-  const shape = `${line(edge(-1))} ${line(edge(1).reverse()).replace(/^M/, 'L')} Z`;
-  const glints = [[230, 155, 10], [150, 158, 14], [70, 160, 16], [190, 157.5, 7], [110, 160.5, 9]]
-    .map(([x, y, w]) => `M${x} ${y} h${w}`).join(' ');
-  return `<path d="${shape}" fill="url(#hero-water)"/><path d="${glints}" stroke="#e3f0ea" stroke-width="0.9" stroke-linecap="round" opacity="0.75"/>`;
-}
 
 
 // ---------- the train ----------
@@ -116,20 +107,262 @@ const nest = (svg, x, w, viewBox) =>
   svg.replace(/^<svg xmlns="[^"]+" viewBox="[^"]+"/, `<svg x="${num(x)}" y="${num(RAIL_Y - 70 * SCALE)}" width="${num(w * SCALE)}" height="${num(80 * SCALE)}" viewBox="${viewBox}" aria-hidden="true"`)
     .replace(/^(<svg[^>]*?) role="img"/, '$1').replace(/^(<svg[^>]*?) aria-label="[^"]*"/, '$1');
 
-function train(back) {
-  let x = back, parts = '';
-  for (const type of ['mail', 'passengers', 'passengers']) { // from the back
-    const art = carArt(type, true), w = +art.match(/viewBox="0 0 ([\d.]+) 80"/)[1];
-    parts += nest(art, x, w, `0 0 ${w} 80`);
-    x += w * SCALE;
-    parts += `<rect x="${num(x - 0.5)}" y="${num(RAIL_Y - 12.4 * SCALE)}" width="2.2" height="1.2" fill="#1a1816"/>`;
-    x += 1.2;
-  }
-  const engine = LOCOS.find(loco => loco.id === 'american'), left = locoLeft(engine);
-  const art = locoArt(engine, { moving: true, rail: false });
-  const [, cx, cy] = art.match(/class="steam" cx="([\d.]+)" cy="([\d.]+)"/).map(Number);
-  return { svg: parts + nest(art, x, 200 - left, `${left} 0 ${200 - left} 80`), chimney: [x + (cx - left) * SCALE, RAIL_Y - 70 * SCALE + cy * SCALE] };
+// ---------- people, in the manner of a ligne-claire album: clean outlines, flat colours, a touch of caricature ----------
+const LINE = '#141210';
+const ink = width => `stroke="${LINE}" stroke-width="${fine(width)}" stroke-linejoin="round"`;
+const SKIN = '#efcfa6';
+
+// A head in profile, looking ahead (+x), r its half-height: one outline from the back of the head over the crown and
+// forehead, down the brow and the nose, over the lips and the chin, along the jaw and down the neck; an ear, an eye
+// under its brow. Character in a few numbers: the nose's length and droop, the chin's jut, a jowl.
+function head(cx, cy, r, { skin = SKIN, nose = 1, droop = 0, chin = 1, jowl = 0 } = {}) {
+  const at = (x, y) => `${fine(cx + x * r)} ${fine(cy + y * r)}`;
+  const line = r * 0.11;
+  const outline = `M${at(-0.92, 0.2)} C${at(-1.02, -0.68)} ${at(-0.35, -1.04)} ${at(0.22, -0.99)}`
+    + ` C${at(0.58, -0.94)} ${at(0.78, -0.62)} ${at(0.74, -0.3)}`
+    + ` L${at(0.72 + 0.36 * nose, 0.1 + 0.1 * droop)} L${at(0.79, 0.27)}`
+    + ` Q${at(0.88, 0.35)} ${at(0.8, 0.45)} Q${at(0.86, 0.53)} ${at(0.77, 0.61)}`
+    + ` Q${at(0.66 + 0.1 * chin, 0.76)} ${at(0.56 + 0.06 * chin, 0.88 + 0.06 * jowl)}`
+    + ` Q${at(0.3, 1.02 + 0.12 * jowl)} ${at(0.12, 0.99)} L${at(0.18, 1.4)} L${at(-0.5, 1.4)} L${at(-0.52, 0.86)} Q${at(-0.82, 0.62)} ${at(-0.92, 0.2)} Z`;
+  return `<path d="${outline}" fill="${skin}" ${ink(line)}/>`
+    + `<path d="M${at(-0.06, -0.14)} C${at(-0.42, -0.16)} ${at(-0.44, 0.3)} ${at(-0.1, 0.3)}" fill="none" ${ink(line * 0.85)}/>`
+    + `<path d="M${at(0.3, -0.38)} Q${at(0.48, -0.47)} ${at(0.66, -0.37)}" fill="none" ${ink(line * 0.9)}/>`
+    + `<circle cx="${fine(cx + 0.48 * r)}" cy="${fine(cy - 0.16 * r)}" r="${fine(r * 0.09)}" fill="${LINE}"/>`;
 }
+// over the neck: a coat to y `bottom`, a white collar, and a tie or a bow
+const dressed = (cx, cy, r, bottom, coat, { tie = null } = {}) =>
+  `<path d="M${fine(cx - r * 1.75)} ${fine(bottom)} C${fine(cx - r * 1.7)} ${fine(cy + r * 1.35)} ${fine(cx - r * 0.9)} ${fine(cy + r * 1.12)} ${fine(cx - r * 0.2)} ${fine(cy + r * 1.12)} L${fine(cx + r * 0.6)} ${fine(cy + r * 1.12)} C${fine(cx + r * 1.2)} ${fine(cy + r * 1.2)} ${fine(cx + r * 1.65)} ${fine(cy + r * 1.5)} ${fine(cx + r * 1.65)} ${fine(bottom)} Z" fill="${coat}" ${ink(r * 0.11)}/>`
+  + `<path d="M${fine(cx - r * 0.05)} ${fine(cy + r * 1.08)} L${fine(cx + r * 0.42)} ${fine(cy + r * 1.06)} L${fine(cx + r * 0.3)} ${fine(cy + r * 1.42)} Z" fill="#f6f1e4" ${ink(r * 0.08)}/>`
+  + `<path d="M${fine(cx + r * 0.55)} ${fine(cy + r * 1.2)} L${fine(cx + r * 0.2)} ${fine(cy + r * 1.95)}" ${ink(r * 0.07)}/>` // the lapel
+  + (tie === 'bow' ? `<path d="M${fine(cx + r * 0.12)} ${fine(cy + r * 1.24)} l${fine(r * 0.32)} ${fine(-r * 0.16)} v${fine(r * 0.34)} Z M${fine(cx + r * 0.12)} ${fine(cy + r * 1.24)} l${fine(-r * 0.3)} ${fine(-r * 0.15)} v${fine(r * 0.32)} Z" fill="${LINE}"/>`
+    : tie ? `<path d="M${fine(cx + r * 0.12)} ${fine(cy + r * 1.2)} l${fine(r * 0.12)} ${fine(r * 0.12)} l${fine(-r * 0.05)} ${fine(r * 0.6)} l${fine(-r * 0.12)} ${fine(-r * 0.1)} Z" fill="${tie}" ${ink(r * 0.06)}/>` : '');
+// hair, and the hats over it (the top of the head at y - r)
+const HAIR = {
+  short: (cx, cy, r, colour = '#5a3e26') => `<path d="M${fine(cx + r * 0.5)} ${fine(cy - r * 0.86)} C${fine(cx + r * 0.1)} ${fine(cy - r * 1.18)} ${fine(cx - r * 0.95)} ${fine(cy - r * 1.02)} ${fine(cx - r * 0.98)} ${fine(cy + r * 0.05)} L${fine(cx - r * 0.66)} ${fine(cy + r * 0.62)} Q${fine(cx - r * 0.4)} ${fine(cy + r * 0.1)} ${fine(cx - r * 0.3)} ${fine(cy - r * 0.28)} Q${fine(cx + r * 0.05)} ${fine(cy - r * 0.62)} ${fine(cx + r * 0.5)} ${fine(cy - r * 0.86)} Z" fill="${colour}" ${ink(r * 0.1)}/>`,
+  quiff: (cx, cy, r) => HAIR.short(cx, cy, r, '#c9a060') + `<path d="M${fine(cx + r * 0.15)} ${fine(cy - r * 0.95)} C${fine(cx + r * 0.25)} ${fine(cy - r * 1.6)} ${fine(cx + r * 0.8)} ${fine(cy - r * 1.55)} ${fine(cx + r * 0.72)} ${fine(cy - r * 1.05)} C${fine(cx + r * 0.6)} ${fine(cy - r * 1.3)} ${fine(cx + r * 0.4)} ${fine(cy - r * 1.2)} ${fine(cx + r * 0.38)} ${fine(cy - r * 0.92)} Z" fill="#c9a060" ${ink(r * 0.1)}/>`,
+  bun: (cx, cy, r) => HAIR.short(cx, cy, r, '#4a3220') + `<circle cx="${fine(cx - r * 0.95)}" cy="${fine(cy - r * 0.55)}" r="${fine(r * 0.42)}" fill="#4a3220" ${ink(r * 0.1)}/>`,
+};
+const HATS = {
+  topper: (cx, cy, r) => `<path d="M${fine(cx - r * 0.78)} ${fine(cy - r * 0.86)} L${fine(cx - r * 0.7)} ${fine(cy - r * 2.55)} L${fine(cx + r * 0.74)} ${fine(cy - r * 2.6)} L${fine(cx + r * 0.78)} ${fine(cy - r * 0.86)} Z" fill="#2a2622" ${ink(r * 0.11)}/>`
+    + `<path d="M${fine(cx - r * 0.72)} ${fine(cy - r * 1.15)} H${fine(cx + r * 0.76)}" stroke="#6a5a4a" stroke-width="${fine(r * 0.18)}"/>`
+    + `<path d="M${fine(cx - r * 1.22)} ${fine(cy - r * 0.72)} Q${fine(cx)} ${fine(cy - r * 1.02)} ${fine(cx + r * 1.22)} ${fine(cy - r * 0.78)}" fill="none" stroke="#2a2622" stroke-width="${fine(r * 0.3)}" stroke-linecap="round"/>`,
+  bowler: (cx, cy, r) => `<path d="M${fine(cx - r * 0.92)} ${fine(cy - r * 0.62)} C${fine(cx - r * 0.95)} ${fine(cy - r * 1.95)} ${fine(cx + r * 0.95)} ${fine(cy - r * 1.95)} ${fine(cx + r * 0.92)} ${fine(cy - r * 0.62)} Z" fill="#3a2e24" ${ink(r * 0.11)}/>`
+    + `<path d="M${fine(cx - r * 1.2)} ${fine(cy - r * 0.62)} Q${fine(cx)} ${fine(cy - r * 0.82)} ${fine(cx + r * 1.22)} ${fine(cy - r * 0.56)}" fill="none" stroke="#3a2e24" stroke-width="${fine(r * 0.26)}" stroke-linecap="round"/>`,
+  cap: (cx, cy, r, colour = '#3a4654') => `<path d="M${fine(cx - r * 0.98)} ${fine(cy - r * 0.32)} C${fine(cx - r * 1.05)} ${fine(cy - r * 1.42)} ${fine(cx + r * 0.85)} ${fine(cy - r * 1.42)} ${fine(cx + r * 0.88)} ${fine(cy - r * 0.48)} L${fine(cx + r * 1.62)} ${fine(cy - r * 0.32)} Q${fine(cx + r * 1.1)} ${fine(cy - r * 0.12)} ${fine(cx + r * 0.6)} ${fine(cy - r * 0.26)} Z" fill="${colour}" ${ink(r * 0.11)}/>`,
+  bonnet: (cx, cy, r) => `<path d="M${fine(cx + r * 0.62)} ${fine(cy - r * 1.02)} C${fine(cx - r * 0.5)} ${fine(cy - r * 1.75)} ${fine(cx - r * 1.75)} ${fine(cy - r * 0.75)} ${fine(cx - r * 1.3)} ${fine(cy + r * 0.95)} L${fine(cx - r * 0.62)} ${fine(cy + r * 0.72)} C${fine(cx - r * 0.85)} ${fine(cy - r * 0.35)} ${fine(cx - r * 0.1)} ${fine(cy - r * 0.95)} ${fine(cx + r * 0.78)} ${fine(cy - r * 0.62)} Z" fill="#c9a24a" ${ink(r * 0.11)}/>`
+    + `<path d="M${fine(cx - r * 0.75)} ${fine(cy + r * 0.78)} q${fine(r * 0.55)} ${fine(r * 0.55)} ${fine(r * 1.05)} ${fine(r * 0.3)}" fill="none" stroke="#a33a2a" stroke-width="${fine(r * 0.2)}" stroke-linecap="round"/>`,
+};
+const moustache = (cx, cy, r, { walrus = false } = {}) => walrus
+  ? `<path d="M${fine(cx + r * 0.52)} ${fine(cy + r * 0.24)} Q${fine(cx + r * 0.95)} ${fine(cy + r * 0.18)} ${fine(cx + r * 0.96)} ${fine(cy + r * 0.5)} Q${fine(cx + r * 0.7)} ${fine(cy + r * 0.42)} ${fine(cx + r * 0.42)} ${fine(cy + r * 0.56)} Z" fill="#6a5a4a" ${ink(r * 0.07)}/>`
+  : `<path d="M${fine(cx + r * 0.58)} ${fine(cy + r * 0.28)} Q${fine(cx + r * 0.85)} ${fine(cy + r * 0.25)} ${fine(cx + r * 0.88)} ${fine(cy + r * 0.38)} Q${fine(cx + r * 0.7)} ${fine(cy + r * 0.38)} ${fine(cx + r * 0.52)} ${fine(cy + r * 0.42)} Z" fill="#4a3424" ${ink(r * 0.06)}/>`;
+const spectacles = (cx, cy, r) => `<circle cx="${fine(cx + r * 0.5)}" cy="${fine(cy - r * 0.15)}" r="${fine(r * 0.2)}" fill="none" ${ink(r * 0.06)}/><path d="M${fine(cx + r * 0.3)} ${fine(cy - r * 0.15)} L${fine(cx - r * 0.1)} ${fine(cy - r * 0.08)}" ${ink(r * 0.05)}/>`;
+
+// the passengers, each a character (a passenger's head at x, y, half-height r; seated, shown to the chest)
+const PASSENGERS = {
+  gentleman: (x, y, r) => head(x, y, r, { nose: 1.35, droop: 0.4 }) + moustache(x, y, r, { walrus: true }) + dressed(x, y, r, y + r * 2.6, '#2f3a44', { tie: 'bow' }) + HATS.topper(x, y, r),
+  lady: (x, y, r) => HAIR.short(x, y, r, '#5a3a22') + head(x, y, r, { nose: 0.75, chin: 0.9 }) + dressed(x, y, r, y + r * 2.6, '#7a3a4a') + HATS.bonnet(x, y, r),
+  clerk: (x, y, r) => head(x, y, r, { nose: 1.05, droop: 0.15, jowl: 1 }) + spectacles(x, y, r) + dressed(x, y, r, y + r * 2.6, '#4a4a3a', { tie: '#7a2a20' }) + HATS.bowler(x, y, r),
+  boy: (x, y, r) => HAIR.quiff(x, y + r * 0.4, r * 0.85) + head(x, y + r * 0.4, r * 0.85, { nose: 0.55, chin: 0.85 }) + dressed(x, y + r * 0.4, r * 0.85, y + r * 2.6, '#3a5a6a'),
+  reader: (x, y, r) => head(x, y, r, { nose: 1.2, droop: 0.1 }) + moustache(x, y, r) + dressed(x, y, r, y + r * 2.6, '#3a3430', { tie: '#2a2622' }) + HATS.bowler(x, y, r)
+    + `<path d="M${fine(x + r * 0.95)} ${fine(y + r * 0.25)} l${fine(r * 1.4)} ${fine(-r * 0.45)} l${fine(r * 0.35)} ${fine(r * 2.3)} l${fine(-r * 1.5)} ${fine(r * 0.25)} Z" fill="#f4efe0" ${ink(r * 0.1)}/>`
+    + `<path d="M${fine(x + r * 1.2)} ${fine(y + r * 0.65)} l${fine(r * 0.9)} ${fine(-r * 0.28)} M${fine(x + r * 1.25)} ${fine(y + r * 1.1)} l${fine(r * 0.9)} ${fine(-r * 0.28)} M${fine(x + r * 1.3)} ${fine(y + r * 1.55)} l${fine(r * 0.9)} ${fine(-r * 0.28)}" ${ink(r * 0.07)}/>`, // his newspaper
+  waver: (x, y, r) => HAIR.bun(x, y, r) + head(x, y, r, { nose: 0.7, chin: 0.9 }) + dressed(x, y, r, y + r * 2.6, '#5a6a3a'),
+  nobody: () => '',
+};
+// what reaches out of the window, drawn over its frame: the waver's arm and her handkerchief
+const REACHING = {
+  waver: (x, y, r) => [[LINE, r * 0.82], ['#5a6a3a', r * 0.6]].map(([colour, width]) => // a sleeve, outlined
+    `<path d="M${fine(x - r * 0.9)} ${fine(y + r * 1.7)} Q${fine(x - r * 2.2)} ${fine(y + r * 0.5)} ${fine(x - r * 2.6)} ${fine(y - r * 1.3)}" fill="none" stroke="${colour}" stroke-width="${fine(width)}" stroke-linecap="round"/>`).join('')
+    + `<circle cx="${fine(x - r * 2.65)}" cy="${fine(y - r * 1.5)}" r="${fine(r * 0.32)}" fill="${SKIN}" ${ink(r * 0.09)}/>`
+    + `<path d="M${fine(x - r * 2.8)} ${fine(y - r * 1.7)} q${fine(-r * 0.9)} ${fine(-r * 0.55)} ${fine(-r * 1.65)} ${fine(r * 0.05)} q${fine(r * 0.5)} ${fine(r * 0.15)} ${fine(r * 0.62)} ${fine(r * 0.78)} Z" fill="#fbf8f0" ${ink(r * 0.09)}/>`,
+};
+
+// ---------- the magnate ----------
+// The owner of all of it, standing in front of his train and smiling at us, seen from the chest up, a gentleman of the
+// 1870s: a tall silk hat, grey hair and mutton-chop whiskers, a neat moustache; a high wing collar and black silk tie
+// with a gold pin; a black frock coat open over a figured waistcoat stretched over a prosperous front, a gold watch
+// chain across it. One hand grips his lapel, the other is on his hip, its elbow out.
+// Drawn facing us, centred on x 0, from y 0 (his waist, below the picture's edge) up; some 170 high, his head
+// (chin to crown) 46.
+const WHISKERS = '#9a8f82', COAT = '#2e2a2c', SLEEVE = '#3a3538', COAT_FOLD = '#4a4448', LAPEL = '#3e383c', VEST = '#9a7a44', VEST_FIGURE = '#6a5226', GREY = '#b4aa9e', GREY_LINE = '#857a6e', GOLD = '#d9b44a', SHIRT = '#f6f1e4';
+const mirrored = svg => `${svg}<g transform="scale(-1 1)">${svg}</g>`; // drawn for his right side (our left), and again for his left
+function magnate() {
+  const line = 1.1;
+  // the body: from the collar the shoulders slope out to the points of the shoulders; the sides drop under the arms
+  const coat = `<path d="M-45 8 L-44 -70 C-46 -78 -48 -82 -50 -84 C-40 -92 -26 -97 -12 -100 L12 -100 C26 -97 40 -92 50 -84 C48 -82 46 -78 44 -70 L45 8 Z" fill="${COAT}" ${ink(line)}/>`;
+  // his left arm (on our right) akimbo: the elbow out, the hand on his hip below the picture's edge, the grass showing
+  // between his arm and his side
+  const akimbo = `<path d="M50 -84 C60 -80 68 -66 73 -48 C75.4 -40 77.4 -32 77 -26 C76.6 -20 73 -15 70 -12 L60 8 L47 8 L61.6 -30 C57 -44 50 -58 44 -70 C44.4 -77 46 -82 50 -84 Z" fill="${SLEEVE}" ${ink(line)}/>`
+    + `<path d="M58 -66 C62 -58 65 -50 67 -42 M70 -32 Q66 -28 66.4 -22 M72.4 -22 L64 -4" fill="none" stroke="${COAT_FOLD}" stroke-width="1" stroke-linecap="round"/>`;
+  const vest = `<path d="M-10 -97 L10 -97 C18 -72 28 -40 30 8 L-30 8 C-28 -40 -18 -72 -10 -97 Z" fill="${VEST}" ${ink(line)}/>`
+    + [[-6, -78], [5, -74], [-9, -62], [3, -58], [11, -54], [-14, -46], [-4, -42], [8, -38], [16, -32], [-18, -26], [-8, -22], [5, -18], [15, -12], [-22, -8], [-12, -4]]
+      .map(([x, y]) => `<path d="M${x} ${y} l2 2 m0 -2 l-2 2" stroke="${VEST_FIGURE}" stroke-width="0.6"/>`).join('') // its figure
+    + [-84, -72, -60, -48, -36, -24, -12].map(y => `<circle cx="0" cy="${y}" r="1.2" fill="${LINE}"/>`).join('')
+    + `<path d="M-20 -40 Q-10 -30 0 -47 Q10 -30 20 -40" fill="none" stroke="${GOLD}" stroke-width="1.1"/><path d="M0 -46 v5" stroke="${GOLD}" stroke-width="0.8"/><circle cx="0" cy="-39.4" r="1.9" fill="${GOLD}" ${ink(0.5)}/>`; // the watch chain, pocket to pocket, and its fob
+  const lapels = mirrored(`<path d="M-10 -99 L-23 -94 L-19 -86 L-24 -83 L-16 -60 C-14 -74 -12 -87 -10 -99 Z" fill="${LAPEL}" ${ink(line)}/><path d="M-11.6 -96 L-21 -92.6" stroke="#6a6266" stroke-width="0.9"/>`
+    + `<path d="M-16 -60 C-21 -40 -26 -18 -29 8" fill="none" ${ink(line)}/><circle cx="-21.6" cy="-40" r="1.2" fill="${COAT_FOLD}"/><circle cx="-25" cy="-22" r="1.2" fill="${COAT_FOLD}"/>`); // the open fronts and their buttons
+  const neck = `<path d="M-9.6 -112 L-9.8 -97 L9.8 -97 L9.6 -112 Z" fill="${SKIN}" ${ink(line)}/><path d="M-4 -103 Q0 -101.4 4 -103" fill="none" ${ink(0.5)}/>`;
+  const collar = `<path d="M-11 -102.4 Q0 -100.4 11 -102.4 L11.4 -95.6 Q0 -94 -11.4 -95.6 Z" fill="${SHIRT}" ${ink(line * 0.8)}/>`
+    + mirrored(`<path d="M-1 -101.2 L-6.4 -101.8 L-4.2 -97.6 Z" fill="${SHIRT}" ${ink(line * 0.7)}/>`) // the wings, turned down
+    + mirrored(`<path d="M0 -95.6 C-3 -98 -6.6 -98.2 -7.6 -95.6 C-6.6 -93 -3 -93.2 0 -95.6 Z" fill="${LINE}"/>`) + `<circle cx="0" cy="-95.6" r="1.3" fill="${GOLD}" ${ink(0.4)}/>`; // the tie and its pin
+  const edge = y => -10 - 6 * (y + 99) / 39; // the lapel's front edge, roughly
+  const knuckles = [[-24.4, -84.4], [-23.2, -80.1], [-22, -75.9], [-20.8, -71.6], [-19.4, -67.4]];
+  const fingers = knuckles.slice(0, 4).map(([ax, ay], k) => {
+    const [bx, by] = knuckles[k + 1], ea = edge(ay) + 0.8, eb = edge(by) + 0.8, bulge = 3.6 - k * 0.4;
+    return `<path d="M${fine(ax)} ${fine(ay)} L${fine(ea)} ${fine(ay + 0.3)} Q${fine((ea + eb) / 2 + bulge)} ${fine((ay + by) / 2)} ${fine(eb)} ${fine(by - 0.3)} L${fine(bx)} ${fine(by)} Z" fill="${SKIN}" ${ink(0.6)}/>`;
+  }).join('');
+  // his right arm (on our left): the upper arm at his side, bent at the elbow, the forearm rising across his chest to
+  // the hand that holds his lapel; knuckles out, the fingers over the lapel and curled round its edge
+  const grip = `<path d="M-50 -84 C-57 -78 -59.4 -64 -58.4 -50 C-58 -41 -55 -32 -48 -31 C-45 -30.6 -43 -32 -42 -34 L-28 -61 L-34 -69 L-46.4 -52 C-44.4 -58 -43 -64 -42.4 -70 C-42 -76 -45.4 -82 -50 -84 Z" fill="${SLEEVE}" ${ink(line)}/>`
+    + `<path d="M-52.6 -66 C-53.4 -58 -53 -50 -51 -43 M-49.4 -38 Q-46 -36.6 -44.4 -40 M-40 -44 L-35.4 -51.6" fill="none" stroke="${COAT_FOLD}" stroke-width="1" stroke-linecap="round"/>` // folds at the elbow, along the forearm
+    + `<path d="M-34 -69 L-28 -61 L-26.6 -63 L-32.6 -71 Z" fill="${SHIRT}" ${ink(line * 0.7)}/>` // a cuff
+    + `<path d="M-32.6 -71 L-24.4 -84.4 C-22.4 -84.8 -20.6 -80 -19.4 -67.4 L-26.6 -63 Z" fill="${SKIN}" ${ink(line * 0.8)}/>` // the back of his hand
+    + `<path d="M${fine(edge(-84) + 1)} -82 Q${fine(edge(-76) + 6)} -76 ${fine(edge(-67) + 2)} -64.6 L${fine(edge(-67) - 1)} -66 Z" fill="${LINE}" opacity="0.35"/>` // their shadow on his waistcoat
+    + fingers + `<path d="M-24.2 -82.8 q1.6 1.2 1.2 3 M-22.8 -78.4 q1.6 1.2 1.2 3 M-21.6 -74.2 q1.4 1.2 1.1 2.8" fill="none" ${ink(0.5)}/>`; // knuckles
+  const face = mirrored(`<path d="M-15.6 -126.6 C-20.6 -129.6 -22 -121 -19 -116.4 C-18 -115 -16.6 -115 -15.6 -116" fill="${SKIN}" ${ink(line)}/><path d="M-17.6 -124.6 q-2 2.4 -0.6 5.4" fill="none" ${ink(0.5)}/>`) // ears
+    + `<path d="M-15.6 -140 C-17 -131 -17.4 -121 -16.2 -114.6 C-14.8 -108 -8.8 -103.6 0 -103.6 C8.8 -103.6 14.8 -108 16.2 -114.6 C17.4 -121 17 -131 15.6 -140 Z" fill="${SKIN}" ${ink(line)}/>` // the face; the hat hides its top
+    + mirrored(`<path d="M-15.6 -139 C-17 -132 -17.4 -124 -16.6 -118 C-16.2 -113.6 -14.6 -110 -12 -109.4 C-9.6 -109 -8.6 -111.4 -9 -113.6 C-9.6 -117.4 -11.6 -120 -12.6 -125 C-13 -129 -12.8 -134 -12.2 -139 Z" fill="${WHISKERS}" ${ink(line * 0.8)}/>`
+      + `<path d="M-14.8 -132 q-0.6 5 0 9 M-14.6 -120 q0.6 4 3 7.4 M-12.4 -119 q0.8 2.6 2.4 4.6" fill="none" stroke="${GREY_LINE}" stroke-width="0.5"/>`) // grey hair over the temples, down into mutton-chop whiskers
+    + `<path d="M-10.4 -131.4 Q-7 -133.6 -3.2 -132" fill="none" stroke="${GREY_LINE}" stroke-width="1.5" stroke-linecap="round"/>`
+    + `<path d="M3.2 -132.6 Q7.4 -135.8 10.8 -133" fill="none" stroke="${GREY_LINE}" stroke-width="1.5" stroke-linecap="round"/>` // brows, one raised: he is enjoying this
+    + mirrored(`<path d="M-9.4 -127.2 Q-6.6 -129.2 -3.8 -127.4" fill="none" ${ink(0.8)}/><circle cx="-6.6" cy="-126.8" r="1.3" fill="${LINE}"/><circle cx="-6.1" cy="-127.3" r="0.42" fill="#fffdf4"/><path d="M-8.8 -125 Q-6.6 -124.2 -4.4 -125" fill="none" ${ink(0.4)}/>`) // eyes, open and amused
+    + `<path d="M-1.4 -129 C-1.8 -124 -2.4 -120 -3 -117.6" fill="none" ${ink(0.6)}/>` // the nose, lit from our right
+    + `<path d="M-4 -117 Q-2.6 -115.2 -1 -116 Q0 -115.2 1 -116 Q2.6 -115.2 4 -117" fill="none" ${ink(0.7)}/>`
+    + mirrored(`<path d="M-4.6 -115.8 Q-10.4 -114.6 -11 -111" fill="none" ${ink(0.45)}/><path d="M-10.4 -113.8 q-1.2 0.4 -1.6 1.6" fill="none" ${ink(0.6)}/><path d="M-12 -120.6 Q-10 -118.4 -7.6 -118.8" fill="none" ${ink(0.4)}/>`) // smile lines, the cheeks lifted
+    // his mouth, open in a laugh just under the moustache, drawn the ligne-claire way: one outline, a band of upper
+    // teeth, the dark of the mouth, the tongue and just the edge of the lower teeth, and a line for the lower lip
+    + `<path d="M-9.2 -112.8 Q0 -111.4 9.2 -112.8 Q6.4 -105.6 0 -105.4 Q-6.4 -105.6 -9.2 -112.8 Z" fill="#5a2420" ${ink(0.7)}/>`
+    + `<path d="M-8.4 -112.6 Q0 -111.2 8.4 -112.6 Q8 -111.6 7.6 -110.8 Q0 -109.8 -7.6 -110.8 Q-8 -111.6 -8.4 -112.6 Z" fill="${SHIRT}"/>`
+    + `<path d="M-5.4 -106.8 Q0 -109.6 5.4 -106.8 Q0 -105.6 -5.4 -106.8 Z" fill="#a8564a"/>` // the tongue
+    + `<path d="M-4.4 -106.4 Q0 -107.2 4.4 -106.4 Q2.4 -105.6 0 -105.6 Q-2.4 -105.6 -4.4 -106.4 Z" fill="${SHIRT}"/>` // the edge of the lower teeth
+    + `<path d="M-5 -103.4 Q0 -102 5 -103.4" fill="none" ${ink(0.55)}/><path d="M-2.4 -101.6 Q0 -101 2.4 -101.6" fill="none" stroke="#d8b890" stroke-width="0.8"/>` // the lower lip, and the light under it
+    + mirrored(`<path d="M0 -115 C-3 -116.4 -8 -115.8 -10.8 -111.6 C-7.8 -112.6 -3.8 -112.8 0 -112.4 Z" fill="${WHISKERS}" ${ink(0.7)}/><path d="M-2 -114.2 l-1 1.4 M-4.4 -114.2 l-1.2 1.4 M-6.6 -113.2 l-1 1.2" stroke="${GREY_LINE}" stroke-width="0.4"/>`); // a neat moustache
+  const hat = `<g transform="rotate(-4 0 -138)">`
+    + `<path d="M-15.6 -138 L-17.2 -170 C-6 -172.4 6 -172.4 17.2 -170 L15.6 -138 Z" fill="#1e1c1e" ${ink(line)}/>`
+    + `<path d="M-15.8 -141.6 L15.8 -141.6 L16.1 -147 L-16.1 -147 Z" fill="#4a4448"/>` // the band
+    + `<path d="M-9.6 -150 L-10.6 -166" stroke="#7a7478" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>` // the sheen of the silk
+    + `<path d="M-24 -142 Q-21 -135.8 -12 -136.6 L12 -136.6 Q21 -135.8 24 -142 Q19 -138.8 0 -139 Q-19 -138.8 -24 -142 Z" fill="#1e1c1e" ${ink(line)}/></g>`; // its curled brim, low over his brows
+  // To lift him off the train behind him (which is drawn a little lighter, too): a heavier contour around the whole of
+  // him, as a foreground figure has in ligne claire.
+  const head = (inner, outer = '') => `<g transform="translate(0 -97) scale(1.12) translate(0 97)">${outer}<g transform="rotate(-3 0 -104)">${inner}</g></g>`;
+  const contour = `<g fill="${LINE}" stroke="${LINE}" stroke-width="3.4" stroke-linejoin="round">`
+    + ['M-45 8 L-44 -70 C-46 -78 -48 -82 -50 -84 C-40 -92 -26 -97 -12 -100 L12 -100 C26 -97 40 -92 50 -84 C48 -82 46 -78 44 -70 L45 8 Z',
+      'M50 -84 C60 -80 68 -66 73 -48 C75.4 -40 77.4 -32 77 -26 C76.6 -20 73 -15 70 -12 L60 8 L47 8 L61.6 -30 C57 -44 50 -58 44 -70 C44.4 -77 46 -82 50 -84 Z',
+      'M-50 -84 C-57 -78 -59.4 -64 -58.4 -50 C-58 -41 -55 -32 -48 -31 C-45 -30.6 -43 -32 -42 -34 L-28 -61 L-34 -69 L-46.4 -52 C-44.4 -58 -43 -64 -42.4 -70 C-42 -76 -45.4 -82 -50 -84 Z']
+      .map(d => `<path d="${d}"/>`).join('')
+    + head(`<ellipse cx="-18.6" cy="-121" rx="3.6" ry="5.4"/><ellipse cx="18.6" cy="-121" rx="3.6" ry="5.4"/>`
+      + `<path d="M-15.6 -140 C-17 -131 -17.4 -121 -16.2 -114.6 C-14.8 -108 -8.8 -103.6 0 -103.6 C8.8 -103.6 14.8 -108 16.2 -114.6 C17.4 -121 17 -131 15.6 -140 Z"/>`
+      + `<g transform="rotate(-4 0 -138)"><path d="M-15.6 -138 L-17.2 -170 C-6 -172.4 6 -172.4 17.2 -170 L15.6 -138 Z"/><path d="M-24 -142 Q-21 -135.8 -12 -136.6 L12 -136.6 Q21 -135.8 24 -142 Q19 -138.8 0 -139 Q-19 -138.8 -24 -142 Z"/></g>`,
+      `<path d="M-9.6 -112 L-9.8 -97 L9.8 -97 L9.6 -112 Z"/>`) + '</g>';
+  return contour + coat + vest + lapels + head(`${face}${hat}`, `${neck}${collar}`) + akimbo + grip;
+}
+
+// ---------- the train: the game's engine, and carriages drawn for this picture ----------
+// An American day coach of the 1850s, in its own box (120 by 80, its rail at 70, like the game's pictures): a
+// clerestory roof with little windows and lamp chimneys, the railroad's name on the letterboard (turned back to read
+// right in the mirrored picture), arched windows with passengers in them, panelled sides, open platforms with railings
+// and steps at both ends, a brake wheel at the back, truss rods under the floor and two four-wheeled trucks on springs.
+const WOOD = '#8a3a26', WOOD_LIGHT = '#a24a2c', ROOF = '#3a3430', GLASS = '#d9dccb', IRON = '#2a2622', BRASS = '#c9a24a';
+
+function coachWheel(cx) {
+  const cy = 70 - 6.2;
+  let spokes = '';
+  for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; spokes += `M${cx} ${fine(cy)} L${fine(cx + Math.cos(a) * 5)} ${fine(cy + Math.sin(a) * 5)} `; }
+  return `<circle cx="${cx}" cy="${fine(cy)}" r="6.2" fill="${IRON}" ${ink(0.6)}/><path d="${spokes}" stroke="#4a443e" stroke-width="0.5"/><circle cx="${cx}" cy="${fine(cy)}" r="5.2" fill="none" stroke="#4a443e" stroke-width="0.4"/><circle cx="${cx}" cy="${fine(cy)}" r="1.4" fill="${BRASS}" ${ink(0.3)}/>`;
+}
+function truck(x) { // x: its front wheel's centre
+  const springs = [0, 1, 2].map(k => `<ellipse cx="${x + 6.5}" cy="${fine(56.6 + k * 1.15)}" rx="2.4" ry="0.6" fill="#5a524a" ${ink(0.25)}/>`).join('');
+  return `<rect x="${x - 5}" y="58.6" width="23" height="2.6" rx="0.8" fill="${IRON}" ${ink(0.4)}/>${springs}`
+    + `<rect x="${x - 1.4}" y="61.4" width="2.8" height="2.4" fill="#4a443e" ${ink(0.3)}/><rect x="${x + 11.6}" y="61.4" width="2.8" height="2.4" fill="#4a443e" ${ink(0.3)}/>`
+    + coachWheel(x) + coachWheel(x + 13);
+}
+function platform(x0, { brake = false } = {}) { // an open end platform from x0, 8 wide
+  const posts = [x0 + 1, x0 + 4, x0 + 7].map(x => `<rect x="${x - 0.35}" y="41.5" width="0.7" height="12.5" fill="${IRON}"/>`).join('');
+  return `<rect x="${x0}" y="53.4" width="8" height="2.2" fill="#5a3a26" ${ink(0.4)}/>`
+    + `<rect x="${x0 + 1.5}" y="57.4" width="5" height="1" fill="#5a3a26" ${ink(0.3)}/><rect x="${x0 + 1.5}" y="60.6" width="5" height="1" fill="#5a3a26" ${ink(0.3)}/>`
+    + `<path d="M${x0 + 1.5} 55.6 V61.6 M${x0 + 6.5} 55.6 V61.6" ${ink(0.35)}/>`
+    + posts + `<path d="M${x0} 41.6 H${x0 + 8} M${x0} 47.5 H${x0 + 8}" ${ink(0.55)}/>`
+    + (brake ? `<path d="M${x0 + 4} 41.6 V37" ${ink(0.5)}/><circle cx="${x0 + 4}" cy="36.4" r="2.6" fill="none" ${ink(0.55)}/><path d="M${x0 + 1.4} 36.4 H${x0 + 6.6} M${x0 + 4} 33.8 V39" ${ink(0.3)}/>` : '');
+}
+function conductor(x) { // standing on the front platform before its railing, his hand on the rail, looking ahead
+  const r = 2.2, y = 36.6;
+  return `<rect x="${fine(x - 1.5)}" y="47" width="1.4" height="6.6" fill="#2a3440" ${ink(0.25)}/><rect x="${fine(x + 0.2)}" y="47" width="1.4" height="6.6" fill="#2a3440" ${ink(0.25)}/>`
+    + head(x, y, r, { nose: 1.15, droop: 0.2 }) + moustache(x, y, r, { walrus: true })
+    + `<path d="M${fine(x - 2.3)} 48.4 C${fine(x - 2.5)} 42.4 ${fine(x - 1.6)} 39.4 ${x} 39.3 C${fine(x + 1.7)} 39.4 ${fine(x + 2.5)} 42.4 ${fine(x + 2.3)} 48.4 Z" fill="#2a3440" ${ink(0.28)}/>`
+    + [41.4, 43.4, 45.4].map(cy => `<circle cx="${fine(x + 1)}" cy="${cy}" r="0.34" fill="${BRASS}"/>`).join('')
+    + `<path d="M${fine(x + 1.5)} 41.2 Q${fine(x + 3.4)} 43.6 ${fine(x + 3.6)} 47.4" fill="none" stroke="#2a3440" stroke-width="1.05" stroke-linecap="round"/><circle cx="${fine(x + 3.6)}" cy="47.6" r="0.55" fill="${SKIN}" ${ink(0.15)}/>`
+    + HATS.cap(x, y, r, '#2a3440') + `<rect x="${fine(x - 0.2)}" y="${fine(y - r * 0.95)}" width="0.9" height="0.6" fill="${BRASS}"/>`;
+}
+function coach(name, seats, { conductorAt = null } = {}) { // name: unique in the picture, for the windows' clip paths
+  const windows = seats.map((who, i) => {
+    const x = 15 + i * 11.4, id = `hero-${name}-pane-${i}`;
+    const pane = `M${x} 43.2 V35.4 A3.4 3.4 0 0 1 ${fine(x + 6.8)} 35.4 V43.2 Z`;
+    return `<clipPath id="${id}"><path d="${pane}"/></clipPath><path d="${pane}" fill="${GLASS}"/><g clip-path="url(#${id})">${PASSENGERS[who](x + 3.2, 38.9, 2.05)}</g>`
+      + `<path d="${pane}" fill="none" stroke="#e8d8b0" stroke-width="0.9"/><path d="${pane}" fill="none" ${ink(0.4)}/>${REACHING[who]?.(x + 3.2, 38.9, 2.05) ?? ''}`;
+  }).join('');
+  const panels = seats.map((who, i) => `<rect x="${fine(15 + i * 11.4)}" y="46.2" width="6.8" height="5.6" rx="0.6" fill="none" stroke="#5a2414" stroke-width="0.35"/>`).join('');
+  const clerestory = Array.from({ length: 14 }, (_, k) => `<rect x="${fine(19 + k * 6)}" y="16.2" width="3.4" height="2.2" fill="${GLASS}" ${ink(0.25)}/>`).join('');
+  const lettering = `<text x="60" y="29.3" text-anchor="middle" transform="matrix(-1 0 0 1 120 0)" font-family="'Playfair Display', Georgia, serif" font-weight="700" font-size="4.3" letter-spacing="1.1" fill="#e8c068">IRON ROAD</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80">`
+    + `<path d="M20 57.4 L40 63.2 H80 L100 57.4 M40 57.4 V63.2 M80 57.4 V63.2" fill="none" ${ink(0.5)}/>` // truss rods and queen posts
+    + truck(18) + truck(89)
+    + `<rect x="6" y="53.6" width="108" height="3.8" fill="${IRON}" ${ink(0.5)}/>`
+    + `<rect x="-2.5" y="54.2" width="3" height="1.6" fill="${IRON}"/><rect x="119.5" y="54.2" width="3" height="1.6" fill="${IRON}"/>` // couplers
+    + platform(0, { brake: true }) + platform(112)
+    + `<rect x="8" y="24" width="104" height="29.8" fill="${WOOD}" ${ink(0.6)}/>`
+    + `<rect x="8" y="24" width="104" height="6.6" fill="${WOOD_LIGHT}" ${ink(0.45)}/>` + lettering
+    + `<path d="M8 44.6 H112" stroke="#5a2414" stroke-width="0.5"/>` + panels + windows
+    + `<path d="M2 24.4 Q2 21.4 8 20.6 H112 Q118 21.4 118 24.4 Z" fill="${ROOF}" ${ink(0.55)}/>` // the lower roof, over the platforms too
+    + `<rect x="15" y="15.2" width="90" height="5.4" fill="${WOOD_LIGHT}" ${ink(0.45)}/>${clerestory}`
+    + `<path d="M12 15.6 Q13 12.6 18 12.2 H102 Q107 12.6 108 15.6 Z" fill="${ROOF}" ${ink(0.5)}/>`
+    + [33, 60, 87].map(x => `<rect x="${x - 0.9}" y="9.2" width="1.8" height="3.2" fill="${IRON}" ${ink(0.25)}/><rect x="${x - 1.4}" y="8.6" width="2.8" height="0.9" fill="${IRON}" ${ink(0.2)}/>`).join('') // lamp chimneys
+    + (conductorAt == null ? '' : conductor(conductorAt))
+    + `</svg>`;
+}
+
+// the train: the engine (its front at x `front`), its tender, a coach and the next one going out of the picture
+function train(front) {
+  const engine = LOCOS.find(loco => loco.id === 'american'), left = locoLeft(engine);
+  const art = locoArt(engine, { moving: true, rail: false }).replace(/<\/svg>$/, `${touches()}</svg>`);
+  const [, cx, cy] = art.match(/class="steam" cx="([\d.]+)" cy="([\d.]+)"/).map(Number);
+  const ex = front - (200 - left) * SCALE, gap = 3 * SCALE;
+  const first = ex - gap - 120 * SCALE, second = first - gap - 120 * SCALE;
+  const couple = x => `<rect x="${num(x)}" y="${num(RAIL_Y - 15.2 * SCALE)}" width="${num(gap)}" height="${num(1.6 * SCALE)}" fill="#1a1816"/>`;
+  const parts = nest(coach('second', ['lady', 'gentleman', 'nobody', 'boy', 'clerk', 'reader', 'nobody', 'gentleman']), second, 120, '0 0 120 80') + couple(first - gap)
+    + nest(coach('first', ['clerk', 'lady', 'gentleman', 'nobody', 'reader', 'boy', 'waver', 'lady'], { conductorAt: 115 }), first, 120, '0 0 120 80') + couple(ex - gap)
+    + nest(art, ex, 200 - left, `${left} 0 ${200 - left} 80`);
+  return { svg: parts, chimney: [ex + (cx - left) * SCALE, RAIL_Y - 70 * SCALE + cy * SCALE] };
+}
+
+// Touches for this picture only, on the engine as the game draws it (in its own coordinates, so they stay on it): the
+// driver leaning out of the cab, his forearm over the side; the fireman's face lit by the fire; the headlamp lit;
+// steam spurting from the cylinders' drain cocks.
+function touches() {
+  const driver = head(95, 19.2, 2.6, { nose: 1.2, droop: 0.3 }) + moustache(95, 19.2, 2.6, { walrus: true }) + dressed(95, 19.2, 2.6, 23.6, '#3a4a5a', { tie: '#a33a2a' })
+    + HATS.cap(95, 19.2, 2.6) + `<rect x="93.2" y="22.8" width="4.6" height="1.8" rx="0.9" fill="#3a4a5a" ${ink(0.28)}/><rect x="97.4" y="22.9" width="1.7" height="1.5" rx="0.7" fill="${SKIN}" ${ink(0.22)}/>`; // his forearm along the sill
+  const fireman = head(86.4, 20.1, 2.4, { skin: '#e0a070', nose: 0.95, chin: 1.1 }) + dressed(86.4, 20.1, 2.4, 23.6, '#4a3a2e') + HATS.cap(86.4, 20.1, 2.4, '#4a3a2e');
+  const lamp = `<path d="M184.5 20.6 L236 11 L236 34 L184.5 23.6 Z" fill="url(#hero-beam)"/><circle cx="183.6" cy="22" r="7" fill="url(#hero-lamp)"/>`;
+  const wisps = [['f', 172], ['b', 180]].flatMap(([way, x]) => [0, 0.43, 0.86].map(delay =>
+    `<circle class="hero-wisp ${way}" cx="${x}" cy="56" r="2.2" fill="#f4efe4" style="animation-delay:${delay + (way === 'b' ? 0.2 : 0)}s"/>`)).join('');
+  return driver + fireman + lamp + wisps;
+}
+
+// a semaphore signal on the far side of the line, its arm raised: the way is clear (a little bigger than life, like
+// the train)
+function signal(x, foot) {
+  const top = foot - 104, arm = `<g transform="rotate(-40 ${x} ${top + 12})"><path d="M${x} ${top + 9.6} h30 v5 h-30 Z" fill="#c8553d" ${ink(0.7)}/><path d="M${x + 22} ${top + 9.6} h3.6 v5 h-3.6 Z" fill="#f4ecd2"/></g>`;
+  return `<path d="M${x - 5} ${foot} h10 l-1.6 -4 h-6.8 Z" fill="#5a5048" ${ink(0.7)}/>`
+    + `<path d="M${x - 1.8} ${foot - 4} L${x - 1.2} ${top} H${x + 1.2} L${x + 1.8} ${foot - 4} Z" fill="#4a4440" ${ink(0.7)}/>`
+    + Array.from({ length: 12 }, (_, k) => `<path d="M${x - 4.4} ${foot - 8 - k * 7.4} h3" stroke="#4a4440" stroke-width="0.7"/>`).join('') // the ladder's rungs
+    + `<path d="M${x - 4.4} ${foot - 4} V${top + 16} M${x - 1.4} ${foot - 4} V${top + 16}" fill="none" stroke="#4a4440" stroke-width="0.5"/>`
+    + arm + `<circle cx="${x}" cy="${top + 12}" r="2" fill="#3a3430" ${ink(0.5)}/>`
+    + `<path d="M${x - 2} ${top + 22} h-7 v8 h7 Z" fill="#3a3430" ${ink(0.6)}/><circle cx="${x - 5.5}" cy="${top + 26}" r="2.2" fill="#fff3c4"/>` // the lamp
+    + `<path d="M${x - 2.4} ${top} h4.8 l-2.4 -6 Z" fill="#3a3430" ${ink(0.6)}/>`; // the finial
+}
+
+// the low sun glinting on the rail ahead of the train
+const glints = from => [[8, 9], [26, 14], [52, 6], [70, 12], [96, 8], [118, 13], [142, 7]]
+  .map(([dx, w]) => `M${num(from + dx)} ${RAIL_Y + 0.4} h${w}`).join(' ');
 
 // the steam trailing back over the train from its chimney, rising and spreading as it goes: billows merged into one
 // cloud, shaded underneath, fading out along its length (a mask, so overlapping billows don't blotch)
@@ -137,16 +370,16 @@ function plume([x, y]) {
   const rng = makeRng('plume');
   let shade = '', body = '';
   for (let k = 0; k < 24; k++) {
-    const t = k / 23, cx = x - 4 - t * 205, cy = y - 3 - t * 52 - Math.sin(t * 3.2) * 4;
+    const t = k / 23, cx = x - 4 - t * 330, cy = y - 3 - t * 92 - Math.sin(t * 3.2) * 6;
     for (let j = 0; j < 3; j++) {
-      const r = 2.6 + t * 14 * (0.7 + rng() * 0.6), px = cx + (rng() - 0.5) * r * 1.3, py = cy + (rng() - 0.5) * r * 0.8;
+      const r = 5 + t * 26 * (0.7 + rng() * 0.6), px = cx + (rng() - 0.5) * r * 1.3, py = cy + (rng() - 0.5) * r * 0.8;
       shade += `<circle cx="${num(px + r * 0.2)}" cy="${num(py + r * 0.32)}" r="${num(r)}"/>`;
       body += `<circle cx="${num(px)}" cy="${num(py)}" r="${num(r * 0.92)}"/>`;
     }
   }
   return `<mask id="hero-steam-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
       <rect width="${W}" height="${H}" fill="url(#hero-steam-ramp)"/></mask>
-    <linearGradient id="hero-steam-ramp" gradientUnits="userSpaceOnUse" x1="${num(x)}" y1="0" x2="${num(x - 225)}" y2="0">
+    <linearGradient id="hero-steam-ramp" gradientUnits="userSpaceOnUse" x1="${num(x)}" y1="0" x2="${num(x - 350)}" y2="0">
       <stop offset="0" stop-color="#fff" stop-opacity="0.7"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <g mask="url(#hero-steam-fade)"><g fill="#e2d9c7">${shade}</g><g fill="#fcf8ef">${body}</g></g>`;
 }
@@ -180,18 +413,22 @@ function inked([r, g, b]) {
 }
 const hexOf = channels => `#${channels.map(c => c.toString(16).padStart(2, '0')).join('')}`;
 const channelsOf = hex => (hex.length === 3 ? [...hex].map(c => c + c) : [hex.slice(0, 2), hex.slice(2, 4), hex.slice(4, 6)]).map(h => parseInt(h, 16));
-const sepia = svg => svg
-  .replace(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g, (match, hex) => hexOf(inked(channelsOf(hex))))
+// every colour in some markup, changed by `change` ([r, g, b] to [r, g, b])
+const recoloured = (svg, change) => svg
+  .replace(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g, (match, hex) => hexOf(change(channelsOf(hex))))
   .replace(/rgba?\(([^)]+)\)/g, (match, args) => {
     const [r, g, b, a] = args.split(',').map(Number);
-    return a === undefined ? hexOf(inked([r, g, b])) : `rgba(${inked([r, g, b]).join(',')},${a})`;
+    return a === undefined ? hexOf(change([r, g, b])) : `rgba(${change([r, g, b]).join(',')},${a})`;
   });
+const sepia = svg => recoloured(svg, inked);
+// a little lighter, as further off: the train behind the magnate, so that he stands out against it
+const hazed = svg => recoloured(svg, channels => channels.map(c => Math.round(c + (255 - c) * 0.14)));
 
 // ---------- the picture ----------
 export function introArt() {
   const rng = makeRng('morning');
-  const rail = train(132);
-  const town = [[436, 9, 8], [452, 11, 9], [500, 10, 7], [514, 12, 9], [530, 9, 8], [418, 8, 6]]
+  const rail = train(452); // the engine's front at x 452, its carriages trailing out of the picture
+  const town = [[462, 9, 8], [475, 10, 8], [520, 10, 7], [533, 12, 9], [548, 9, 8], [452, 8, 6]]
     .map(([x, w, h], i) => house(x, rightHill(x + w / 2) + 1.5, w, h, rng, { smoke: i === 1 || i === 3 })).join('');
   const hillTrees = [[60, 3.2], [74, 2.6], [168, 3], [205, 2.4], [384, 2.8], [400, 2.4], [548, 2.8]]
     .map(([x, size]) => tree(x, (x < 300 ? leftHill(x) : rightHill(x)) + 14, size, rng)).join('');
@@ -200,7 +437,7 @@ export function introArt() {
   const poplars = [404, 409, 548].map(x => poplar(x, rightHill(x) + 3, 3.4)).join('');
   const birds = [[150, 38], [161, 33], [171, 41]].map(([x, y]) => `M${x} ${y} q3 -3 6 0 q3 -3 6 0`).join(' ');
   const tufts = Array.from({ length: 34 }, () => { const x = rng() * W, y = RAIL_Y + 14 + rng() * (H - RAIL_Y - 16); return `M${num(x)} ${num(y)} q-0.4 -1.6 -1.4 -2.6 M${num(x)} ${num(y)} q0.2 -1.8 0.9 -3`; }).join(' ');
-  const flowers = Array.from({ length: 26 }, () => `<circle cx="${num(rng() * W)}" cy="${num(RAIL_Y + 14 + rng() * 22)}" r="1.1" fill="${['#f4ecd2', '#e8c44e', '#c8553d'][Math.floor(rng() * 3)]}"/>`).join('');
+  const flowers = Array.from({ length: 26 }, () => `<circle cx="${num(rng() * W)}" cy="${num(RAIL_Y + 13 + rng() * (H - RAIL_Y - 15))}" r="1.1" fill="${['#f4ecd2', '#e8c44e', '#c8553d'][Math.floor(rng() * 3)]}"/>`).join('');
   const clouds = [[92, 46, 1], [306, 30, 0.75], [392, 56, 0.55]].map(([x, y, s]) => {
     const billows = [[-18, -2, 8], [-6, -8, 11], [9, -11, 12], [24, -6, 9], [35, -1, 6]];
     return `<ellipse cx="${num(x + 8 * s)}" cy="${num(y + 2 * s)}" rx="${num(34 * s)}" ry="${num(6 * s)}" fill="#e7dfcf" opacity="0.8"/>`
@@ -208,7 +445,7 @@ export function introArt() {
       + `<ellipse cx="${num(x + 8 * s)}" cy="${num(y - 1 * s)}" rx="${num(32 * s)}" ry="${num(5 * s)}" fill="#fffaf0"/>`;
   }).join('');
 
-  return sepia(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="A steam train running through a green valley in the morning, towards a town on the hill" preserveAspectRatio="xMidYMid slice">
+  return sepia(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="A railroad magnate in a top hat smiles at us, one hand on his lapel and the other on his hip, in front of his steam train running through a valley in the morning towards a town on a hill" preserveAspectRatio="xMidYMid slice">
     <defs>
       <linearGradient id="hero-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc2d6"/><stop offset="0.55" stop-color="#d6e4de"/><stop offset="1" stop-color="#f6e7c2"/></linearGradient>
       <radialGradient id="hero-sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff8dc"/><stop offset="0.25" stop-color="#fdf0c8" stop-opacity="0.9"/><stop offset="1" stop-color="#f6e7c2" stop-opacity="0"/></radialGradient>
@@ -216,16 +453,18 @@ export function introArt() {
       <linearGradient id="hero-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb894"/><stop offset="1" stop-color="#b3c59f"/></linearGradient>
       <linearGradient id="hero-meadow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7ba68"/><stop offset="1" stop-color="#86a550"/></linearGradient>
       <linearGradient id="hero-bank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f9f4c"/><stop offset="1" stop-color="#557a33"/></linearGradient>
-      <linearGradient id="hero-water" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f7f98"/><stop offset="1" stop-color="#7fbcc2"/></linearGradient>
       <radialGradient id="hero-vignette" cx="0.5" cy="0.45" r="0.75"><stop offset="0.6" stop-color="#2b2116" stop-opacity="0"/><stop offset="1" stop-color="#2b2116" stop-opacity="0.28"/></radialGradient>
       <pattern id="hero-hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0 V4.5" stroke="${INK}" stroke-width="0.6" opacity="0.32"/></pattern>
       <pattern id="hero-hatch-fine" width="3.6" height="3.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)"><path d="M0 0 V3.6" stroke="${INK}" stroke-width="0.5" opacity="0.22"/></pattern>
       <pattern id="hero-grain" width="97" height="61" patternUnits="userSpaceOnUse">${grain()}</pattern>
+      <radialGradient id="hero-lamp"><stop offset="0" stop-color="#fffbe6"/><stop offset="0.3" stop-color="#fff3c4" stop-opacity="0.8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+      <linearGradient id="hero-beam"><stop offset="0" stop-color="#fff6d6" stop-opacity="0.55"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></linearGradient>
+      <style>.hero-wisp{transform-box:fill-box;transform-origin:center;opacity:0;animation:1.3s ease-out infinite}.hero-wisp.f{animation-name:hero-wisp-f}.hero-wisp.b{animation-name:hero-wisp-b}@keyframes hero-wisp-f{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.85}100%{transform:translate(17px,7px) scale(2.8);opacity:0}}@keyframes hero-wisp-b{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.8}100%{transform:translate(-14px,7px) scale(2.5);opacity:0}}</style>
       <clipPath id="hero-frame"><rect width="${W}" height="${H}" rx="8"/></clipPath>
     </defs>
-    <g clip-path="url(#hero-frame)">
+    <g clip-path="url(#hero-frame)"><g transform="matrix(-1 0 0 1 ${W} 0)">
       <rect width="${W}" height="${H}" fill="url(#hero-sky)"/>
-      <circle cx="472" cy="58" r="95" fill="url(#hero-sun)"/>
+      <circle cx="472" cy="62" r="100" fill="url(#hero-sun)"/>
       ${clouds}
       <path d="${birds}" fill="none" stroke="${INK}" stroke-width="0.9" opacity="0.55"/>
       <path d="${land(farRidge, 0, W)}" fill="url(#hero-far)"/>
@@ -235,20 +474,21 @@ export function introArt() {
       ${wood}
       <path d="${land(rightHill, 300, W)}" fill="${GRASS[1]}"/>${fields(rightHill, 300, W, rng)}
       <path d="${land(rightHill, 300, W)}" fill="url(#hero-hatch)" opacity="0.55"/>
-      ${poplars}${church(476, rightHill(490) + 1.5)}${town}${hillTrees}
+      ${poplars}${church(489, rightHill(503) + 1.5)}${town}${hillTrees}
       <path d="${land(valley, 0, W)}" fill="url(#hero-meadow)"/>
-      ${river()}
       ${meadowTrees}
-      <rect y="100" width="${W}" height="${RAIL_Y - 100}" fill="url(#hero-grain)"/>
+      <rect y="${100 + DY}" width="${W}" height="${RAIL_Y - 100 - DY}" fill="url(#hero-grain)"/>
       <path d="M0 ${RAIL_Y - 12} Q${W / 2} ${RAIL_Y - 16} ${W} ${RAIL_Y - 12} V${RAIL_Y} H0 Z" fill="#8fab56"/>
-      ${track()}
-      ${plume(rail.chimney)}${rail.svg}
+      ${signal(478, RAIL_Y - 8)}
+      ${track()}<path d="${glints(455)}" stroke="#fffdf0" stroke-width="0.9" stroke-linecap="round" opacity="0.9"/>
+      ${plume(rail.chimney)}${hazed(rail.svg)}
       <path d="M0 ${RAIL_Y + 9} H${W} V${H} H0 Z" fill="url(#hero-bank)"/>
       <rect y="${RAIL_Y + 9}" width="${W}" height="${H - RAIL_Y - 9}" fill="url(#hero-grain)"/>
       <rect y="${RAIL_Y + 9}" width="${W}" height="${H - RAIL_Y - 9}" fill="url(#hero-hatch)"/>
       <path d="${tufts}" stroke="#4a6e2c" stroke-width="0.7" stroke-linecap="round" opacity="0.45"/>${flowers}
-      <rect width="${W}" height="${H}" fill="url(#hero-vignette)"/>
     </g>
+    <g transform="translate(336 ${H + 16}) scale(1.02)">${magnate()}</g>
+    <rect width="${W}" height="${H}" fill="url(#hero-vignette)"/></g>
     <rect x="0.75" y="0.75" width="${W - 1.5}" height="${H - 1.5}" rx="8" fill="none" stroke="${INK}" stroke-width="1.5"/>
   </svg>`);
 }
