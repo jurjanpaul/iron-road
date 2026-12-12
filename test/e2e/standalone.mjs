@@ -34,39 +34,39 @@ const server = createServer((req, res) => {
   res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream' });
   res.end(readFileSync(file));
 });
-await new Promise(r => server.listen(0, '127.0.0.1', r));
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-const b = await launch();
+const browser = await launch();
 let failed = null;
 try {
-  const p = await b.newPage({ viewport: { width: 1000, height: 760 } });
+  const page = await browser.newPage({ viewport: { width: 1000, height: 760 } });
   const errors = [];
-  p.on('pageerror', e => errors.push(e.message));
-  p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => message.type() === 'error' && errors.push(message.text()));
   // the loader must request the disguised file (and nothing requests a stray game .js)
   const asked = [];
-  p.on('request', r => asked.push(r.url().replace(base, '')));
-  await p.goto(base);
+  page.on('request', request => asked.push(request.url().replace(base, '')));
+  await page.goto(base);
   // the game boots from the disguised file: the title screen appears
-  await p.waitForSelector('.intro', { timeout: 90000 });
+  await page.waitForSelector('.intro', { timeout: 90000 });
   assert.ok(asked.includes(ASSET), `the loader fetched ${ASSET} (asked: ${asked.join(', ')})`);
   // it plays like the plain build
-  await p.evaluate(() => window.__boot({ seed: 'e2e', w: 100, h: 70, vary: 'e2e' }));
-  await ready(p);
-  await p.evaluate(() => document.querySelector('#speed [data-speed="0"]').click());
-  assert.equal(await p.evaluate(() => window.__game.game.company ? 'running' : ''), 'running', 'a game is running');
+  await page.evaluate(() => window.__boot({ seed: 'e2e', w: 100, h: 70, vary: 'e2e' }));
+  await ready(page);
+  await page.evaluate(() => document.querySelector('#speed [data-speed="0"]').click());
+  assert.equal(await page.evaluate(() => window.__game.game.company ? 'running' : ''), 'running', 'a game is running');
   // the help still loads (its own file, fetched on demand)
-  await p.evaluate(() => document.getElementById('help-btn').click());
-  await p.waitForSelector('#help .help-page h1');
-  assert.match(await p.textContent('#help .help-page h1'), /\w/, 'the help opened');
-  await p.keyboard.press('Escape');
+  await page.evaluate(() => document.getElementById('help-btn').click());
+  await page.waitForSelector('#help .help-page h1');
+  assert.match(await page.textContent('#help .help-page h1'), /\w/, 'the help opened');
+  await page.keyboard.press('Escape');
   assert.deepEqual(errors, [], 'no errors');
-} catch (e) {
-  failed = e;
+} catch (error) {
+  failed = error;
 } finally {
-  await b.close();
-  await new Promise(r => server.close(r));
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
   rmSync(OUT, { recursive: true, force: true });
 }
 if (failed) throw failed;

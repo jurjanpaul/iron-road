@@ -4,8 +4,8 @@ import { distance, nearest, tileIndex, tileIndexOf, tileX, tileY, tileXY } from 
 
 test('distance in squares; the nearest, the first of equally near ones', () => {
   assert.equal(distance({ x: 0, y: 0 }, { x: 3, y: 4 }), 5);
-  const a = { x: 1, y: 0 }, b = { x: -1, y: 0 }, c = { x: 5, y: 5 };
-  assert.equal(nearest([c, a, b], { x: 0, y: 0 }), a);
+  const east = { x: 1, y: 0 }, west = { x: -1, y: 0 }, far = { x: 5, y: 5 };
+  assert.equal(nearest([far, east, west], { x: 0, y: 0 }), east);
   assert.equal(nearest([], { x: 0, y: 0 }), undefined);
 });
 

@@ -3,43 +3,43 @@
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain } from '../browser.mjs';
 
-const b = await launch();
-const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-const p = await ctx.newPage(), errors = collectErrors(p);
-await p.goto(PAGE);
-await startGame(p);
-const line = await buildLine(p);
-await closeModals(p);
+const browser = await launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const page = await ctx.newPage(), errors = collectErrors(page);
+await page.goto(PAGE);
+await startGame(page);
+const line = await buildLine(page);
+await closeModals(page);
 // following the train, on its way
-await p.evaluate(id => {
-  const { game, advance } = window.__game, t = game.trains.find(t => t.id === id);
-  for (let d = 0; d < 300 && !(t.state === 'moving' && t.seg >= 3); d += 0.05) advance(game, 0.05);
+await page.evaluate(id => {
+  const { game, advance } = window.__game, train = game.trains.find(candidate => candidate.id === id);
+  for (let day = 0; day < 300 && !(train.state === 'moving' && train.seg >= 3); day += 0.05) advance(game, 0.05);
 }, line.train);
-await pickTrain(p, line.train);
-await closeModals(p);
-assert.equal(await p.evaluate(() => window.__game.ui.following()), line.train, 'following');
-const fit = () => p.evaluate(() => {
-  const host = document.getElementById('stage'), c = window.__game.scene.app.canvas.getBoundingClientRect();
-  return { host: [host.clientWidth, host.clientHeight], canvas: [Math.round(c.width), Math.round(c.height)] };
+await pickTrain(page, line.train);
+await closeModals(page);
+assert.equal(await page.evaluate(() => window.__game.ui.following()), line.train, 'following');
+const fit = () => page.evaluate(() => {
+  const host = document.getElementById('stage'), canvas = window.__game.scene.app.canvas.getBoundingClientRect();
+  return { host: [host.clientWidth, host.clientHeight], canvas: [Math.round(canvas.width), Math.round(canvas.height)] };
 });
 // the place of the map changes size without the window saying so (its resize event came too early)
-await p.evaluate(() => { document.getElementById('stage').style.right = '120px'; });
-await p.waitForTimeout(600);
-let f = await fit();
-assert.deepEqual(f.canvas, f.host, 'the map fits its smaller place');
-await p.evaluate(() => { document.getElementById('stage').style.right = ''; });
-await p.waitForTimeout(600);
-f = await fit();
-assert.deepEqual(f.canvas, f.host, 'and its place again');
+await page.evaluate(() => { document.getElementById('stage').style.right = '120px'; });
+await page.waitForTimeout(600);
+let fitted = await fit();
+assert.deepEqual(fitted.canvas, fitted.host, 'the map fits its smaller place');
+await page.evaluate(() => { document.getElementById('stage').style.right = ''; });
+await page.waitForTimeout(600);
+fitted = await fit();
+assert.deepEqual(fitted.canvas, fitted.host, 'and its place again');
 // turned to landscape and back
-await p.setViewportSize({ width: 844, height: 390 });
-await p.waitForTimeout(600);
-await p.setViewportSize({ width: 390, height: 844 });
-await p.waitForTimeout(800);
-f = await fit();
-assert.deepEqual(f.canvas, f.host, 'back in portrait: the map fits');
-const head = await p.evaluate(id => { const { scene } = window.__game, h = scene.trainHead(id), v = scene.viewport(); return (h.x - v.x) / v.w; }, line.train);
+await page.setViewportSize({ width: 844, height: 390 });
+await page.waitForTimeout(600);
+await page.setViewportSize({ width: 390, height: 844 });
+await page.waitForTimeout(800);
+fitted = await fit();
+assert.deepEqual(fitted.canvas, fitted.host, 'back in portrait: the map fits');
+const head = await page.evaluate(id => { const { scene } = window.__game, head = scene.trainHead(id), view = scene.viewport(); return (head.x - view.x) / view.w; }, line.train);
 assert.ok(Math.abs(head - 0.5) < 0.08, `the train back in the middle (${head.toFixed(2)} across)`);
 assert.deepEqual(errors, []);
-await b.close();
+await browser.close();
 console.log('ok');

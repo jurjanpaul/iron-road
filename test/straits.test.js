@@ -14,19 +14,19 @@ import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 const now = generateReal(EU);
 const frame = mapFrame(EU);
 const square = ([lat, lon]) => frame.latLonToTile(lat, lon);
-const town = (w, name) => w.cities.find(c => c.name === name);
+const town = (world, name) => world.cities.find(city => city.name === name);
 // can track get from a to b over land (squares side by side or diagonal)?
-function reach(w, a, b) {
-  const seen = new Uint8Array(w.w * w.h), start = tileIndexOf(w, a), goal = tileIndexOf(w, b), todo = [start];
-  if (isWater(w.terrain[start]) || isWater(w.terrain[goal])) return false;
+function reach(world, from, to) {
+  const seen = new Uint8Array(world.w * world.h), start = tileIndexOf(world, from), goal = tileIndexOf(world, to), todo = [start];
+  if (isWater(world.terrain[start]) || isWater(world.terrain[goal])) return false;
   seen[start] = 1;
   while (todo.length) {
     const i = todo.pop();
     if (i === goal) return true;
-    const [x, y] = tileXY(w, i);
+    const [x, y] = tileXY(world, i);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const nx = x + dx, ny = y + dy, j = tileIndex(w, nx, ny);
-      if (nx < 0 || ny < 0 || nx >= w.w || ny >= w.h || seen[j] || isWater(w.terrain[j])) continue;
+      const nx = x + dx, ny = y + dy, j = tileIndex(world, nx, ny);
+      if (nx < 0 || ny < 0 || nx >= world.w || ny >= world.h || seen[j] || isWater(world.terrain[j])) continue;
       seen[j] = 1; todo.push(j);
     }
   }
@@ -51,17 +51,17 @@ test('Anglesey stays joined to Wales (a railway bridge since 1850)', () => {
 
 test('no island touches other land, anywhere (but Anglesey)', () => {
   for (const [name, def] of [['Europe', EU], ['Great Britain', GB], ['the US', US], ['the Netherlands', NL]]) {
-    const w = generateReal(def);
-    assert.ok(Array.isArray(w.coastOf), `${name}: each land square's coast is known`);
-    for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) {
-      const i = tileIndex(w, x, y);
-      if (isWater(w.terrain[i])) continue;
+    const world = generateReal(def);
+    assert.ok(Array.isArray(world.coastOf), `${name}: each land square's coast is known`);
+    for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
+      const i = tileIndex(world, x, y);
+      if (isWater(world.terrain[i])) continue;
       for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
-        const nx = x + dx, ny = y + dy, j = tileIndex(w, nx, ny);
-        if (nx < 0 || nx >= w.w || ny >= w.h || isWater(w.terrain[j])) continue;
-        assert.equal(w.coastOf[i], w.coastOf[j], `${name}: ${x},${y} and ${nx},${ny} are on different coasts`);
+        const nx = x + dx, ny = y + dy, j = tileIndex(world, nx, ny);
+        if (nx < 0 || nx >= world.w || ny >= world.h || isWater(world.terrain[j])) continue;
+        assert.equal(world.coastOf[i], world.coastOf[j], `${name}: ${x},${y} and ${nx},${ny} are on different coasts`);
       }
     }
-    for (const c of w.cities) assert.ok(!isWater(w.terrain[tileIndexOf(w, c)]), `${name}: ${c.name} on land`);
+    for (const city of world.cities) assert.ok(!isWater(world.terrain[tileIndexOf(world, city)]), `${name}: ${city.name} on land`);
   }
 });

@@ -8,26 +8,26 @@ const seq = seed => () => ((seed = (seed * 16807) % 2147483647) - 1) / 214748364
 
 test('suggestions vary', () => {
   for (const map of ['gb', 'us', 'eu']) {
-    const r = seq(7), names = new Set(Array.from({ length: 40 }, () => suggestCompany(map, r)));
+    const random = seq(7), names = new Set(Array.from({ length: 40 }, () => suggestCompany(map, random)));
     assert.ok(names.size >= 25, `${map}: ${names.size} different names out of 40`);
   }
 });
 
 test('a British company is a Railway, an American one a Railroad or Rail Road, a European one a Railway or a Company', () => {
-  const r = seq(11);
+  const random = seq(11);
   for (let i = 0; i < 50; i++) {
-    assert.match(suggestCompany('gb', r), /Railway$/);
-    assert.match(suggestCompany('us', r), /Rail ?[Rr]oad$/);
-    assert.match(suggestCompany('eu', r), /Railway$|Railways$|Company$/);
+    assert.match(suggestCompany('gb', random), /Railway$/);
+    assert.match(suggestCompany('us', random), /Rail ?[Rr]oad$/);
+    assert.match(suggestCompany('eu', random), /Railway$|Railways$|Company$/);
   }
 });
 
 test('names fit the name box and never join a place to itself', () => {
-  const r = seq(3);
+  const random = seq(3);
   for (let i = 0; i < 300; i++) for (const map of ['gb', 'us', 'eu']) {
-    const name = suggestCompany(map, r);
+    const name = suggestCompany(map, random);
     assert.ok(name.length <= 40, name);
-    const m = name.match(/^(.+?) & (.+?) /);
-    if (m) assert.notEqual(m[1], m[2], name);
+    const match = name.match(/^(.+?) & (.+?) /);
+    if (match) assert.notEqual(match[1], match[2], name);
   }
 });

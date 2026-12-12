@@ -8,15 +8,15 @@ import { tileIndex, tileIndexOf } from '../src/grid.js';
 
 const world = generateEU();
 const at = (lat, lon) => { const { x, y } = latLonToTile(lat, lon); return world.terrain[tileIndex(world, x, y)]; };
-const near = (lat, lon, r, pred) => {
+const near = (lat, lon, radius, pred) => {
   const { x, y } = latLonToTile(lat, lon);
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pred(tileIndex(world, x + dx, y + dy))) return true;
+  for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) if (pred(tileIndex(world, x + dx, y + dy))) return true;
   return false;
 };
-const water = t => t === T.OCEAN || t === T.LAKE;
-const high = t => t === T.HILLS || t === T.MOUNTAINS;
-const city = n => world.cities.find(c => c.name === n);
-const dist = (a, b) => Math.hypot(city(a).x - city(b).x, city(a).y - city(b).y);
+const water = terrain => terrain === T.OCEAN || terrain === T.LAKE;
+const high = terrain => terrain === T.HILLS || terrain === T.MOUNTAINS;
+const city = name => world.cities.find(city => city.name === name);
+const dist = (from, to) => Math.hypot(city(from).x - city(to).x, city(from).y - city(to).y);
 
 test('Europe: an extra large map of about 12 km squares', () => {
   assert.ok(world.w >= 270 && world.w <= 310, `width ${world.w}`);
@@ -58,14 +58,14 @@ test('rivers: the Rhine, the Danube, the Elbe, the Vistula', () => {
 
 test('the cities of 1900, on land, at true distances', () => {
   assert.ok(world.cities.length >= 140, `${world.cities.length} towns`);
-  assert.equal(new Set(world.cities.map(c => c.name)).size, world.cities.length);
+  assert.equal(new Set(world.cities.map(city => city.name)).size, world.cities.length);
   assert.equal(EU_CITIES.length, world.cities.length, 'every town found a site');
-  for (const c of world.cities) assert.ok(!water(world.terrain[tileIndexOf(world, c)]), `${c.name} on land`);
-  for (const n of ['London', 'Paris', 'Berlin', 'Vienna', 'St. Petersburg', 'Moscow', 'Constantinople']) assert.equal(city(n)?.size, 3, n);
-  const d = dist('London', 'Paris');
-  assert.ok(d > 26 && d < 32, `London–Paris ${d.toFixed(1)} squares (~344 km)`);
-  const e = dist('Berlin', 'Vienna');
-  assert.ok(e > 40 && e < 48, `Berlin–Vienna ${e.toFixed(1)} squares (~523 km)`);
+  for (const city of world.cities) assert.ok(!water(world.terrain[tileIndexOf(world, city)]), `${city.name} on land`);
+  for (const name of ['London', 'Paris', 'Berlin', 'Vienna', 'St. Petersburg', 'Moscow', 'Constantinople']) assert.equal(city(name)?.size, 3, name);
+  const londonParis = dist('London', 'Paris');
+  assert.ok(londonParis > 26 && londonParis < 32, `London–Paris ${londonParis.toFixed(1)} squares (~344 km)`);
+  const berlinVienna = dist('Berlin', 'Vienna');
+  assert.ok(berlinVienna > 40 && berlinVienna < 48, `Berlin–Vienna ${berlinVienna.toFixed(1)} squares (~523 km)`);
 });
 
 test('industry: the Ruhr, Silesia, the Donbas, the Black Country; ironworks and farms', () => {
@@ -74,6 +74,6 @@ test('industry: the Ruhr, Silesia, the Donbas, the Black Country; ironworks and 
   assert.ok(coalNear(50.3, 18.9), 'Upper Silesia');
   assert.ok(coalNear(48.0, 37.8), 'the Donbas');
   assert.ok(coalNear(50.42, 4.4), 'Charleroi');
-  assert.ok(world.industries.filter(i => i.type === 'steelmill').length >= 20);
-  assert.ok(world.industries.filter(i => i.type === 'cattlefarm').length >= 120);
+  assert.ok(world.industries.filter(industry => industry.type === 'steelmill').length >= 20);
+  assert.ok(world.industries.filter(industry => industry.type === 'cattlefarm').length >= 120);
 });

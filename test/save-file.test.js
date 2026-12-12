@@ -5,8 +5,8 @@ import { encodeGame, decodeGame, saveGame, listSaves, loadSave,
   encodeSaveFile, decodeSaveFile, saveFileName, exportSave, importSave } from '../src/save.js';
 
 const fakeStore = () => {
-  const m = new Map();
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+  const entries = new Map();
+  return { getItem: key => (entries.has(key) ? entries.get(key) : null), setItem: (key, value) => entries.set(key, String(value)), removeItem: key => entries.delete(key) };
 };
 // A quick game on the default generated map; the ampersand in the name tests filename sanitising.
 const aGame = () => createGame({ seed: 'savefile', company: 'Baltimore & Ohio' });
@@ -20,11 +20,11 @@ test('a .sav file is a binary round-trip of the save text, and smaller than it',
 });
 
 test('a game survives a trip through a .sav file unchanged', async () => {
-  const g = aGame();
-  const g2 = await decodeGame(decodeSaveFile(encodeSaveFile(await encodeGame(g))));
-  assert.equal(g2.company, g.company);
-  assert.equal(g2.scenario.id, g.scenario.id);
-  assert.equal(g2.cash, g.cash);
+  const game = aGame();
+  const g2 = await decodeGame(decodeSaveFile(encodeSaveFile(await encodeGame(game))));
+  assert.equal(g2.company, game.company);
+  assert.equal(g2.scenario.id, game.scenario.id);
+  assert.equal(g2.cash, game.cash);
 });
 
 test('decodeSaveFile rejects data that is not one of our save files', () => {

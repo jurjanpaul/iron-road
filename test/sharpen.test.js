@@ -14,10 +14,10 @@ test('sharp pieces are wanted only when a drawn pixel is stretched over more tha
 test('the pieces in view, nearest the middle first', () => {
   const chunks = [];
   for (let ty = 0; ty < 4; ty++) for (let tx = 0; tx < 4; tx++) chunks.push({ tx: tx * 32, ty: ty * 32, tw: 32, th: 32 });
-  const S = 32, piece = 32 * S;
+  const TILE = 32, piece = 32 * TILE;
   // a view over the middle four pieces, a little off to the lower right
-  const seen = inView(chunks, { x: piece * 1.3, y: piece * 1.3, w: piece * 1.6, h: piece * 1.6 }, S);
-  assert.deepEqual(seen.map(c => [c.tx / 32, c.ty / 32]).sort(), [[1, 1], [1, 2], [2, 1], [2, 2]]);
+  const seen = inView(chunks, { x: piece * 1.3, y: piece * 1.3, w: piece * 1.6, h: piece * 1.6 }, TILE);
+  assert.deepEqual(seen.map(chunk => [chunk.tx / 32, chunk.ty / 32]).sort(), [[1, 1], [1, 2], [2, 1], [2, 2]]);
   assert.deepEqual([seen[0].tx / 32, seen[0].ty / 32], [2, 2], 'the one under the middle of the view first');
 });
 

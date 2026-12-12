@@ -6,16 +6,16 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { AREAS, ALL, testsFor } from './e2e-areas.mjs';
 
-const files = dir => readdirSync(dir).flatMap(f => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)]));
-const e2e = readdirSync('test/e2e').filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4));
+const files = dir => readdirSync(dir).flatMap(name => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
+const e2e = readdirSync('test/e2e').filter(name => name.endsWith('.mjs')).map(name => name.slice(0, -4));
 
 test('every source file is in the table', () => {
-  const missing = files('src').filter(f => !(f in AREAS));
+  const missing = files('src').filter(file => !(file in AREAS));
   assert.deepEqual(missing, [], 'add these to test/e2e-areas.mjs');
 });
 
 test('every test the table names exists', () => {
-  for (const [file, tests] of Object.entries(AREAS)) if (tests !== ALL) for (const t of tests) assert.ok(e2e.includes(t), `${file}: no test called ${t}`);
+  for (const [file, tests] of Object.entries(AREAS)) if (tests !== ALL) for (const test of tests) assert.ok(e2e.includes(test), `${file}: no test called ${test}`);
 });
 
 test('changes pick their tests: the title screen its own; a changed test itself; notes none', () => {

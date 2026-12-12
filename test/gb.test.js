@@ -7,13 +7,13 @@ import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 
 const world = generateGB();
 const at = (lat, lon) => { const { x, y } = latLonToTile(lat, lon); return world.terrain[tileIndex(world, x, y)]; };
-const near = (lat, lon, r, pred) => {
+const near = (lat, lon, radius, pred) => {
   const { x, y } = latLonToTile(lat, lon);
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pred(x + dx, y + dy, tileIndex(world, x + dx, y + dy))) return true;
+  for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) if (pred(x + dx, y + dy, tileIndex(world, x + dx, y + dy))) return true;
   return false;
 };
-const water = t => t === T.OCEAN || t === T.LAKE;
-const high = t => t === T.HILLS || t === T.MOUNTAINS;
+const water = terrain => terrain === T.OCEAN || terrain === T.LAKE;
+const high = terrain => terrain === T.HILLS || terrain === T.MOUNTAINS;
 
 test('Great Britain: a tall map of about 6 km squares', () => {
   assert.ok(world.w >= 85 && world.w <= 100, `width ${world.w}`);
@@ -46,8 +46,8 @@ test('rivers: the Thames, Severn and Trent flow to the sea', () => {
   assert.ok(near(52.94, -1.13, 1, (x, y, i) => world.river[i]), 'Trent at Nottingham');
   for (const course of world.rivers) {
     for (let k = 1; k < course.length; k++) {
-      const a = course[k - 1], b = course[k];
-      const [ax, ay] = tileXY(world, a), [bx, by] = tileXY(world, b);
+      const from = course[k - 1], to = course[k];
+      const [ax, ay] = tileXY(world, from), [bx, by] = tileXY(world, to);
       assert.equal(Math.abs(ax - bx) + Math.abs(ay - by), 1, 'steps are 4-adjacent');
     }
   }
@@ -55,13 +55,13 @@ test('rivers: the Thames, Severn and Trent flow to the sea', () => {
 
 test('towns: the real places, on land, at true distances', () => {
   assert.ok(world.cities.length >= 45, `${world.cities.length} towns`);
-  assert.equal(new Set(world.cities.map(c => c.name)).size, world.cities.length);
-  for (const c of world.cities) assert.ok(!water(world.terrain[tileIndexOf(world, c)]), `${c.name} on land`);
-  const city = n => world.cities.find(c => c.name === n);
-  for (const n of ['London', 'Manchester', 'Glasgow', 'Edinburgh', 'Cardiff', 'Belfast']) assert.ok(city(n), n);
+  assert.equal(new Set(world.cities.map(city => city.name)).size, world.cities.length);
+  for (const city of world.cities) assert.ok(!water(world.terrain[tileIndexOf(world, city)]), `${city.name} on land`);
+  const city = name => world.cities.find(city => city.name === name);
+  for (const name of ['London', 'Manchester', 'Glasgow', 'Edinburgh', 'Cardiff', 'Belfast']) assert.ok(city(name), name);
   assert.equal(city('London').size, 3);
-  const d = Math.hypot(city('Glasgow').x - city('Edinburgh').x, city('Glasgow').y - city('Edinburgh').y);
-  assert.ok(d > 10 && d < 14, `Glasgow–Edinburgh ${d.toFixed(1)} squares (~71 km)`);
+  const distance = Math.hypot(city('Glasgow').x - city('Edinburgh').x, city('Glasgow').y - city('Edinburgh').y);
+  assert.ok(distance > 10 && distance < 14, `Glasgow–Edinburgh ${distance.toFixed(1)} squares (~71 km)`);
   assert.equal(GB_CITIES.length, world.cities.length);
 });
 
@@ -71,16 +71,16 @@ test('industry: coal in the real coalfields, ironworks beside them', () => {
   assert.ok(coalNear(54.85, -1.6), 'Durham & Northumberland');
   assert.ok(coalNear(53.55, -1.45), 'Yorkshire');
   assert.ok(coalNear(55.8, -4.0), 'Lanarkshire');
-  assert.ok(world.industries.filter(i => i.type === 'steelmill').length >= 6);
-  assert.ok(world.industries.filter(i => i.type === 'cattlefarm').length >= 15);
+  assert.ok(world.industries.filter(industry => industry.type === 'steelmill').length >= 6);
+  assert.ok(world.industries.filter(industry => industry.type === 'cattlefarm').length >= 15);
 });
 
 test('British scenario: own locomotives, pounds sterling, its own newspaper', () => {
-  const g = createGame({ map: 'gb' });
-  assert.equal(g.world.region, 'gb');
-  assert.equal(g.scenario.currency, '£');
-  assert.equal(availableLocos(g)[0].name, 'Locomotion No. 1');
-  assert.match(g.scenario.gazette, /Railway Times/);
+  const game = createGame({ map: 'gb' });
+  assert.equal(game.world.region, 'gb');
+  assert.equal(game.scenario.currency, '£');
+  assert.equal(availableLocos(game)[0].name, 'Locomotion No. 1');
+  assert.match(game.scenario.gazette, /Railway Times/);
   const us = createGame({ seed: 'x' });
   assert.equal(us.scenario.currency, '$');
   assert.equal(availableLocos(us)[0].name, 'Grasshopper');

@@ -18,24 +18,24 @@ assert.equal(await page.evaluate(() => window.__game.game.world.region), 'gb');
 assert.match(await page.textContent('#cash'), /^£1,000,000$/);
 // a track preview's cost tag, in pounds too
 const tag = await page.evaluate(() => {
-  const { game, scene, api: m } = window.__game;
-  const [a, b] = game.world.cities;
-  const path = m.findBuildPath(game.world, a, b);
+  const { game, scene, api } = window.__game;
+  const [first, second] = game.world.cities;
+  const path = api.findBuildPath(game.world, first, second);
   scene.setPreview({ path, cost: path.cost, affordable: true });
   const texts = [];
-  (function walk(o) { if (typeof o.text === 'string') texts.push(o.text); for (const c of o.children ?? []) walk(c); })(scene.app.stage);
+  (function walk(node) { if (typeof node.text === 'string') texts.push(node.text); for (const child of node.children ?? []) walk(child); })(scene.app.stage);
   scene.setPreview(null);
-  return texts.find(t => /\d,\d{3}/.test(t));
+  return texts.find(text => /\d,\d{3}/.test(text));
 });
 assert.match(tag, /^£\d/, `the cost tag in pounds: ${tag}`);
 
 // Manchester – Liverpool, as in 1830, laid directly: only the dialog is under test here
 await page.evaluate(() => {
-  const { game, scene, api: m } = window.__game;
-  const [liv, man] = ['Liverpool', 'Manchester'].map(n => game.world.cities.find(c => c.name === n));
-  m.placeStation(game, liv.x, liv.y);
-  m.layTrack(game, m.findBuildPath(game.world, liv, man));
-  m.placeStation(game, man.x, man.y);
+  const { game, scene, api } = window.__game;
+  const [liv, man] = ['Liverpool', 'Manchester'].map(name => game.world.cities.find(city => city.name === name));
+  api.placeStation(game, liv.x, liv.y);
+  api.layTrack(game, api.findBuildPath(game.world, liv, man));
+  api.placeStation(game, man.x, man.y);
   scene.redrawTrack(); scene.redrawStations();
   scene.centerOn(((liv.x + man.x) / 2 + 0.5) * 32, ((liv.y + man.y) / 2 + 0.5) * 32, 1.1);
 });

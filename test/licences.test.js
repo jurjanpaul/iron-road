@@ -18,17 +18,17 @@ test('every package in the game has its licence text, version and home', async (
   const names = await bundledPackages();
   assert.ok(names.includes('pixi.js') && names.includes('@fontsource/playfair-display'), names.join());
   assert.ok(!names.includes('tiny-lru'), 'not tiny-lru (our own cache instead)');
-  for (const n of names) {
-    const l = licenceOf(n);
-    assert.ok(l.text.length > 200, `${n}: licence text`);
-    assert.match(l.text, /copyright/i, `${n}: a copyright line`);
-    assert.ok(l.version && l.url, `${n}: version and home`);
+  for (const name of names) {
+    const licence = licenceOf(name);
+    assert.ok(licence.text.length > 200, `${name}: licence text`);
+    assert.match(licence.text, /copyright/i, `${name}: a copyright line`);
+    assert.ok(licence.version && licence.url, `${name}: version and home`);
   }
 });
 
 test('the built Help shows each of them with its licence', async () => {
   const help = readFileSync('dist/help/content.js', 'utf8');
-  for (const n of await bundledPackages()) assert.ok(help.includes(JSON.stringify(`data-package="${n}"`).slice(1, -1)), n); // (as the help's script holds it)
+  for (const name of await bundledPackages()) assert.ok(help.includes(JSON.stringify(`data-package="${name}"`).slice(1, -1)), name); // (as the help's script holds it)
   assert.ok(help.includes('SIL Open Font License'), 'the fonts\' licence');
 });
 
@@ -43,7 +43,7 @@ test('the game\'s own licence: MIT, in the name of its maker, first under Licenc
   assert.match(own, /^MIT License\s+Copyright \(c\) 2026 Jurjan-Paul Medema/);
   assert.equal(readFileSync('dist/LICENSE', 'utf8'), own, 'in the zip and on the site');
   assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).license, 'MIT');
-  const help = readFileSync('dist/help/content.js', 'utf8'), at = p => help.indexOf(JSON.stringify(p).slice(1, -1));
+  const help = readFileSync('dist/help/content.js', 'utf8'), at = text => help.indexOf(JSON.stringify(text).slice(1, -1));
   assert.ok(at('data-package="magnate-of-the-iron-road"') > 0, 'the game\'s own entry');
   assert.ok(at('data-package="magnate-of-the-iron-road"') < at('data-package="@fontsource/eb-garamond"'), 'before the packages');
   assert.ok(help.includes('Copyright (c) 2026 Jurjan-Paul Medema'));

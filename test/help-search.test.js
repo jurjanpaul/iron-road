@@ -7,19 +7,19 @@ import { helpSections, createHelpSearch } from '../src/ui/help-search.js';
 
 const book = { chapters: helpChapters() };
 const search = createHelpSearch(book);
-const ids = q => search(q).map(r => r.id);
+const ids = query => search(query).map(result => result.id);
 
 test('a section for each part of a chapter: its opening and each heading, as plain text', () => {
   const sections = helpSections(book);
-  for (const c of book.chapters) {
-    assert.ok(sections.some(s => s.id === c.id && s.title === c.title), `${c.id}: its opening`);
-    for (const s of c.sections) assert.ok(sections.some(x => x.id === `${c.id}/${s.id}` && x.title === s.title && x.chapter === c.title), `${c.id}/${s.id}`);
+  for (const chapter of book.chapters) {
+    assert.ok(sections.some(entry => entry.id === chapter.id && entry.title === chapter.title), `${chapter.id}: its opening`);
+    for (const section of chapter.sections) assert.ok(sections.some(entry => entry.id === `${chapter.id}/${section.id}` && entry.title === section.title && entry.chapter === chapter.title), `${chapter.id}/${section.id}`);
   }
-  for (const s of sections) {
-    assert.doesNotMatch(s.text, /<|&amp;|&lt;|&gt;/, `${s.id}: no markup left`);
-    assert.doesNotMatch(s.text, /\( | \)| ,| \.(?!\.)/, `${s.id}: no space where a tag was taken out (${s.text.match(/.{0,20}(\( | \)| ,| \.).{0,20}/)?.[0]})`);
+  for (const section of sections) {
+    assert.doesNotMatch(section.text, /<|&amp;|&lt;|&gt;/, `${section.id}: no markup left`);
+    assert.doesNotMatch(section.text, /\( | \)| ,| \.(?!\.)/, `${section.id}: no space where a tag was taken out (${section.text.match(/.{0,20}(\( | \)| ,| \.).{0,20}/)?.[0]})`);
   }
-  const rate = sections.find(s => s.id === 'rivals/rate-wars');
+  const rate = sections.find(entry => entry.id === 'rivals/rate-wars');
   assert.match(rate.text, /^Where two railroads want the same town/, 'the text under the heading, without the heading');
 });
 
@@ -38,10 +38,10 @@ test('the last word as it is being typed', () => {
 });
 
 test('the whole phrase first; a word found as typed is not stretched to others', () => {
-  const r = search('engine shop');
-  assert.ok(r.length > 3);
-  for (const x of r.slice(0, 3)) assert.match(x.text, /engine shop/i, `${x.id}: has the phrase`);
-  for (const x of search('shop')) assert.match(`${x.title} ${x.text}`, /\bshop/i, `${x.id}: "shop", not "stop" or "show"`);
+  const results = search('engine shop');
+  assert.ok(results.length > 3);
+  for (const result of results.slice(0, 3)) assert.match(result.text, /engine shop/i, `${result.id}: has the phrase`);
+  for (const result of search('shop')) assert.match(`${result.title} ${result.text}`, /\bshop/i, `${result.id}: "shop", not "stop" or "show"`);
 });
 
 test('a stuck train: what to do about it', () => {
@@ -49,10 +49,10 @@ test('a stuck train: what to do about it', () => {
 });
 
 test('a snippet: short, escaped, starting near the first match, its words marked', () => {
-  const [r] = search('rate war');
-  assert.ok(r.snippet.replace(/<\/?mark>/g, '').length <= 180, r.snippet);
-  assert.match(r.snippet, /<mark>rate<\/mark> <mark>war<\/mark>/i);
-  assert.doesNotMatch(r.snippet.replace(/<\/?mark>/g, ''), /<|>/, 'nothing else as markup');
+  const [first] = search('rate war');
+  assert.ok(first.snippet.replace(/<\/?mark>/g, '').length <= 180, first.snippet);
+  assert.match(first.snippet, /<mark>rate<\/mark> <mark>war<\/mark>/i);
+  assert.doesNotMatch(first.snippet.replace(/<\/?mark>/g, ''), /<|>/, 'nothing else as markup');
   const amp = search('route & cars')[0];
   assert.ok(amp, 'a search with an ampersand');
   assert.doesNotMatch(amp.snippet.replace(/<\/?mark>/g, '').replace(/&amp;/g, ''), /&(?!\w+;)/, 'the ampersand escaped');

@@ -9,15 +9,15 @@ import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 
 const world = generateUS();
 const at = (lat, lon) => { const { x, y } = latLonToTile(lat, lon); return world.terrain[tileIndex(world, x, y)]; };
-const near = (lat, lon, r, pred) => {
+const near = (lat, lon, radius, pred) => {
   const { x, y } = latLonToTile(lat, lon);
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pred(x + dx, y + dy, tileIndex(world, x + dx, y + dy))) return true;
+  for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) if (pred(x + dx, y + dy, tileIndex(world, x + dx, y + dy))) return true;
   return false;
 };
-const water = t => t === T.OCEAN || t === T.LAKE;
-const high = t => t === T.HILLS || t === T.MOUNTAINS;
-const city = n => world.cities.find(c => c.name === n);
-const dist = (a, b) => Math.hypot(city(a).x - city(b).x, city(a).y - city(b).y);
+const water = terrain => terrain === T.OCEAN || terrain === T.LAKE;
+const high = terrain => terrain === T.HILLS || terrain === T.MOUNTAINS;
+const city = name => world.cities.find(city => city.name === name);
+const dist = (from, to) => Math.hypot(city(from).x - city(to).x, city(from).y - city(to).y);
 
 test('the eastern United States: a map of about 11 km squares', () => {
   assert.ok(world.w >= 165 && world.w <= 195, `width ${world.w}`);
@@ -54,24 +54,24 @@ test('rivers: the Hudson, the Ohio, the Susquehanna and the Potomac', () => {
   assert.ok(near(39.4, -77.8, 2, (x, y, i) => world.river[i]), 'Potomac above Washington');
   for (const course of world.rivers)
     for (let k = 1; k < course.length; k++) {
-      const a = course[k - 1], b = course[k];
-      const [ax, ay] = tileXY(world, a), [bx, by] = tileXY(world, b);
+      const from = course[k - 1], to = course[k];
+      const [ax, ay] = tileXY(world, from), [bx, by] = tileXY(world, to);
       assert.equal(Math.abs(ax - bx) + Math.abs(ay - by), 1, 'steps are 4-adjacent');
     }
 });
 
 test('towns of 1830: the real places, on land, at true distances', () => {
   assert.ok(world.cities.length >= 70, `${world.cities.length} towns`);
-  assert.equal(new Set(world.cities.map(c => c.name)).size, world.cities.length);
+  assert.equal(new Set(world.cities.map(city => city.name)).size, world.cities.length);
   assert.equal(US_CITIES.length, world.cities.length, 'every town found a site');
-  for (const c of world.cities) assert.ok(!water(world.terrain[tileIndexOf(world, c)]), `${c.name} on land`);
-  for (const n of ['New York', 'Philadelphia', 'Baltimore', 'Boston']) assert.equal(city(n)?.size, 3, n);
-  for (const n of ['Charleston', 'Pittsburgh', 'Albany', 'Richmond', 'Cincinnati', 'Washington', 'Montreal', 'Savannah', 'Chicago']) assert.ok(city(n), n);
+  for (const city of world.cities) assert.ok(!water(world.terrain[tileIndexOf(world, city)]), `${city.name} on land`);
+  for (const name of ['New York', 'Philadelphia', 'Baltimore', 'Boston']) assert.equal(city(name)?.size, 3, name);
+  for (const name of ['Charleston', 'Pittsburgh', 'Albany', 'Richmond', 'Cincinnati', 'Washington', 'Montreal', 'Savannah', 'Chicago']) assert.ok(city(name), name);
   assert.equal(city('Atlanta'), undefined, 'no Atlanta yet in 1830 (founded 1837, as Terminus)');
-  const d = dist('New York', 'Philadelphia');
-  assert.ok(d > 10 && d < 14, `New York–Philadelphia ${d.toFixed(1)} squares (~130 km)`);
-  const e = dist('Boston', 'Albany');
-  assert.ok(e > 20 && e < 26, `Boston–Albany ${e.toFixed(1)} squares (~240 km)`);
+  const newYorkPhiladelphia = dist('New York', 'Philadelphia');
+  assert.ok(newYorkPhiladelphia > 10 && newYorkPhiladelphia < 14, `New York–Philadelphia ${newYorkPhiladelphia.toFixed(1)} squares (~130 km)`);
+  const bostonAlbany = dist('Boston', 'Albany');
+  assert.ok(bostonAlbany > 20 && bostonAlbany < 26, `Boston–Albany ${bostonAlbany.toFixed(1)} squares (~240 km)`);
 });
 
 test('industry: coal in the anthracite and Pittsburgh fields, ironworks, farms', () => {
@@ -79,14 +79,14 @@ test('industry: coal in the anthracite and Pittsburgh fields, ironworks, farms',
   assert.ok(coalNear(40.69, -76.2), 'Pottsville (anthracite)');
   assert.ok(coalNear(40.4, -79.95), 'Pittsburgh');
   assert.ok(coalNear(38.35, -81.63), 'the Kanawha');
-  assert.ok(world.industries.filter(i => i.type === 'steelmill').length >= 8);
-  assert.ok(world.industries.filter(i => i.type === 'cattlefarm').length >= 30);
+  assert.ok(world.industries.filter(industry => industry.type === 'steelmill').length >= 8);
+  assert.ok(world.industries.filter(industry => industry.type === 'cattlefarm').length >= 30);
 });
 
 test('the American scenario: the real map, dollars, its own locomotives', () => {
-  const g = createGame({ map: 'us' });
-  assert.equal(g.world.region, 'us');
-  assert.ok(g.world.cities.some(c => c.name === 'Philadelphia'));
-  assert.equal(g.scenario.currency, '$');
-  assert.equal(availableLocos(g)[0].name, 'Grasshopper');
+  const game = createGame({ map: 'us' });
+  assert.equal(game.world.region, 'us');
+  assert.ok(game.world.cities.some(city => city.name === 'Philadelphia'));
+  assert.equal(game.scenario.currency, '$');
+  assert.equal(availableLocos(game)[0].name, 'Grasshopper');
 });

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { byName } from '../src/ui/common.js';
 
-const sorted = names => names.map(name => ({ name })).sort(byName).map(t => t.name);
+const sorted = names => names.map(name => ({ name })).sort(byName).map(entry => entry.name);
 
 test("the 's- prefix is ignored", () => {
   assert.deepEqual(sorted(['Haarlem', "'s-Hertogenbosch", 'Groningen', "'s-Gravenhage", 'Amsterdam', 'Gouda', 'Hoorn']),

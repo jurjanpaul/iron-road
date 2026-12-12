@@ -3,62 +3,62 @@
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, setRoute } from '../browser.mjs';
 
-const b = await launch();
-const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
-const errors = collectErrors(p);
-await p.goto(PAGE);
-await startGame(p);
-await buildLine(p);
-await closeModals(p);
+const browser = await launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = collectErrors(page);
+await page.goto(PAGE);
+await startGame(page);
+await buildLine(page);
+await closeModals(page);
 const note = async kind => {
-  const n = p.locator('#modal .sheet-body .dialog-note');
-  await n.waitFor({ timeout: 3000 });
-  assert.match(await n.getAttribute('class'), new RegExp(`\\b${kind}\\b`));
-  const box = await n.boundingBox(), body = await p.locator('#modal .sheet-body').boundingBox();
+  const note = page.locator('#modal .sheet-body .dialog-note');
+  await note.waitFor({ timeout: 3000 });
+  assert.match(await note.getAttribute('class'), new RegExp(`\\b${kind}\\b`));
+  const box = await note.boundingBox(), body = await page.locator('#modal .sheet-body').boundingBox();
   assert.ok(box.y >= body.y && box.y + box.height <= body.y + body.height + 1, 'in view inside the dialog');
-  return n.textContent();
+  return note.textContent();
 };
 
 // a toast is drawn above an open dialog
-await p.click('#finance-btn');
-await p.waitForSelector('#modal .finance');
-const onTop = await p.evaluate(() => {
-  const t = document.getElementById('toast');
-  t.textContent = 'A passing message'; t.className = 'show';
-  t.style.pointerEvents = 'auto'; // (clicks pass through a toast; for this look, it must be found)
-  const r = t.getBoundingClientRect();
-  const hit = t.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
-  t.style.pointerEvents = ''; t.className = '';
+await page.click('#finance-btn');
+await page.waitForSelector('#modal .finance');
+const onTop = await page.evaluate(() => {
+  const toast = document.getElementById('toast');
+  toast.textContent = 'A passing message'; toast.className = 'show';
+  toast.style.pointerEvents = 'auto'; // (clicks pass through a toast; for this look, it must be found)
+  const rect = toast.getBoundingClientRect();
+  const hit = toast.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+  toast.style.pointerEvents = ''; toast.className = '';
   return hit;
 });
 assert.ok(onTop, 'the toast is above the dialog');
 
 // Finances: an order that fails says why, in the dialog
 // (the cash gone, and Repay pressed before the dialog shows that, as it soon does)
-await p.evaluate(() => { window.__game.game.cash = 0; document.querySelector('#modal [data-repay]').click(); });
+await page.evaluate(() => { window.__game.game.cash = 0; document.querySelector('#modal [data-repay]').click(); });
 assert.match(await note('warn'), /cash/i, 'why the bond could not be repaid');
-await closeModals(p);
+await closeModals(page);
 
 // Buy Train: a purchase that fails says why, in the dialog (here: its engine shop gone since the dialog opened)
-await p.evaluate(() => (window.__game.game.cash = 5e6));
-await p.keyboard.press('b');
-await p.waitForSelector('.buy [data-buy]');
-await setRoute(p, [0, 1]); // the route: both stations
+await page.evaluate(() => (window.__game.game.cash = 5e6));
+await page.keyboard.press('b');
+await page.waitForSelector('.buy [data-buy]');
+await setRoute(page, [0, 1]); // the route: both stations
 // (pressed before the dialog shows that, as it soon does)
-await p.evaluate(() => {
-  for (const s of window.__game.game.stations) s.improvements = s.improvements.filter(i => i !== 'engineshop');
+await page.evaluate(() => {
+  for (const station of window.__game.game.stations) station.improvements = station.improvements.filter(improvement => improvement !== 'engineshop');
   document.querySelector('.buy [data-buy]').click();
 });
 assert.match(await note('warn'), /engine shop/i, 'why the train could not be bought');
-await closeModals(p);
+await closeModals(page);
 
 // the Game menu: saving says so, in the dialog
-await p.evaluate(() => (window.__game.game.cash = 5e6));
-await p.click('text=Game');
-await p.click('#modal [data-save]');
+await page.evaluate(() => (window.__game.game.cash = 5e6));
+await page.click('text=Game');
+await page.click('#modal [data-save]');
 assert.match(await note('ok'), /saved/i);
-await p.screenshot({ path: 'shots/feedback-saved.png' });
+await page.screenshot({ path: 'shots/feedback-saved.png' });
 
 assert.deepEqual(errors, []);
-await b.close();
+await browser.close();
 console.log('feedback ok');

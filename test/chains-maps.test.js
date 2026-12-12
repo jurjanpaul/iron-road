@@ -11,20 +11,20 @@ import { EU } from '../src/maps/eu.js';
 import { openIndustries } from '../src/growth.js';
 import { tileIndexOf, tileXY } from '../src/grid.js';
 
-const games = Object.fromEntries(['gb', 'nl', 'us', 'eu'].map(m => [m, createGame({ map: m })]));
-const open = (w, ind) => w.industryAt[tileIndexOf(w, ind)] === ind.id;
-// an industry of this type within `r` squares of the real place
-function near(map, def, type, lat, lon, r = 3) {
-  const w = games[map].world, t = mapFrame(def).latLonToTile(lat, lon);
-  return w.industries.some(i => i.type === type && Math.max(Math.abs(i.x - t.x), Math.abs(i.y - t.y)) <= r);
+const games = Object.fromEntries(['gb', 'nl', 'us', 'eu'].map(map => [map, createGame({ map })]));
+const open = (world, ind) => world.industryAt[tileIndexOf(world, ind)] === ind.id;
+// an industry of this type within `radius` squares of the real place
+function near(map, def, type, lat, lon, radius = 3) {
+  const world = games[map].world, tile = mapFrame(def).latLonToTile(lat, lon);
+  return world.industries.some(industry => industry.type === type && Math.max(Math.abs(industry.x - tile.x), Math.abs(industry.y - tile.y)) <= radius);
 }
 
 test('a new game on a real map has its region\'s economy and every one of its industries', () => {
-  for (const [map, g] of Object.entries(games)) {
-    assert.equal(g.world.economy, map);
-    const types = new Set(g.world.industries.map(i => i.type));
-    for (const t of ECONOMIES[map].industries) assert.ok(types.has(t), `${map}: ${t}`);
-    for (const t of types) assert.ok(ECONOMIES[map].industries.includes(t), `${map}: no ${t}`);
+  for (const [map, game] of Object.entries(games)) {
+    assert.equal(game.world.economy, map);
+    const types = new Set(game.world.industries.map(industry => industry.type));
+    for (const type of ECONOMIES[map].industries) assert.ok(types.has(type), `${map}: ${type}`);
+    for (const type of types) assert.ok(ECONOMIES[map].industries.includes(type), `${map}: no ${type}`);
   }
 });
 
@@ -68,67 +68,67 @@ test('Europe: the wine of Bordeaux and Champagne, Bohemian hops for Pilsen, the 
 });
 
 test('every industry is on dry land, on a square of its own, and named for its town', () => {
-  for (const [map, { world: w }] of Object.entries(games)) {
+  for (const [map, { world }] of Object.entries(games)) {
     const seen = new Set();
-    for (const i of w.industries) {
-      const k = tileIndexOf(w, i);
-      assert.ok(!seen.has(k), `${map}: ${i.name} shares its square`);
+    for (const industry of world.industries) {
+      const k = tileIndexOf(world, industry);
+      assert.ok(!seen.has(k), `${map}: ${industry.name} shares its square`);
       seen.add(k);
-      assert.ok(w.terrain[k] > 1, `${map}: ${i.name} on land`);
-      assert.match(i.name, / (Port|Textile Mill|Brewery|Hop Garden|Salt Works|Chemical Works|Factory|Sheep Farm|Grain Farm|Dairy Farm|Distillery|Peat Bog|Vineyard|Winery|Stockyard|Paper Mill|Forest|Oil Well|Refinery|Coal Mine|Farm|Steel Mill|Fertiliser Works)( No\. \d+)?$/);
+      assert.ok(world.terrain[k] > 1, `${map}: ${industry.name} on land`);
+      assert.match(industry.name, / (Port|Textile Mill|Brewery|Hop Garden|Salt Works|Chemical Works|Factory|Sheep Farm|Grain Farm|Dairy Farm|Distillery|Peat Bog|Vineyard|Winery|Stockyard|Paper Mill|Forest|Oil Well|Refinery|Coal Mine|Farm|Steel Mill|Fertiliser Works)( No\. \d+)?$/);
     }
   }
 });
 
 test('oil is struck in Pennsylvania in 1859: wells and refineries open then, with the news', () => {
-  const g = createGame({ map: 'us' });
-  const oil = g.world.industries.filter(i => yieldsOf(i.type).oil || i.type === 'refinery');
+  const game = createGame({ map: 'us' });
+  const oil = game.world.industries.filter(industry => yieldsOf(industry.type).oil || industry.type === 'refinery');
   assert.ok(oil.length >= 6);
-  assert.ok(oil.every(i => i.opens === 1859 && !open(g.world, i)), 'not yet in 1830');
-  assert.ok(g.world.industries.filter(i => !i.opens).every(i => open(g.world, i)));
-  g.date.year = 1858;
-  assert.deepEqual(openIndustries(g), []);
-  g.date.year = 1859;
-  const opened = openIndustries(g);
+  assert.ok(oil.every(industry => industry.opens === 1859 && !open(game.world, industry)), 'not yet in 1830');
+  assert.ok(game.world.industries.filter(industry => !industry.opens).every(industry => open(game.world, industry)));
+  game.date.year = 1858;
+  assert.deepEqual(openIndustries(game), []);
+  game.date.year = 1859;
+  const opened = openIndustries(game);
   assert.equal(opened.length, oil.length);
-  assert.ok(oil.every(i => open(g.world, i)));
-  assert.deepEqual(g.events.filter(e => e.kind === 'industry').map(e => e.id).sort(), oil.map(i => i.id).sort(), 'the map is told');
-  assert.ok(g.news.some(n => /oil/i.test(n.headline)), g.news.map(n => n.headline).join('; '));
-  assert.deepEqual(openIndustries(g), [], 'once');
+  assert.ok(oil.every(industry => open(game.world, industry)));
+  assert.deepEqual(game.events.filter(event => event.kind === 'industry').map(event => event.id).sort(), oil.map(industry => industry.id).sort(), 'the map is told');
+  assert.ok(game.news.some(item => /oil/i.test(item.headline)), game.news.map(item => item.headline).join('; '));
+  assert.deepEqual(openIndustries(game), [], 'once');
 });
 
 test('a town grown over a well\'s site before 1859: the well opens on the nearest free square', () => {
-  const g = createGame({ map: 'us' });
-  const well = g.world.industries.find(i => i.type === 'oilwell'), w = g.world, k = tileIndexOf(w, well);
-  w.cityAt[k] = 0;
-  g.date.year = 1859;
-  openIndustries(g);
-  assert.ok(open(w, well) && w.cityAt[tileIndexOf(w, well)] < 0, 'moved');
-  const [kx, ky] = tileXY(w, k);
+  const game = createGame({ map: 'us' });
+  const well = game.world.industries.find(industry => industry.type === 'oilwell'), world = game.world, k = tileIndexOf(world, well);
+  world.cityAt[k] = 0;
+  game.date.year = 1859;
+  openIndustries(game);
+  assert.ok(open(world, well) && world.cityAt[tileIndexOf(world, well)] < 0, 'moved');
+  const [kx, ky] = tileXY(world, k);
   assert.ok(Math.max(Math.abs(well.x - kx), Math.abs(well.y - ky)) <= 2);
 });
 
 test('the years go by: the wells open on their own in a game played to 1860', () => {
-  const g = createGame({ map: 'us' });
-  g.date.year = 1858; g.date.month = 11;
-  advance(g, 400);
-  assert.ok(g.world.industries.filter(i => i.type === 'oilwell').every(i => open(g.world, i)));
+  const game = createGame({ map: 'us' });
+  game.date.year = 1858; game.date.month = 11;
+  advance(game, 400);
+  assert.ok(game.world.industries.filter(industry => industry.type === 'oilwell').every(industry => open(game.world, industry)));
 });
 
 test('with each game\'s variation, every industry of the region is still on the map', () => {
   for (const map of ['gb', 'nl']) for (let k = 0; k < 6; k++) {
-    const w = worldFor({ map, vary: `v${k}` });
-    const types = new Set(w.industries.map(i => i.type));
-    for (const t of ECONOMIES[map].industries) assert.ok(types.has(t), `${map} v${k}: ${t}`);
+    const world = worldFor({ map, vary: `v${k}` });
+    const types = new Set(world.industries.map(industry => industry.type));
+    for (const type of ECONOMIES[map].industries) assert.ok(types.has(type), `${map} v${k}: ${type}`);
   }
 });
 
 test('industries are named for their real places, not the nearest town on the map', () => {
-  const names = map => games[map].world.industries.map(i => i.name);
-  for (const n of ['Oldham Textile Mill', 'Northwich Salt Works', 'Burton Brewery', 'Liverpool Port', 'Widnes Chemical Works']) assert.ok(names('gb').includes(n), n);
-  for (const n of ['Schiedam Distillery', 'Schiedam Distillery No. 2', 'Enschede Textile Mill', 'Stadskanaal Peat Bog']) assert.ok(names('nl').includes(n), n);
-  for (const n of ['Lowell Textile Mill', 'Holyoke Paper Mill', 'Titusville Oil Well']) assert.ok(names('us').includes(n), n);
-  for (const n of ['Reims Winery', 'Pilsen Brewery', 'Saaz Hop Garden']) assert.ok(names('eu').includes(n), n);
+  const names = map => games[map].world.industries.map(industry => industry.name);
+  for (const name of ['Oldham Textile Mill', 'Northwich Salt Works', 'Burton Brewery', 'Liverpool Port', 'Widnes Chemical Works']) assert.ok(names('gb').includes(name), name);
+  for (const name of ['Schiedam Distillery', 'Schiedam Distillery No. 2', 'Enschede Textile Mill', 'Stadskanaal Peat Bog']) assert.ok(names('nl').includes(name), name);
+  for (const name of ['Lowell Textile Mill', 'Holyoke Paper Mill', 'Titusville Oil Well']) assert.ok(names('us').includes(name), name);
+  for (const name of ['Reims Winery', 'Pilsen Brewery', 'Saaz Hop Garden']) assert.ok(names('eu').includes(name), name);
 });
 
 test('fertiliser works at Deptford and Ipswich, Ludwigshafen and Antwerpen; chemicals in Europe; nitrate landed at Hamburg', () => {
@@ -143,17 +143,17 @@ test('fertiliser works at Deptford and Ipswich, Ludwigshafen and Antwerpen; chem
 // the supplier each mill has beside it, where its region has one (American cotton came by ship)
 const NEAR = { brewery: 'hopgarden', distillery: 'grainfarm', winery: 'vineyard', textilemill: 'sheepfarm', papermill: 'forest', stockyard: 'cattlefarm', chemicalworks: 'saltworks', steelmill: 'coalmine' };
 test('every mill has a supplier of what it takes within reach of one station, as before the railways', () => {
-  for (const [map, { world: w }] of Object.entries(games)) for (const mill of w.industries) {
+  for (const [map, { world }] of Object.entries(games)) for (const mill of world.industries) {
     const near = NEAR[mill.type];
     if (!near || !ECONOMIES[map].industries.includes(near)) continue;
-    const inputs = INDUSTRY[mill.type].takes.filter(k => ECONOMIES[map].cars.includes(k));
-    const ok = w.industries.some(i => i !== mill && inputs.some(k => yieldsOf(i.type)[k]) && Math.max(Math.abs(i.x - mill.x), Math.abs(i.y - mill.y)) <= 2);
+    const inputs = INDUSTRY[mill.type].takes.filter(cargo => ECONOMIES[map].cars.includes(cargo));
+    const ok = world.industries.some(industry => industry !== mill && inputs.some(cargo => yieldsOf(industry.type)[cargo]) && Math.max(Math.abs(industry.x - mill.x), Math.abs(industry.y - mill.y)) <= 2);
     assert.ok(ok, `${map}: ${mill.name} has nothing to work with nearby`);
   }
 });
 
 test('a supplier placed beside a mill is named for the mill\'s place: Burton Hop Garden', () => {
-  const names = games.gb.world.industries.map(i => i.name);
-  assert.ok(names.includes('Burton Hop Garden'), names.filter(n => /Hop Garden/.test(n)).join(', '));
-  assert.ok(games.nl.world.industries.some(i => i.name === 'Schiedam Grain Farm'));
+  const names = games.gb.world.industries.map(industry => industry.name);
+  assert.ok(names.includes('Burton Hop Garden'), names.filter(name => /Hop Garden/.test(name)).join(', '));
+  assert.ok(games.nl.world.industries.some(industry => industry.name === 'Schiedam Grain Farm'));
 });

@@ -6,9 +6,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { helpChapters } from '../scripts/help-bundle.mjs';
 
 const chapters = helpChapters();
-const ids = new Set(chapters.map(c => c.id));
-const exists = topic => { const [c, s] = topic.split('/'); const ch = chapters.find(x => x.id === c); return !!ch && (!s || ch.sections.some(x => x.id === s)); };
-const links = c => [...c.html.matchAll(/href="#([^"]+)"/g)].map(m => m[1]);
+const ids = new Set(chapters.map(chapter => chapter.id));
+const exists = topic => { const [chapterId, sectionId] = topic.split('/'); const ch = chapters.find(chapter => chapter.id === chapterId); return !!ch && (!sectionId || ch.sections.some(section => section.id === sectionId)); };
+const links = chapter => [...chapter.html.matchAll(/href="#([^"]+)"/g)].map(match => match[1]);
 
 test('a book: an introduction first, chapters on every part of the game, the differences from the original, credits', () => {
   assert.equal(chapters[0].id, 'introduction');
@@ -16,41 +16,41 @@ test('a book: an introduction first, chapters on every part of the game, the dif
     'saving', 'controls', 'tips', 'trouble', 'differences', 'known-issues', 'credits'])
     assert.ok(ids.has(id), `a chapter on ${id}`);
   // (the known issues are as many as there are: one will do)
-  for (const c of chapters) assert.ok(c.title && c.sections.length >= (c.id === 'known-issues' ? 1 : 2), `${c.id}: a title and sections`);
+  for (const chapter of chapters) assert.ok(chapter.title && chapter.sections.length >= (chapter.id === 'known-issues' ? 1 : 2), `${chapter.id}: a title and sections`);
 });
 
 test('every link goes somewhere, and every chapter is linked to from another', () => {
-  for (const c of chapters) for (const l of links(c)) assert.ok(exists(l), `${c.id}: link to #${l}`);
-  for (const c of chapters.slice(1)) assert.ok(chapters.some(o => o !== c && links(o).some(l => l.split('/')[0] === c.id)), `${c.id}: linked from elsewhere`);
-  for (const c of chapters) assert.ok(links(c).length >= 4, `${c.id}: well linked (${links(c).length})`);
+  for (const chapter of chapters) for (const link of links(chapter)) assert.ok(exists(link), `${chapter.id}: link to #${link}`);
+  for (const chapter of chapters.slice(1)) assert.ok(chapters.some(other => other !== chapter && links(other).some(link => link.split('/')[0] === chapter.id)), `${chapter.id}: linked from elsewhere`);
+  for (const chapter of chapters) assert.ok(links(chapter).length >= 4, `${chapter.id}: well linked (${links(chapter).length})`);
 });
 
 test('illustrated with screenshots, 30 or more, every one there and used', () => {
   const used = new Set();
-  for (const c of chapters) {
-    const imgs = [...c.html.matchAll(/<img [^>]*src="img\/([^"]+)"/g)].map(m => m[1]);
-    assert.ok(imgs.length >= 1 || c.id === 'known-issues', `${c.id}: illustrated`); // (a list of issues needs no picture)
-    for (const f of imgs) { assert.ok(existsSync(`help/img/${f}`), `help/img/${f}`); used.add(f); }
-    for (const tag of c.html.match(/<img [^>]*>/g) ?? []) assert.match(tag, /alt="[^"]+"/, `${c.id}: every picture described (${tag.slice(0, 60)})`);
+  for (const chapter of chapters) {
+    const imgs = [...chapter.html.matchAll(/<img [^>]*src="img\/([^"]+)"/g)].map(match => match[1]);
+    assert.ok(imgs.length >= 1 || chapter.id === 'known-issues', `${chapter.id}: illustrated`); // (a list of issues needs no picture)
+    for (const file of imgs) { assert.ok(existsSync(`help/img/${file}`), `help/img/${file}`); used.add(file); }
+    for (const tag of chapter.html.match(/<img [^>]*>/g) ?? []) assert.match(tag, /alt="[^"]+"/, `${chapter.id}: every picture described (${tag.slice(0, 60)})`);
   }
   assert.ok(used.size >= 30, `${used.size} pictures`);
-  for (const f of readdirSync('help/img')) assert.ok(used.has(f), `help/img/${f} is used`);
+  for (const file of readdirSync('help/img')) assert.ok(used.has(file), `help/img/${file} is used`);
 });
 
 test('the differences from the original, with where to play it, and a link to the known issues', () => {
-  const d = chapters.find(c => c.id === 'differences').html;
-  assert.match(d, /href="#known-issues"/);
-  assert.match(d, /href="https:\/\/www\.myabandonware\.com\/game\/sid-meier-s-railroad-tycoon-zn\/play-zn"/);
+  const differences = chapters.find(chapter => chapter.id === 'differences').html;
+  assert.match(differences, /href="#known-issues"/);
+  assert.match(differences, /href="https:\/\/www\.myabandonware\.com\/game\/sid-meier-s-railroad-tycoon-zn\/play-zn"/);
 });
 
 test("every dialog's ? opens a chapter that exists", () => {
-  const src = readdirSync('src/ui').map(f => readFileSync(`src/ui/${f}`, 'utf8')).join('\n') + readFileSync('src/ui.js', 'utf8');
+  const src = readdirSync('src/ui').map(file => readFileSync(`src/ui/${file}`, 'utf8')).join('\n') + readFileSync('src/ui.js', 'utf8');
   const topics = [...src.matchAll(/help: (?:existing \? )?'([a-z/-]+)'(?: : '([a-z/-]+)')?/g), ...src.matchAll(/'((?:stock-market|money)[a-z/-]*)'/g)]
-    .flatMap(m => m.slice(1)).filter(Boolean);
+    .flatMap(match => match.slice(1)).filter(Boolean);
   assert.ok(topics.length >= 10, `${topics.length} topics`);
-  for (const t of topics) assert.ok(exists(t), `#${t}`);
+  for (const topic of topics) assert.ok(exists(topic), `#${topic}`);
 });
 
 test('nothing too technical for players: no crash log', () => {
-  for (const c of helpChapters()) assert.doesNotMatch(c.html, /crash log|crash-log/i, c.id);
+  for (const chapter of helpChapters()) assert.doesNotMatch(chapter.html, /crash log|crash-log/i, chapter.id);
 });

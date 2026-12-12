@@ -7,111 +7,111 @@ import { createGame, placeStation, layTrack, buyTrain, availableLocos, CAR_PRICE
 
 // Ash and Birch, joined by a line; Ash has the free engine shop
 function line() {
-  const w = flatWorld(60, 30);
-  addCity(w, { name: 'Ash', x: 10, y: 10, size: 3 });
-  addCity(w, { name: 'Birch', x: 30, y: 10, size: 3 });
-  const g = createGame({ world: w });
-  g.cash = 5e6;
-  placeStation(g, 10, 10);
-  layTrack(g, findBuildPath(g.world, { x: 10, y: 10 }, { x: 30, y: 10 }));
-  placeStation(g, 30, 10);
-  return g;
+  const world = flatWorld(60, 30);
+  addCity(world, { name: 'Ash', x: 10, y: 10, size: 3 });
+  addCity(world, { name: 'Birch', x: 30, y: 10, size: 3 });
+  const game = createGame({ world });
+  game.cash = 5e6;
+  placeStation(game, 10, 10);
+  layTrack(game, findBuildPath(game.world, { x: 10, y: 10 }, { x: 30, y: 10 }));
+  placeStation(game, 30, 10);
+  return game;
 }
-const grasshopper = g => availableLocos(g).find(l => l.id === 'grasshopper');
+const grasshopper = game => availableLocos(game).find(loco => loco.id === 'grasshopper');
 
 test('a train costs its engine plus $5,000 for each car', () => {
-  const g = line();
-  const cash = g.cash, loco = grasshopper(g);
+  const game = line();
+  const cash = game.cash, loco = grasshopper(game);
   assert.equal(CAR_PRICE, 5000);
-  assert.ok(buyTrain(g, loco.id, ['mail', 'passengers', 'passengers'], [0, 1]).ok);
-  assert.equal(cash - g.cash, loco.price + 3 * 5000);
+  assert.ok(buyTrain(game, loco.id, ['mail', 'passengers', 'passengers'], [0, 1]).ok);
+  assert.equal(cash - game.cash, loco.price + 3 * 5000);
 });
 
 test('no train without the cash for its cars too', () => {
-  const g = line();
-  g.cash = grasshopper(g).price + 5000; // engine and one car
-  assert.match(buyTrain(g, 'grasshopper', ['mail', 'mail'], [0, 1]).error, /cash/i);
-  assert.ok(buyTrain(g, 'grasshopper', ['mail'], [0, 1]).ok);
+  const game = line();
+  game.cash = grasshopper(game).price + 5000; // engine and one car
+  assert.match(buyTrain(game, 'grasshopper', ['mail', 'mail'], [0, 1]).error, /cash/i);
+  assert.ok(buyTrain(game, 'grasshopper', ['mail'], [0, 1]).ok);
 });
 
 import { advance, trainMaintenance, replaceEngine, buyImprovement, IMPROVEMENTS, CAR_UPKEEP } from '../src/game.js';
-const toYearEnd = g => { const y = g.date.year; while (g.date.year === y) advance(g, 1); };
+const toYearEnd = game => { const y = game.date.year; while (game.date.year === y) advance(game, 1); };
 
 test('a train’s maintenance is its engine’s plus each car’s', () => {
-  const g = line();
-  const { train } = buyTrain(g, 'grasshopper', ['mail', 'passengers', 'passengers'], [1, 0]);
-  assert.equal(trainMaintenance(g, train), grasshopper(g).upkeep + 3 * CAR_UPKEEP);
+  const game = line();
+  const { train } = buyTrain(game, 'grasshopper', ['mail', 'passengers', 'passengers'], [1, 0]);
+  assert.equal(trainMaintenance(game, train), grasshopper(game).upkeep + 3 * CAR_UPKEEP);
 });
 
 test('maintenance grows every year, twice as fast for a train that never calls at a shop', () => {
-  const g = line();
+  const game = line();
   // Ash has the free engine shop; a branch from Birch to Cedar, neither with a shop
-  addCity(g.world, { name: 'Cedar', x: 30, y: 25, size: 2 });
-  layTrack(g, findBuildPath(g.world, { x: 30, y: 10 }, { x: 30, y: 25 }));
-  placeStation(g, 30, 25);
-  const kept = buyTrain(g, 'grasshopper', ['mail'], [0, 1]).train;
-  const neglected = buyTrain(g, 'grasshopper', ['mail'], [1, 2]).train; // built at Ash, then never back
-  toYearEnd(g); toYearEnd(g);
+  addCity(game.world, { name: 'Cedar', x: 30, y: 25, size: 2 });
+  layTrack(game, findBuildPath(game.world, { x: 30, y: 10 }, { x: 30, y: 25 }));
+  placeStation(game, 30, 25);
+  const kept = buyTrain(game, 'grasshopper', ['mail'], [0, 1]).train;
+  const neglected = buyTrain(game, 'grasshopper', ['mail'], [1, 2]).train; // built at Ash, then never back
+  toYearEnd(game); toYearEnd(game);
   assert.ok(kept.wear > 0, 'older: dearer');
   assert.equal(neglected.wear, 2 * kept.wear, 'neglect doubles the wear');
-  assert.equal(trainMaintenance(g, neglected), grasshopper(g).upkeep + CAR_UPKEEP + neglected.wear);
+  assert.equal(trainMaintenance(game, neglected), grasshopper(game).upkeep + CAR_UPKEEP + neglected.wear);
 });
 
 test('a train serviced at an engine shop or maintenance shop pays a quarter of its maintenance', () => {
-  const g = line();
-  const { train } = buyTrain(g, 'grasshopper', ['mail'], [0, 1]);
-  toYearEnd(g);
-  while (!train.serviced) advance(g, 5); // back at Ash, with its engine shop
-  const full = grasshopper(g).upkeep + CAR_UPKEEP + train.wear;
-  assert.equal(trainMaintenance(g, train), Math.round(full * 0.25));
+  const game = line();
+  const { train } = buyTrain(game, 'grasshopper', ['mail'], [0, 1]);
+  toYearEnd(game);
+  while (!train.serviced) advance(game, 5); // back at Ash, with its engine shop
+  const full = grasshopper(game).upkeep + CAR_UPKEEP + train.wear;
+  assert.equal(trainMaintenance(game, train), Math.round(full * 0.25));
   assert.ok(IMPROVEMENTS.maintshop, 'a Maintenance Shop can be built');
   assert.equal(IMPROVEMENTS.maintshop.cost, 25000);
-  assert.ok(buyImprovement(g, 1, 'maintshop').ok);
+  assert.ok(buyImprovement(game, 1, 'maintshop').ok);
 });
 
 test('the year’s maintenance is charged at the year end and shown in the annual report', () => {
-  const g = line();
-  const { train } = buyTrain(g, 'grasshopper', ['mail', 'mail'], [0, 1]);
-  toYearEnd(g);
-  const r = g.reports.at(-1);
-  assert.ok(r.trainMaint > 0 && r.trackMaint > 0 && r.stationMaint > 0, JSON.stringify(r));
-  assert.equal(r.net, r.revenue - r.trainMaint - r.trackMaint - r.stationMaint - r.interest);
+  const game = line();
+  const { train } = buyTrain(game, 'grasshopper', ['mail', 'mail'], [0, 1]);
+  toYearEnd(game);
+  const report = game.reports.at(-1);
+  assert.ok(report.trainMaint > 0 && report.trackMaint > 0 && report.stationMaint > 0, JSON.stringify(report));
+  assert.equal(report.net, report.revenue - report.trainMaint - report.trackMaint - report.stationMaint - report.interest);
   assert.ok(train.wear > 0);
 });
 
 test('a new engine for an old train: paid for, and its wear is gone', () => {
-  const g = line();
-  const { train } = buyTrain(g, 'grasshopper', ['mail'], [0, 1]);
-  toYearEnd(g); toYearEnd(g);
+  const game = line();
+  const { train } = buyTrain(game, 'grasshopper', ['mail'], [0, 1]);
+  toYearEnd(game); toYearEnd(game);
   assert.ok(train.wear > 0);
-  const cash = g.cash;
-  assert.ok(replaceEngine(g, train, 'grasshopper').ok);
+  const cash = game.cash;
+  assert.ok(replaceEngine(game, train, 'grasshopper').ok);
   assert.equal(train.wear, 0);
-  assert.equal(cash - g.cash, grasshopper(g).price);
-  assert.match(replaceEngine(g, train, 'consolidation').error, /not yet available/);
+  assert.equal(cash - game.cash, grasshopper(game).price);
+  assert.match(replaceEngine(game, train, 'consolidation').error, /not yet available/);
 });
 
 import { stationUpkeep, upgradeStation } from '../src/game.js';
 
 test('stations cost upkeep by size, hotels and restaurants too', () => {
-  const g = line();
-  const [ash] = g.stations;
+  const game = line();
+  const [ash] = game.stations;
   assert.equal(stationUpkeep(ash), 2000, 'a depot (its engine shop needs none)');
-  upgradeStation(g, 0);
+  upgradeStation(game, 0);
   assert.equal(stationUpkeep(ash), 3000, 'a station');
-  buyImprovement(g, 0, 'hotel'); buyImprovement(g, 0, 'restaurant');
+  buyImprovement(game, 0, 'hotel'); buyImprovement(game, 0, 'restaurant');
   assert.equal(stationUpkeep(ash), 3000 + IMPROVEMENTS.hotel.upkeep + IMPROVEMENTS.restaurant.upkeep);
 });
 
 test('cash below zero at the year end is charged 12% interest', () => {
-  const g = line();
-  g.cash = 0;
-  toYearEnd(g);
-  const r = g.reports.at(-1);
-  const bonds = g.bondList.reduce((t, b) => t + b.amount * b.rate, 0);
-  const before = -(r.trainMaint + r.trackMaint + r.stationMaint + bonds); // in the red by its costs
-  assert.equal(r.interest, Math.round(bonds + -before * 0.12));
-  assert.equal(r.cash, before - Math.round(-before * 0.12));
+  const game = line();
+  game.cash = 0;
+  toYearEnd(game);
+  const report = game.reports.at(-1);
+  const bonds = game.bondList.reduce((sum, bond) => sum + bond.amount * bond.rate, 0);
+  const before = -(report.trainMaint + report.trackMaint + report.stationMaint + bonds); // in the red by its costs
+  assert.equal(report.interest, Math.round(bonds + -before * 0.12));
+  assert.equal(report.cash, before - Math.round(-before * 0.12));
 });
 
 import { revenueFor, rateFactor } from '../src/economy.js';
@@ -125,9 +125,9 @@ test('freight rates fall over the decades, as in the original: half by 1880, a t
 });
 
 test("each train's year is kept for its report: what it earned and what it cost", () => {
-  const g = line();
-  const { train } = buyTrain(g, 'grasshopper', ['mail', 'passengers'], [0, 1]);
-  toYearEnd(g);
+  const game = line();
+  const { train } = buyTrain(game, 'grasshopper', ['mail', 'passengers'], [0, 1]);
+  toYearEnd(game);
   assert.ok(train.lastYear.revenue > 0);
   assert.ok(train.lastYear.maint > 0);
   assert.equal(train.revenueYear, 0, 'a new year begins');
@@ -136,24 +136,24 @@ test("each train's year is kept for its report: what it earned and what it cost"
 import { retireTrain, trainById } from '../src/game.js';
 
 test('a train can be retired: it leaves service for good, and costs nothing more', () => {
-  const g = line();
-  const a = buyTrain(g, 'grasshopper', ['mail'], [0, 1]).train;
-  const b = buyTrain(g, 'grasshopper', ['passengers'], [1, 0]).train;
-  advance(g, 20);
-  assert.ok(retireTrain(g, a).ok);
-  assert.deepEqual(g.trains.map(t => t.id), [b.id]);
-  assert.equal(trainById(g, a.id), null);
-  assert.equal(trainById(g, b.id), b, 'the other train keeps its number');
-  toYearEnd(g);
-  assert.equal(g.reports.at(-1).trainMaint, b.lastYear.maint, 'only the remaining train is maintained');
+  const game = line();
+  const first = buyTrain(game, 'grasshopper', ['mail'], [0, 1]).train;
+  const second = buyTrain(game, 'grasshopper', ['passengers'], [1, 0]).train;
+  advance(game, 20);
+  assert.ok(retireTrain(game, first).ok);
+  assert.deepEqual(game.trains.map(train => train.id), [second.id]);
+  assert.equal(trainById(game, first.id), null);
+  assert.equal(trainById(game, second.id), second, 'the other train keeps its number');
+  toYearEnd(game);
+  assert.equal(game.reports.at(-1).trainMaint, second.lastYear.maint, 'only the remaining train is maintained');
 });
 
 test('new trains never reuse the number of a retired one', () => {
-  const g = line();
-  buyTrain(g, 'grasshopper', ['mail'], [0, 1]);
-  const last = buyTrain(g, 'grasshopper', ['mail'], [0, 1]).train;
-  retireTrain(g, last);
-  const next = buyTrain(g, 'grasshopper', ['mail'], [0, 1]).train;
+  const game = line();
+  buyTrain(game, 'grasshopper', ['mail'], [0, 1]);
+  const last = buyTrain(game, 'grasshopper', ['mail'], [0, 1]).train;
+  retireTrain(game, last);
+  const next = buyTrain(game, 'grasshopper', ['mail'], [0, 1]).train;
   assert.equal(next.id, 2);
   assert.match(next.name, /^No\. 3 /);
 });
@@ -161,22 +161,22 @@ test('new trains never reuse the number of a retired one', () => {
 import { renameTrain } from '../src/game.js';
 
 test('a train can be given a name of its own, which a new engine leaves alone', () => {
-  const g = line();
-  g.cash = 1e7;
-  const t = buyTrain(g, 'grasshopper', ['mail'], [0, 1]).train;
-  assert.match(t.name, /^No\. 1 Grasshopper$/);
+  const game = line();
+  game.cash = 1e7;
+  const train = buyTrain(game, 'grasshopper', ['mail'], [0, 1]).train;
+  assert.match(train.name, /^No\. 1 Grasshopper$/);
   // without a name of its own, a new engine renames it
-  g.date.year = 1850;
-  assert.ok(replaceEngine(g, t, 'norris').ok);
-  assert.equal(t.name, 'No. 1 Norris');
+  game.date.year = 1850;
+  assert.ok(replaceEngine(game, train, 'norris').ok);
+  assert.equal(train.name, 'No. 1 Norris');
   // a name of its own: spaces tidied, kept short, and kept through a new engine
-  assert.ok(renameTrain(g, t, '  The   Flying  Dutchman ').ok);
-  assert.equal(t.name, 'The Flying Dutchman');
-  assert.ok(replaceEngine(g, t, 'grasshopper').ok);
-  assert.equal(t.name, 'The Flying Dutchman');
-  assert.equal(renameTrain(g, t, 'x'.repeat(60)).ok, true);
-  assert.equal(t.name.length, 32);
+  assert.ok(renameTrain(game, train, '  The   Flying  Dutchman ').ok);
+  assert.equal(train.name, 'The Flying Dutchman');
+  assert.ok(replaceEngine(game, train, 'grasshopper').ok);
+  assert.equal(train.name, 'The Flying Dutchman');
+  assert.equal(renameTrain(game, train, 'x'.repeat(60)).ok, true);
+  assert.equal(train.name.length, 32);
   // no empty names
-  assert.equal(renameTrain(g, t, '   ').ok, false);
-  assert.equal(t.name, 'x'.repeat(32));
+  assert.equal(renameTrain(game, train, '   ').ok, false);
+  assert.equal(train.name, 'x'.repeat(32));
 });

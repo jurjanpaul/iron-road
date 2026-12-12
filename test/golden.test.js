@@ -13,33 +13,33 @@ const EXPECTED = {
 };
 
 function tenYears(seed, map) {
-  const g = createGame(map ? { map, vary: seed } : { seed, w: 110, h: 72 });
-  const [a, b] = g.world.cities.slice().sort((p, q) => q.size - p.size);
-  placeStation(g, a.x, a.y);
-  layTrack(g, findBuildPath(g.world, a, b));
-  placeStation(g, b.x, b.y);
-  buyTrain(g, availableLocos(g)[0].id, ['mail', 'passengers'], stationsOf(g, 0).map(s => s.id));
-  advance(g, 360 * 10);
-  return g;
+  const game = createGame(map ? { map, vary: seed } : { seed, w: 110, h: 72 });
+  const [biggest, next] = game.world.cities.slice().sort((p, q) => q.size - p.size);
+  placeStation(game, biggest.x, biggest.y);
+  layTrack(game, findBuildPath(game.world, biggest, next));
+  placeStation(game, next.x, next.y);
+  buyTrain(game, availableLocos(game)[0].id, ['mail', 'passengers'], stationsOf(game, 0).map(station => station.id));
+  advance(game, 360 * 10);
+  return game;
 }
 
 // a train as it was kept before its wagons and their loads became one list (cars, cargo), so that change, which
 // changed nothing in the game, left the fingerprints as they were
 // (and before its route became a list of stops, each { station }: stops, the stations' ids)
-const asBefore = t => Object.fromEntries(Object.entries(t).flatMap(([k, v]) => (k === 'wagons' ? [['cars', v.map(w => w.type)], ['cargo', v.map(w => w.load)]] : k === 'route' ? [['stops', v.map(s => s.station)]] : [[k, v]])));
+const asBefore = train => Object.fromEntries(Object.entries(train).flatMap(([key, value]) => (key === 'wagons' ? [['cars', value.map(wagon => wagon.type)], ['cargo', value.map(wagon => wagon.load)]] : key === 'route' ? [['stops', value.map(stop => stop.station)]] : [[key, value]])));
 // a fingerprint of everything that matters: money, date, stations, trains, rivals, news, shares, track
-function fingerprint(g) {
+function fingerprint(game) {
   const state = JSON.stringify(
-    { cash: g.cash, date: g.date, stations: g.stations, trains: g.trains.map(({ path, ...t }) => asBefore(t)), rivals: g.rivals, news: g.news, stock: g.stock,
-      track: Array.from(g.world.track), owner: Array.from(g.world.trackOwner) },
-    (k, v) => (v instanceof Set ? [...v] : v instanceof Map ? [...v] : typeof v === 'number' ? +v.toFixed(6) : v));
+    { cash: game.cash, date: game.date, stations: game.stations, trains: game.trains.map(({ path, ...train }) => asBefore(train)), rivals: game.rivals, news: game.news, stock: game.stock,
+      track: Array.from(game.world.track), owner: Array.from(game.world.trackOwner) },
+    (key, value) => (value instanceof Set ? [...value] : value instanceof Map ? [...value] : typeof value === 'number' ? +value.toFixed(6) : value));
   return createHash('sha256').update(state).digest('hex').slice(0, 16);
 }
 
 for (const [seed, map] of [['snap-a', undefined], ['snap-b', 'gb']]) {
   test(`ten years of the ${map ?? 'test'} map come out the same (${seed})`, () => {
-    const g = tenYears(seed, map);
-    assert.ok(g.rivals.length >= 2 && g.stations.length >= 10, 'a game with rivals in it');
-    assert.equal(fingerprint(g), EXPECTED[seed], `the game came out differently. Intended? Then put '${fingerprint(g)}' for ${seed} in EXPECTED`);
+    const game = tenYears(seed, map);
+    assert.ok(game.rivals.length >= 2 && game.stations.length >= 10, 'a game with rivals in it');
+    assert.equal(fingerprint(game), EXPECTED[seed], `the game came out differently. Intended? Then put '${fingerprint(game)}' for ${seed} in EXPECTED`);
   });
 }

@@ -9,11 +9,11 @@ test('each industry is a producer or a mill, with only the fields of its kind', 
     assert.ok(['producer', 'mill'].includes(spec.kind), `${type}: ${spec.kind}`);
     assert.equal(typeof spec.name, 'string', type);
     if (spec.kind === 'producer') {
-      assert.ok(Object.keys(spec.yields).length && Object.keys(spec.yields).every(k => CARGO[k]), `${type} yields cargo`);
+      assert.ok(Object.keys(spec.yields).length && Object.keys(spec.yields).every(cargo => CARGO[cargo]), `${type} yields cargo`);
       assert.equal(spec.takes, undefined, type); assert.equal(spec.makes, undefined, type);
       if (spec.grows) assert.ok(CARGO[spec.grows], type);
     } else {
-      assert.ok(spec.takes.length && spec.takes.every(k => CARGO[k]) && CARGO[spec.makes], `${type} takes and makes cargo`);
+      assert.ok(spec.takes.length && spec.takes.every(cargo => CARGO[cargo]) && CARGO[spec.makes], `${type} takes and makes cargo`);
       assert.equal(spec.yields, undefined, type); assert.equal(spec.grows, undefined, type);
     }
   }
@@ -25,7 +25,7 @@ test('the farm of livestock is a Cattle Farm; the port is a port', () => {
   assert.equal(INDUSTRY.port.name, 'Port');
   assert.equal(INDUSTRY.farm, undefined);
   assert.equal(INDUSTRY.harbour, undefined);
-  for (const eco of Object.values(ECONOMIES)) assert.ok(eco.industries.every(t => INDUSTRY[t]));
+  for (const eco of Object.values(ECONOMIES)) assert.ok(eco.industries.every(type => INDUSTRY[type]));
 });
 
 test('what a station near an industry hands over to it: a mill what it takes, a farm the fertiliser it grows on', () => {

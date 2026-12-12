@@ -44,7 +44,7 @@ test('packStandalone: a loader page, the disguised WebP, the rest copied', () =>
     writeFileSync(join(dist, 'help', 'content.js'), 'window.__help = 1;');
     writeFileSync(join(dist, 'favicon.ico'), 'icon');
 
-    const r = packStandalone({ distDir: dist, outDir: out });
+    const result = packStandalone({ distDir: dist, outDir: out });
 
     // the disguised asset: a WebP header, then the scrambled game
     const asset = readFileSync(join(out, ASSET));
@@ -59,7 +59,7 @@ test('packStandalone: a loader page, the disguised WebP, the rest copied', () =>
     assert.match(page, /<style>body\{\}<\/style>/, 'the styles stay');
     assert.equal(readFileSync(join(out, 'help', 'content.js'), 'utf8'), 'window.__help = 1;', 'help copied');
     assert.equal(readFileSync(join(out, 'favicon.ico'), 'utf8'), 'icon', 'icons copied');
-    assert.ok(r.payloadBytes > 0 && r.jsBytes > 0);
+    assert.ok(result.payloadBytes > 0 && result.jsBytes > 0);
   } finally {
     rmSync(dist, { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });

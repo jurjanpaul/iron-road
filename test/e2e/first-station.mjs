@@ -3,40 +3,40 @@
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals, tileOnScreen } from '../browser.mjs';
 
-const b = await launch();
-const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
-const errors = collectErrors(p);
-await p.goto(PAGE);
-await startGame(p, { map: 'gb' });
-await closeModals(p);
+const browser = await launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = collectErrors(page);
+await page.goto(PAGE);
+await startGame(page, { map: 'gb' });
+await closeModals(page);
 // a year goes by without a station of ours, and a rival arrives
-const town = await p.evaluate(() => {
-  const { game: g, advance, scene } = window.__game;
-  advance(g, 400);
-  g.speed = 0;
+const town = await page.evaluate(() => {
+  const { game, advance, scene } = window.__game;
+  advance(game, 400);
+  game.speed = 0;
   scene.redrawStations();
-  const ok = c => !g.stations.some(s => Math.max(Math.abs(s.x - c.x), Math.abs(s.y - c.y)) < 6) && c.size >= 2;
-  const c = g.world.cities.find(ok);
-  return { x: c.x, y: c.y, name: c.name, rivals: g.stations.filter(s => s.owner !== 0).length };
+  const ok = city => !game.stations.some(station => Math.max(Math.abs(station.x - city.x), Math.abs(station.y - city.y)) < 6) && city.size >= 2;
+  const city = game.world.cities.find(ok);
+  return { x: city.x, y: city.y, name: city.name, rivals: game.stations.filter(station => station.owner !== 0).length };
 });
-await closeModals(p, { max: 200, wait: 10 });
+await closeModals(page, { max: 200, wait: 10 });
 assert.ok(town.rivals >= 1, 'a rival has a station');
 // the panel says the first station can go anywhere
-await p.click('#tools [data-tool="depot"]');
-await p.waitForTimeout(200);
-await p.evaluate(([x, y]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.2), [town.x, town.y]);
-const pt = await tileOnScreen(p, town);
-await p.waitForTimeout(300);
-await p.mouse.move(pt.x, pt.y);
-await p.mouse.move(pt.x + 1, pt.y);
-await p.waitForFunction(() => document.querySelector('#focus-name')?.textContent.includes('New Station'), null, { timeout: 5000 });
-const panel = await p.textContent('#context');
+await page.click('#tools [data-tool="depot"]');
+await page.waitForTimeout(200);
+await page.evaluate(([x, y]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.2), [town.x, town.y]);
+const pt = await tileOnScreen(page, town);
+await page.waitForTimeout(300);
+await page.mouse.move(pt.x, pt.y);
+await page.mouse.move(pt.x + 1, pt.y);
+await page.waitForFunction(() => document.querySelector('#focus-name')?.textContent.includes('New Station'), null, { timeout: 5000 });
+const panel = await page.textContent('#context');
 assert.match(panel, /Your first one can go anywhere/);
 assert.doesNotMatch(panel, /must be built on your track/i);
-await p.mouse.click(pt.x, pt.y);
-await p.waitForTimeout(400);
-const mine = await p.evaluate(() => window.__game.game.stations.filter(s => s.owner === 0).map(s => s.name));
+await page.mouse.click(pt.x, pt.y);
+await page.waitForTimeout(400);
+const mine = await page.evaluate(() => window.__game.game.stations.filter(station => station.owner === 0).map(station => station.name));
 assert.equal(mine.length, 1, `our first station built in ${town.name}`);
 assert.deepEqual(errors, []);
 console.log('first-station ok');
-await b.close();
+await browser.close();

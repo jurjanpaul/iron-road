@@ -4,48 +4,48 @@ import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, tileOnScreen } from '../browser.mjs';
 
 const browser = await launch();
-const p = await browser.newPage({ viewport: { width: 1280, height: 520 } });
-const errors = collectErrors(p, { console: true });
-await p.goto(PAGE);
-await startGame(p);
-const line = await buildLine(p, { zoom: 1.3 });
-await p.evaluate(id => { const { game, api } = window.__game; for (let k = 0; k < 9; k++) api.buyTrain(game, api.availableLocos(game)[0].id, ['mail'], k % 2 ? [1, 0] : [0, 1]); }, line.train);
-await closeModals(p);
-const scrolled = () => p.evaluate(() => document.querySelector('#side .scroll').scrollTop);
+const page = await browser.newPage({ viewport: { width: 1280, height: 520 } });
+const errors = collectErrors(page, { console: true });
+await page.goto(PAGE);
+await startGame(page);
+await buildLine(page, { zoom: 1.3 });
+await page.evaluate(() => { const { game, api } = window.__game; for (let k = 0; k < 9; k++) api.buyTrain(game, api.availableLocos(game)[0].id, ['mail'], k % 2 ? [1, 0] : [0, 1]); });
+await closeModals(page);
+const scrolled = () => page.evaluate(() => document.querySelector('#side .scroll').scrollTop);
 const toBottom = async () => {
-  await p.evaluate(() => { const s = document.querySelector('#side .scroll'); s.scrollTop = s.scrollHeight; });
-  await p.waitForTimeout(100);
+  await page.evaluate(() => { const scroller = document.querySelector('#side .scroll'); scroller.scrollTop = scroller.scrollHeight; });
+  await page.waitForTimeout(100);
   assert.ok(await scrolled() > 50, 'the panel is scrolled down (the case being tested)');
 };
 
 // (a station, whose details are long enough to scroll)
-await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[0]; scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.3); });
-await p.waitForTimeout(150);
-const at0 = await tileOnScreen(p, await p.evaluate(() => window.__game.game.stations[0]));
-await p.mouse.click(at0.x, at0.y);
+await page.evaluate(() => { const { game, scene } = window.__game; const station = game.stations[0]; scene.centerOn((station.x + 0.5) * 32, (station.y + 0.5) * 32, 1.3); });
+await page.waitForTimeout(150);
+const at0 = await tileOnScreen(page, await page.evaluate(() => window.__game.game.stations[0]));
+await page.mouse.click(at0.x, at0.y);
 
 // 1. a train from the Trains pop-up
 await toBottom();
-await pickTrain(p, await p.evaluate(() => window.__game.game.trains.at(-1).id));
-await p.waitForTimeout(150);
+await pickTrain(page, await page.evaluate(() => window.__game.game.trains.at(-1).id));
+await page.waitForTimeout(150);
 assert.equal(await scrolled(), 0, 'a train from the list: back at the top');
-assert.match(await p.textContent('#focus-name'), /No\. \d/);
+assert.match(await page.textContent('#focus-name'), /No\. \d/);
 
 // 2. a place named in the panel (the train's route)
-await p.locator('#context [data-place]').first().click();
-await p.waitForTimeout(150);
+await page.locator('#context [data-place]').first().click();
+await page.waitForTimeout(150);
 await toBottom();
-await p.locator('#context [data-place]').last().click();
-await p.waitForTimeout(150);
+await page.locator('#context [data-place]').last().click();
+await page.waitForTimeout(150);
 assert.equal(await scrolled(), 0, 'a place link: back at the top');
 
 // 3. a station on the map
 await toBottom();
-await p.evaluate(() => { const { game, scene } = window.__game; const s = game.stations[1]; scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 1.3); });
-await p.waitForTimeout(150);
-const pt = await tileOnScreen(p, await p.evaluate(() => window.__game.game.stations[1]));
-await p.mouse.click(pt.x, pt.y);
-await p.waitForTimeout(150);
+await page.evaluate(() => { const { game, scene } = window.__game; const station = game.stations[1]; scene.centerOn((station.x + 0.5) * 32, (station.y + 0.5) * 32, 1.3); });
+await page.waitForTimeout(150);
+const pt = await tileOnScreen(page, await page.evaluate(() => window.__game.game.stations[1]));
+await page.mouse.click(pt.x, pt.y);
+await page.waitForTimeout(150);
 assert.equal(await scrolled(), 0, 'a station on the map: back at the top');
 
 assert.deepEqual(errors, []);

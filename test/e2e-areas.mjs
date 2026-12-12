@@ -52,7 +52,7 @@ export function testsFor(changed, allTests) {
     if (!file.startsWith('src/') && !(file in AREAS)) continue; // notes, unit tests, scripts: no browser test needed
     const area = AREAS[file] ?? ALL; // a source file listed nowhere: to be safe, everything
     if (area === ALL) return { tests: ALL, why: { [file]: 'runs everything' } };
-    for (const t of area) add(t, file);
+    for (const test of area) add(test, file);
   }
-  return { tests: allTests.filter(t => t in why), why };
+  return { tests: allTests.filter(test => test in why), why };
 }

@@ -10,20 +10,20 @@ import { SCENARIOS, createGame } from '../src/game.js';
 import { rivalRoster } from '../src/rivals.js';
 import { tileIndex, tileIndexOf, tileXY } from '../src/grid.js';
 
-const w = generateNL();
+const world = generateNL();
 const frame = mapFrame(NL);
-const at = (lat, lon) => { const t = frame.latLonToTile(lat, lon); return w.terrain[tileIndexOf(w, t)]; };
-const town = name => { const c = w.cities.find(c => c.name === name); assert.ok(c, name); return c; };
-function reach(a, b) {
-  const seen = new Uint8Array(w.w * w.h), goal = tileIndexOf(w, b), todo = [tileIndexOf(w, a)];
+const at = (lat, lon) => { const tile = frame.latLonToTile(lat, lon); return world.terrain[tileIndexOf(world, tile)]; };
+const town = name => { const city = world.cities.find(candidate => candidate.name === name); assert.ok(city, name); return city; };
+function reach(from, to) {
+  const seen = new Uint8Array(world.w * world.h), goal = tileIndexOf(world, to), todo = [tileIndexOf(world, from)];
   seen[todo[0]] = 1;
   while (todo.length) {
     const i = todo.pop();
     if (i === goal) return true;
-    const [x, y] = tileXY(w, i);
+    const [x, y] = tileXY(world, i);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const nx = x + dx, ny = y + dy, j = tileIndex(w, nx, ny);
-      if (nx < 0 || ny < 0 || nx >= w.w || ny >= w.h || seen[j] || isWater(w.terrain[j])) continue;
+      const nx = x + dx, ny = y + dy, j = tileIndex(world, nx, ny);
+      if (nx < 0 || ny < 0 || nx >= world.w || ny >= world.h || seen[j] || isWater(world.terrain[j])) continue;
       seen[j] = 1; todo.push(j);
     }
   }
@@ -33,30 +33,30 @@ function reach(a, b) {
 // the country's farthest points: Cadzand (west), Vaals (south), Bad Nieuweschans (east), Rottumerplaat (north)
 const EDGES = { west: 3.358, south: 50.75, east: 7.228, north: 53.555 };
 test('2 km a square, no more than the Netherlands: the box just around the country', () => {
-  const b = NL.bbox;
-  assert.ok(b.west < EDGES.west && b.south < EDGES.south && b.east > EDGES.east && b.north > EDGES.north, 'all of it on the map');
-  assert.ok(EDGES.west - b.west < 0.06 && EDGES.south - b.south < 0.04 && b.east - EDGES.east < 0.06 && b.north - EDGES.north < 0.04, 'a square or so to spare');
-  assert.ok(w.w < 140 && w.h < 165, `${w.w}×${w.h}`);
+  const box = NL.bbox;
+  assert.ok(box.west < EDGES.west && box.south < EDGES.south && box.east > EDGES.east && box.north > EDGES.north, 'all of it on the map');
+  assert.ok(EDGES.west - box.west < 0.06 && EDGES.south - box.south < 0.04 && box.east - EDGES.east < 0.06 && box.north - EDGES.north < 0.04, 'a square or so to spare');
+  assert.ok(world.w < 140 && world.h < 165, `${world.w}×${world.h}`);
   for (const name of ['Amsterdam', 'Rotterdam', 'Groningen', 'Den Burg', 'Sluis', 'Kerkrade', 'Winschoten', 'Appingedam', 'Maastricht', 'Antwerpen', 'Emden'])
-    assert.ok(!isWater(w.terrain[tileIndexOf(w, town(name))]), `${name} on land`);
+    assert.ok(!isWater(world.terrain[tileIndexOf(world, town(name))]), `${name} on land`);
   for (const name of ['Ostend', 'Bruges', 'Liège', 'Verviers', 'Münster', 'Iserlohn', 'Leer', 'Papenburg'])
-    assert.equal(w.cities.find(c => c.name === name), undefined, `${name}: off the map`);
+    assert.equal(world.cities.find(city => city.name === name), undefined, `${name}: off the map`);
 });
 
 test('nothing off the map is pushed onto its edge', () => {
-  const b = NL.bbox, inside = ([lat, lon]) => lat > b.south && lat < b.north && lon > b.west && lon < b.east;
+  const box = NL.bbox, inside = ([lat, lon]) => lat > box.south && lat < box.north && lon > box.west && lon < box.east;
   for (const [name, lat, lon] of NL.cities) assert.ok(inside([lat, lon]), name);
-  for (const p of [...NL.coal, ...NL.iron]) assert.ok(inside(p), String(p));
+  for (const point of [...NL.coal, ...NL.iron]) assert.ok(inside(point), String(point));
 });
 
 test('Belgian and German towns go by their Dutch names: Antwerpen, Gent, Brussel, Keulen, Aken, Kleef, Emmerik, Gulik', () => {
-  const names = new Set(w.cities.map(c => c.name));
-  for (const n of ['Antwerpen', 'Gent', 'Brussel', 'Keulen', 'Aken', 'Kleef', 'Emmerik', 'Gulik', 'Mechelen', 'Leuven', 'Düsseldorf'])
-    assert.ok(names.has(n), n);
-  for (const n of ['Antwerp', 'Ghent', 'Brussels', 'Cologne', 'Aachen', 'Kleve', 'Emmerich', 'Jülich']) assert.ok(!names.has(n), n);
-  const works = new Set(generateNL().industries.map(i => i.name));
+  const names = new Set(world.cities.map(city => city.name));
+  for (const name of ['Antwerpen', 'Gent', 'Brussel', 'Keulen', 'Aken', 'Kleef', 'Emmerik', 'Gulik', 'Mechelen', 'Leuven', 'Düsseldorf'])
+    assert.ok(names.has(name), name);
+  for (const name of ['Antwerp', 'Ghent', 'Brussels', 'Cologne', 'Aachen', 'Kleve', 'Emmerich', 'Jülich']) assert.ok(!names.has(name), name);
+  const works = new Set(generateNL().industries.map(industry => industry.name));
   assert.ok(works.has('Antwerpen Port') && works.has('Gent Textile Mill'), 'and the industries named for them');
-  assert.ok(![...works].some(n => /Antwerp |Ghent|Brussels|Aachen|Cologne/.test(n)), [...works].filter(n => /Antwerp |Ghent|Brussels|Aachen|Cologne/.test(n)).join());
+  assert.ok(![...works].some(name => /Antwerp |Ghent|Brussels|Aachen|Cologne/.test(name)), [...works].filter(name => /Antwerp |Ghent|Brussels|Aachen|Cologne/.test(name)).join());
 });
 
 test('the sea of 1839: the Zuiderzee, with no Afsluitdijk, Flevoland, Noordoostpolder or Wieringermeer', () => {
@@ -76,25 +76,25 @@ test('Amsterdam to Haarlem over land; Zeeland and the Wadden islands by sea only
 });
 
 test('coal in the Ruhr, at Aachen and Kerkrade; ironworks', () => {
-  const near = (type, lat, lon, r = 6) => { const t = frame.latLonToTile(lat, lon); return w.industries.some(i => i.type === type && Math.hypot(i.x - t.x, i.y - t.y) <= r); };
+  const near = (type, lat, lon, radius = 6) => { const tile = frame.latLonToTile(lat, lon); return world.industries.some(industry => industry.type === type && Math.hypot(industry.x - tile.x, industry.y - tile.y) <= radius); };
   assert.ok(near('coalmine', 51.43, 7.15, 15), 'the Ruhr');
   assert.ok(near('coalmine', 50.83, 6.1, 10), 'Aachen and Kerkrade');
-  assert.ok(w.industries.some(i => i.type === 'steelmill'), 'ironworks');
-  assert.ok(w.industries.filter(i => i.type === 'cattlefarm').length >= 30);
+  assert.ok(world.industries.some(industry => industry.type === 'steelmill'), 'ironworks');
+  assert.ok(world.industries.filter(industry => industry.type === 'cattlefarm').length >= 30);
 });
 
 test('a game on it: 1839, in guilders', () => {
   assert.equal(SCENARIOS.nl.startYear, 1839);
   assert.equal(SCENARIOS.nl.currency, 'ƒ');
-  const g = createGame({ map: 'nl', vary: 'abc' });
-  assert.equal(g.date.year, 1839);
-  assert.deepEqual(g.worldSpec, { map: 'nl', vary: 'abc' });
-  assert.equal(g.world.w, w.w, 'the map just around the country');
-  assert.match(rivalRoster(g)[0].name, /Hollandsche/, 'Dutch rivals');
+  const game = createGame({ map: 'nl', vary: 'abc' });
+  assert.equal(game.date.year, 1839);
+  assert.deepEqual(game.worldSpec, { map: 'nl', vary: 'abc' });
+  assert.equal(game.world.w, world.w, 'the map just around the country');
+  assert.match(rivalRoster(game)[0].name, /Hollandsche/, 'Dutch rivals');
 });
 
 test('the rivers that rise off the map flow on it: the Rhine by Cologne, the Scheldt by Ghent, the Maas to the Amer', () => {
-  const river = (lat, lon, r = 2) => { const t = frame.latLonToTile(lat, lon); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (w.river[tileIndex(w, t.x + dx, t.y + dy)]) return true; return false; };
+  const river = (lat, lon, radius = 2) => { const tile = frame.latLonToTile(lat, lon); for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) if (world.river[tileIndex(world, tile.x + dx, tile.y + dy)]) return true; return false; };
   assert.ok(river(50.94, 6.97), 'the Rhine at Cologne');
   assert.ok(river(51.05, 3.73), 'the Scheldt at Ghent');
   assert.ok(river(51.7, 4.75), 'the Amer');

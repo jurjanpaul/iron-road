@@ -6,43 +6,43 @@ import { findBuildPath } from '../src/track.js';
 import { focusOf } from '../src/focus.js';
 
 function setup() {
-  const w = flatWorld(30, 30);
-  addCity(w, { name: 'Hope', x: 4, y: 4, size: 2 });
-  addIndustry(w, 'coalmine', 20, 20);
-  w.terrain[25 * 30 + 25] = T.HILLS;
-  const g = createGame({ world: w });
-  placeStation(g, 4, 4);
-  return g;
+  const world = flatWorld(30, 30);
+  addCity(world, { name: 'Hope', x: 4, y: 4, size: 2 });
+  addIndustry(world, 'coalmine', 20, 20);
+  world.terrain[25 * 30 + 25] = T.HILLS;
+  const game = createGame({ world });
+  placeStation(game, 4, 4);
+  return game;
 }
 
 test('the focus names what the panel is showing, and what kind of thing it is', () => {
-  const g = setup();
-  assert.deepEqual(focusOf(g, { kind: 'station', id: 0 }, 'inspect'), { kind: 'Depot', name: 'Hope' });
-  upgradeStation(g, 0);
-  assert.deepEqual(focusOf(g, { kind: 'station', id: 0 }, 'inspect'), { kind: 'Station', name: 'Hope' });
-  assert.deepEqual(focusOf(g, { kind: 'tile', x: 4, y: 4 }, 'inspect'), { kind: 'Town', name: 'Hope' });
-  assert.deepEqual(focusOf(g, { kind: 'tile', x: 20, y: 20 }, 'inspect'), { kind: 'Industry', name: g.world.industries[0].name });
-  assert.deepEqual(focusOf(g, { kind: 'tile', x: 25, y: 25 }, 'inspect'), { kind: 'Terrain', name: 'Hills' });
+  const game = setup();
+  assert.deepEqual(focusOf(game, { kind: 'station', id: 0 }, 'inspect'), { kind: 'Depot', name: 'Hope' });
+  upgradeStation(game, 0);
+  assert.deepEqual(focusOf(game, { kind: 'station', id: 0 }, 'inspect'), { kind: 'Station', name: 'Hope' });
+  assert.deepEqual(focusOf(game, { kind: 'tile', x: 4, y: 4 }, 'inspect'), { kind: 'Town', name: 'Hope' });
+  assert.deepEqual(focusOf(game, { kind: 'tile', x: 20, y: 20 }, 'inspect'), { kind: 'Industry', name: game.world.industries[0].name });
+  assert.deepEqual(focusOf(game, { kind: 'tile', x: 25, y: 25 }, 'inspect'), { kind: 'Terrain', name: 'Hills' });
 });
 
 test('trains, tools, and nothing selected', () => {
-  const g = setup();
-  g.cash = 1e7;
-  addCity(g.world, { name: 'Faith', x: 14, y: 4, size: 1 });
-  layTrack(g, findBuildPath(g.world, { x: 4, y: 4 }, { x: 14, y: 4 }));
-  placeStation(g, 14, 4);
-  const { train: t } = buyTrain(g, availableLocos(g)[0].id, ['mail'], [0, 1]);
-  assert.deepEqual(focusOf(g, { kind: 'train', id: t.id }, 'inspect'), { kind: 'Train', name: t.name });
-  assert.deepEqual(focusOf(g, { kind: 'station', id: 0 }, 'track'), { kind: 'Tool', name: 'Lay Track' });
-  assert.deepEqual(focusOf(g, null, 'depot'), { kind: 'Tool', name: 'New Station' });
-  assert.deepEqual(focusOf(g, null, 'inspect'), { kind: 'Tool', name: 'Survey' });
+  const game = setup();
+  game.cash = 1e7;
+  addCity(game.world, { name: 'Faith', x: 14, y: 4, size: 1 });
+  layTrack(game, findBuildPath(game.world, { x: 4, y: 4 }, { x: 14, y: 4 }));
+  placeStation(game, 14, 4);
+  const { train } = buyTrain(game, availableLocos(game)[0].id, ['mail'], [0, 1]);
+  assert.deepEqual(focusOf(game, { kind: 'train', id: train.id }, 'inspect'), { kind: 'Train', name: train.name });
+  assert.deepEqual(focusOf(game, { kind: 'station', id: 0 }, 'track'), { kind: 'Tool', name: 'Lay Track' });
+  assert.deepEqual(focusOf(game, null, 'depot'), { kind: 'Tool', name: 'New Station' });
+  assert.deepEqual(focusOf(game, null, 'inspect'), { kind: 'Tool', name: 'Survey' });
 });
 
 import { addRival } from '../src/rivals.js';
 
 test("a rival's station says so", () => {
-  const g = setup();
-  const r = addRival(g);
-  placeStation(g, 15, 15, r.id);
-  assert.deepEqual(focusOf(g, { kind: 'station', id: 1 }, 'inspect'), { kind: `Rival depot · ${r.name}`, name: g.stations[1].name });
+  const game = setup();
+  const rival = addRival(game);
+  placeStation(game, 15, 15, rival.id);
+  assert.deepEqual(focusOf(game, { kind: 'station', id: 1 }, 'inspect'), { kind: `Rival depot · ${rival.name}`, name: game.stations[1].name });
 });

@@ -4,42 +4,42 @@
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, buildLine, closeModals } from '../browser.mjs';
 
-const b = await launch();
-const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
-const errors = collectErrors(p);
-await p.goto(PAGE);
-await startGame(p, { map: 'gb' });
-await closeModals(p);
-await buildLine(p);
-await closeModals(p);
-await p.evaluate(() => { window.__game.game.speed = 0; });
-await p.waitForTimeout(300);
-const counts = () => p.evaluate(() => window.__game.scene.redraws());
+const browser = await launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = collectErrors(page);
+await page.goto(PAGE);
+await startGame(page, { map: 'gb' });
+await closeModals(page);
+await buildLine(page);
+await closeModals(page);
+await page.evaluate(() => { window.__game.game.speed = 0; });
+await page.waitForTimeout(300);
+const counts = () => page.evaluate(() => window.__game.scene.redraws());
 const before = await counts();
 assert.ok(before.trackBlocks >= 1, 'the line drawn');
 // a short spur from the line: the blocks it touches are drawn again, no others
-const spur = await p.evaluate(() => {
-  const { game: g, api: m } = window.__game, w = g.world, s = g.stations.find(s => s.owner === 0);
-  g.cash = 1e7;
+const spur = await page.evaluate(() => {
+  const { game, api } = window.__game, world = game.world, station = game.stations.find(candidate => candidate.owner === 0);
+  game.cash = 1e7;
   for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) {
-    const path = m.findBuildPath(w, s, { x: s.x + dx, y: s.y + dy }, 0);
-    if (path && m.layTrack(g, path, 0).ok) return true;
+    const path = api.findBuildPath(world, station, { x: station.x + dx, y: station.y + dy }, 0);
+    if (path && api.layTrack(game, path, 0).ok) return true;
   }
   return false;
 });
 assert.ok(spur, 'a spur laid');
-await p.waitForTimeout(400);
+await page.waitForTimeout(400);
 const after = await counts();
 assert.ok(after.track - before.track >= 1 && after.track - before.track <= 4, `blocks redrawn: ${after.track - before.track}`);
 assert.equal(after.stations, before.stations, 'no station drawn again');
 // graphics memory: steady over repeated changes that leave the drawing as it was
-const mb = () => p.evaluate(() => window.__game.held.buf / 1e6);
+const mb = () => page.evaluate(() => window.__game.held.buf / 1e6);
 const m0 = await mb();
 for (let k = 0; k < 8; k++) {
-  await p.evaluate(() => { const { game: g, scene } = window.__game; g.trackVersion++; scene.redrawTrack(); scene.redrawStations(); });
-  await p.waitForTimeout(150);
+  await page.evaluate(() => { const { game, scene } = window.__game; game.trackVersion++; scene.redrawTrack(); scene.redrawStations(); });
+  await page.waitForTimeout(150);
 }
 assert.ok(Math.abs(await mb() - m0) < 0.5, `buffers ${m0.toFixed(1)} → ${(await mb()).toFixed(1)} MB`);
 assert.deepEqual(errors, []);
 console.log('redraw ok');
-await b.close();
+await browser.close();

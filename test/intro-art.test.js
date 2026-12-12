@@ -4,16 +4,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { introArt } from '../src/intro-art.js';
 
-const rgb = hex => (hex.length === 4 ? [...hex.slice(1)].map(c => c + c) : [hex.slice(1, 3), hex.slice(3, 5), hex.slice(5, 7)]).map(h => parseInt(h, 16));
+const rgb = hex => (hex.length === 4 ? [...hex.slice(1)].map(digit => digit + digit) : [hex.slice(1, 3), hex.slice(3, 5), hex.slice(5, 7)]).map(pair => parseInt(pair, 16));
 const colours = svg => [
-  ...[...svg.matchAll(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g)].map(m => [m[0], rgb(m[0])]),
-  ...[...svg.matchAll(/rgba?\(([^)]+)\)/g)].map(m => [m[0], m[1].split(',').slice(0, 3).map(Number)]),
+  ...[...svg.matchAll(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g)].map(match => [match[0], rgb(match[0])]),
+  ...[...svg.matchAll(/rgba?\(([^)]+)\)/g)].map(match => [match[0], match[1].split(',').slice(0, 3).map(Number)]),
 ];
 
 test('the picture is a sepia print: every colour a warm tone of the paper\'s inks, nothing coloured', () => {
   const found = colours(introArt());
   assert.ok(found.length > 50, `${found.length} colours`);
-  const off = found.filter(([, [r, g, b]]) => !(r >= g && g >= b && r - b <= 110)).map(([text]) => text);
+  const off = found.filter(([, [red, green, blue]]) => !(red >= green && green >= blue && red - blue <= 110)).map(([text]) => text);
   assert.deepEqual([...new Set(off)], [], 'colours off the sepia ramp');
 });
 

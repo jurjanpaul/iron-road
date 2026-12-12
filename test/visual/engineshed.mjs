@@ -1,24 +1,24 @@
 // A close look at stations with an engine shop, straight and on a diagonal.
 import { PAGE, launch, startGame } from '../browser.mjs';
-const b = await launch();
-const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-await p.goto(PAGE);
-await startGame(p);
-const at = await p.evaluate(() => {
+const browser = await launch();
+const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+await page.goto(PAGE);
+await startGame(page);
+const at = await page.evaluate(() => {
   const { game, api, scene } = window.__game;
   game.cash = 1e8;
-  const [a, c] = game.world.cities;
-  api.placeStation(game, a.x, a.y);
-  api.layTrack(game, api.findBuildPath(game.world, a, c));
-  api.placeStation(game, c.x, c.y);
-  const B = game.stations[1];
-  for (const id of ['engineshop', 'yard', 'hotel', 'postoffice']) api.buyImprovement(game, B.id, id);
+  const [first, second] = game.world.cities;
+  api.placeStation(game, first.x, first.y);
+  api.layTrack(game, api.findBuildPath(game.world, first, second));
+  api.placeStation(game, second.x, second.y);
+  const shed = game.stations[1];
+  for (const id of ['engineshop', 'yard', 'hotel', 'postoffice']) api.buyImprovement(game, shed.id, id);
   scene.redrawTrack(); scene.redrawStations();
-  return [game.stations[0], B].map(s => ({ x: s.x, y: s.y }));
+  return [game.stations[0], shed].map(station => ({ x: station.x, y: station.y }));
 });
-for (const [k, s] of at.entries()) {
-  await p.evaluate(s => window.__game.scene.centerOn((s.x + 0.5) * 32, (s.y + 0.5) * 32, 3), s);
-  await p.waitForTimeout(500);
-  await p.screenshot({ path: `shots/engineshed-${k}.png`, clip: { x: 260, y: 200, width: 420, height: 400 } });
+for (const [k, station] of at.entries()) {
+  await page.evaluate(station => window.__game.scene.centerOn((station.x + 0.5) * 32, (station.y + 0.5) * 32, 3), station);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `shots/engineshed-${k}.png`, clip: { x: 260, y: 200, width: 420, height: 400 } });
 }
-await b.close();
+await browser.close();

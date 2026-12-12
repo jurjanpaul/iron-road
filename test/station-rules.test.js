@@ -6,48 +6,48 @@ import { createGame, advance, placeStation, layTrack } from '../src/game.js';
 import { stationProblem, canPlaceStation } from '../src/stations.js';
 import { findBuildPath } from '../src/track.js';
 
-const clone = g => structuredClone(g);
+const clone = game => structuredClone(game);
 
-function sample(g, step = 3) {
+function sample(game, step = 3) {
   const out = [];
-  for (let y = 0; y < g.world.h; y += step) for (let x = 0; x < g.world.w; x += step) out.push({ x, y });
+  for (let y = 0; y < game.world.h; y += step) for (let x = 0; x < game.world.w; x += step) out.push({ x, y });
   return out;
 }
 
 test('before your first station: the check says yes exactly where placeStation succeeds', () => {
-  const g = createGame({ map: 'nl', vary: 'rules' });
-  advance(g, 360 * 3); // a rival or two has built
-  assert.ok(g.stations.some(s => s.owner !== 0), 'rivals have stations');
-  for (const p of sample(g, 7)) {
-    const why = stationProblem(g, p.x, p.y, 0);
-    const r = placeStation(clone(g), p.x, p.y, 0);
-    assert.equal(r.ok, !why, `(${p.x},${p.y}): check says ${why}, placing says ${r.error}`);
-    if (why) assert.equal(r.error, why);
+  const game = createGame({ map: 'nl', vary: 'rules' });
+  advance(game, 360 * 3); // a rival or two has built
+  assert.ok(game.stations.some(station => station.owner !== 0), 'rivals have stations');
+  for (const point of sample(game, 7)) {
+    const why = stationProblem(game, point.x, point.y, 0);
+    const result = placeStation(clone(game), point.x, point.y, 0);
+    assert.equal(result.ok, !why, `(${point.x},${point.y}): check says ${why}, placing says ${result.error}`);
+    if (why) assert.equal(result.error, why);
   }
 });
 
 test('with a station and a line: only on your track, and the same verdicts', () => {
-  const g = createGame({ map: 'nl', vary: 'rules' });
-  g.cash = 1e7;
-  const [a, b] = g.world.cities.slice().sort((p, q) => q.size - p.size);
-  const s = placeStation(g, a.x, a.y, 0).station;
-  layTrack(g, findBuildPath(g.world, s, b, 0), 0);
+  const game = createGame({ map: 'nl', vary: 'rules' });
+  game.cash = 1e7;
+  const [biggest, next] = game.world.cities.slice().sort((p, q) => q.size - p.size);
+  const station = placeStation(game, biggest.x, biggest.y, 0).station;
+  layTrack(game, findBuildPath(game.world, station, next, 0), 0);
   let yes = 0;
-  for (const p of sample(g, 3)) {
-    const why = stationProblem(g, p.x, p.y, 0);
-    const r = placeStation(clone(g), p.x, p.y, 0);
-    assert.equal(r.ok, !why, `(${p.x},${p.y}): check says ${why}, placing says ${r.error}`);
-    if (why) assert.equal(r.error, why); else yes++;
+  for (const point of sample(game, 3)) {
+    const why = stationProblem(game, point.x, point.y, 0);
+    const result = placeStation(clone(game), point.x, point.y, 0);
+    assert.equal(result.ok, !why, `(${point.x},${point.y}): check says ${why}, placing says ${result.error}`);
+    if (why) assert.equal(result.error, why); else yes++;
   }
   assert.ok(yes > 0, 'somewhere along the line is buildable');
-  assert.equal(stationProblem(g, 0, 0, 0) !== null, true);
+  assert.equal(stationProblem(game, 0, 0, 0) !== null, true);
 });
 
 test('a site check without the track rule, for railroads choosing where to build next', () => {
-  const g = createGame({ map: 'nl', vary: 'rules' });
-  const [a, b] = g.world.cities.slice().sort((p, q) => q.size - p.size);
-  placeStation(g, a.x, a.y, 0);
-  assert.equal(stationProblem(g, b.x, b.y, 0), 'Stations must be built on your track');
-  assert.equal(canPlaceStation(g, b.x, b.y, 0), true, 'a fine site to build a line to');
-  assert.equal(canPlaceStation(g, -1, 0, 0), false);
+  const game = createGame({ map: 'nl', vary: 'rules' });
+  const [biggest, next] = game.world.cities.slice().sort((p, q) => q.size - p.size);
+  placeStation(game, biggest.x, biggest.y, 0);
+  assert.equal(stationProblem(game, next.x, next.y, 0), 'Stations must be built on your track');
+  assert.equal(canPlaceStation(game, next.x, next.y, 0), true, 'a fine site to build a line to');
+  assert.equal(canPlaceStation(game, -1, 0, 0), false);
 });

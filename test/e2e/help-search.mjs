@@ -5,78 +5,78 @@
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors } from '../browser.mjs';
 
-const b = await launch();
+const browser = await launch();
 for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }], ['wide', { viewport: { width: 1280, height: 800 } }]]) {
-  const ctx = await b.newContext(opts), p = await ctx.newPage(), errors = collectErrors(p);
-  await p.goto(PAGE);
-  await startGame(p);
-  await p.evaluate(() => document.getElementById('help-btn').click());
-  await p.waitForSelector('#help .help-page h1');
+  const ctx = await browser.newContext(opts), page = await ctx.newPage(), errors = collectErrors(page);
+  await page.goto(PAGE);
+  await startGame(page);
+  await page.evaluate(() => document.getElementById('help-btn').click());
+  await page.waitForSelector('#help .help-page h1');
   const field = '#help .help-head input[type="search"]';
-  assert.equal(await p.getAttribute(field, 'placeholder'), 'Search the Help', `${name}: the field`);
-  const inView = await p.evaluate(f => { const r = document.querySelector(f).getBoundingClientRect(); return r.width >= 120 && r.right <= innerWidth; }, field);
+  assert.equal(await page.getAttribute(field, 'placeholder'), 'Search the Help', `${name}: the field`);
+  const inView = await page.evaluate(selector => { const rect = document.querySelector(selector).getBoundingClientRect(); return rect.width >= 120 && rect.right <= innerWidth; }, field);
   assert.ok(inView, `${name}: wide enough, and in sight`);
 
   // results while typing
-  await p.click(field);
-  await p.keyboard.type('rate war', { delay: 20 });
-  await p.waitForSelector('#help .search-results a');
-  const results = await p.evaluate(() => [...document.querySelectorAll('#help .search-results a')].map(a => ({ href: a.getAttribute('href'), chapter: a.querySelector('.ch')?.textContent, title: a.querySelector('.t')?.textContent, marks: [...a.querySelectorAll('mark')].map(m => m.textContent.toLowerCase()) })));
+  await page.click(field);
+  await page.keyboard.type('rate war', { delay: 20 });
+  await page.waitForSelector('#help .search-results a');
+  const results = await page.evaluate(() => [...document.querySelectorAll('#help .search-results a')].map(link => ({ href: link.getAttribute('href'), chapter: link.querySelector('.ch')?.textContent, title: link.querySelector('.t')?.textContent, marks: [...link.querySelectorAll('mark')].map(mark => mark.textContent.toLowerCase()) })));
   assert.equal(results[0].href, '#rivals/rate-wars', `${name}: the section about it first`);
   assert.deepEqual([results[0].chapter, results[0].title], ['Rival railroads', 'Rate wars']);
   assert.ok(results[0].marks.includes('rate') && results[0].marks.includes('war'), `${name}: the words found marked (${results[0].marks})`);
-  assert.match(await p.textContent('#help .search-results .count'), /\d+ sections?/);
-  assert.equal(await p.locator('#help .help-pager').count(), 0, `${name}: the results in the page's place`);
-  await p.screenshot({ path: `shots/help-search-${name}.png` });
+  assert.match(await page.textContent('#help .search-results .count'), /\d+ sections?/);
+  assert.equal(await page.locator('#help .help-pager').count(), 0, `${name}: the results in the page's place`);
+  await page.screenshot({ path: `shots/help-search-${name}.png` });
 
   // a result: its section, the words found marked there
-  await p.click('#help .search-results a >> nth=0');
-  await p.waitForSelector('#help-rivals-rate-wars');
-  const opened = await p.evaluate(() => {
-    const h = document.getElementById('help-rivals-rate-wars'), top = h.getBoundingClientRect().top, head = document.querySelector('#help .help-head').getBoundingClientRect().bottom;
+  await page.click('#help .search-results a >> nth=0');
+  await page.waitForSelector('#help-rivals-rate-wars');
+  const opened = await page.evaluate(() => {
+    const heading = document.getElementById('help-rivals-rate-wars'), top = heading.getBoundingClientRect().top, head = document.querySelector('#help .help-head').getBoundingClientRect().bottom;
     const marks = [...document.querySelectorAll('#help .help-page mark.found')];
-    const next = h.nextElementSibling;
-    return { top, head, marks: marks.length, inSection: marks.every(m => { let e = m; while (e && e.parentElement !== document.querySelector('#help .help-page')) e = e.parentElement; let s = e; while (s && s.tagName !== 'H2') s = s.previousElementSibling; return s === h; }), first: next?.querySelector('mark.found') ? true : false, field: document.querySelector('#help .help-head input').value };
+    const next = heading.nextElementSibling;
+    return { top, head, marks: marks.length, inSection: marks.every(mark => { let element = mark; while (element && element.parentElement !== document.querySelector('#help .help-page')) element = element.parentElement; let sibling = element; while (sibling && sibling.tagName !== 'H2') sibling = sibling.previousElementSibling; return sibling === heading; }), first: next?.querySelector('mark.found') ? true : false, field: document.querySelector('#help .help-head input').value };
   });
   assert.ok(opened.top >= opened.head - 2 && opened.top < opened.head + 80, `${name}: at its section (${JSON.stringify(opened)})`);
   assert.ok(opened.marks >= 2 && opened.inSection, `${name}: the words found marked in that section only (${JSON.stringify(opened)})`);
   assert.equal(opened.field, 'rate war', `${name}: the search kept in the field`);
-  await p.waitForTimeout(4500);
-  assert.equal(await p.locator('#help .help-page mark.found').count(), 0, `${name}: the marks gone after a moment`);
+  await page.waitForTimeout(4500);
+  assert.equal(await page.locator('#help .help-page mark.found').count(), 0, `${name}: the marks gone after a moment`);
 
   // Back: the page before; the field again: the results
-  await p.click('#help [data-help-back]');
-  await p.waitForFunction(() => /Welcome/.test(document.querySelector('#help .help-page h1')?.textContent ?? ''));
-  await p.click(field);
-  await p.waitForSelector('#help .search-results a');
+  await page.click('#help [data-help-back]');
+  await page.waitForFunction(() => /Welcome/.test(document.querySelector('#help .help-page h1')?.textContent ?? ''));
+  await page.click(field);
+  await page.waitForSelector('#help .search-results a');
   // Enter opens the first; emptying the field and Escape leave the search
-  await p.fill(field, 'tender');
-  await p.waitForFunction(() => document.querySelector('#help .search-results a')?.getAttribute('href') === '#stock-market/tender');
-  await p.press(field, 'Enter');
-  await p.waitForSelector('#help-stock-market-tender');
-  await p.click(field);
-  await p.waitForSelector('#help .search-results a');
-  await p.fill(field, '');
-  await p.waitForSelector('#help .search-results', { state: 'detached' });
-  assert.ok(await p.locator('#help-stock-market-tender').count(), `${name}: emptied, the page as it was`);
-  await p.click(field);
-  await p.keyboard.type('bonds');
-  await p.waitForSelector('#help .search-results a');
-  await p.keyboard.press('Escape');
-  await p.waitForSelector('#help .search-results', { state: 'detached' });
-  assert.equal(await p.inputValue(field), '', `${name}: Escape clears the search`);
-  assert.equal(await p.locator('#help').count(), 1, `${name}: and leaves the help open`);
-  await p.keyboard.press('Escape');
-  await p.waitForSelector('#help', { state: 'detached' });
+  await page.fill(field, 'tender');
+  await page.waitForFunction(() => document.querySelector('#help .search-results a')?.getAttribute('href') === '#stock-market/tender');
+  await page.press(field, 'Enter');
+  await page.waitForSelector('#help-stock-market-tender');
+  await page.click(field);
+  await page.waitForSelector('#help .search-results a');
+  await page.fill(field, '');
+  await page.waitForSelector('#help .search-results', { state: 'detached' });
+  assert.ok(await page.locator('#help-stock-market-tender').count(), `${name}: emptied, the page as it was`);
+  await page.click(field);
+  await page.keyboard.type('bonds');
+  await page.waitForSelector('#help .search-results a');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#help .search-results', { state: 'detached' });
+  assert.equal(await page.inputValue(field), '', `${name}: Escape clears the search`);
+  assert.equal(await page.locator('#help').count(), 1, `${name}: and leaves the help open`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#help', { state: 'detached' });
 
   // nothing found
-  await p.evaluate(() => document.getElementById('help-btn').click());
-  await p.waitForSelector('#help .help-page h1');
-  await p.fill(field, 'xylophone');
-  await p.waitForSelector('#help .search-results .count');
-  assert.match(await p.textContent('#help .search-results'), /Nothing found/);
+  await page.evaluate(() => document.getElementById('help-btn').click());
+  await page.waitForSelector('#help .help-page h1');
+  await page.fill(field, 'xylophone');
+  await page.waitForSelector('#help .search-results .count');
+  assert.match(await page.textContent('#help .search-results'), /Nothing found/);
   assert.deepEqual(errors, []);
   await ctx.close();
 }
-await b.close();
+await browser.close();
 console.log('ok');

@@ -4,50 +4,50 @@
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, closeModals, buildStations, collectErrors } from '../browser.mjs';
 
-const b = await launch();
-const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
-const p = await ctx.newPage();
-const errors = collectErrors(p);
-await p.goto(PAGE);
-await startGame(p);
-const ids = await buildStations(p, 2);
-await closeModals(p);
-await p.evaluate(ids => { const { game, api } = window.__game; api.buyTrain(game, api.availableLocos(game)[0].id, ['mail'], ids); }, ids);
-await p.evaluate(() => document.querySelector('#speed [data-speed="1"]').click());
-await p.waitForTimeout(500);
+const browser = await launch();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+const page = await ctx.newPage();
+const errors = collectErrors(page);
+await page.goto(PAGE);
+await startGame(page);
+const ids = await buildStations(page, 2);
+await closeModals(page);
+await page.evaluate(ids => { const { game, api } = window.__game; api.buyTrain(game, api.availableLocos(game)[0].id, ['mail'], ids); }, ids);
+await page.evaluate(() => document.querySelector('#speed [data-speed="1"]').click());
+await page.waitForTimeout(500);
 
 // the drawing goes wrong, ten frames running
-await p.evaluate(() => {
+await page.evaluate(() => {
   const { scene } = window.__game, frame = scene.frame;
-  let n = 0;
-  scene.frame = (...a) => { if (n++ < 10) throw new Error('Drawing went wrong (a test)'); return frame(...a); };
+  let calls = 0;
+  scene.frame = (...args) => { if (calls++ < 10) throw new Error('Drawing went wrong (a test)'); return frame(...args); };
 });
-await p.waitForFunction(() => window.__game.game.news.find(n => n.kind === 'error')?.details.count >= 10, null, { timeout: 30000 });
-await p.waitForTimeout(300); // (and a frame or two more, drawn as before)
-const reported = errors.filter(e => e.includes('Drawing went wrong'));
+await page.waitForFunction(() => window.__game.game.news.find(item => item.kind === 'error')?.details.count >= 10, null, { timeout: 30000 });
+await page.waitForTimeout(300); // (and a frame or two more, drawn as before)
+const reported = errors.filter(message => message.includes('Drawing went wrong'));
 assert.ok(reported.length >= 10, 'each told the console (for tests)');
 errors.length = 0;
-const items = await p.evaluate(() => window.__game.game.news.filter(n => n.kind === 'error').map(n => ({ headline: n.headline, where: n.details.where, count: n.details.count })));
+const items = await page.evaluate(() => window.__game.game.news.filter(item => item.kind === 'error').map(item => ({ headline: item.headline, where: item.details.where, count: item.details.count })));
 assert.deepEqual(items, [{ headline: 'Something went wrong', where: 'drawing', count: 10 }], 'one report, its repeats counted');
-assert.equal(await p.getAttribute('#speed .on', 'data-speed'), '0', 'the game paused');
+assert.equal(await page.getAttribute('#speed .on', 'data-speed'), '0', 'the game paused');
 
 // its line in the ticker opens what to do
-const line = p.locator('#ticker .tick.error');
+const line = page.locator('#ticker .tick.error');
 assert.match(await line.textContent(), /Something went wrong/);
 await line.click();
-await p.waitForSelector('#modal:not([hidden]) .error-sheet');
-const text = await p.textContent('#modal .error-sheet');
+await page.waitForSelector('#modal:not([hidden]) .error-sheet');
+const text = await page.textContent('#modal .error-sheet');
 assert.match(text, /The game ran into a problem it didn't expect\. It is paused/);
 assert.doesNotMatch(text, /Drawing went wrong|at |stack/i, 'no details on screen');
 // where to report it: the report form, in a tab of its own; copy first, then paste them there
-const report = await p.evaluate(() => { const a = document.querySelector('#modal .error-sheet a[data-report-error]'); return a && { href: a.href, target: a.target, rel: a.rel, text: a.textContent.trim() }; });
+const report = await page.evaluate(() => { const link = document.querySelector('#modal .error-sheet a[data-report-error]'); return link && { href: link.href, target: link.target, rel: link.rel, text: link.textContent.trim() }; });
 assert.deepEqual(report, { href: 'https://forms.gle/h3Bxnx5jJvw8CukX9', target: '_blank', rel: 'noopener', text: 'Report it' }, 'a link to the report form');
 assert.match(text, /Copy the error details, then paste them into the report form/);
-await p.screenshot({ path: 'shots/error-popup.png' });
-await p.click('[data-copy-error]');
-await p.waitForSelector('#modal .copy-note:not([hidden])');
-assert.match(await p.textContent('#modal .copy-note'), /Copied/);
-const details = JSON.parse(await p.evaluate(() => navigator.clipboard.readText()));
+await page.screenshot({ path: 'shots/error-popup.png' });
+await page.click('[data-copy-error]');
+await page.waitForSelector('#modal .copy-note:not([hidden])');
+assert.match(await page.textContent('#modal .copy-note'), /Copied/);
+const details = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
 assert.equal(details.message, 'Drawing went wrong (a test)');
 assert.equal(details.where, 'drawing');
 assert.equal(details.count, 10);
@@ -55,26 +55,26 @@ assert.match(details.stack, /Drawing went wrong/);
 assert.match(details.build, /^[0-9a-f]{7,}(\+changes)?$|^unknown/);
 assert.ok(details.browser && details.screen && details.first && details.last);
 assert.equal(details.game.trains.length, 1);
-assert.ok(['state', 'route', 'seg', 'path'].every(k => k in details.game.trains[0]), 'each train: where it is and where it goes');
+assert.ok(['state', 'route', 'seg', 'path'].every(key => key in details.game.trains[0]), 'each train: where it is and where it goes');
 assert.ok('rateWars' in details.game && 'date' in details.game && 'cash' in details.game);
-await p.click('#modal [data-close]');
+await page.click('#modal [data-close]');
 
 // the game runs on when the player says so
-const day = await p.evaluate(() => window.__game.game.day);
-await p.evaluate(() => document.querySelector('#speed [data-speed="1"]').click());
-await p.waitForTimeout(1200);
-assert.ok(await p.evaluate(() => window.__game.game.day) > day, 'runs on');
+const day = await page.evaluate(() => window.__game.game.day);
+await page.evaluate(() => document.querySelector('#speed [data-speed="1"]').click());
+await page.waitForTimeout(1200);
+assert.ok(await page.evaluate(() => window.__game.game.day) > day, 'runs on');
 
 // and in the back issues, its line opens the same
-await p.click('#date');
-await p.click('.news-log [data-error-news]');
-await p.waitForSelector('#modal:not([hidden]) .error-sheet');
-await p.click('#modal [data-close]');
+await page.click('#date');
+await page.click('.news-log [data-error-news]');
+await page.waitForSelector('#modal:not([hidden]) .error-sheet');
+await page.click('#modal [data-close]');
 
 // an error elsewhere on the page (a click, a timer): reported too, as its own
-await p.evaluate(() => setTimeout(() => { throw new Error('A click went wrong (a test)'); }));
-await p.waitForTimeout(400);
-assert.deepEqual(await p.evaluate(() => window.__game.game.news.filter(n => n.kind === 'error').map(n => n.details.where)), ['drawing', 'page']);
-assert.deepEqual(errors.filter(e => !e.includes('A click went wrong')), [], 'nothing else');
-await b.close();
+await page.evaluate(() => setTimeout(() => { throw new Error('A click went wrong (a test)'); }));
+await page.waitForTimeout(400);
+assert.deepEqual(await page.evaluate(() => window.__game.game.news.filter(item => item.kind === 'error').map(item => item.details.where)), ['drawing', 'page']);
+assert.deepEqual(errors.filter(message => !message.includes('A click went wrong')), [], 'nothing else');
+await browser.close();
 console.log('errors ok');

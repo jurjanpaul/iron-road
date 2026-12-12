@@ -4,46 +4,46 @@
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain } from '../browser.mjs';
 
-const b = await launch();
-const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-const errors = collectErrors(p);
-await p.goto(PAGE);
-await startGame(p);
-const line = await buildLine(p);
-await closeModals(p);
+const browser = await launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const errors = collectErrors(page);
+await page.goto(PAGE);
+await startGame(page);
+const line = await buildLine(page);
+await closeModals(page);
 
 // the order of the parts, from top to bottom, by what is found where
-const before = (root, a, b2) => p.evaluate(([root, a, b2]) => {
-  const r = document.querySelector(root), x = r.querySelector(a), y = r.querySelector(b2);
-  return !!(x && y && (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING));
-}, [root, a, b2]);
+const before = (root, first, second) => page.evaluate(([root, first, second]) => {
+  const rootElement = document.querySelector(root), firstElement = rootElement.querySelector(first), secondElement = rootElement.querySelector(second);
+  return !!(firstElement && secondElement && (firstElement.compareDocumentPosition(secondElement) & Node.DOCUMENT_POSITION_FOLLOWING));
+}, [root, first, second]);
 
 // the Trains pop-up: a button per train
-await p.click('#trains-btn');
-const edit = p.locator(`#modal .train-list [data-edit="${line.train}"]`);
+await page.click('#trains-btn');
+const edit = page.locator(`#modal .train-list [data-edit="${line.train}"]`);
 assert.equal(await edit.count(), 1, 'a Change route & cars button for the train');
 assert.match(await edit.textContent(), /Change route & cars/);
 await edit.click();
-await p.waitForSelector('#modal [data-buy]');
-assert.equal(await p.textContent('#modal header h1'), 'Refit', 'the Refit dialog opens');
+await page.waitForSelector('#modal [data-buy]');
+assert.equal(await page.textContent('#modal header h1'), 'Refit', 'the Refit dialog opens');
 // in it, each stop's station before its wagons
 assert.ok(await before('#modal', '.plan-stop .plan-head', '.plan-stop .plan-wagons'), 'Refit: the station before the wagons');
-const heads = await p.$$eval('#modal h4', hs => hs.map(h => h.firstChild.textContent.trim()));
+const heads = await page.$$eval('#modal h4', hs => hs.map(heading => heading.firstChild.textContent.trim()));
 assert.ok(heads.includes('Route and wagons'), heads.join(', '));
-await closeModals(p);
+await closeModals(page);
 
 // the Buy dialog too
-await p.click('#tools [data-tool="train"]');
-await p.waitForSelector('#modal [data-buy]');
-const buyHeads = await p.$$eval('#modal h4', hs => hs.map(h => h.firstChild.textContent.trim()));
+await page.click('#tools [data-tool="train"]');
+await page.waitForSelector('#modal [data-buy]');
+const buyHeads = await page.$$eval('#modal h4', hs => hs.map(heading => heading.firstChild.textContent.trim()));
 assert.ok(buyHeads.includes('Route and wagons'), buyHeads.join(', '));
-await closeModals(p);
+await closeModals(page);
 
 // the train's panel: its route before its wagons and their load
-await pickTrain(p, line.train);
-await p.waitForTimeout(300);
+await pickTrain(page, line.train);
+await page.waitForTimeout(300);
 assert.ok(await before('#context', 'ol.route', '.consist'), 'panel: the route before the wagons');
 
 assert.deepEqual(errors, []);
-await b.close();
+await browser.close();
 console.log('train-route-first ok');

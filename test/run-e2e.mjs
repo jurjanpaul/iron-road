@@ -7,9 +7,9 @@ import { testsFor, ALL } from './e2e-areas.mjs';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 
-const args = process.argv.slice(2), changedOnly = args.includes('--changed'), picks = args.filter(a => a !== '--changed');
-const everyTest = readdirSync('test/e2e').filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)).sort();
-let tests = everyTest.filter(n => !picks.length || picks.some(p => n.includes(p)));
+const args = process.argv.slice(2), changedOnly = args.includes('--changed'), picks = args.filter(arg => arg !== '--changed');
+const everyTest = readdirSync('test/e2e').filter(file => file.endsWith('.mjs')).map(file => file.slice(0, -4)).sort();
+let tests = everyTest.filter(name => !picks.length || picks.some(pick => name.includes(pick)));
 if (changedOnly) {
   // changed since the last commit, and new files not yet added
   const git = cmd => execSync(cmd, { encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -17,7 +17,7 @@ if (changedOnly) {
   const pick = testsFor(changed, everyTest);
   tests = pick.tests === ALL ? everyTest : pick.tests;
   console.log(pick.tests === ALL ? `all tests: ${Object.keys(pick.why)[0]} changed` : tests.length
-    ? Object.entries(pick.why).map(([t, files]) => `${t}: ${files.join(', ')}`).join('\n') : 'no browser test covers these changes');
+    ? Object.entries(pick.why).map(([test, files]) => `${test}: ${files.join(', ')}`).join('\n') : 'no browser test covers these changes');
   if (!tests.length) process.exit(0);
 }
 
@@ -26,8 +26,8 @@ function run(name) {
     const started = Date.now();
     const child = spawn(process.execPath, [`test/e2e/${name}.mjs`], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
-    child.stdout.on('data', d => { out += d; });
-    child.stderr.on('data', d => { out += d; });
+    child.stdout.on('data', chunk => { out += chunk; });
+    child.stderr.on('data', chunk => { out += chunk; });
     child.on('close', code => done({ name, code, out, secs: Math.round((Date.now() - started) / 1000) }));
   });
 }
@@ -43,10 +43,10 @@ const jobs = Math.max(1, +process.env.E2E_JOBS || availableParallelism());
 const queue = [...tests];
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => {
   for (let name; (name = queue.shift()); ) {
-    const r = await run(name);
-    times[name] = r.secs;
-    console.log(`${r.code === 0 ? 'ok  ' : 'FAIL'} ${name} (${r.secs}s)`);
-    if (r.code !== 0) { failed.push(name); console.log(r.out.trim().split('\n').slice(-25).map(l => `     ${l}`).join('\n')); }
+    const result = await run(name);
+    times[name] = result.secs;
+    console.log(`${result.code === 0 ? 'ok  ' : 'FAIL'} ${name} (${result.secs}s)`);
+    if (result.code !== 0) { failed.push(name); console.log(result.out.trim().split('\n').slice(-25).map(line => `     ${line}`).join('\n')); }
   }
 }));
 try { writeFileSync(TIMES, JSON.stringify(times, null, 1)); } catch {}

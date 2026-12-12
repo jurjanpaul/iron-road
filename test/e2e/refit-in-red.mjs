@@ -2,39 +2,39 @@
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, addStop, addWagon, takeOff } from '../browser.mjs';
 
-const b = await launch();
-const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-const errors = collectErrors(p);
-await p.goto(PAGE);
-await startGame(p);
-const line = await buildLine(p);
-await closeModals(p);
-await p.evaluate(() => { const { game } = window.__game; game.speed = 0; game.cash = -50000; });
+const browser = await launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const errors = collectErrors(page);
+await page.goto(PAGE);
+await startGame(page);
+const line = await buildLine(page);
+await closeModals(page);
+await page.evaluate(() => { const { game } = window.__game; game.speed = 0; game.cash = -50000; });
 
-await p.click('#trains-btn');
-await p.click(`#modal .train-list [data-edit="${line.train}"]`);
-await p.waitForSelector('#modal [data-buy]');
+await page.click('#trains-btn');
+await page.click(`#modal .train-list [data-edit="${line.train}"]`);
+await page.waitForSelector('#modal [data-buy]');
 // a new route: the other way round (free)
-const stops = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).route.map(s => s.station), line.train);
-const carsBefore = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).wagons.map(w => w.type), line.train);
+const stops = await page.evaluate(id => window.__game.game.trains.find(train => train.id === id).route.map(stop => stop.station), line.train);
+const carsBefore = await page.evaluate(id => window.__game.game.trains.find(train => train.id === id).wagons.map(wagon => wagon.type), line.train);
 assert.equal(carsBefore.at(-1), 'passengers');
-await p.click('#modal .plan-stop [data-pick-station="0"]');
-await p.click('#modal .pick-pop .no-station');
-await addStop(p, stops[0]);
-assert.ok(await p.isEnabled('#modal [data-buy]'), 'a free refit can be applied in the red');
-await addWagon(p, 0, 'mail');
-assert.ok(!(await p.isEnabled('#modal [data-buy]')), 'a new wagon costs money: not in the red');
-const n = carsBefore.length;
-await takeOff(p, 0, n); // (the mail)
-await takeOff(p, 0, n - 1); // (free too: a wagon taken off)
-await p.click('#modal [data-buy]');
-await p.waitForTimeout(300);
-const route = await p.evaluate(id => window.__game.game.trains.find(t => t.id === id).route, line.train);
-assert.deepEqual(route.map(s => s.station), [stops[1], stops[0]], 'the other way round');
+await page.click('#modal .plan-stop [data-pick-station="0"]');
+await page.click('#modal .pick-pop .no-station');
+await addStop(page, stops[0]);
+assert.ok(await page.isEnabled('#modal [data-buy]'), 'a free refit can be applied in the red');
+await addWagon(page, 0, 'mail');
+assert.ok(!(await page.isEnabled('#modal [data-buy]')), 'a new wagon costs money: not in the red');
+const count = carsBefore.length;
+await takeOff(page, 0, count); // (the mail)
+await takeOff(page, 0, count - 1); // (free too: a wagon taken off)
+await page.click('#modal [data-buy]');
+await page.waitForTimeout(300);
+const route = await page.evaluate(id => window.__game.game.trains.find(train => train.id === id).route, line.train);
+assert.deepEqual(route.map(stop => stop.station), [stops[1], stops[0]], 'the other way round');
 assert.deepEqual(route[0].wagons, carsBefore.slice(0, -1), 'refitted: a passenger coach fewer, from its first stop');
-assert.equal(await p.locator('#modal [data-buy]').count(), 0, 'the dialog closed');
-assert.equal(await p.evaluate(() => window.__game.game.cash), -50000, 'for nothing');
+assert.equal(await page.locator('#modal [data-buy]').count(), 0, 'the dialog closed');
+assert.equal(await page.evaluate(() => window.__game.game.cash), -50000, 'for nothing');
 
 assert.deepEqual(errors, []);
-await b.close();
+await browser.close();
 console.log('refit-in-red ok');

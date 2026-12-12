@@ -7,15 +7,15 @@ import { createGame, placeStation, layTrack, advance, nextBondRate, trackCost } 
 import { CLIMATES, climate, NEXT_CLIMATE } from '../src/climate.js';
 
 function line() {
-  const w = flatWorld(60, 30);
-  addCity(w, { name: 'Ash', x: 10, y: 10, size: 3 });
-  addCity(w, { name: 'Birch', x: 30, y: 10, size: 3 });
-  const g = createGame({ world: w });
-  g.cash = 5e6;
-  placeStation(g, 10, 10);
-  layTrack(g, findBuildPath(g.world, { x: 10, y: 10 }, { x: 30, y: 10 }));
-  placeStation(g, 30, 10);
-  return g;
+  const world = flatWorld(60, 30);
+  addCity(world, { name: 'Ash', x: 10, y: 10, size: 3 });
+  addCity(world, { name: 'Birch', x: 30, y: 10, size: 3 });
+  const game = createGame({ world });
+  game.cash = 5e6;
+  placeStation(game, 10, 10);
+  layTrack(game, findBuildPath(game.world, { x: 10, y: 10 }, { x: 30, y: 10 }));
+  placeStation(game, 30, 10);
+  return game;
 }
 
 test('five climates, from worst to best; a game starts in Normal times', () => {
@@ -28,12 +28,12 @@ test("the climate changes only along the original's paths, and every climate com
     panic: ['recession'], recession: ['panic', 'normal'], normal: ['recession', 'prosperity'],
     prosperity: ['boom', 'recession'], boom: ['panic'],
   });
-  const g = createGame({ world: flatWorld(10, 10), seed: 'cycles' });
-  const seen = new Set([g.economy.state]);
-  let last = g.economy.state, changes = 0;
-  for (let m = 0; m < 12 * 100; m++) {
-    advance(g, 30);
-    const now = g.economy.state;
+  const game = createGame({ world: flatWorld(10, 10), seed: 'cycles' });
+  const seen = new Set([game.economy.state]);
+  let last = game.economy.state, changes = 0;
+  for (let month = 0; month < 12 * 100; month++) {
+    advance(game, 30);
+    const now = game.economy.state;
     if (now !== last) { assert.ok(NEXT_CLIMATE[last].includes(now), `${last} → ${now}`); changes++; }
     seen.add(now); last = now;
   }
@@ -42,73 +42,73 @@ test("the climate changes only along the original's paths, and every climate com
 });
 
 test('a change of climate makes the newspaper', () => {
-  const g = createGame({ world: flatWorld(10, 10), seed: 'news' });
-  const start = g.economy.state;
-  while (g.economy.state === start) advance(g, 30);
-  assert.equal(g.news.at(-1).kind, 'economy');
-  assert.match(g.news.at(-1).headline, new RegExp(CLIMATES[g.economy.state].name, 'i'));
+  const game = createGame({ world: flatWorld(10, 10), seed: 'news' });
+  const start = game.economy.state;
+  while (game.economy.state === start) advance(game, 30);
+  assert.equal(game.news.at(-1).kind, 'economy');
+  assert.match(game.news.at(-1).headline, new RegExp(CLIMATES[game.economy.state].name, 'i'));
 });
 
 test('good times bring more cargo; bad times less', () => {
   const waiting = state => {
-    const g = line();
-    g.economy.state = state;
-    g.stations.forEach(s => (s.waiting = {}));
-    advance(g, 30);
-    return Object.values(g.stations[0].waiting).reduce((a, b) => a + b, 0);
+    const game = line();
+    game.economy.state = state;
+    game.stations.forEach(station => (station.waiting = {}));
+    advance(game, 30);
+    return Object.values(game.stations[0].waiting).reduce((a, b) => a + b, 0);
   };
   assert.ok(waiting('boom') > waiting('normal') * 1.2 && waiting('panic') < waiting('normal') * 0.7);
 });
 
 test('track costs follow the climate: a third cheaper in a panic, a third dearer in a boom', () => {
-  const g = line();
-  const path = findBuildPath(g.world, { x: 10, y: 10 }, { x: 10, y: 25 });
-  g.economy.state = 'normal'; const normal = trackCost(g, path);
+  const game = line();
+  const path = findBuildPath(game.world, { x: 10, y: 10 }, { x: 10, y: 25 });
+  game.economy.state = 'normal'; const normal = trackCost(game, path);
   assert.equal(normal, path.cost);
-  g.economy.state = 'panic'; assert.equal(trackCost(g, path), Math.round(path.cost * CLIMATES.panic.build));
-  g.economy.state = 'boom'; assert.equal(trackCost(g, path), Math.round(path.cost * CLIMATES.boom.build));
+  game.economy.state = 'panic'; assert.equal(trackCost(game, path), Math.round(path.cost * CLIMATES.panic.build));
+  game.economy.state = 'boom'; assert.equal(trackCost(game, path), Math.round(path.cost * CLIMATES.boom.build));
   assert.ok(CLIMATES.panic.build < 0.7 && CLIMATES.boom.build > 1.3);
-  const cash = g.cash;
-  layTrack(g, path);
-  assert.equal(cash - g.cash, Math.round(path.cost * CLIMATES.boom.build), 'and that is what is charged');
+  const cash = game.cash;
+  layTrack(game, path);
+  assert.equal(cash - game.cash, Math.round(path.cost * CLIMATES.boom.build), 'and that is what is charged');
 });
 
 test('bonds are cheap in a boom (2% plus 1% per bond out) and dear in a panic (6% plus)', () => {
-  const g = line();
-  g.bondList = [];
-  g.economy.state = 'boom'; assert.equal(nextBondRate(g), 0.02);
-  g.economy.state = 'panic'; assert.equal(nextBondRate(g), 0.06);
-  g.economy.state = 'normal'; assert.equal(nextBondRate(g), 0.04);
-  g.bondList = [{ amount: 500000, rate: 0.05, issued: 1830 }];
-  assert.equal(nextBondRate(g), 0.05, 'the starting bond, in normal times: as before');
+  const game = line();
+  game.bondList = [];
+  game.economy.state = 'boom'; assert.equal(nextBondRate(game), 0.02);
+  game.economy.state = 'panic'; assert.equal(nextBondRate(game), 0.06);
+  game.economy.state = 'normal'; assert.equal(nextBondRate(game), 0.04);
+  game.bondList = [{ amount: 500000, rate: 0.05, issued: 1830 }];
+  assert.equal(nextBondRate(game), 0.05, 'the starting bond, in normal times: as before');
 });
 
 test('share prices follow the mood of the market', () => {
-  const g = line();
-  g.economy.state = 'panic'; const low = climate(g).shares;
-  g.economy.state = 'boom'; const high = climate(g).shares;
+  const game = line();
+  game.economy.state = 'panic'; const low = climate(game).shares;
+  game.economy.state = 'boom'; const high = climate(game).shares;
   assert.ok(low < 1 && high > 1);
 });
 
 import { fundamentalValue } from '../src/valuation.js';
 
 test('…so the same railroad is worth more in a boom than in a panic', () => {
-  const g = line();
-  g.economy.state = 'panic'; const low = fundamentalValue(g, 0);
-  g.economy.state = 'boom'; const high = fundamentalValue(g, 0);
+  const game = line();
+  game.economy.state = 'panic'; const low = fundamentalValue(game, 0);
+  game.economy.state = 'boom'; const high = fundamentalValue(game, 0);
   assert.ok(high > low * 1.5, `${low} → ${high}`);
 });
 
 test('a climate lasts at least six months', () => {
   for (const seed of ['cycles', 'news', 'short-a', 'short-b']) {
-    const g = createGame({ world: flatWorld(10, 10), seed });
-    let last = g.economy.state, months = 0;
-    for (let m = 0; m < 12 * 100; m++) {
-      advance(g, 30);
+    const game = createGame({ world: flatWorld(10, 10), seed });
+    let last = game.economy.state, months = 0;
+    for (let month = 0; month < 12 * 100; month++) {
+      advance(game, 30);
       months++;
-      if (g.economy.state !== last) {
+      if (game.economy.state !== last) {
         assert.ok(months >= 6, `${seed}: ${last} lasted only ${months} months`);
-        last = g.economy.state; months = 0;
+        last = game.economy.state; months = 0;
       }
     }
   }

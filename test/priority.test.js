@@ -13,143 +13,143 @@ import { runWhile, runFor } from './run.js';
 
 // three stations of yours on a line: 0 at the west end, 1 in the middle, 2 at the east end
 function line() {
-  const g = createGame({ world: flatWorld(70, 12) });
-  placeStation(g, 3, 5);
-  layTrack(g, findBuildPath(g.world, { x: 3, y: 5 }, { x: 64, y: 5 }));
-  placeStation(g, 33, 5);
-  placeStation(g, 64, 5);
-  g.cash = 5e6;
-  return g;
+  const game = createGame({ world: flatWorld(70, 12) });
+  placeStation(game, 3, 5);
+  layTrack(game, findBuildPath(game.world, { x: 3, y: 5 }, { x: 64, y: 5 }));
+  placeStation(game, 33, 5);
+  placeStation(game, 64, 5);
+  game.cash = 5e6;
+  return game;
 }
-const loco = g => availableLocos(g)[0].id;
+const loco = game => availableLocos(game)[0].id;
 
 test('a shipment offered: in the news, with its cargo, where it waits, where it goes and its fee', () => {
-  const g = line();
-  const p = offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
-  assert.deepEqual([p.cargo, p.from, p.to], ['mail', 0, 2]);
-  assert.ok(p.fee >= MIN_START_FEE && p.fee <= MAX_START_FEE, `fee ${p.fee}`);
-  assert.deepEqual(p.stocked, [0], 'waiting where it starts');
-  const n = g.news.at(-1);
-  assert.equal(n.kind, 'priority');
-  assert.match(n.headline, /Priority shipment/);
-  assert.match(n.body, new RegExp(`${g.stations[0].name}.*${g.stations[2].name}`));
+  const game = line();
+  const priority = offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
+  assert.deepEqual([priority.cargo, priority.from, priority.to], ['mail', 0, 2]);
+  assert.ok(priority.fee >= MIN_START_FEE && priority.fee <= MAX_START_FEE, `fee ${priority.fee}`);
+  assert.deepEqual(priority.stocked, [0], 'waiting where it starts');
+  const item = game.news.at(-1);
+  assert.equal(item.kind, 'priority');
+  assert.match(item.headline, /Priority shipment/);
+  assert.match(item.body, new RegExp(`${game.stations[0].name}.*${game.stations[2].name}`));
 });
 
 test('the further it goes, the bigger the fee', () => {
-  const g = line();
-  const near = offerPriority(g, { cargo: 'mail', from: 0, to: 1 }).fee;
-  g.priority = null;
-  const far = offerPriority(g, { cargo: 'mail', from: 0, to: 2 }).fee;
+  const game = line();
+  const near = offerPriority(game, { cargo: 'mail', from: 0, to: 1 }).fee;
+  game.priority = null;
+  const far = offerPriority(game, { cargo: 'mail', from: 0, to: 2 }).fee;
   assert.ok(far > near, `${far} > ${near}`);
 });
 
 test('the fee falls every month, and at 20,000 the shipment is cancelled', () => {
-  const g = line();
-  const p = offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
-  const start = p.fee;
-  advance(g, 30);
-  assert.equal(Math.round(g.priority.fee), Math.round(start * (1 - PRIORITY_DECLINE)), 'a month on: less');
+  const game = line();
+  const priority = offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
+  const start = priority.fee;
+  advance(game, 30);
+  assert.equal(Math.round(game.priority.fee), Math.round(start * (1 - PRIORITY_DECLINE)), 'a month on: less');
   assert.equal(PRIORITY_MIN_FEE, 20000);
-  g.priority.fee = 20500;
-  advance(g, 30);
-  assert.equal(g.priority, null, 'cancelled');
-  assert.ok(g.news.some(n => /cancelled/.test(n.headline)));
-  assert.ok(!g.news.findLast(n => n.kind === 'priority-end').front, 'a cancellation is no front-page news');
+  game.priority.fee = 20500;
+  advance(game, 30);
+  assert.equal(game.priority, null, 'cancelled');
+  assert.ok(game.news.some(item => /cancelled/.test(item.headline)));
+  assert.ok(!game.news.findLast(item => item.kind === 'priority-end').front, 'a cancellation is no front-page news');
 });
 
 test('a train with the right car picks it up, stocks the stations on its way, and is paid at the destination', () => {
-  const g = line();
-  const t = buyTrain(g, loco(g), ['mail'], [0, 1, 2]).train;
-  const other = buyTrain(g, loco(g), ['passengers'], [0, 2]).train; // no mail car: no use
-  offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
-  runWhile(g, () => !t.priority && g.priority, 400, 1);
-  assert.equal(t.priority, true, 'picked up');
+  const game = line();
+  const train = buyTrain(game, loco(game), ['mail'], [0, 1, 2]).train;
+  const other = buyTrain(game, loco(game), ['passengers'], [0, 2]).train; // no mail car: no use
+  offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
+  runWhile(game, () => !train.priority && game.priority, 400, 1);
+  assert.equal(train.priority, true, 'picked up');
   assert.ok(!other.priority, 'not by a train without the car');
-  runWhile(g, () => !g.priority?.stocked.includes(1) && g.priority, 400, 1);
-  assert.ok(g.priority.stocked.includes(1), 'left at the station on its way');
-  const cash = g.cash, before = g.ledger.other ?? 0;
+  runWhile(game, () => !game.priority?.stocked.includes(1) && game.priority, 400, 1);
+  assert.ok(game.priority.stocked.includes(1), 'left at the station on its way');
+  const cash = game.cash, before = game.ledger.other ?? 0;
   let fee = 0;
-  for (let d = 0; d < 600 && g.priority; d++) { fee = g.priority.fee; advance(g, 1); }
-  assert.equal(g.priority, null, 'delivered');
-  assert.equal(g.news.findLast(n => n.kind === 'priority-end').front, true, 'a delivery is front-page news');
-  assert.ok(Math.abs(g.ledger.other - before - fee) < fee * 0.06, 'paid the fee, as other income');
-  assert.ok(g.cash > cash);
-  assert.equal(t.priority, false, 'done');
-  assert.ok(g.news.some(n => /delivered/i.test(n.headline)));
+  for (let day = 0; day < 600 && game.priority; day++) { fee = game.priority.fee; advance(game, 1); }
+  assert.equal(game.priority, null, 'delivered');
+  assert.equal(game.news.findLast(item => item.kind === 'priority-end').front, true, 'a delivery is front-page news');
+  assert.ok(Math.abs(game.ledger.other - before - fee) < fee * 0.06, 'paid the fee, as other income');
+  assert.ok(game.cash > cash);
+  assert.equal(train.priority, false, 'done');
+  assert.ok(game.news.some(item => /delivered/i.test(item.headline)));
 });
 
 test('every train with the car picks it up, also from a station it was left at', () => {
-  const g = line();
-  const a = buyTrain(g, loco(g), ['goods', 'mail'], [0, 1]).train; // to the middle and back
-  const b = buyTrain(g, loco(g), ['mail'], [1, 2]).train; // from the middle on
-  offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
-  runWhile(g, () => g.priority, 900, 1);
-  assert.equal(g.priority, null, 'delivered by the second, handed on in the middle');
-  assert.ok(a.priority === false && b.priority === false);
+  const game = line();
+  const first = buyTrain(game, loco(game), ['goods', 'mail'], [0, 1]).train; // to the middle and back
+  const second = buyTrain(game, loco(game), ['mail'], [1, 2]).train; // from the middle on
+  offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
+  runWhile(game, () => game.priority, 900, 1);
+  assert.equal(game.priority, null, 'delivered by the second, handed on in the middle');
+  assert.ok(first.priority === false && second.priority === false);
 });
 
 test('offered now and then, between stations of yours', () => {
-  const g = line();
-  advance(g, 360 * 8);
-  const offered = g.news.filter(n => n.kind === 'priority' && /Priority shipment:/.test(n.headline));
+  const game = line();
+  advance(game, 360 * 8);
+  const offered = game.news.filter(item => item.kind === 'priority' && /Priority shipment:/.test(item.headline));
   assert.ok(offered.length >= 2 && offered.length <= 16, `${offered.length} in eight years`);
 });
 
 test('no shipment without two stations of yours', () => {
-  const g = createGame({ world: flatWorld(40, 12) });
-  placeStation(g, 3, 5);
-  advance(g, 360 * 5);
-  assert.equal(g.news.filter(n => n.kind === 'priority').length, 0);
+  const game = createGame({ world: flatWorld(40, 12) });
+  placeStation(game, 3, 5);
+  advance(game, 360 * 5);
+  assert.equal(game.news.filter(item => item.kind === 'priority').length, 0);
 });
 
 test('the fee of the moment, for the panels', () => {
-  const g = line();
-  assert.equal(priorityFee(g), 0);
-  offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
-  assert.equal(priorityFee(g), Math.round(g.priority.fee));
+  const game = line();
+  assert.equal(priorityFee(game), 0);
+  offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
+  assert.equal(priorityFee(game), Math.round(game.priority.fee));
 });
 
 // Wagons per stop: delivered is delivered, even where the train leaves the wagon it came in; and where it leaves the
 // wagon on the way, the shipment waits there (stocked) for the next train with such a car.
 test('delivered at the destination even if the train leaves the wagon there', () => {
-  const g = line();
-  const t = buyTrain(g, loco(g), null, [{ station: 0, wagons: ['mail'] }, { station: 2, wagons: ['passengers'] }]).train;
-  offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
-  const cash = g.cash;
-  runWhile(g, () => g.priority, 400, 1);
-  assert.equal(g.priority, null, 'delivered');
-  assert.ok(g.news.some(n => /delivered/.test(n.headline)));
-  assert.ok(g.cash > cash);
+  const game = line();
+  buyTrain(game, loco(game), null, [{ station: 0, wagons: ['mail'] }, { station: 2, wagons: ['passengers'] }]);
+  offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
+  const cash = game.cash;
+  runWhile(game, () => game.priority, 400, 1);
+  assert.equal(game.priority, null, 'delivered');
+  assert.ok(game.news.some(item => /delivered/.test(item.headline)));
+  assert.ok(game.cash > cash);
 });
 
 test('a train that leaves its wagon on the way leaves the shipment there for others', () => {
-  const g = line();
-  const t = buyTrain(g, loco(g), null, [{ station: 0, wagons: ['mail'] }, { station: 1, wagons: ['passengers'] }, { station: 2 }]).train;
-  const p = offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
-  runWhile(g, () => !t.priority, 400, 0.25); // (picked up at the first stop)
-  assert.ok(t.priority, 'picked up');
-  runWhile(g, () => !(t.state === 'loading' && t.stopIdx === 1), 400, 0.25);
-  assert.equal(t.priority, false, 'no mail car on from the middle');
-  assert.ok(p.stocked.includes(1), 'it waits in the middle');
+  const game = line();
+  const train = buyTrain(game, loco(game), null, [{ station: 0, wagons: ['mail'] }, { station: 1, wagons: ['passengers'] }, { station: 2 }]).train;
+  const priority = offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
+  runWhile(game, () => !train.priority, 400, 0.25); // (picked up at the first stop)
+  assert.ok(train.priority, 'picked up');
+  runWhile(game, () => !(train.state === 'loading' && train.stopIdx === 1), 400, 0.25);
+  assert.equal(train.priority, false, 'no mail car on from the middle');
+  assert.ok(priority.stocked.includes(1), 'it waits in the middle');
 });
 
 test('a new train built at the station where it waits picks it up as it first leaves', () => {
-  const g = line();
-  offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
-  const t = buyTrain(g, loco(g), ['mail'], [0, 2]).train;
-  assert.equal(t.builtAt, 0, '(built where it waits)');
-  runWhile(g, () => t.state !== 'moving', 30, 0.25);
-  assert.equal(t.state, 'moving', '(left)');
-  assert.equal(t.priority, true, 'with the shipment');
+  const game = line();
+  offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
+  const train = buyTrain(game, loco(game), ['mail'], [0, 2]).train;
+  assert.equal(train.builtAt, 0, '(built where it waits)');
+  runWhile(game, () => train.state !== 'moving', 30, 0.25);
+  assert.equal(train.state, 'moving', '(left)');
+  assert.equal(train.priority, true, 'with the shipment');
 });
 
 test('a train standing at the station when the shipment is offered picks it up as it leaves', () => {
-  const g = line();
-  const t = buyTrain(g, loco(g), ['mail'], [0, 2]).train;
-  runFor(g, 10, 0.25); // (off on its way first)
-  runWhile(g, () => !(t.state === 'loading' && t.stopIdx === 0 && t.timer > 0.5), 390, 0.25); // (back at the source)
-  assert.equal(t.state, 'loading'); assert.equal(t.stopIdx, 0, '(standing at the source)');
-  offerPriority(g, { cargo: 'mail', from: 0, to: 2 });
-  runWhile(g, () => t.state !== 'moving', 30, 0.25);
-  assert.equal(t.priority, true, 'with the shipment');
+  const game = line();
+  const train = buyTrain(game, loco(game), ['mail'], [0, 2]).train;
+  runFor(game, 10, 0.25); // (off on its way first)
+  runWhile(game, () => !(train.state === 'loading' && train.stopIdx === 0 && train.timer > 0.5), 390, 0.25); // (back at the source)
+  assert.equal(train.state, 'loading'); assert.equal(train.stopIdx, 0, '(standing at the source)');
+  offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
+  runWhile(game, () => train.state !== 'moving', 30, 0.25);
+  assert.equal(train.priority, true, 'with the shipment');
 });
