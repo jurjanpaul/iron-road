@@ -51,6 +51,19 @@ assert.ok(box.y + box.height <= list.y, 'above the list');
 assert.match(await page.textContent('#modal [data-pick-filter-station]'), /Any station/);
 await page.screenshot({ path: 'shots/trains-filter-1.png' });
 
+// filtered, the dialog fits what is left (no empty space below), its top staying where it opened: nothing moves
+const sheetHeight = async () => (await page.locator('#modal .sheet').boundingBox()).height;
+const fieldTop = async () => (await page.locator('#modal input[name="find-train"]').boundingBox()).y;
+const [fullHeight, fullTop] = [await sheetHeight(), await fieldTop()];
+await type('loc');
+const listBottom = (await page.locator('#modal .train-list').boundingBox()), sheetBox = await page.locator('#modal .sheet').boundingBox();
+assert.ok(await sheetHeight() < fullHeight - 100, `shorter with one train left (${await sheetHeight()} < ${fullHeight})`);
+assert.ok(sheetBox.y + sheetBox.height - (listBottom.y + listBottom.height) < 160, 'no empty space under the list: only the note and Close');
+assert.ok(Math.abs(await fieldTop() - fullTop) < 1, `the field where it was (${await fieldTop()}, ${fullTop})`);
+await type('');
+assert.ok(Math.abs(await sheetHeight() - fullHeight) < 1, 'every train again: as tall as before');
+assert.ok(Math.abs(await fieldTop() - fullTop) < 1, 'the field still where it was');
+
 // the text: its letters in order in a train's name, anything between them
 await type('loc');
 assert.deepEqual(await shown(), [second]);
@@ -159,6 +172,10 @@ await type('1');
 assert.deepEqual(await shown(), [first, third], 'on a phone: No. 1 and No. 12');
 await type('gam');
 assert.deepEqual(await shown(), [third], 'on a phone: by name');
+{ // (and nothing but the note and Close under that one train: no empty space to scroll into)
+  const list = await page.locator('#modal .train-list').boundingBox(), paper = await page.locator('#modal .sheet').boundingBox();
+  assert.ok(paper.y + paper.height - (list.y + list.height) < 180, `on a phone: no empty space under the list (${paper.y + paper.height - (list.y + list.height)} px)`);
+}
 await type('zzz');
 assert.deepEqual(await shown(), [], 'on a phone: nothing matching, none shown');
 assert.ok(await page.isVisible('#modal .train-filter-none'), 'and it says so');

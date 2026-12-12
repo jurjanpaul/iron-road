@@ -1,7 +1,8 @@
 // The Trains pop-up's filter, across its top: a text field on the left (with its ×), a station box on the right (the
 // train dialog's own list of stations, station-list.js; a × beside it). Only the trains matching both are shown
-// (trainMatches); nothing matching, the pop-up says so. Each time the pop-up opens it starts empty, and the pop-up
-// keeps the height it opened with, so the field stays put as you type.
+// (trainMatches); nothing matching, the pop-up says so. Each time the pop-up opens it starts empty. It is as long as
+// the trains it shows, its top staying where it opened: filtered, it grows shorter at its foot, and the field (and
+// all above it) stays put, rather than the pop-up moving to the middle of the window again.
 import { trainById } from '../game.js';
 import { esc } from './common.js';
 import { trainMatches } from '../train-filter.js';
@@ -57,6 +58,7 @@ export function wireFilterBar(sheet, game) {
   });
   keepPlaced(sheet, () => filter.open);
   apply();
+  // (centred, a dialog's margins are auto: the top one, fixed as it is now, keeps the pop-up's top where it is)
   const paper = sheet.closest('.sheet');
-  paper.style.minHeight = `${paper.offsetHeight}px`;
+  paper.style.marginTop = getComputedStyle(paper).marginTop;
 }
