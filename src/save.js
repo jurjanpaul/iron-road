@@ -6,42 +6,23 @@
 // so a later change to how variation works leaves older saves as they were), and of the rest of the world only what
 // differs from the fresh land (track, stations...). Large typed arrays travel as
 // raw bytes after the JSON, and the lot is deflate-compressed, then base64'd for
-// localStorage.
+// localStorage. In front of it all, a seal (sealOf): a save changed afterwards no longer matches it, and is refused.
 import { createGame, SCENARIOS, fmtDate, worldFor } from './game.js';
 import { flatWorld } from './world.js';
 
-const FORMAT = 'IH1:'; // container: deflated bytes, base64
+const FORMAT = 'IH2:'; // container: deflated bytes, base64 (IH1: before saves were sealed)
+const UNSEALED = 'IH1:';
 
 // The game's version, shown with each save, and the save format number. Bump
 // SAVE_FORMAT whenever saved state changes shape, and add a migration from the
 // previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
-export const GAME_VERSION = '0.20.0';
-export const SAVE_FORMAT = 14;
-export const MIN_SAVE_FORMAT = 9; // earlier saves are no longer supported (before 9, saves did not keep their towns and industries)
+export const GAME_VERSION = '0.21.0';
+export const SAVE_FORMAT = 15;
+export const MIN_SAVE_FORMAT = 15; // earlier saves are no longer supported (before 15, saves were not sealed)
 // MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
 // it also gets the map size { w, h }.
 // Missing top-level fields are filled in from a fresh game, so migrations only fix what that can't.
-export const MIGRATIONS = {
-  // 9 → 10: a train's wagons and their loads, kept as two lists side by side (cars, cargo), become one list of wagons
-  9: state => ({ ...state, trains: (state.trains ?? []).map(({ cars = [], cargo = [], ...train }) => ({ ...train, wagons: cars.map((type, k) => ({ type, load: cargo[k] ?? null })) })) }),
-  // 10 → 11: a train's route, a list of station ids (stops), becomes a list of stops, each { station }
-  10: state => ({ ...state, trains: (state.trains ?? []).map(train => Object.fromEntries(Object.entries(train).map(([key, value]) => (key === 'stops' ? ['route', value.map(station => ({ station }))] : [key, value])))) }),
-  // 11 → 12: each stop names the wagons the train leaves it with (null: as it came). The first: the wagons the train
-  // has, or was to have at its next stop (newCars, gone now); that next stop too, so it still changes there.
-  11: state => ({ ...state, trains: (state.trains ?? []).map(({ newCars, ...train }) => {
-    const first = newCars ?? train.wagons.map(wagon => wagon.type);
-    const route = train.route.map((stop, k) => ({ ...stop, wagons: k === 0 ? [...first] : null }));
-    if (newCars && train.state === 'moving' && route[train.nextIdx]) route[train.nextIdx].wagons = [...newCars];
-    return { ...train, route };
-  }) }),
-  // 12 → 13: no more "same" stops (null: as it came): each gets the wagons of the stop before it, as the train had there.
-  12: state => ({ ...state, trains: (state.trains ?? []).map(train => {
-    let before = [];
-    return { ...train, route: train.route.map(stop => { before = stop.wagons ?? before; return { ...stop, wagons: [...before] }; }) };
-  }) }),
-  // 13 → 14: an annual report's news names its year (it was only in the headline)
-  13: state => ({ ...state, news: (state.news ?? []).map(item => (item.kind === 'report' && item.year == null ? { ...item, year: +item.headline.match(/\d{4}/)?.[0] || null } : item)) }),
-};
+export const MIGRATIONS = {};
 // Steps that need the rebuilt game: AFTER[n] runs after loading a format-n save (or older).
 const AFTER = {};
 const CURRENT = { format: SAVE_FORMAT, min: MIN_SAVE_FORMAT, migrations: MIGRATIONS, after: AFTER };
@@ -137,12 +118,44 @@ export async function encodeGame(game, { format = SAVE_FORMAT } = {}) {
   bytes.set(json, 4);
   let at = 4 + json.length;
   for (const blob of blobs) { bytes.set(new Uint8Array(blob.buffer, blob.byteOffset, blob.byteLength), at); at += blob.byteLength; }
-  return FORMAT + toBase64(await pipe(bytes, new CompressionStream('deflate-raw')));
+  const sealed = new Uint8Array(SEAL + size);
+  sealed.set(bytes, SEAL);
+  sealed.set(sealOf(bytes));
+  return FORMAT + toBase64(await pipe(sealed, new CompressionStream('deflate-raw')));
 }
 
+// The seal: a hash of the save's bytes, begun with a key of the game's own, so that one can't simply be worked out
+// again for a changed save. (Not proof against someone who digs the key out of the game's code: only against
+// changing a save by hand.) Four 32-bit lanes, each byte mixed into all of them, then mixed together at the end.
+const SEAL = 16; // bytes
+const KEY = new TextEncoder().encode('Magnate of the Iron Road · sealed by the Board of Directors, 1830');
+function sealOf(bytes) {
+  let h1 = 0x9e3779b9, h2 = 0x85ebca6b, h3 = 0xc2b2ae35, h4 = 0x27d4eb2f;
+  const mix = byte => {
+    h1 = h2 ^ Math.imul(h1 ^ byte, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ byte, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ byte, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ byte, 2716044179);
+  };
+  for (const byte of KEY) mix(byte);
+  for (let i = 0; i < bytes.length; i++) mix(bytes[i]);
+  mix(bytes.length & 0xff); mix((bytes.length >>> 8) & 0xff); mix((bytes.length >>> 16) & 0xff); mix(bytes.length >>> 24);
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067); h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213); h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  h1 ^= h2 ^ h3 ^ h4; h2 ^= h1; h3 ^= h1; h4 ^= h1;
+  const seal = new Uint8Array(SEAL), view = new DataView(seal.buffer);
+  [h1, h2, h3, h4].forEach((lane, k) => view.setUint32(4 * k, lane >>> 0));
+  return seal;
+}
+const sameBytes = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+const TOO_OLD = 'Saved by an older version of the game, too old to load';
 async function readSave(text) {
+  if (text.startsWith(UNSEALED)) throw new Error(TOO_OLD);
   if (!text.startsWith(FORMAT)) throw new Error('Unknown save format');
-  const bytes = await pipe(fromBase64(text.slice(FORMAT.length)), new DecompressionStream('deflate-raw'));
+  const sealed = await pipe(fromBase64(text.slice(FORMAT.length)), new DecompressionStream('deflate-raw'));
+  const bytes = sealed.slice(SEAL);
+  if (sealed.length < SEAL + 4 || !sameBytes(sealed.subarray(0, SEAL), sealOf(bytes))) throw new Error('This saved game has been altered, so it can no longer be loaded');
   const len = new DataView(bytes.buffer).getUint32(0);
   return { bytes, len, data: JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + len))) };
 }
@@ -224,8 +237,9 @@ export function deleteSave(storage, id) {
 // The file is the save's own payload — the bytes the base64 in localStorage stands for — behind a short magic, so an
 // imported file can be told apart from anything else. The save already carries its metadata (version, map, company,
 // date), so the container needs nothing more.
-const FILE_MAGIC = Uint8Array.of(0x4d, 0x49, 0x52, 0x31); // 'MIR1'
-const hasMagic = bytes => bytes.length >= FILE_MAGIC.length && FILE_MAGIC.every((byte, i) => bytes[i] === byte);
+const FILE_MAGIC = Uint8Array.of(0x4d, 0x49, 0x52, 0x32); // 'MIR2' (MIR1: before saves were sealed)
+const UNSEALED_MAGIC = Uint8Array.of(0x4d, 0x49, 0x52, 0x31);
+const hasMagic = (bytes, magic = FILE_MAGIC) => bytes.length >= magic.length && magic.every((byte, i) => bytes[i] === byte);
 
 export function encodeSaveFile(saveText) {
   if (!saveText?.startsWith(FORMAT)) throw new Error('Not a saved game');
@@ -238,6 +252,7 @@ export function encodeSaveFile(saveText) {
 
 export function decodeSaveFile(data) {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  if (hasMagic(bytes, UNSEALED_MAGIC)) throw new Error(TOO_OLD);
   if (!hasMagic(bytes)) throw new Error('That is not a Magnate of the Iron Road save file');
   return FORMAT + toBase64(bytes.subarray(FILE_MAGIC.length));
 }

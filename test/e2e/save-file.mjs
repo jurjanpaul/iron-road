@@ -29,9 +29,19 @@ const name = download.suggestedFilename();
 assert.match(name, /^magnate-.*\.sav$/, `a .sav filename (got ${name})`);
 const bytes = await readFile(await download.path());
 assert.ok(bytes.length > 0, 'the file has contents');
-assert.deepEqual([...bytes.subarray(0, 4)], [0x4d, 0x49, 0x52, 0x31], 'begins with the MIR1 magic');
+assert.deepEqual([...bytes.subarray(0, 4)], [0x4d, 0x49, 0x52, 0x32], 'begins with the MIR2 magic');
 
 const before = await page.evaluate(() => document.querySelectorAll('.intro .save-row').length);
+
+// an altered file (a byte of it changed: the cash, say) is refused, and says why; nothing is added
+const { inflateRawSync, deflateRawSync } = await import('node:zlib');
+const inner = new Uint8Array(inflateRawSync(bytes.subarray(4)));
+inner[inner.length - 1] ^= 1;
+const altered = Buffer.concat([bytes.subarray(0, 4), deflateRawSync(inner)]);
+await page.setInputFiles('.intro .saves-io input[type=file]', { name: 'altered.sav', mimeType: 'application/octet-stream', buffer: altered });
+await page.waitForFunction(() => /altered/.test(document.getElementById('toast').textContent), null, { timeout: 15000 });
+assert.match(await page.textContent('#toast'), /Could not import that file: This saved game has been altered/);
+assert.equal(await page.evaluate(() => document.querySelectorAll('.intro .save-row').length), before, 'nothing added');
 
 // import the very bytes back through the hidden file input
 await page.setInputFiles('.intro .saves-io input[type=file]', { name, mimeType: 'application/octet-stream', buffer: bytes });

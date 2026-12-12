@@ -29,6 +29,9 @@ import { takeoverSummary, takeOver } from './takeover.js';
 countMemory(); // (before the graphics start: see gpu-memory.js)
 try { for (const key of ['ironhorse:diag', 'ironhorse:diag-crash']) localStorage.removeItem(key); } catch {} // (the crash log of earlier versions)
 
+// Only the tests (the page opened with ?test) get the running game in the console (window.__game) and a way to
+// start one directly (window.__boot): as players get it, the game can't be changed from the console (cash, say).
+const TESTING = new URLSearchParams(location.search).has('test');
 let current = null;
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
@@ -39,7 +42,7 @@ function teardown() {
   current.scene.app.destroy(true, { children: true, texture: true });
   document.getElementById('stage').innerHTML = '';
   current = null;
-  window.__game = undefined;
+  if (TESTING) window.__game = undefined;
 }
 
 // The title screen; the land is surveyed only after Begin (or when a saved game is continued).
@@ -69,8 +72,8 @@ async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {})
   if (game.view) scene.centerOn(game.view.cx, game.view.cy, game.view.z); // where the player was looking
   scene.app.ticker.add(ticker => ui.tick(Math.min(0.1, ticker.deltaMS / 1000)));
   current = { game, scene, ui, terrain };
-  window.__game = { ...current, advance, held, api: { ...api, offerPriority, findBuildPath, routeVia, tilePieces, samplePiece, addRival, dissolveRival, takeoverSummary, marketHistory, takeOver } };
-  window.__game.scene.W = scene.W; window.__game.scene.H = scene.H; // handy for tests and tinkering
+  if (TESTING) window.__game = { ...current, advance, held, api: { ...api, offerPriority, findBuildPath, routeVia, tilePieces, samplePiece, addRival, dissolveRival, takeoverSummary, marketHistory, takeOver } };
+  if (TESTING) { window.__game.scene.W = scene.W; window.__game.scene.H = scene.H; } // handy for tests
   loading.hidden = true;
 }
 
@@ -79,5 +82,5 @@ await Promise.all(['700 20px "Playfair Display"', '900 20px "Playfair Display"',
 document.getElementById('loading').hidden = true;
 // (tests start a game directly, past the title screen: a real map with a fixed variation, or the small
 // generated map: window.__boot({ map, vary }) or window.__boot({ seed, w, h }))
-window.__boot = opts => { const modal = document.getElementById('modal'); modal.hidden = true; modal.innerHTML = ''; return boot(opts); }; // (the title closed, as Begin does)
+if (TESTING) window.__boot = opts => { const modal = document.getElementById('modal'); modal.hidden = true; modal.innerHTML = ''; return boot(opts); }; // (the title closed, as Begin does)
 title();

@@ -5,7 +5,8 @@ import { mkdirSync } from 'node:fs';
 
 mkdirSync('shots', { recursive: true }); // where scripts put their screenshots
 
-export const PAGE = 'file://' + resolve(process.env.PAGE ?? 'dist/index.html');
+// (with ?test: the game open to the tests, window.__game and window.__boot; see src/main.js)
+export const PAGE = 'file://' + resolve(process.env.PAGE ?? 'dist/index.html') + '?test';
 
 // Headless Chrome with software WebGL; `args` adds flags for one script.
 export const launch = (args = []) =>

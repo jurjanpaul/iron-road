@@ -162,49 +162,10 @@ test('what the screen still has to draw (towns grown, industries opened) is not 
   assert.deepEqual(back.events, []);
 });
 
-test('saves from before towns and industries were kept in them (format 8 and older) are refused as too old', async () => {
+test('saves from before they were sealed (format 14 and older) are refused as too old', async () => {
   const game = createGame({ seed: 'v' });
-  await assert.rejects(decodeGame(await encodeGame(game, { format: 8 })), /too old/);
-  assert.equal(SAVE_FORMAT, 14);
-});
-
-test('a save from before an annual report’s news named its year (format 13) loads with the year in it', async () => {
-  const game = createGame({ seed: 'books' });
-  advance(game, 360);
-  for (const item of game.news) delete item.year;
-  const back = await decodeGame(await encodeGame(game, { format: 13 }));
-  assert.deepEqual(back.news.filter(item => item.kind === 'report').map(item => item.year), game.reports.map(report => report.year));
-  assert.ok(back.news.filter(item => item.kind !== 'report').every(item => item.year === undefined), 'other news as it was');
-});
-
-test('a save from before wagons and their loads became one list (format 9) loads with them in one list', async () => {
-  const game = busyGame();
-  const train = game.trains[0], wagons = train.wagons.map(wagon => ({ ...wagon }));
-  wagons[0].load = { type: wagons[0].type, from: game.stations[0].id, loadedDay: 3 };
-  // as format 9 kept it: two lists side by side
-  game.trains = game.trains.map(({ wagons: ws, ...rest }, k) => ({ ...rest, cars: (k ? ws : wagons).map(wagon => wagon.type), cargo: (k ? ws : wagons).map(wagon => wagon.load) }));
-  game.trains = game.trains.map(({ route, ...rest }) => ({ ...rest, stops: route.map(stop => stop.station) })); // (and its route as format 10 kept it)
-  const back = await decodeGame(await encodeGame(game, { format: 9 }));
-  assert.deepEqual(back.trains[0].wagons, wagons);
-  assert.ok(back.trains.every(train => !('cars' in train) && !('cargo' in train)));
-});
-
-test('a save from before routes became lists of stops (format 10) loads with each stop its station', async () => {
-  const game = busyGame();
-  const route = game.trains[0].route.map(stop => ({ ...stop }));
-  game.trains = game.trains.map(({ route: trainRoute, ...rest }) => ({ ...rest, stops: trainRoute.map(stop => stop.station) }));
-  const back = await decodeGame(await encodeGame(game, { format: 10 }));
-  assert.deepEqual(back.trains[0].route.map(stop => stop.station), route.map(stop => stop.station));
-  assert.ok(back.trains.every(train => !('stops' in train)));
-});
-
-test('a save from before stops named their wagons (format 11): the first stop names the wagons the train has', async () => {
-  const game = busyGame();
-  const train = game.trains[0], cars = train.wagons.map(wagon => wagon.type);
-  game.trains = game.trains.map(({ route: trainRoute, ...rest }) => ({ ...rest, route: trainRoute.map(stop => ({ station: stop.station })) }));
-  const back = await decodeGame(await encodeGame(game, { format: 11 }));
-  assert.deepEqual(back.trains[0].route[0].wagons, cars);
-  assert.ok(back.trains[0].route.slice(1).every(stop => stop.wagons.join() === cars.join()), 'the other stops: the same (as it came)');
+  await assert.rejects(decodeGame(await encodeGame(game, { format: 14 })), /too old/);
+  assert.equal(SAVE_FORMAT, 15);
 });
 
 // A save keeps its own towns and industries; only the land is built again from the map. So a change to how a game's
@@ -222,7 +183,7 @@ test('a save brings back its own towns and industries, whatever variation the ma
 test('even a brand-new game\'s save holds its towns and industries', async () => {
   const { inflateRawSync } = await import('node:zlib');
   const game = createGame({ map: 'us', vary: 'fresh' });
-  const bytes = inflateRawSync(Buffer.from((await encodeGame(game)).slice(4), 'base64'));
+  const bytes = inflateRawSync(Buffer.from((await encodeGame(game)).slice(4), 'base64')).subarray(16); // (after the seal)
   const { state } = JSON.parse(bytes.subarray(4, 4 + bytes.readUInt32BE(0)).toString());
   for (const key of ['cities', 'industries', 'cityAt', 'industryAt', 'vary']) assert.ok(key in state.world, key);
   assert.ok(!('terrain' in state.world), 'not the land');

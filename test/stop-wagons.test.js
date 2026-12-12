@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, buyTrain, refitTrain, availableLocos, advance, CAR_PRICE, carTypes, stopStation, planProblem, ownedCars, carsNeeded, simplifyPlan, trainBookValue, routeWithout, leavesWith } from '../src/game.js';
-import { MIGRATIONS } from '../src/save.js';
 import { runWhile } from './run.js';
 
 // Ash, Birch and Cedar in a row, joined by one line; Ash has the free engine shop
@@ -134,19 +133,6 @@ test('a station lost: the stop\'s wagons go to the next stop; the first still na
   assert.deepEqual(leavesWith(first, 1), ['coal']);
 });
 
-test('saves before wagons per stop: the first stop names the wagons the train has (or was to have)', () => {
-  const state = { trains: [
-    { id: 0, state: 'loading', stopIdx: 1, wagons: [{ type: 'mail', load: null }], route: [{ station: 3 }, { station: 4 }] },
-    { id: 1, state: 'moving', stopIdx: 0, nextIdx: 1, wagons: [{ type: 'mail', load: null }], newCars: ['coal', 'coal'], route: [{ station: 3 }, { station: 4 }, { station: 5 }] },
-  ] };
-  const [first, second] = MIGRATIONS[11](state).trains;
-  assert.deepEqual(first.route, plan([3, ['mail']], [4]));
-  assert.deepEqual(second.route, plan([3, ['coal', 'coal']], [4, ['coal', 'coal']], [5]), 'the new wagons at its next stop, and on');
-  assert.ok(!('newCars' in second));
-});
-
-// No more "same wagons as it came": every stop names its wagons. A stop given without them gets those of the stop
-// before it (what the train had there anyway); an old save's "same" stops likewise.
 test('every stop of a bought or refitted train names its wagons: those of the stop before, if not given', () => {
   const game = line();
   const { train } = buyTrain(game, loco(game), ['mail'], [0, 1, 2]);
@@ -156,14 +142,6 @@ test('every stop of a bought or refitted train names its wagons: those of the st
   assert.notEqual(train.route[1].wagons, train.route[2].wagons, 'copies, not shared');
 });
 
-test('saves with "same" stops (format 12): each gets the wagons of the stop before it', () => {
-  const state = { trains: [{ id: 0, wagons: [], route: plan([3, ['mail']], [4], [5, ['coal']], [6]) }] };
-  assert.deepEqual(MIGRATIONS[12](state).trains[0].route, plan([3, ['mail']], [4, ['mail']], [5, ['coal']], [6, ['coal']]));
-});
-
-// A route may name the same station twice in a row (and end where it began) while it is built: on saving, each run of
-// one station becomes one stop, with the wagons of the last of the run in the order the train calls (from the last
-// stop back to the first: the first's).
 test('a plan simplified: repeats in a row become one stop, the last one’s wagons kept; the end matching the start too', () => {
   const stop = (station, wagons) => ({ station, wagons });
   assert.deepEqual(simplifyPlan([stop(0, ['mail']), stop(0, ['coal']), stop(1, ['mail'])]), [stop(0, ['coal']), stop(1, ['mail'])]);

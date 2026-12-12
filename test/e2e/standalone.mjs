@@ -47,7 +47,7 @@ try {
   // the loader must request the disguised file (and nothing requests a stray game .js)
   const asked = [];
   page.on('request', request => asked.push(request.url().replace(base, '')));
-  await page.goto(base);
+  await page.goto(`${base}?test`); // (?test: open to the test, as in browser.mjs)
   // the game boots from the disguised file: the title screen appears
   await page.waitForSelector('.intro', { timeout: 90000 });
   assert.ok(asked.includes(ASSET), `the loader fetched ${ASSET} (asked: ${asked.join(', ')})`);
