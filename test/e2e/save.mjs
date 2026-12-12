@@ -72,18 +72,28 @@ await page.reload();
 await page.waitForSelector('.intro', { timeout: 60000 });
 assert.equal(await page.locator('.intro .save-row').count(), 1, 'saves persist across reloads');
 assert.match(await page.textContent('.intro .save-row'), /v\d+\.\d+\.\d+/, 'the game version is shown');
-// a save from a future version of the game is listed but can't be continued
+// saves from a future version of the game, and from one too old, are listed but can't be continued; nor exported
+// (a file of a game that won't load is of no use), only deleted
 await page.evaluate(() => {
   const list = JSON.parse(localStorage.getItem('ironhorse:saves'));
-  list.push({ ...list[0], id: 'future', company: 'Future Lines', format: 99, version: '7.0.0', savedAt: Date.now() + 1000 });
+  list.push({ ...list[0], id: 'future', company: 'Future Lines', format: 99, version: '7.0.0', savedAt: Date.now() + 1000 },
+    { ...list[0], id: 'past', company: 'Bygone Lines', format: 14, version: '0.20.0', savedAt: Date.now() - 1000 });
   localStorage.setItem('ironhorse:saves', JSON.stringify(list));
-  localStorage.setItem('ironhorse:save:future', localStorage.getItem(`ironhorse:save:${list[0].id}`)); // (its data too: the list shows only games that are there)
+  for (const id of ['future', 'past']) localStorage.setItem(`ironhorse:save:${id}`, localStorage.getItem(`ironhorse:save:${list[0].id}`)); // (its data too: the list shows only games that are there)
 });
 await page.reload();
 await page.waitForSelector('.intro', { timeout: 60000 });
 const future = page.locator('.intro .save-row', { hasText: 'Future Lines' });
 assert.match(await future.textContent(), /newer version \(7\.0\.0\)/);
 assert.ok(await future.locator('[data-load]').isDisabled(), 'continue is disabled');
+assert.equal(await future.locator('[data-export]').count(), 0, 'no Export');
+assert.equal(await future.locator('[data-del]').count(), 1, 'Delete still');
+const past = page.locator('.intro .save-row', { hasText: 'Bygone Lines' });
+assert.match(await past.textContent(), /too old/);
+assert.ok(await past.locator('[data-load]').isDisabled(), 'continue is disabled');
+assert.equal(await past.locator('[data-export]').count(), 0, 'no Export');
+const fine = page.locator('.intro .save-row:not(.blocked)');
+assert.equal(await fine.locator('[data-export]').count(), await fine.count(), 'a save that loads: Export');
 await page.screenshot({ path: 'shots/save-04-versions.png' });
 console.log('save ok', JSON.stringify(await page.evaluate(() => JSON.parse(localStorage.getItem('ironhorse:saves')).map(save => [save.company, save.map, save.date, save.size]))));
 assert.deepEqual(errors, []);

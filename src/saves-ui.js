@@ -12,12 +12,13 @@ export function savesHTML() {
   if (!STORE) return '<p class="save-empty">Saving isn’t available in this browser.</p>';
   const list = listSaves(STORE);
   // (the automatic save first: where the last game left off)
+  // (a game that can't be continued here can only be deleted: a file of it would be of no use)
   const auto = list.filter(save => save.auto), rest = list.filter(save => !save.auto);
   const rows = list.length
     ? `<div class="saves">${[...auto, ...rest].map(save => { const compat = saveCompatibility(save); return `<div class="save-row${save.auto ? ' auto' : ''}${compat.ok ? '' : ' blocked'}">
       <div class="save-id">${save.auto ? '<i class="save-auto">Continue where you left off</i>' : ''}<b>${esc(save.company)}</b><span>${esc(save.map)} · ${esc(save.date)}</span><small>${save.auto ? 'Saved automatically' : 'Saved'} ${esc(when(save.savedAt))} · v${esc(save.version ?? '?')}</small>${compat.ok ? '' : `<em>${esc(compat.reason)}</em>`}</div>
       <button class="btn small brass" data-load="${save.id}" ${compat.ok ? '' : 'disabled'}>Continue</button>
-      <button class="btn ghost small" data-export="${save.id}" title="Save this game to a file">Export</button>
+      ${compat.ok ? `<button class="btn ghost small" data-export="${save.id}" title="Save this game to a file">Export</button>` : ''}
       <button class="btn ghost small" data-del="${save.id}">Delete</button></div>`; }).join('')}</div>`
     : '<p class="save-empty">No saved games yet.</p>';
   // Import brings a .sav file in as a new game; available whether or not there are saves yet.
