@@ -1,5 +1,5 @@
 // The title screen's picture: the game's own train in a painted valley, printed in sepia (the paper's inks), so the
-// colour of the game itself comes as a surprise; soft steam; the engine running.
+// colour of the game itself comes as a surprise; the train standing, its smoke rising.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { introArt } from '../src/intro-art.js';
@@ -17,12 +17,19 @@ test('the picture is a sepia print: every colour a warm tone of the paper\'s ink
   assert.deepEqual([...new Set(off)], [], 'colours off the sepia ramp');
 });
 
-test('the engine runs, its steam soft: no outlined puffs', () => {
+test('the train stands: no wheels turning, no rods moving', () => {
   const svg = introArt();
-  assert.ok((svg.match(/animation:/g) ?? []).length >= 10, 'wheels, rods and steam moving');
-  const puffs = svg.match(/<circle class="steam"[^>]*>/g) ?? [];
-  assert.ok(puffs.length >= 4, 'puffs of steam');
+  for (const k of ['lw-spin', 'lw-rod', 'lw-main', 'lw-head']) assert.doesNotMatch(svg, new RegExp(`animation:[^;"]*${k}`), k);
+});
+
+test('its smoke rises from the chimney, puff after puff, soft: no outlines', () => {
+  const svg = introArt();
+  const puffs = svg.match(/<circle class="hero-smoke"[^>]*>/g) ?? [];
+  assert.ok(puffs.length >= 10, `${puffs.length} puffs of smoke`);
   for (const puff of puffs) assert.doesNotMatch(puff, /stroke=/, puff);
+  assert.match(svg, /@keyframes hero-smoke\b/);
+  const delays = new Set(puffs.map(puff => puff.match(/animation-delay:\s*(-?[\d.]+s)/)?.[1]));
+  assert.equal(delays.size, puffs.length, 'each puff at its own moment');
 });
 
 test('one picture with one description; its parts hidden from screen readers', () => {
