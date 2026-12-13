@@ -149,6 +149,13 @@ test('the waver in the coach waves her arm, her handkerchief flutters; the magna
   assert.equal((svg.match(/<g class="hero-tache">/g) ?? []).length, 2, 'each half of the moustache');
 });
 
+test('the magnate shows off his notes: the bundle and his hand rock from his wrist, his cuff stays on his arm', () => {
+  const [, x, y, side] = introArt().match(/<g class="hero-show"><rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="\3" fill="none"\/>/) ?? [];
+  assert.ok(side, 'an empty square sets the middle of what turns');
+  const wrist = [Number(x) + side / 2, Number(y) + side / 2];
+  assert.ok(wrist[0] > 60 && wrist[0] < 80 && wrist[1] > -85 && wrist[1] < -65, `the middle at his wrist (${wrist})`);
+});
+
 test('every id in the picture is its own', () => {
   const ids = [...introArt().matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
