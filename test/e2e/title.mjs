@@ -71,7 +71,13 @@ await page.click('[data-map="us"]');
 assert.deepEqual(await layout(), before, 'the page stays put: not redrawn, not scrolled, nothing moved');
 assert.ok(await page.isChecked('[data-map="us"] input'), 'the Eastern United States chosen');
 assert.match(await page.inputValue('#company'), /Rail ?[Rr]oad$/, 'the suggested name follows the map');
-await page.click('[data-map="gb"]');
+// the capital in the chosen map's currency, whichever map is chosen
+const capital = () => page.textContent('[data-capital]');
+assert.equal(await capital(), '$1,000,000', 'the capital in dollars in the United States');
+for (const [id, money] of [['nl', 'ƒ1,000,000'], ['eu', '£1,000,000'], ['gb', '£1,000,000']]) {
+  await page.click(`[data-map="${id}"]`);
+  assert.equal(await capital(), money, `the capital in ${id}'s currency`);
+}
 assert.equal(await page.inputValue('#company'), suggested, 'and back again: the same suggestion');
 await page.click('[data-map="gb"]');
 await page.fill('#company', 'Midland Iron Way');
