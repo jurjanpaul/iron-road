@@ -142,6 +142,13 @@ test('the men in the cab are seen through its windows: cut off by them, to below
   }
 });
 
+test('the waver in the coach waves her arm, her handkerchief flutters; the magnate\'s moustache flutters', () => {
+  const svg = introArt(), waver = svg.match(/<g class="hero-wave"[^>]*><g data-limb="">/g) ?? [];
+  assert.equal(waver.length, 1, 'her arm, swung from the shoulder');
+  assert.match(svg, /<path class="hero-wave" style="animation-duration:0\.4s" d="M-0\.2 0\.2/, 'her handkerchief');
+  assert.equal((svg.match(/<g class="hero-tache">/g) ?? []).length, 2, 'each half of the moustache');
+});
+
 test('every id in the picture is its own', () => {
   const ids = [...introArt().matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);

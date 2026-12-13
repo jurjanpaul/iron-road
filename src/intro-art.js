@@ -212,12 +212,13 @@ const PASSENGERS = {
 };
 // what reaches out of the window, drawn over its frame and over the coach's side: the waver's arm and her handkerchief
 const REACHING = {
-  waver(x, y, r) { // her near arm out of the window, forward and up (the elbow a little bent); her hand pointing on, a handkerchief up from it
+  waver(x, y, r) { // her near arm out of the window, forward and up (the elbow a little bent); her hand pointing on, a handkerchief up from it.
+    // The arm waves, swung from her shoulder (the lowest, leftmost point of it); the handkerchief flutters in her hand.
     const [hx, hy, size] = [x + r * 2.3, y - r * 1.35, r * 0.26], hand = pinch(hx, hy, -45, size);
-    return limb([[x - r * 0.32, y + r * 1.62], [x + r * 1.8, y + r * 1], hand.wrist], [r * 0.4, r * 0.33, r * 0.28], '#5a6a3a', r * 0.11)
+    return '<g class="hero-wave" style="animation-duration:0.8s;animation-delay:-0.4s">' + limb([[x - r * 0.32, y + r * 1.62], [x + r * 1.8, y + r * 1], hand.wrist], [r * 0.4, r * 0.33, r * 0.28], '#5a6a3a', r * 0.11)
       + hand.under
-      + `<g transform="translate(${fine(hx)} ${fine(hy)}) rotate(37) scale(${fine(size)})"><path d="M-0.2 0.2 q-0.6 -3.2 0.6 -5.4 q2 -1.6 4.8 -1.2 q-1.6 2.4 -0.4 5 q-2.6 -0.6 -5 1.6 Z" fill="#fbf8f0" ${ink(r * 0.09 / size)}/></g>`
-      + hand.over;
+      + `<g transform="translate(${fine(hx)} ${fine(hy)}) rotate(37) scale(${fine(size)})"><path class="hero-wave" style="animation-duration:0.4s" d="M-0.2 0.2 q-0.6 -3.2 0.6 -5.4 q2 -1.6 4.8 -1.2 q-1.6 2.4 -0.4 5 q-2.6 -0.6 -5 1.6 Z" fill="#fbf8f0" ${ink(r * 0.09 / size)}/></g>`
+      + hand.over + '</g>';
   },
 };
 
@@ -467,7 +468,7 @@ function magnate() {
     + mirrored(`<path d="M-2.6 -119.8 Q-5.8 -119.2 -5 -116.4 Q-4.4 -115.4 -3.4 -115.8" fill="none" ${ink(0.6)}/>`) // its wings
     + `<ellipse cx="0.6" cy="-118.4" rx="1.4" ry="0.9" fill="#fff6e8" opacity="0.7"/>` // the light on its tip
     + `<path d="M-4 -117 Q-2.6 -115.2 -1 -116 Q0 -115.2 1 -116 Q2.6 -115.2 4 -117" fill="none" ${ink(0.7)}/>`
-    + mirrored(`<path d="M-4.6 -115.8 Q-10.4 -114.6 -11 -111" fill="none" ${ink(0.45)}/><path d="M-10.4 -113.8 q-1.2 0.4 -1.6 1.6" fill="none" ${ink(0.6)}/><path d="M-12 -120.6 Q-10 -118.4 -7.6 -118.8" fill="none" ${ink(0.4)}/>`) // smile lines, the cheeks lifted
+    + mirrored(`<path d="M-10.4 -113.8 q-1.2 0.4 -1.6 1.6" fill="none" ${ink(0.6)}/><path d="M-12 -120.6 Q-10 -118.4 -7.6 -118.8" fill="none" ${ink(0.4)}/>`) // smile lines (the rest of them: along the moustache's top, see below), the cheeks lifted
     // his mouth, open in a laugh just under the moustache, drawn the ligne-claire way: one outline, a band of upper
     // teeth, the dark of the mouth, the tongue and just the edge of the lower teeth, and a line for the lower lip
     + `<path d="M-9.2 -112.8 Q0 -111.4 9.2 -112.8 Q6.4 -107.5 0 -107.3 Q-6.4 -107.5 -9.2 -112.8 Z" fill="#5a2420" ${ink(0.7)}/>`
@@ -477,7 +478,9 @@ function magnate() {
     + `<path d="M-5 -106.1 Q0 -104.7 5 -106.1" fill="none" ${ink(0.55)}/>` // the lower lip
     + `<path d="M-3.2 -103.3 Q0 -104.5 3.2 -103.3" fill="none" ${ink(0.4)}/><path d="M0 -102.5 v1" fill="none" ${ink(0.35)}/>` // his chin: the crease over it, its cleft
     + mirrored(`<path d="M-8 -106.6 Q-7.4 -104.6 -6 -103.2" fill="none" ${ink(0.35)}/>`) // (where the jowls end and the chin begins)
-    + mirrored(`<path d="M0 -115 C-3 -116.4 -8 -115.8 -10.8 -111.6 C-7.8 -112.6 -3.8 -112.8 0 -112.4 Z" fill="${WHISKERS}" ${ink(0.7)}/><path d="M-2 -114.2 l-1 1.4 M-4.4 -114.2 l-1.2 1.4 M-6.6 -113.2 l-1 1.2" stroke="${GREY_LINE}" stroke-width="0.4"/>`); // a neat moustache
+    // a neat moustache, each half fluttering in the breeze and the shaking of the train, from its root under his nose;
+    // the smile line along its top goes with it (else, as it dips, the line's end would show above it)
+    + mirrored(`<g class="hero-tache"><path d="M-4.6 -115.8 Q-10.4 -114.6 -11 -111" fill="none" ${ink(0.45)}/><path d="M0 -115 C-3 -116.4 -8 -115.8 -10.8 -111.6 C-7.8 -112.6 -3.8 -112.8 0 -112.4 Z" fill="${WHISKERS}" ${ink(0.7)}/><path d="M-2 -114.2 l-1 1.4 M-4.4 -114.2 l-1.2 1.4 M-6.6 -113.2 l-1 1.2" stroke="${GREY_LINE}" stroke-width="0.4"/></g>`);
   const hat = `<g transform="rotate(-4 0 -138)">`
     + `<path d="M-15.6 -138 L-17.2 -170 C-6 -172.4 6 -172.4 17.2 -170 L15.6 -138 Z" fill="#1e1c1e" ${ink(line)}/>`
     + `<path d="M-15.8 -141.6 L15.8 -141.6 L16.1 -147 L-16.1 -147 Z" fill="#4a4448"/>` // the band
@@ -862,7 +865,7 @@ export function introArt() {
       ${[['shade', '#a89d8a'], ['light', '#fdf9ee']].map(([name, colour]) => `<radialGradient id="hero-puff-${name}"><stop offset="0" stop-color="${colour}"/><stop offset="0.62" stop-color="${colour}" stop-opacity="0.92"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></radialGradient>`).join('')}
       <radialGradient id="hero-lamp"><stop offset="0" stop-color="#fffbe6"/><stop offset="0.3" stop-color="#fff3c4" stop-opacity="0.8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
       <linearGradient id="hero-beam"><stop offset="0" stop-color="#fff6d6" stop-opacity="0.55"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></linearGradient>
-      <style>${SMOKE_STYLE}.hero-flag{transform-box:fill-box;transform-origin:100% 10%;animation:hero-flag 1.7s ease-in-out infinite alternate}@keyframes hero-flag{from{transform:skewY(-5deg)}to{transform:skewY(6deg)}}.hero-sails{transform-box:fill-box;transform-origin:center;animation:hero-sails 36s linear infinite}@keyframes hero-sails{to{transform:rotate(360deg)}}.hero-wave{transform-box:fill-box;transform-origin:0% 100%;animation:hero-wave 0.9s ease-in-out infinite alternate}@keyframes hero-wave{from{transform:rotate(-9deg)}to{transform:rotate(10deg)}}.hero-tail{transform-box:fill-box;transform-origin:100% 100%;animation:hero-tail 0.35s ease-in-out infinite alternate}@keyframes hero-tail{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}.hero-wisp{transform-box:fill-box;transform-origin:center;opacity:0;animation:2.6s ease-out infinite}.hero-wisp.f{animation-name:hero-wisp-f}.hero-wisp.b{animation-name:hero-wisp-b}@keyframes hero-wisp-f{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.85}100%{transform:translate(17px,7px) scale(2.8);opacity:0}}@keyframes hero-wisp-b{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.8}100%{transform:translate(-14px,7px) scale(2.5);opacity:0}}</style>
+      <style>${SMOKE_STYLE}.hero-flag{transform-box:fill-box;transform-origin:100% 10%;animation:hero-flag 1.7s ease-in-out infinite alternate}@keyframes hero-flag{from{transform:skewY(-5deg)}to{transform:skewY(6deg)}}.hero-sails{transform-box:fill-box;transform-origin:center;animation:hero-sails 36s linear infinite}@keyframes hero-sails{to{transform:rotate(360deg)}}.hero-wave{transform-box:fill-box;transform-origin:0% 100%;animation:hero-wave 0.9s ease-in-out infinite alternate}@keyframes hero-wave{from{transform:rotate(-9deg)}to{transform:rotate(10deg)}}.hero-tache{transform-box:fill-box;transform-origin:100% 25%;animation:hero-tache 0.42s ease-in-out infinite alternate}@keyframes hero-tache{0%{transform:rotate(1deg)}60%{transform:rotate(-5deg)}100%{transform:rotate(-2deg) scaleX(1.04)}}.hero-tail{transform-box:fill-box;transform-origin:100% 100%;animation:hero-tail 0.35s ease-in-out infinite alternate}@keyframes hero-tail{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}.hero-wisp{transform-box:fill-box;transform-origin:center;opacity:0;animation:2.6s ease-out infinite}.hero-wisp.f{animation-name:hero-wisp-f}.hero-wisp.b{animation-name:hero-wisp-b}@keyframes hero-wisp-f{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.85}100%{transform:translate(17px,7px) scale(2.8);opacity:0}}@keyframes hero-wisp-b{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.8}100%{transform:translate(-14px,7px) scale(2.5);opacity:0}}</style>
       <clipPath id="hero-frame"><rect width="${W}" height="${H}" rx="8"/></clipPath>
     </defs>
     <g clip-path="url(#hero-frame)"><g transform="matrix(-1 0 0 1 ${W} 0)">
