@@ -11,7 +11,11 @@ import { ROOFS } from './render/house.js';
 import { makeRng } from './rng.js';
 
 const W = 560, H = 269;
-const RAIL_Y = 238, SCALE = 1.8; // the line along the front, and the size of the train on it (nearly twice the game's)
+const RAIL_Y = 238, SCALE = 1.8; // the line along the front (the top of its near rail), and the size of the train on it (nearly twice the game's)
+// The train's wheels rest on the rail by their treads; their flanges, inside the rail, reach below its top: seen from the
+// side, the near rail runs in front of the bottom of each wheel. So the train stands RAIL_HEAD lower than the rail's
+// top, and the near rail, that deep, is drawn over it.
+const RAIL_HEAD = 1.5, WHEELS_Y = RAIL_Y + RAIL_HEAD;
 const DY = 16; // all the land is laid this much lower, under a taller sky
 const num = n => +n.toFixed(1);
 const fine = n => +n.toFixed(2); // for the small parts of figures and carriages
@@ -120,7 +124,7 @@ function windmill(x, ground) {
 // a part's own picture, placed in the scene at x, standing on the line (its own <svg>, so the engine's animations keep
 // their own coordinates; hidden from screen readers, as the scene has one description)
 const nest = (svg, x, w, viewBox) =>
-  svg.replace(/^<svg xmlns="[^"]+" viewBox="[^"]+"/, `<svg x="${num(x)}" y="${num(RAIL_Y - 70 * SCALE)}" width="${num(w * SCALE)}" height="${num(80 * SCALE)}" viewBox="${viewBox}" aria-hidden="true"`)
+  svg.replace(/^<svg xmlns="[^"]+" viewBox="[^"]+"/, `<svg x="${num(x)}" y="${num(WHEELS_Y - 70 * SCALE)}" width="${num(w * SCALE)}" height="${num(80 * SCALE)}" viewBox="${viewBox}" aria-hidden="true"`)
     .replace(/^(<svg[^>]*?) role="img"/, '$1').replace(/^(<svg[^>]*?) aria-label="[^"]*"/, '$1');
 
 // ---------- people, in the manner of a ligne-claire album: clean outlines, flat colours, a touch of caricature ----------
@@ -688,10 +692,10 @@ function train(front) {
   const art = engine().replace(/<\/svg>$/, `${touches()}</svg>`); // standing still
   const ex = front - (200 - ENGINE_LEFT) * SCALE, gap = 3 * SCALE;
   const first = ex - gap - 120 * SCALE;
-  const couple = x => `<rect x="${num(x)}" y="${num(RAIL_Y - 15.2 * SCALE)}" width="${num(gap)}" height="${num(1.6 * SCALE)}" fill="#1a1816"/>`;
+  const couple = x => `<rect x="${num(x)}" y="${num(WHEELS_Y - 15.2 * SCALE)}" width="${num(gap)}" height="${num(1.6 * SCALE)}" fill="#1a1816"/>`;
   const parts = nest(coach(['lady', 'clerk', 'gentleman', 'reader', 'lady', 'boy', 'waver', 'clerk'], 115), first, 120, '0 0 120 80') + couple(ex - gap)
     + nest(art, ex, 200 - ENGINE_LEFT, `${ENGINE_LEFT} 0 ${200 - ENGINE_LEFT} 80`);
-  return { svg: parts, chimney: [ex + (STACK_TOP[0] - ENGINE_LEFT) * SCALE, RAIL_Y - 70 * SCALE + STACK_TOP[1] * SCALE] }; // (where its smoke comes from)
+  return { svg: parts, chimney: [ex + (STACK_TOP[0] - ENGINE_LEFT) * SCALE, WHEELS_Y - 70 * SCALE + STACK_TOP[1] * SCALE] }; // (where its smoke comes from)
 }
 
 // Life on the engine (in its own coordinates): the driver leaning out of the cab, his forearm over the sill; the
@@ -786,9 +790,13 @@ function track() {
   for (let k = 0; k < 220; k++) stones += `<circle cx="${num(rng() * W)}" cy="${num(RAIL_Y + 2 + rng() * 6)}" r="${num(0.5 + rng() * 0.7)}" fill="${rng() < 0.5 ? '#7d7266' : '#b3a898'}"/>`;
   let sleepers = '';
   for (let x = 2; x < W; x += 8.5) sleepers += `<rect x="${x}" y="${RAIL_Y + 1.6}" width="4.6" height="2.2" fill="#5a4636"/>`;
-  return `<path d="M0 ${RAIL_Y - 1} H${W} V${RAIL_Y + 9} H0 Z" fill="#9b9082"/>${stones}${sleepers}`
-    + `<rect x="0" y="${RAIL_Y}" width="${W}" height="1.5" fill="#8b8f93"/><rect x="0" y="${RAIL_Y + 1.5}" width="${W}" height="1.2" fill="#3a3430" opacity="0.6"/>`;
+  return `<path d="M0 ${RAIL_Y - 1} H${W} V${RAIL_Y + 9} H0 Z" fill="#9b9082"/>${stones}${sleepers}`;
 }
+// the near rail, in front of the train's wheels: its head (lit along the top, in fine ink lines like the train), and
+// the shadow of the head on its web below
+const nearRail = () => `<rect x="0" y="${fine(RAIL_Y + RAIL_HEAD)}" width="${W}" height="1.2" fill="#3a3430" opacity="0.6"/>`
+  + `<rect x="0" y="${RAIL_Y}" width="${W}" height="${RAIL_HEAD}" fill="#8b8f93"/><path d="M0 ${fine(RAIL_Y + 0.35)} H${W}" stroke="#d4d2cc" stroke-width="0.4"/>`
+  + `<path d="M0 ${RAIL_Y} H${W} M0 ${fine(RAIL_Y + RAIL_HEAD)} H${W}" fill="none" stroke="${LINE}" stroke-width="0.3"/>`;
 
 // Flowers on the near bank, close enough to tell apart: daisies and poppies on their stems.
 function wildflowers() {
@@ -897,8 +905,8 @@ export function introArt() {
       ${fence()}${onlooker('boy', 45.5, FENCE_TOP + 2.5)}
       ${signal(478, RAIL_Y - 8)}
       ${onlooker('girl', 58.5, RAIL_Y - 5)}${onlooker('dog', 68.5, RAIL_Y - 4.5)}
-      ${track()}<path d="${glints(455)}" stroke="#fffdf0" stroke-width="0.9" stroke-linecap="round" opacity="0.9"/>
-      ${smoke(rail.chimney)}${hazed(rail.svg)}
+      ${track()}
+      ${smoke(rail.chimney)}${hazed(rail.svg)}${nearRail()}<path d="${glints(455)}" stroke="#fffdf0" stroke-width="0.9" stroke-linecap="round" opacity="0.9"/>
       <path d="M0 ${RAIL_Y + 9} H${W} V${H} H0 Z" fill="url(#hero-bank)"/>
       <rect y="${RAIL_Y + 9}" width="${W}" height="${H - RAIL_Y - 9}" fill="url(#hero-grain)"/>
       <rect y="${RAIL_Y + 9}" width="${W}" height="${H - RAIL_Y - 9}" fill="url(#hero-hatch)"/>

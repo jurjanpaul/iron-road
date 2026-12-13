@@ -163,6 +163,15 @@ test('every bank note in his hand is printed: two banded bundles, no blank sheet
   assert.equal(turns.size, 2, 'every note lies in one of the two bundles');
 });
 
+test('the train\'s wheels rest on the rail: they reach below its top, and the near rail is drawn over them', () => {
+  const svg = introArt(), railTop = 238;
+  const nested = [...svg.matchAll(/<svg x="[-\d.]+" y="([-\d.]+)" width="[\d.]+" height="([\d.]+)"/g)].map(([, y, h]) => Number(y) + Number(h) * 70 / 80);
+  assert.equal(nested.length, 2, 'engine and coach');
+  for (const wheels of nested) assert.ok(wheels > railTop + 1 && wheels < railTop + 2, `the wheels' bottom just below the rail's top (${wheels})`);
+  const lastTrain = svg.lastIndexOf('<svg x="'), rail = svg.indexOf(`<rect x="0" y="${railTop}" width="560"`);
+  assert.ok(rail > lastTrain, 'the near rail after the train');
+});
+
 test('every id in the picture is its own', () => {
   const ids = [...introArt().matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
