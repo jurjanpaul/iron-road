@@ -1,5 +1,6 @@
-// The title screen's picture: the game's own train in a painted valley, printed in sepia (the paper's inks), so the
-// colour of the game itself comes as a surprise; the train standing, its smoke rising.
+// The title screen's picture: opening day on the line. A train in a painted valley in the morning, printed in sepia
+// (the paper's inks), so the colour of the game itself comes as a surprise; the train standing, flags on its engine,
+// its smoke rising; people from the town cheering at the fence. Engine, coach and people in one manner of drawing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { introArt } from '../src/intro-art.js';
@@ -24,9 +25,13 @@ test('the train stands: no wheels turning, no rods moving', () => {
 
 test('its smoke rises from the chimney, puff after puff, soft: no outlines', () => {
   const svg = introArt();
-  const puffs = svg.match(/<circle class="hero-smoke"[^>]*>/g) ?? [];
+  const puffs = svg.match(/<g class="hero-smoke"[^>]*>.*?<\/g>/g) ?? [];
   assert.ok(puffs.length >= 10, `${puffs.length} puffs of smoke`);
-  for (const puff of puffs) assert.doesNotMatch(puff, /stroke=/, puff);
+  for (const puff of puffs) {
+    assert.doesNotMatch(puff, /stroke=/, puff);
+    assert.match(puff, /fill="url\(#hero-puff-shade\)".*fill="url\(#hero-puff-light\)"/, 'its shaded side under its lit one, both soft at the edge');
+  }
+  for (const name of ['shade', 'light']) assert.match(svg, new RegExp(`<radialGradient id="hero-puff-${name}">.*?stop-opacity="0"/></radialGradient>`), `${name}: fading out at its edge`);
   assert.match(svg, /@keyframes hero-smoke\b/);
   const delays = new Set(puffs.map(puff => puff.match(/animation-delay:\s*(-?[\d.]+s)/)?.[1]));
   assert.equal(delays.size, puffs.length, 'each puff at its own moment');
@@ -37,4 +42,107 @@ test('one picture with one description; its parts hidden from screen readers', (
   assert.equal((svg.match(/role="img"/g) ?? []).length, 1);
   assert.match(svg, /^<svg[^>]* aria-label="[^"]+"/);
   assert.equal((svg.match(/<svg/g) ?? []).length - 1, (svg.match(/aria-hidden="true"/g) ?? []).length);
+});
+
+test('engine and coach are drawn in one manner: both in fine ink outlines, the engine with its parts', () => {
+  const svg = introArt();
+  const nested = svg.match(/<svg x="[^"]+"[^>]*>.*?<\/svg>/gs) ?? [];
+  assert.equal(nested.length, 2, 'the coach and the engine');
+  const outlines = part => [...part.matchAll(/stroke-width="([\d.]+)" stroke-linejoin="round"/g)].map(match => +match[1]);
+  for (const part of nested) {
+    const widths = outlines(part);
+    assert.ok(widths.length >= 100, `${widths.length} outlines`);
+    assert.ok(Math.max(...widths) <= 0.8, `no heavy outlines (the game's own engine has them of 1 and more): ${Math.max(...widths)}`);
+  }
+  assert.doesNotMatch(svg, /class="(?:wheel|twheel|frame-plate|pilot|cab)\b/, 'not the game\'s own picture of the engine');
+});
+
+test('a quiet sky: no sun drawn, no rays', () => {
+  assert.doesNotMatch(introArt(), /hero-rays/);
+});
+
+test('opening day: flags on the engine; onlookers waving, their dog\'s tail going; a windmill turning', () => {
+  const svg = introArt();
+  const count = name => (svg.match(new RegExp(`class="${name}"`, 'g')) ?? []).length;
+  assert.equal(count('hero-flag'), 2, 'two flags on the buffer beam');
+  assert.ok(count('hero-wave') >= 4, 'a hat, a handkerchief, a cap and a little flag waved');
+  assert.equal(count('hero-tail'), 1);
+  assert.equal(count('hero-sails'), 1);
+});
+
+test('every animation used has its keyframes, and all keyframes are used', () => {
+  const svg = introArt(), css = svg.match(/<style>(.*?)<\/style>/s)[1];
+  const defined = new Set([...css.matchAll(/@keyframes ([\w-]+)/g)].map(match => match[1]));
+  const used = new Set([...css.matchAll(/animation(?:-name)?:[^;}]*?(hero-[\w-]+)/g)].map(match => match[1]));
+  assert.ok(used.size >= 6, [...used].join(' '));
+  assert.deepEqual([...used].sort(), [...defined].sort());
+});
+
+test('what an animation moves has no transform of its own (the animation would replace it: it is placed by a group around it)', () => {
+  const svg = introArt();
+  for (const tag of svg.match(/<[a-z]+ class="hero-(?:flag|wave|tail|sails|smoke|wisp)[^>]*>/g)) assert.doesNotMatch(tag, / transform="/, tag);
+});
+
+test('only what is in the picture is drawn: one coach', () => {
+  assert.equal((introArt().match(/IRON ROAD/g) ?? []).length, 1);
+});
+
+test('the magnate\'s hands are each one shape: the only lines in them lie between the fingers (and their nails)', () => {
+  const hands = introArt().match(/<g data-hand="">.*?<\/g>/g) ?? [];
+  assert.equal(hands.length, 2);
+  for (const hand of hands) {
+    const lines = hand.match(/<path d="[^"]+" fill="none"[^>]*>/g) ?? [];
+    assert.equal(lines.length, 1, 'one set of lines in a hand');
+    assert.equal(lines[0].match(/M/g).length, 3, 'three lines: between four fingers');
+    const shapes = hand.match(/<path d="[^"]+" fill="#[0-9a-f]{6}"[^>]*>/g);
+    assert.equal(shapes.filter(shape => !shape.includes('stroke=')).length * 2, shapes.length, 'its parts: under one outline, their own edges not drawn');
+  }
+});
+
+test('the magnate\'s hands are of a size: the nearer one, with the notes, a little the larger', () => {
+  // (the height of the four fingers, one above the other, as shown: the lapel hand's knuckles 4.2 apart and 4.6 high,
+  // at 0.84; the notes hand's fingers 12 high together, at 1.25)
+  const scales = [...introArt().matchAll(/scale\(([\d.]+)\) translate\([^)]+\)">(?:<path[^>]*>)*<g data-hand="">/g)].map(found => Number(found[1]));
+  assert.equal(scales.length, 2);
+  const [notes, lapel] = [12 * Math.max(...scales), (3 * 4.2 + 4.6) * Math.min(...scales)];
+  assert.ok(notes > lapel && notes < lapel * 1.1, `${notes} against ${lapel}`);
+});
+
+test('an arm is an arm: an upper arm from the shoulder, a forearm, the point of an elbow: under one outline', () => {
+  // (the man, the woman, the girl; the conductor, the waver in the coach; the driver; the magnate's two)
+  const svg = introArt(), arms = svg.match(/<g data-limb="">.*?<\/g>/g) ?? [];
+  assert.equal(arms.length, 8);
+  for (const arm of arms) {
+    const [outlined, filled] = [arm.match(/<path d="[^"]+Z" fill="(#[0-9a-f]{6})" stroke="\1" stroke-width="[\d.]+" stroke-linejoin="round"\/>/g) ?? [], arm.match(/<path d="[^"]+Z" fill="(#[0-9a-f]{6})" stroke="\1" stroke-width="[\d.]+"\/>/g) ?? []];
+    assert.deepEqual([outlined.length, filled.length], [3, 3], 'three parts, outlined together and then filled');
+    assert.match(outlined[0], / A[\d.]+ [\d.]+ 0 0 0 | C[-\d. ]+ Z/, 'the upper arm is round over the shoulder, or set into a coat by a seam');
+  }
+  assert.doesNotMatch(svg, /stroke-width="[\d.]+" stroke-linecap="round" stroke-linejoin="round"\/><path d="M[^"]+Q[^"]+" fill="none"/, 'no arm drawn as one bent stroke');
+});
+
+test('the boy\'s shirt and its sleeves are one garment: his shoulders are not shapes of their own', () => {
+  const [shirt] = introArt().match(/<g data-shirt="">.*?<\/g>/) ?? [];
+  assert.ok(shirt);
+  const [outlined, filled] = [shirt.match(/<path d="[^"]+Z" fill="(#[0-9a-f]{6})" stroke="\1" stroke-width="[\d.]+" stroke-linejoin="round"\/>/g) ?? [], shirt.match(/<path d="[^"]+Z" fill="(#[0-9a-f]{6})" stroke="\1" stroke-width="[\d.]+"\/>/g) ?? []];
+  assert.deepEqual([outlined.length, filled.length], [7, 7], 'the shirt and two arms of three parts each: outlined together and then filled');
+});
+
+test('what reaches out of a coach window is before the coach: drawn after all its windows', () => {
+  const svg = introArt(), lastPane = svg.lastIndexOf('<clipPath id="hero-first-pane-'), handkerchief = svg.search(/rotate\(37\) scale\([\d.]+\)"><path/);
+  assert.ok(lastPane > 0 && handkerchief > lastPane, 'the waver\'s handkerchief comes after the last window');
+});
+
+test('the men in the cab are seen through its windows: cut off by them, to below the sill', () => {
+  const svg = introArt();
+  for (const k of [0, 1]) {
+    const seen = svg.match(new RegExp(`<clipPath id="hero-cab-pane-${k}"><path d="M[\\d.]+ ([\\d.]+) [^"]+"/></clipPath><g clip-path="url\\(#hero-cab-pane-${k}\\)">(.*?)</g>`));
+    assert.ok(seen, `a man in window ${k}`);
+    const [, sill, man] = seen, foot = Math.max(...[...man.matchAll(/M[-\d.]+ ([-\d.]+) C/g)].map(found => Number(found[1])));
+    assert.ok(foot > Number(sill), `his coat goes down past the sill (${foot} against ${sill})`);
+  }
+});
+
+test('every id in the picture is its own', () => {
+  const ids = [...introArt().matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
 });
