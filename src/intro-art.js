@@ -566,7 +566,7 @@ function coach(seats, conductorAt) {
   const reaching = seats.map((who, i) => REACHING[who]?.(seatX(i) + 3.2, 38.9, 2.05) ?? '').join('');
   const panels = seats.map((_, i) => `<rect x="${fine(seatX(i))}" y="46.2" width="6.8" height="5.6" rx="0.6" fill="none" stroke="#5a2414" stroke-width="0.35"/>`).join('');
   const clerestory = Array.from({ length: 14 }, (_, k) => `<rect x="${fine(19 + k * 6)}" y="16.2" width="3.4" height="2.2" fill="${GLASS}" ${ink(0.25)}/>`).join('');
-  const lettering = `<text x="60" y="29.3" text-anchor="middle" transform="matrix(-1 0 0 1 120 0)" font-family="'Playfair Display', Georgia, serif" font-weight="700" font-size="4.3" letter-spacing="1.1" fill="#e8c068">IRON ROAD</text>`;
+  const lettering = `<text x="47" y="29.3" text-anchor="middle" transform="matrix(-1 0 0 1 120 0)" font-family="'Playfair Display', Georgia, serif" font-weight="700" font-size="4.3" letter-spacing="1.1" fill="#e8c068">FIRST CLASS</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80">`
     + `<path d="M20 57.4 L40 63.2 H80 L100 57.4 M40 57.4 V63.2 M80 57.4 V63.2" fill="none" ${ink(0.5)}/>` // truss rods and queen posts
     + truck(18) + truck(89)

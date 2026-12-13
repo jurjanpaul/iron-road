@@ -84,7 +84,7 @@ test('what an animation moves has no transform of its own (the animation would r
 });
 
 test('only what is in the picture is drawn: one coach', () => {
-  assert.equal((introArt().match(/IRON ROAD/g) ?? []).length, 1);
+  assert.equal((introArt().match(/>FIRST CLASS</g) ?? []).length, 1);
 });
 
 test('the magnate\'s hands are each one shape: the only lines in them lie between the fingers (and their nails)', () => {
