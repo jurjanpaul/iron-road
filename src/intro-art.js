@@ -1,8 +1,8 @@
 // The title screen's picture: the opening day of a line. A morning in the valley, painted in the map's own colours (the
 // terrain's grass, the towns' roofs, its trees). An engine stands on the line in front, flags on its buffer beam, its
 // smoke rising, a full coach behind it; people from the town on the hill have come down the path to the fence to
-// cheer it; and before it all stands its owner, the magnate, laughing, a carnation in his buttonhole and a bundle of
-// bank notes in his fist. Then printed in sepia, in the paper's inks, so the colour of the game itself comes as a
+// cheer it; and before it all stands its owner, the magnate, laughing, a carnation in his buttonhole and two bundles
+// of bank notes in his fist. Then printed in sepia, in the paper's inks, so the colour of the game itself comes as a
 // surprise. Plain SVG; no images to load.
 // Everything in it agrees. One manner of drawing for all that is near (engine, coach and people: fine ink outlines,
 // flat colours, the parts all there); the light comes from one side (the left as printed); the breeze blows one way
@@ -363,8 +363,8 @@ const onlooker = (who, x, ground) => `<g transform="translate(${W - x} ${ground}
 // The owner of all of it, standing in front of his train and smiling at us, seen from the chest up, a gentleman of the
 // 1870s: a tall silk hat, grey hair and mutton-chop whiskers, a neat moustache; a high wing collar and black silk tie
 // with a gold pin; a black frock coat open over a figured waistcoat stretched over a prosperous front, a gold watch
-// chain across it. One hand grips his lapel, the thumb bent over it; the other holds up a fat bundle of bank notes in
-// its fist. Each hand is one shape under one outline.
+// chain across it. One hand grips his lapel, the thumb bent over it; the other holds up two fat bundles of bank notes
+// in its fist. Each hand is one shape under one outline.
 // Drawn facing us, centred on x 0, from y 0 (his waist, below the picture's edge) up; some 170 high, his head
 // (chin to crown) 46.
 const NOTE = '#dfe0c4', NOTE_EDGE = '#efeedc', NOTE_INK = '#5a6a4a', WHISKERS = '#9a8f82', COAT = '#383336', COAT_FOLD = '#4a4448', LAPEL = '#6c6468', VEST = '#9a7a44', VEST_FIGURE = '#6a5226', GREY_LINE = '#857a6e', GOLD = '#d9b44a', SHIRT = '#f6f1e4';
@@ -382,9 +382,9 @@ function magnate() {
   // down from there to the armpit), stout, and bent at the elbow (see limb): of the coat's own cloth.
   const SHOULDER = [49, -91.5], BODY = `M-45 8 L-45 -74 C-45 -82 -46 -89 ${-SHOULDER[0]} ${SHOULDER[1]} C-37 -94.6 -24 -98 -12 -100 L12 -100 C24 -98 37 -94.6 ${xy(SHOULDER)} C46 -89 45 -82 45 -74 L45 8 Z`;
   const coat = `<path d="${BODY}" fill="${COAT}" ${ink(line)}/>`, ARM = [9.8, 10, 5.8]; // (an arm's half-widths: under the shoulder, at the elbow, at the cuff)
-  // his left arm (on our right) bent at the elbow, the hand up at his chest to show us what all this brings in: a fat
-  // bundle of bank notes, a paper band round it, the back notes fanned. He holds it in his fist, his fingers round its
-  // front.
+  // his left arm (on our right) bent at the elbow, the hand up at his chest to show us what all this brings in: two fat
+  // bundles of bank notes, each with a paper band round it, the one behind fanned out from the other. He holds them in his
+  // fist, his fingers round the front of the one in front.
   // (his two hands are the same hand: this one, a little nearer to us, a little larger than the one on his lapel. It
   // is drawn in its own frame, turned with the bundle, and scaled about a point at the bundle's edge.)
   const NOTES_HAND = 1.25, NOTES_HAND_AT = [62, -79.45], NOTES_TURN = -9, NOTES_PIVOT = [66, -80];
@@ -404,7 +404,10 @@ function magnate() {
       + `<circle cx="0" cy="-18.8" r="1.8" fill="${NOTE_INK}"/><path d="M-3 -13.6 Q0 -16.8 3 -13.6" fill="${NOTE_INK}"/>` // a portrait
       + `<text x="0" y="-26.4" text-anchor="middle" font-family="'Playfair Display', Georgia, serif" font-size="4.4" font-weight="700" fill="${NOTE_INK}">100</text>`
       + `<path d="M-9.6 -9.6 H9.6 V-4.6 H-9.6 Z" fill="${SHIRT}" ${ink(0.6)}/><path d="M-6 -7.1 H6" stroke="${NOTE_INK}" stroke-width="0.9"/>` : '') + '</g>'; // the band
-  const bundle = note(-1.4, -24, false) + note(-0.6, -18, false) + [4, 3, 2, 1].map(d => note(d * 0.9, -9, false)).join('') + note(0, -9, true)
+  // a bundle of notes: the edges of those under it, then the top one, printed, under its band; a second bundle behind
+  // the one in front, fanned out from the same grip
+  const banded = (turn, dx = 0) => [4, 3, 2, 1].map(d => note(dx + d * 0.9, turn, false)).join('') + note(dx, turn, true);
+  const bundles = banded(-22, -1.2) + banded(-9)
     // his hand, one shape: the back of it at the bundle's edge (its top running on from the index finger's, round
     // the knuckle and down to the cuff) and the four fingers round the bundle's front, one under the other, the little
     // finger shortest and the last of the hand (the thumb is behind); a short line between each finger and the next,
@@ -414,10 +417,10 @@ function magnate() {
     NOTE_FINGERS.slice(1).map(({ tip, top }, k) => { const from = Math.max(tip, NOTE_FINGERS[k].tip) + 1.2; return `M${fine(from)} ${fine(top + 0.1)} q1.9 -0.3 3.8 -0.1`; }), 0.7 / NOTES_HAND)
     + `<path d="${NOTE_FINGERS.map(({ tip, top, height }) => `M${fine(tip + 0.6)} ${fine(top + 0.8)} q1.2 0.2 1.4 ${fine(height / 2 - 0.8)}`).join(' ')}" fill="none" ${ink(0.4 / NOTES_HAND)} stroke-linecap="round"/></g>` // their nails
     + '</g>';
-  // he shakes it a little, to show it off: the bundle and his hand rock from his wrist (the middle of the top of his
+  // he shakes them a little, to show them off: the bundles and his hand rock from his wrist (the middle of the top of his
   // cuff). (An empty square centred on the wrist sets the middle of what turns there, for it to turn about.)
   const WRIST = unturned([(CUFF[0] + CUFF[1]) / 2, cuffTop]), REACH = 60;
-  const shownOff = `<g class="hero-show"><rect x="${fine(WRIST[0] - REACH)}" y="${fine(WRIST[1] - REACH)}" width="${REACH * 2}" height="${REACH * 2}" fill="none"/>${bundle}</g>`
+  const shownOff = `<g class="hero-show"><rect x="${fine(WRIST[0] - REACH)}" y="${fine(WRIST[1] - REACH)}" width="${REACH * 2}" height="${REACH * 2}" fill="none"/>${bundles}</g>`
     + `<g transform="rotate(${NOTES_TURN} ${NOTES_PIVOT.join(' ')})"><path d="M${CUFF[0]} ${fine(cuffTop)} H${CUFF[1]} V${fine(cuffTop + 2.5)} H${CUFF[0]} Z" fill="${SHIRT}" ${ink(line * 0.7)}/></g>`; // (the sleeve ends at its foot)
   const vest = `<path d="M-10 -97 L10 -97 C18 -72 28 -40 30 8 L-30 8 C-28 -40 -18 -72 -10 -97 Z" fill="${VEST}" ${ink(line)}/>`
     + [[-6, -78], [5, -74], [-9, -62], [3, -58], [11, -54], [-14, -46], [-4, -42], [8, -38], [16, -32], [-18, -26], [-8, -22], [5, -18], [15, -12], [-22, -8], [-12, -4]]
@@ -855,7 +858,7 @@ export function introArt() {
       + `<ellipse cx="${num(x + 8 * s)}" cy="${num(y - 1 * s)}" rx="${num(32 * s)}" ry="${num(5 * s)}" fill="#fffaf0"/>`;
   }).join('');
 
-  return sepia(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Opening day on the line: a railroad magnate in a top hat laughs at us, a carnation in his buttonhole, one hand on his lapel and the other holding up a fat bundle of bank notes, in front of his steam train, flags on its engine and smoke rising from its chimney; townspeople cheer at the fence with their dog, in a valley in the morning with a town on one hill and a windmill on the other" preserveAspectRatio="xMidYMid slice">
+  return sepia(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Opening day on the line: a railroad magnate in a top hat laughs at us, a carnation in his buttonhole, one hand on his lapel and the other holding up two fat bundles of bank notes, in front of his steam train, flags on its engine and smoke rising from its chimney; townspeople cheer at the fence with their dog, in a valley in the morning with a town on one hill and a windmill on the other" preserveAspectRatio="xMidYMid slice">
     <defs>
       <linearGradient id="hero-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc2d6"/><stop offset="0.55" stop-color="#d6e4de"/><stop offset="1" stop-color="#f6e7c2"/></linearGradient>
       <radialGradient id="hero-sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff8dc"/><stop offset="0.25" stop-color="#fdf0c8" stop-opacity="0.9"/><stop offset="1" stop-color="#f6e7c2" stop-opacity="0"/></radialGradient>

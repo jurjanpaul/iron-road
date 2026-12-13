@@ -149,11 +149,18 @@ test('the waver in the coach waves her arm, her handkerchief flutters; the magna
   assert.equal((svg.match(/<g class="hero-tache">/g) ?? []).length, 2, 'each half of the moustache');
 });
 
-test('the magnate shows off his notes: the bundle and his hand rock from his wrist, his cuff stays on his arm', () => {
+test('the magnate shows off his notes: the bundles and his hand rock from his wrist, his cuff stays on his arm', () => {
   const [, x, y, side] = introArt().match(/<g class="hero-show"><rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="\3" fill="none"\/>/) ?? [];
   assert.ok(side, 'an empty square sets the middle of what turns');
   const wrist = [Number(x) + side / 2, Number(y) + side / 2];
   assert.ok(wrist[0] > 60 && wrist[0] < 80 && wrist[1] > -85 && wrist[1] < -65, `the middle at his wrist (${wrist})`);
+});
+
+test('every bank note in his hand is printed: two banded bundles, no blank sheets', () => {
+  const svg = introArt(), notes = svg.match(/<g transform="translate\(55 -72\) rotate\([-\d.]+\) translate\([-\d.]+ 0\)">.*?<\/g>/g) ?? [];
+  const tops = notes.filter(note => note.includes('>100</text>')), turns = new Set(notes.map(note => note.match(/rotate\(([-\d.]+)\)/)[1]));
+  assert.equal(tops.length, 2, 'two bundles, each with its top note printed');
+  assert.equal(turns.size, 2, 'every note lies in one of the two bundles');
 });
 
 test('every id in the picture is its own', () => {
