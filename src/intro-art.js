@@ -31,12 +31,12 @@ const sample = (ridge, x0, x1, step = 3) => {
   for (let x = x0; x < x1; x += step) points.push([x, num(ridge(x))]);
   return [...points, [x1, num(ridge(x1))]];
 };
-const line = points => points.map(([x, y], i) => `${i ? 'L' : 'M'}${num(x)} ${num(y)}`).join(' ');
+const polyline = points => points.map(([x, y], i) => `${i ? 'L' : 'M'}${num(x)} ${num(y)}`).join(' ');
 // the land under a ridge, down to the bottom of the picture
-const land = (ridge, x0, x1) => `${line(sample(ridge, x0, x1))} L${x1} ${H} L${x0} ${H} Z`;
+const land = (ridge, x0, x1) => `${polyline(sample(ridge, x0, x1))} L${x1} ${H} L${x0} ${H} Z`;
 // the strip between two depths under a ridge, from x0 to x1 (a field on a hillside)
 const strip = (ridge, x0, x1, top, bottom) =>
-  `${line(sample(x => ridge(x) + top, x0, x1))} ${line(sample(x => ridge(x) + bottom, x0, x1).reverse()).replace(/^M/, 'L')} Z`;
+  `${polyline(sample(x => ridge(x) + top, x0, x1))} ${polyline(sample(x => ridge(x) + bottom, x0, x1).reverse()).replace(/^M/, 'L')} Z`;
 
 // ---------- the land ----------
 const farRidge = x => DY + 80 + 7 * Math.sin(x / 61) + 4 * Math.sin(x / 23 + 1);
@@ -58,7 +58,7 @@ function fields(ridge, x0, x1, rng) {
       if (next < x1 && rng() < 0.5) hedges += `M${num(next)} ${num(ridge(next) + top)} L${num(next + (next - 280) * 0.04)} ${num(ridge(next) + bottom)} `;
       x = next;
     }
-    hedges += line(sample(x => ridge(x) + bottom, x0, x1, 6)) + ' ';
+    hedges += polyline(sample(at => ridge(at) + bottom, x0, x1, 6)) + ' ';
   }
   const hedge = `<path d="${hedges}" fill="none" stroke="${FOREST}" stroke-width="1.4" stroke-dasharray="0.1 3.8" stroke-linecap="round" opacity="0.28"/>`;
   return shapes + hedge;
@@ -79,7 +79,7 @@ function tree(x, ground, size, rng) {
 const poplar = (x, ground, size) => `<path d="M${num(x)} ${num(ground - size * 3.4)} q${num(size * 0.9)} ${num(size * 1.6)} ${num(size * 0.15)} ${num(size * 3.4)} h${num(-size * 0.3)} q${num(-size * 0.75)} ${num(-size * 1.8)} ${num(size * 0.15)} ${num(-size * 3.4)} Z" fill="#3a6a2e"/>`;
 
 // a house from the side: walls, a pitched roof in one of the towns' roof colours, a window or two, a chimney
-function house(x, ground, w, h, rng, { smoke = false } = {}) {
+function house(x, ground, w, h, rng, { smoking = false } = {}) {
   const roof = ROOFS[Math.floor(rng() * ROOFS.length)], wall = WALLS[Math.floor(rng() * WALLS.length)];
   const top = ground - h, peak = top - h * 0.65;
   const chimney = x + w * (0.25 + rng() * 0.4);
@@ -89,7 +89,7 @@ function house(x, ground, w, h, rng, { smoke = false } = {}) {
     + `<path d="M${num(x - 1)} ${num(top)} L${num(x + w / 2)} ${num(peak)} L${num(x + w + 1)} ${num(top)} Z" fill="${roof}"/>`
     + `<path d="M${num(x + w / 2)} ${num(peak)} L${num(x + w + 1)} ${num(top)} H${num(x + w / 2)} Z" fill="rgba(40,20,10,0.18)"/>`
     + `<rect x="${num(x + w * 0.22)}" y="${num(top + h * 0.3)}" width="2" height="2.4" fill="#4a3a2a" opacity="0.75"/>`
-    + (smoke ? `<path d="M${num(chimney + 1)} ${num(peak + h * 0.1)} c-3 -6 5 -8 1 -14 c-3 -5 4 -7 2 -12" fill="none" stroke="#f3ecdc" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>` : '');
+    + (smoking ? `<path d="M${num(chimney + 1)} ${num(peak + h * 0.1)} c-3 -6 5 -8 1 -14 c-3 -5 4 -7 2 -12" fill="none" stroke="#f3ecdc" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>` : '');
 }
 
 function church(x, ground) {
@@ -264,8 +264,8 @@ function oneShape(parts, colour, outline) {
   return all(d => `<path d="${d}" fill="${LINE}" stroke="${LINE}" stroke-width="${fine(outline * 2)}" stroke-linejoin="round"/>`)
     + all(d => `<path d="${d}" fill="${colour}" stroke="${colour}" stroke-width="${fine(outline * 0.2)}"/>`); // (the hairline: so that no seam shows between the parts)
 }
-function limb(joints, widths, colour, outline, { cuff = null, setIn = null } = {}) {
-  const { parts, crease, band } = limbShape(joints, widths, { setIn });
+const limb = (joints, widths, colour, outline, { cuff = null, setIn = null } = {}) => drawnLimb(limbShape(joints, widths, { setIn }), colour, outline, { cuff });
+function drawnLimb({ parts, crease, band }, colour, outline, { cuff = null } = {}) {
   return `<g data-limb="">${oneShape(parts, colour, outline)}` + (crease ? `<path d="${crease}" fill="none" ${ink(outline)} stroke-linecap="round"/>` : '') + '</g>'
     + (cuff ? `<path d="${band}" fill="${cuff}" ${ink(outline * 0.8)}/>` : '');
 }
@@ -397,7 +397,7 @@ function magnate() {
     return [NOTES_PIVOT[0] + dx * Math.cos(a) - dy * Math.sin(a), NOTES_PIVOT[1] + dx * Math.sin(a) + dy * Math.cos(a)];
   };
   const RAISED = [[45, -80.5], [63.5, -51], unturned([(CUFF[0] + CUFF[1]) / 2, cuffTop + 2.5])]; // (the elbow out and down, the forearm up, and towards us, to the cuff)
-  const raised = limb(RAISED, ARM, COAT, line, { setIn: SHOULDER });
+  const raisedArm = limbShape(RAISED, ARM, { setIn: SHOULDER }), raised = drawnLimb(raisedArm, COAT, line);
   const note = (dx, turn, face) => `<g transform="translate(55 -72) rotate(${turn}) translate(${dx} 0)"><path d="M-9 -36 H9 V0 H-9 Z" fill="${face ? NOTE : NOTE_EDGE}" ${ink(0.6)}/>`
     + (face ? `<path d="M-7.4 -34.4 H7.4 V-1.6 H-7.4 Z" fill="none" stroke="${NOTE_INK}" stroke-width="0.5"/><ellipse cx="0" cy="-17" rx="4.2" ry="5.4" fill="${NOTE_EDGE}" stroke="${NOTE_INK}" stroke-width="0.5"/>`
       + `<circle cx="0" cy="-18.8" r="1.8" fill="${NOTE_INK}"/><path d="M-3 -13.6 Q0 -16.8 3 -13.6" fill="${NOTE_INK}"/>` // a portrait
@@ -446,7 +446,7 @@ function magnate() {
   const LAPEL_HAND = 0.84, LAPEL_HAND_AT = [edge(-76), -76], held = sizedPoint(LAPEL_HAND, ...LAPEL_HAND_AT);
   const [cuffNear, cuffFar] = [held([-28, -61]), held([-34, -69])];
   const GRIP = [[-45, -80.5], [-49.8, -50.5], [(cuffNear[0] + cuffFar[0]) / 2, (cuffNear[1] + cuffFar[1]) / 2]]; // (the upper arm at his side, the forearm up across his chest to the cuff)
-  const grip = limb(GRIP, ARM, COAT, line, { setIn: [-SHOULDER[0], SHOULDER[1]] })
+  const gripArm = limbShape(GRIP, ARM, { setIn: [-SHOULDER[0], SHOULDER[1]] }), grip = drawnLimb(gripArm, COAT, line)
     + `<g transform="${sized(LAPEL_HAND, ...LAPEL_HAND_AT)}"><path d="M-34 -69 L-28 -61 L-26.6 -63 L-32.6 -71 Z" fill="${SHIRT}" ${ink(line * 0.7 / LAPEL_HAND)}/>` // a cuff
     + `<path d="M${fine(edge(-84) + 1)} -82 Q${fine(edge(-76) + 6)} -76 ${fine(edge(-67) + 2)} -64.6 L${fine(edge(-67) - 1)} -66 Z" fill="${LINE}" opacity="0.35"/>` // the fingers' shadow on his waistcoat
     // the hand, one shape under one outline: the back of the hand, his thumb growing out of it (bent at its joint,
@@ -485,11 +485,11 @@ function magnate() {
     + `<path d="M-24 -142 Q-21 -135.8 -12 -136.6 L12 -136.6 Q21 -135.8 24 -142 Q19 -138.8 0 -139 Q-19 -138.8 -24 -142 Z" fill="#1e1c1e" ${ink(line)}/></g>`; // its curled brim, low over his brows
   // To lift him off the train behind him (which is drawn a little lighter, too): a heavier contour around the whole of
   // him, as a foreground figure has in ligne claire.
-  const head = (inner, outer = '') => `<g transform="translate(0 -97) scale(1.12) translate(0 97)">${outer}<g transform="rotate(-3 0 -104)">${inner}</g></g>`;
+  const headFrame = (inner, outer = '') => `<g transform="translate(0 -97) scale(1.12) translate(0 97)">${outer}<g transform="rotate(-3 0 -104)">${inner}</g></g>`;
   const contour = `<g fill="${LINE}" stroke="${LINE}" stroke-width="3.4" stroke-linejoin="round">`
-    + [BODY, ...limbShape(RAISED, ARM, { setIn: SHOULDER }).parts, ...limbShape(GRIP, ARM, { setIn: [-SHOULDER[0], SHOULDER[1]] }).parts]
+    + [BODY, ...raisedArm.parts, ...gripArm.parts]
       .map(d => `<path d="${d}"/>`).join('')
-    + head(mirrored(`<path d="${EAR} Z"/>`)
+    + headFrame(mirrored(`<path d="${EAR} Z"/>`)
       + `<path d="${FACE}"/>` + mirrored(`<path d="${WHISKER}"/>`)
       + `<g transform="rotate(-4 0 -138)"><path d="M-15.6 -138 L-17.2 -170 C-6 -172.4 6 -172.4 17.2 -170 L15.6 -138 Z"/><path d="M-24 -142 Q-21 -135.8 -12 -136.6 L12 -136.6 Q21 -135.8 24 -142 Q19 -138.8 0 -139 Q-19 -138.8 -24 -142 Z"/></g>`,
       `<path d="M-9.6 -112 L-9.8 -97 L9.8 -97 L9.6 -112 Z"/>`) + '</g>';
@@ -497,14 +497,19 @@ function magnate() {
   const carnation = `<g transform="translate(17.4 -87.6) scale(0.92)"><path d="M0.4 2 q-0.2 3 -2 5.2" fill="none" stroke="#6a7a4a" stroke-width="1" stroke-linecap="round"/><path d="M-0.2 4 q-2.6 -0.2 -3.4 1.6 q2.2 0.6 3.2 -0.4 Z" fill="#7a8a56" ${ink(0.35)}/>`
     + [0, 60, 120, 180, 240, 300].map(turn => `<circle cx="${fine(Math.cos(turn * Math.PI / 180) * 1.9)}" cy="${fine(Math.sin(turn * Math.PI / 180) * 1.9)}" r="1.5" fill="#fffaf0" ${ink(0.4)}/>`).join('')
     + `<circle r="1.7" fill="#fffaf0"/><path d="M-0.9 -0.3 q0.9 -0.9 1.8 0 M-0.6 0.8 q0.6 0.6 1.3 0" fill="none" ${ink(0.3)}/></g>`;
-  return contour + coat + vest + lapels + carnation + head(`${face}${hat}`, `${neck}${collar}`) + raised + bundle + grip;
+  return contour + coat + vest + lapels + carnation + headFrame(`${face}${hat}`, `${neck}${collar}`) + raised + bundle + grip;
 }
 
-// ---------- the train: the game's engine, and carriages drawn for this picture ----------
+// ---------- the train: an engine and a coach, drawn for this picture ----------
 // An American day coach of the 1850s, in its own box (120 by 80, its rail at 70, like the game's pictures): a
 // clerestory roof with little windows and lamp chimneys, the railroad's name on the letterboard (turned back to read
 // right in the mirrored picture), arched windows with passengers in them, panelled sides, open platforms with railings
 // and steps at both ends, a brake wheel at the back, truss rods under the floor and two four-wheeled trucks on springs.
+// a window's frame: a pale moulding with a fine ink line on it
+const framed = pane => `<path d="${pane}" fill="none" stroke="#e8d8b0" stroke-width="0.9"/><path d="${pane}" fill="none" ${ink(0.4)}/>`;
+// what is seen through a window: cut off by it (`id`: the clip path's, unique in the picture)
+// (`behind`: what is drawn under it, as the glass)
+const seenThrough = (id, pane, inside, behind = '') => `<clipPath id="${id}"><path d="${pane}"/></clipPath>${behind}<g clip-path="url(#${id})">${inside}</g>`;
 const WOOD = '#8a3a26', WOOD_LIGHT = '#a24a2c', ROOF = '#3a3430', GLASS = '#d9dccb', IRON = '#2a2622', BRASS = '#c9a24a';
 
 function coachWheel(cx) {
@@ -536,16 +541,15 @@ function conductor(x) { // standing on the front platform before its railing, hi
     + limb([[x - 1.4, 41], [x + 1.5, 44.4], fistWrist(x + 3.6, 47.4, 175, 0.5)], [0.8, 0.62, 0.5], '#2a3440', 0.25) + fist(x + 3.6, 47.4, 175, 0.5)
     + HATS.cap(x, y, r, '#2a3440') + `<rect x="${fine(x - 0.2)}" y="${fine(y - r * 0.95)}" width="0.9" height="0.6" fill="${BRASS}"/>`;
 }
-function coach(name, seats, { conductorAt = null } = {}) { // name: unique in the picture, for the windows' clip paths
+const seatX = i => 15 + i * 11.4; // the left of the coach's i-th window
+function coach(seats, conductorAt) {
   const windows = seats.map((who, i) => {
-    const x = 15 + i * 11.4, id = `hero-${name}-pane-${i}`;
-    const pane = `M${x} 43.2 V35.4 A3.4 3.4 0 0 1 ${fine(x + 6.8)} 35.4 V43.2 Z`;
-    return `<clipPath id="${id}"><path d="${pane}"/></clipPath><path d="${pane}" fill="${GLASS}"/><g clip-path="url(#${id})">${PASSENGERS[who](x + 3.2, 38.9, 2.05)}</g>`
-      + `<path d="${pane}" fill="none" stroke="#e8d8b0" stroke-width="0.9"/><path d="${pane}" fill="none" ${ink(0.4)}/>`;
+    const x = seatX(i), pane = `M${x} 43.2 V35.4 A3.4 3.4 0 0 1 ${fine(x + 6.8)} 35.4 V43.2 Z`;
+    return seenThrough(`hero-first-pane-${i}`, pane, PASSENGERS[who](x + 3.2, 38.9, 2.05), `<path d="${pane}" fill="${GLASS}"/>`) + framed(pane);
   }).join('');
   // (what reaches out of a window is outside the coach, before all of it: drawn last, so that nothing of the coach cuts it off)
-  const reaching = seats.map((who, i) => REACHING[who]?.(15 + i * 11.4 + 3.2, 38.9, 2.05) ?? '').join('');
-  const panels = seats.map((who, i) => `<rect x="${fine(15 + i * 11.4)}" y="46.2" width="6.8" height="5.6" rx="0.6" fill="none" stroke="#5a2414" stroke-width="0.35"/>`).join('');
+  const reaching = seats.map((who, i) => REACHING[who]?.(seatX(i) + 3.2, 38.9, 2.05) ?? '').join('');
+  const panels = seats.map((_, i) => `<rect x="${fine(seatX(i))}" y="46.2" width="6.8" height="5.6" rx="0.6" fill="none" stroke="#5a2414" stroke-width="0.35"/>`).join('');
   const clerestory = Array.from({ length: 14 }, (_, k) => `<rect x="${fine(19 + k * 6)}" y="16.2" width="3.4" height="2.2" fill="${GLASS}" ${ink(0.25)}/>`).join('');
   const lettering = `<text x="60" y="29.3" text-anchor="middle" transform="matrix(-1 0 0 1 120 0)" font-family="'Playfair Display', Georgia, serif" font-weight="700" font-size="4.3" letter-spacing="1.1" fill="#e8c068">IRON ROAD</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80">`
@@ -561,7 +565,7 @@ function coach(name, seats, { conductorAt = null } = {}) { // name: unique in th
     + `<rect x="15" y="15.2" width="90" height="5.4" fill="${WOOD_LIGHT}" ${ink(0.45)}/>${clerestory}`
     + `<path d="M12 15.6 Q13 12.6 18 12.2 H102 Q107 12.6 108 15.6 Z" fill="${ROOF}" ${ink(0.5)}/>`
     + [33, 60, 87].map(x => `<rect x="${x - 0.9}" y="9.2" width="1.8" height="3.2" fill="${IRON}" ${ink(0.25)}/><rect x="${x - 1.4}" y="8.6" width="2.8" height="0.9" fill="${IRON}" ${ink(0.2)}/>`).join('') // lamp chimneys
-    + (conductorAt == null ? '' : conductor(conductorAt)) + reaching
+    + conductor(conductorAt) + reaching
     + `</svg>`;
 }
 
@@ -599,7 +603,6 @@ const dome = (x0, x1, top) => { const mid = (x0 + x1) / 2; return `<path d="M${x
   + `<rect x="${x0 - 0.4}" y="24.8" width="${fine(x1 - x0 + 0.8)}" height="1.5" rx="0.5" fill="#b08a3a" ${ink(0.3)}/><circle cx="${mid}" cy="${fine(top + 1.9)}" r="0.9" fill="${BRASS}" ${ink(0.3)}/>`; };
 
 const CAB_PANES = [83.5, 91.5], cabPane = x => `M${x} 24.6 V17.8 A3 3 0 0 1 ${x + 6} 17.8 V24.6 Z`; // the cab's two windows
-const cabFrame = x => `<path d="${cabPane(x)}" fill="none" stroke="#e8d8b0" stroke-width="0.9"/><path d="${cabPane(x)}" fill="none" ${ink(0.4)}/>`;
 function engine() {
   const pin = 152, crank = cx => [fine(cx + Math.cos(pin * Math.PI / 180) * 5.6), fine(58.5 + Math.sin(pin * Math.PI / 180) * 5.6)];
   // the tender: two trucks, the frame, the tank lined out, its flared top, the coal
@@ -663,7 +666,7 @@ function engine() {
   // the cab: wooden, panelled, two arched windows, a curved roof over it; its step
   const cab = `<rect x="79.5" y="13.4" width="22" height="30.4" fill="${WOOD}" ${ink(0.6)}/><rect x="79.5" y="13.4" width="22" height="2" fill="${WOOD_LIGHT}" ${ink(0.3)}/>`
     + `<path d="M79.5 26.4 H101.5" stroke="#5a2414" stroke-width="0.55"/>` + [81.3, 91.3].map(x => `<rect x="${x}" y="28.2" width="8.4" height="13" rx="0.6" fill="none" stroke="#5a2414" stroke-width="0.4"/>`).join('')
-    + CAB_PANES.map(x => `<path d="${cabPane(x)}" fill="${GLASS}"/>${cabFrame(x)}`).join('')
+    + CAB_PANES.map(x => `<path d="${cabPane(x)}" fill="${GLASS}"/>${framed(cabPane(x))}`).join('')
     + `<path d="M76.4 14 Q90.5 7.2 104.6 14 L104.4 15.3 Q90.5 9 76.6 15.3 Z" fill="${ROOF}" ${ink(0.5)}/>`
     + `<rect x="78.4" y="43.4" width="23.6" height="1.9" fill="#2a2622" ${ink(0.4)}/><path d="M79.4 45.3 V52.4 H82.6 M79.4 49 H82.6" fill="none" ${ink(0.45)}/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80">${tender}${frame}${wheels}${motion}${pilot}${boiler}${fittings}${cab}</svg>`;
@@ -675,7 +678,7 @@ function train(front) {
   const ex = front - (200 - ENGINE_LEFT) * SCALE, gap = 3 * SCALE;
   const first = ex - gap - 120 * SCALE;
   const couple = x => `<rect x="${num(x)}" y="${num(RAIL_Y - 15.2 * SCALE)}" width="${num(gap)}" height="${num(1.6 * SCALE)}" fill="#1a1816"/>`;
-  const parts = nest(coach('first', ['lady', 'clerk', 'gentleman', 'reader', 'lady', 'boy', 'waver', 'clerk'], { conductorAt: 115 }), first, 120, '0 0 120 80') + couple(ex - gap)
+  const parts = nest(coach(['lady', 'clerk', 'gentleman', 'reader', 'lady', 'boy', 'waver', 'clerk'], 115), first, 120, '0 0 120 80') + couple(ex - gap)
     + nest(art, ex, 200 - ENGINE_LEFT, `${ENGINE_LEFT} 0 ${200 - ENGINE_LEFT} 80`);
   return { svg: parts, chimney: [ex + (STACK_TOP[0] - ENGINE_LEFT) * SCALE, RAIL_Y - 70 * SCALE + STACK_TOP[1] * SCALE] }; // (where its smoke comes from)
 }
@@ -685,7 +688,7 @@ function train(front) {
 // drain cocks.
 function touches() {
   // (a man in the cab is seen through its window: cut off by it, and its frame drawn again over him)
-  const inCab = (k, man) => `<clipPath id="hero-cab-pane-${k}"><path d="${cabPane(CAB_PANES[k])}"/></clipPath><g clip-path="url(#hero-cab-pane-${k})">${man}</g>${cabFrame(CAB_PANES[k])}`;
+  const inCab = (k, man) => seenThrough(`hero-cab-pane-${k}`, cabPane(CAB_PANES[k]), man) + framed(cabPane(CAB_PANES[k]));
   const fireman = inCab(0, head(86.4, 20.1, 2.4, { skin: '#e0a070', nose: 0.95, chin: 1.1 }) + dressed(86.4, 20.1, 2.4, 25.6, '#4a3a2e') + HATS.cap(86.4, 20.1, 2.4, '#4a3a2e'));
   // (the driver's body likewise; his head is out of the window, and his near arm: the elbow and forearm on the sill)
   const driver = inCab(1, dressed(95.4, 19.4, 2.6, 25.6, '#3a4a5a', { tie: '#a33a2a' }))
@@ -738,7 +741,7 @@ function path() {
   const at = t => [0, 1].map(k => (1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * p1[k] + 3 * (1 - t) * t ** 2 * p2[k] + t ** 3 * p3[k]);
   const steps = Array.from({ length: 25 }, (_, k) => k / 24), half = t => 0.5 + 4.6 * t ** 2.2;
   const side = sign => steps.map(t => { const [x, y] = at(t); return [x + sign * half(t), y]; });
-  return `<path d="${line(side(-1))} ${line(side(1).reverse()).replace(/^M/, 'L')} Z" fill="#f1e7c8" opacity="0.8"/>`;
+  return `<path d="${polyline(side(-1))} ${polyline(side(1).reverse()).replace(/^M/, 'L')} Z" fill="#f1e7c8" opacity="0.8"/>`;
 }
 
 // the low sun glinting on the rail ahead of the train
@@ -827,7 +830,7 @@ export function introArt() {
   const rng = makeRng('morning');
   const rail = train(452); // the engine's front at x 452, its carriages trailing out of the picture
   const town = [[462, 9, 8], [475, 10, 8], [520, 10, 7], [533, 12, 9], [548, 9, 8], [452, 8, 6]]
-    .map(([x, w, h], i) => house(x, rightHill(x + w / 2) + 1.5, w, h, rng, { smoke: i === 1 || i === 3 })).join('');
+    .map(([x, w, h], i) => house(x, rightHill(x + w / 2) + 1.5, w, h, rng, { smoking: i === 1 || i === 3 })).join('');
   const hillTrees = [[14, 3], [126, 2.8], [142, 3.2], [372, 2.8], [548, 2.8]]
     .map(([x, size]) => tree(x, (x < 300 ? leftHill(x) : rightHill(x)) + 15, size, rng)).join('');
   // a wood on the crest behind the coach, against the sky (the back row first)

@@ -152,9 +152,9 @@ export const millCapacity = converterCapacity;
 
 // Freight rates fall as the decades pass from the map's first year, as in the original (whose divisor is
 // YEAR − (1170 + FIRST/3)): from 1830, half the rates by 1880 and a third by 1930; from 1900, more slowly.
-export const START_YEAR = 1830;
+const START_YEAR = 1830;
 // With running costs as in the original, a good train should pay for itself in a year or two, not months.
-export const RATE_SCALE = 0.3;
+const RATE_SCALE = 0.3;
 export const rateFactor = (year, first = START_YEAR) => { const base = 1170 + first / 3; return (first - base) / (year - base); };
 
 // Pays by distance; prompt delivery earns a premium, slow delivery decays to 20%.

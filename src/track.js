@@ -6,7 +6,7 @@ import { gradeFactor } from './rules.js';
 
 export const TERRAIN_COST = { [T.CLEAR]: 4000, [T.WOODS]: 6000, [T.HILLS]: 12000, [T.MOUNTAINS]: 25000 };
 export const BRIDGE_COST = 40000;
-export const CITY_RIGHT_OF_WAY = 2000;
+const CITY_RIGHT_OF_WAY = 2000;
 const NO_DIR = 8;
 
 export function segmentCost(world, x, y, d) {

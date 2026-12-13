@@ -16,7 +16,7 @@ export const bakeBytes = (w, h, S, scale) => w * h * (S * scale) ** 2 * 4;
 // smaller copies the graphics card keeps for zooming out (a third more). Europe at full resolution (~310 MB) is
 // known not to work on an iPhone, and games on crowded maps were lost on phones, so the US and the Netherlands
 // (~175 and ~158 MB with those copies) are drawn at 0.75 there too, sharpened when zoomed in (sharp-layer.js).
-export const LIMITED_BUDGET = 150e6, MIPMAPS = 4 / 3;
+const LIMITED_BUDGET = 150e6, MIPMAPS = 4 / 3;
 const SCALES = [1, 0.75, 0.5, 0.25];
 // How sharp to draw the landscape: the finest scale that fits, never coarser than a quarter.
 export function bakeScale({ w, h, S, limited }) {

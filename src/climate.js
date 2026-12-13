@@ -23,7 +23,7 @@ export const NEXT_CLIMATE = {
 };
 const ODDS = { recession: [0.3, 0.7], normal: [0.4, 0.6], prosperity: [0.55, 0.45] };
 
-export const MIN_MONTHS = 6; // no climate lasts less than half a year
+const MIN_MONTHS = 6; // no climate lasts less than half a year
 export const newEconomy = () => ({ state: 'normal', months: 0 });
 export const climate = game => CLIMATES[game.economy.state];
 

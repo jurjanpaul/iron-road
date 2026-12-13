@@ -4,7 +4,7 @@
 import { locoArt } from './render/locoart.js';
 import { LOCOS } from './rules.js';
 
-export const TITLE = 'Magnate of the Iron Road';
+const TITLE = 'Magnate of the Iron Road';
 
 export const gameTitleHTML = (tag = 'h1', { engine = true } = {}) =>
   `<${tag} class="game-title" aria-label="${TITLE}"><span class="t-magnate">Magnate</span>`

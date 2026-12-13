@@ -85,7 +85,7 @@ export const IMPROVEMENTS = {
   cold: { name: 'Cold Storage', cost: 25000, desc: 'Food, grapes and beer keep, and twice as much can wait.', keeps: ['food', 'grapes', 'beer'] },
   yard: { name: 'Switching Yard', cost: 50000, desc: 'Trains load in half the time.' },
 };
-export const GRADE_FACTOR = { [T.HILLS]: 0.8, [T.MOUNTAINS]: 0.6 };
+const GRADE_FACTOR = { [T.HILLS]: 0.8, [T.MOUNTAINS]: 0.6 };
 // a train's speed on a square of `terrain`, as a share of its speed on the flat (the same for every engine and load)
 export const gradeFactor = terrain => GRADE_FACTOR[terrain] ?? 1;
 

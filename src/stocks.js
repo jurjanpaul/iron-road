@@ -19,7 +19,7 @@ export const controller = stock => Object.entries(stock.holders).find(([, shares
 
 
 // At least a tenth of a railroad's shares stays outside its treasury: a railroad cannot own (nearly) all of itself.
-export const TREASURY_MAX = 0.9;
+const TREASURY_MAX = 0.9;
 export const treasurySpace = (stock, owner) => Math.max(0, stock.shares * TREASURY_MAX - (stock.holders[owner] ?? 0)); // shares it may still take in
 export const treasuryRoom = (stock, owner, more) => more <= treasurySpace(stock, owner);
 const TREASURY_FULL = 'At least 10% of a railroad’s shares must stay outside its treasury';
@@ -97,7 +97,7 @@ export function monthlyMarket(game) {
 // Stock splits, as in the original: a railroad whose share price reached SPLIT_AT in the year splits its stock two for
 // one at the year's end: twice the shares, every holder's too, each at half the price. What the railroad is worth is
 // unchanged; the chart's history and the stockholders' year-end prices are halved with it, so the split is no fall.
-export const SPLIT_AT = 100;
+const SPLIT_AT = 100;
 const HALF = Math.round(Math.log(2) * 200); // (a halving, in the chart history's half-percent steps of the log price)
 export function splitStocks(game) {
   for (const company of companies(game)) {
@@ -117,7 +117,7 @@ export function splitStocks(game) {
 
 // A rival buying into your railroad is news: at a quarter of your shares, and more urgently at 40%. Sold down below a
 // quarter, it will be news again next time. (game.stock.warned: holder -> 1 or 2, the warnings given.)
-export const WARN_AT = [0.25, 0.4];
+const WARN_AT = [0.25, 0.4];
 function warnOfRaiders(game) {
   const stock = game.stock, warned = (stock.warned ??= {});
   for (const [who, shares] of Object.entries(stock.holders)) {

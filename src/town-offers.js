@@ -12,7 +12,7 @@ import { YOU } from './world.js';
 
 export const OFFER_CHANCE = [0, 0.2, 1 / 3, 0.5]; // by town size: village, town, city
 export const TOWN_BUDGET = [0, 100000, 300000, 1000000];
-export const OFFERS_FROM = 1; // annual reports: not before the first (towns reached in the first year make no offer)
+const OFFERS_FROM = 1; // annual reports: not before the first (towns reached in the first year make no offer)
 
 // After your station is built: an offer from the biggest town it newly brings onto your railway, or null.
 // { city, name, shares, price, amount }. Each town has its one chance, when your railway first reaches it.

@@ -90,7 +90,7 @@ const RANGES = [
 ];
 
 // Towns of 1839: name, lat, lon, size (1 village or small town, 2 town, 3 city).
-export const NL_CITIES = [
+const NL_CITIES = [
   // the Netherlands
   ['Amsterdam', 52.373, 4.893, 3], ['Rotterdam', 51.922, 4.479, 3], ["'s-Gravenhage", 52.078, 4.31, 2], ['Utrecht', 52.091, 5.122, 2],
   ['Leiden', 52.16, 4.49, 2], ['Groningen', 53.219, 6.567, 2], ['Haarlem', 52.381, 4.636, 2], ['Leeuwarden', 53.2, 5.8, 2],

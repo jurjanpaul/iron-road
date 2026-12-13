@@ -52,7 +52,7 @@ export const rivalRoster = game => RIVALS[game.scenario?.id] ?? RIVALS.us;
 const SPAWN_DAYS = [180, 720, 1440]; // rivals appear after six months, two years and four years
 // At most three rivals in business. When one has gone (dissolved, or taken over by you), a new one may be chartered:
 // not within a year, and then with these odds each month.
-export const MAX_RIVALS = 3;
+const MAX_RIVALS = 3;
 const NEWCOMER_WAIT = 360, NEWCOMER_ODDS = 1 / 6;
 // A rival's colour: the first of these no other rival in business has (so the first three are blue, purple, green).
 const COLORS = [0x2f5fa8, 0x8a3a8a, 0x2f8a6a];
@@ -204,8 +204,8 @@ export function rivalsYearly(game) {
 // stock goes back to the public).
 export const LOW_PRICE = 5;
 export const LOW_MONTHS = 24;
-export const DISSOLVE_ODDS = 0.5; // at each year's end, once it has been below $5 that long
-export const GRACE_DAYS = 720;
+const DISSOLVE_ODDS = 0.5; // at each year's end, once it has been below $5 that long
+const GRACE_DAYS = 720;
 
 export function dissolveRival(game, rival, why = 'After years of a falling share price, ' + rival.president.name + '’s railroad has folded.') {
   const { world } = game;

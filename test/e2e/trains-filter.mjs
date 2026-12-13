@@ -158,6 +158,11 @@ assert.match(await page.textContent('#focus-name'), /Beta Local/);
 // on a phone: the field and the box in one row, within the dialog
 await page.setViewportSize({ width: 390, height: 844 });
 await open();
+// (under load the dialog may be measured before it is laid out at the new width: wait for the field and box to settle)
+await page.waitForFunction(() => {
+  const [field, box] = ['#modal input[name="find-train"]', '#modal [data-pick-filter-station]'].map(sel => document.querySelector(sel)?.getBoundingClientRect());
+  return field && box && field.width > 0 && field.right <= box.left + 1;
+}, null, { timeout: 5000 }).catch(() => {}); // (the assertions below say what is wrong, if it never settles)
 const sheet = await page.locator('#modal .sheet').boundingBox();
 const phoneField = await page.locator('#modal input[name="find-train"]').boundingBox();
 const phoneBox = await page.locator('#modal [data-pick-filter-station]').boundingBox();

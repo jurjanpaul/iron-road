@@ -18,11 +18,11 @@ const UNSEALED = 'IH1:';
 // previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
 export const GAME_VERSION = '0.21.0';
 export const SAVE_FORMAT = 15;
-export const MIN_SAVE_FORMAT = 15; // earlier saves are no longer supported (before 15, saves were not sealed)
+const MIN_SAVE_FORMAT = 15; // earlier saves are no longer supported (before 15, saves were not sealed)
 // MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
 // it also gets the map size { w, h }.
 // Missing top-level fields are filled in from a fresh game, so migrations only fix what that can't.
-export const MIGRATIONS = {};
+const MIGRATIONS = {};
 // Steps that need the rebuilt game: AFTER[n] runs after loading a format-n save (or older).
 const AFTER = {};
 const CURRENT = { format: SAVE_FORMAT, min: MIN_SAVE_FORMAT, migrations: MIGRATIONS, after: AFTER };

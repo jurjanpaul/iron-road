@@ -30,9 +30,9 @@ export function siteIn(game, city, owner) {
 // A rival's unseen trains are modelled, not run: each month it carries a share of what its towns
 // supply to the nearest of its stations that accepts it, and pays for trains, stations, track and bonds.
 // Calibrated so a rival earns about what you would with one ordinary train per station on its network.
-export const RIVAL_CARRY = 0.25;   // share of supply its trains carry
-export const RIVAL_RUN = 3;        // running cost per load per square carried
-export const RIVAL_TRAIN = 3000;   // yearly maintenance of the trains serving one station
+const RIVAL_CARRY = 0.25;   // share of supply its trains carry
+const RIVAL_RUN = 3;        // running cost per load per square carried
+const RIVAL_TRAIN = 3000;   // yearly maintenance of the trains serving one station
 // How long its trains take between a rival's stations over its own track, in squares on the flat (the fastest ways:
 // hills and mountains slow them, as yours; Infinity where its track does not connect them), cached until the track or
 // its stations change. Not part of the game state.

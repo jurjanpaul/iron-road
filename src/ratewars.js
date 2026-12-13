@@ -73,7 +73,7 @@ function dropFromRoutes(game, station) {
 
 // A rate war that ends before its year is out says so in the news, and why; if you were the challenger, your trains
 // stop calling at the station you no longer may use.
-export function endWar(game, war, why) {
+function endWar(game, war, why) {
   war.done = true;
   const contested = game.stations[war.stations[1]];
   if (war.owners[0] === YOU && contested.owner !== YOU) dropFromRoutes(game, contested);

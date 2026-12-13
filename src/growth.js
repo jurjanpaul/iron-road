@@ -11,7 +11,7 @@ const GROWTH_THRESHOLD = [0, 6, 14, 24]; // loads of passengers & mail a year
 const sizeFor = tiles => (tiles <= 3 ? 1 : tiles <= 8 ? 2 : 3);
 // A city spreads no further than this many squares (about twice the largest town at the start of a real map):
 // unchecked, the best-served cities swallowed whole countries over the decades, and every square is drawn.
-export const CITY_MAX_TILES = 20;
+const CITY_MAX_TILES = 20;
 
 export function growIndustries(game) {
   for (const industry of game.world.industries) {
