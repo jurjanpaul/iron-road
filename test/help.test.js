@@ -54,3 +54,16 @@ test("every dialog's ? opens a chapter that exists", () => {
 test('nothing too technical for players: no crash log', () => {
   for (const chapter of helpChapters()) assert.doesNotMatch(chapter.html, /crash log|crash-log/i, chapter.id);
 });
+
+test('a marked picture has a numbered marker for every line of the key below it, in order, and no more', () => {
+  for (const chapter of chapters)
+    for (const [, markers, key] of chapter.html.matchAll(/<div class="marked">([\s\S]*?)<\/div>[\s\S]*?<ol class="keyed">([\s\S]*?)<\/ol>/g)) {
+      const numbers = [...markers.matchAll(/<i [^>]*>(\d+)<\/i>/g)].map(match => Number(match[1])), lines = key.match(/<li>/g) ?? [];
+      assert.deepEqual(numbers, lines.map((_, k) => k + 1), `${chapter.id}: markers 1 to ${lines.length}`);
+    }
+});
+
+test('the screen at a glance explains what needs explaining: not the game\'s own name', () => {
+  const intro = chapters.find(chapter => chapter.id === 'introduction').html;
+  assert.doesNotMatch(intro, /<li>The company’s name\.<\/li>/);
+});
