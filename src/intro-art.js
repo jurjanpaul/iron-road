@@ -875,11 +875,18 @@ export function introArt() {
     const body = y + lift * wing, side = dx => `Q${fine(x + 2 * wing + dx * wing)} ${fine(body + wrist * wing)} ${fine(x + 2 * wing + dx * 2 * wing)} ${fine(body + tip * wing)}`;
     return `M${fine(x)} ${fine(body + tip * wing)} Q${fine(x + wing)} ${fine(body + wrist * wing)} ${fine(x + 2 * wing)} ${fine(body)} ${side(1)}`;
   };
-  const flock = (members, drift, first) => `<g class="hero-flock" style="animation-delay:${drift}s">` + members.map(([x, y, wing], k) => {
+  // (each bird tilted its own way, as birds bank and turn: `tilt` degrees about its body; and slowly banking either side
+  // of it, in a smooth swing with a little unevenness in it, each at its own pace)
+  const banking = (tilt, cx, cy, k) => Array.from({ length: 25 }, (_, step) => {
+    const turn = 2 * Math.PI * step / 24;
+    return `${fine(tilt + 5 * Math.sin(turn) + 2 * Math.sin(2 * turn + k))} ${fine(cx)} ${cy}`;
+  }).join(';');
+  const flock = (members, drift, first) => `<g class="hero-flock" style="animation-delay:${drift}s">` + members.map(([x, y, wing, tilt], k) => {
     const pace = fine(2.4 + ((first + k) % 4) * 0.27), start = fine(-(first + k) * 0.87); // (slowly: a beat every few seconds)
-    return `<path data-bird="" d="${wings(x, y, wing, pose(0.7))}"><animate attributeName="d" values="${POSES.map(at => wings(x, y, wing, at)).join(';')}" dur="${pace}s" begin="${start}s" repeatCount="indefinite"/></path>`;
+    const bank = `<animateTransform attributeName="transform" type="rotate" values="${banking(tilt, x + 2 * wing, y, first + k)}" dur="${fine(7.3 + ((first + k) * 0.83) % 3.7)}s" begin="${fine(-(first + k) * 1.9)}s" repeatCount="indefinite"/>`;
+    return `<g transform="rotate(${tilt} ${fine(x + 2 * wing)} ${y})">${bank}<path data-bird="" d="${wings(x, y, wing, pose(0.7))}"><animate attributeName="d" values="${POSES.map(at => wings(x, y, wing, at)).join(';')}" dur="${pace}s" begin="${start}s" repeatCount="indefinite"/></path></g>`;
   }).join('') + '</g>';
-  const birds = flock([[144, 39, 3], [160, 31, 3], [175, 42, 3]], 0, 0) + flock([[508, 41, 2.2], [521, 33, 2.2], [534, 43, 2]], -3, 3);
+  const birds = flock([[144, 39, 3, -11], [160, 31, 3, 6], [175, 42, 3, -3]], 0, 0) + flock([[508, 41, 2.2, 9], [521, 33, 2.2, -7], [534, 43, 2, 13]], -3, 3);
   const tufts = Array.from({ length: 34 }, () => { const x = rng() * W, y = RAIL_Y + 14 + rng() * (H - RAIL_Y - 16); return `M${num(x)} ${num(y)} q-0.4 -1.6 -1.4 -2.6 M${num(x)} ${num(y)} q0.2 -1.8 0.9 -3`; }).join(' ');
   const flowers = Array.from({ length: 26 }, () => `<circle cx="${num(rng() * W)}" cy="${num(RAIL_Y + 13 + rng() * (H - RAIL_Y - 15))}" r="1.1" fill="${['#f4ecd2', '#e8c44e', '#c8553d'][Math.floor(rng() * 3)]}"/>`).join('');
   const clouds = [[92, 46, 1], [300, 30, 0.75]].map(([x, y, s]) => {

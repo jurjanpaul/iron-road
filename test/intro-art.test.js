@@ -180,6 +180,25 @@ test('the birds fly: two flocks gliding to and fro, each bird beating its wings 
   assert.equal(new Set(beats).size, 6, 'none in step with another in its flock');
 });
 
+test('the birds fly each at its own angle', () => {
+  const tilts = [...introArt().matchAll(/<g transform="rotate\((-?[\d.]+) [-\d.]+ [-\d.]+\)">(?:<animateTransform[^>]*\/>)?<path data-bird=""/g)].map(found => Number(found[1]));
+  assert.equal(tilts.length, 6);
+  assert.equal(new Set(tilts).size, 6, 'no two alike');
+  assert.ok(tilts.some(tilt => tilt < 0) && tilts.some(tilt => tilt > 0), 'some one way, some the other');
+});
+
+test('each bird banks slowly about its own angle, at its own pace', () => {
+  const banks = [...introArt().matchAll(/<animateTransform attributeName="transform" type="rotate" values="([^"]+)" dur="([\d.]+)s"/g)];
+  assert.equal(banks.length, 6);
+  assert.equal(new Set(banks.map(([, , pace]) => pace)).size, 6, 'each at its own pace');
+  for (const [, values, pace] of banks) {
+    const angles = values.split(';').map(value => Number(value.split(' ')[0]));
+    assert.ok(Number(pace) >= 6, 'slowly');
+    assert.ok(Math.max(...angles) - Math.min(...angles) < 16, 'gently');
+    assert.equal(angles[0], angles.at(-1), 'round again without a jump');
+  }
+});
+
 test('every id in the picture is its own', () => {
   const ids = [...introArt().matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
