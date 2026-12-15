@@ -856,7 +856,30 @@ export function introArt() {
   const wood = [[62, 3], [72, 3], [82, 3], [91, 3], [57, 7], [67, 6.5], [77, 7], [87, 6.5], [96, 7.5]].map(([x, down], i) => tree(x, leftHill(x) + down, 3.6 + (i % 3) * 0.5, rng)).join('');
   const meadowTrees = [[458, 2.3, 6], [544, 2.5, 8]].map(([x, size, down]) => tree(x, valley(x) + down, size, rng)).join(''); // (far across the meadow)
   const poplars = [548, 553].map((x, i) => poplar(x, rightHill(x) + 3, 3.4 - i * 0.5)).join(''); // (by the town; none behind the engine's chimney: they would be its horns)
-  const birds = [[150, 38, 3], [161, 33, 3], [171, 41, 3], [512, 40, 2.2], [522, 34, 2.2], [533, 42, 2]].map(([x, y, wing]) => `M${x} ${y} q${wing} ${-wing} ${wing * 2} 0 q${wing} ${-wing} ${wing * 2} 0`).join(' ');
+  // two flocks of birds, gliding a little to and fro; each bird beats its wings at its own pace and in its own time.
+  // A beat, as birds fly: from wings raised high in a V, the downstroke (quick, the wings stretched out) sweeps them
+  // down below the body, which lifts a little; the upstroke (slower) brings them up again bent at the wrist, the tips
+  // trailing, in the familiar "m". (The shape itself changes, so the line keeps its weight.)
+  // A pose, at a moment in the beat (0 to 1): where the wrists and the tips are below the body (up is less), and how
+  // far the body is lifted, in wing lengths. The stroke runs down over the first two fifths of the beat and up over
+  // the rest, never quite stopping (half steady, half eased), the wing straight on the way down and bent at the wrist,
+  // the tips trailing, on the way up.
+  const pose = moment => {
+    const down = moment < 0.4, part = down ? moment / 0.4 : (moment - 0.4) / 0.6;
+    const swept = (part + (1 - Math.cos(Math.PI * part)) / 2) / 2, stroke = down ? swept : 1 - swept; // (0: wings up, 1: wings down)
+    const tip = -1.25 + 2 * stroke, bend = down ? 0 : 0.7 * Math.sin(Math.PI * part);
+    return [tip / 2 - bend, tip, down ? -0.15 * Math.sin(Math.PI * part) : 0];
+  };
+  const POSES = Array.from({ length: 25 }, (_, k) => pose(k / 24 % 1)); // (the last as the first: round again)
+  const wings = (x, y, wing, [wrist, tip, lift]) => {
+    const body = y + lift * wing, side = dx => `Q${fine(x + 2 * wing + dx * wing)} ${fine(body + wrist * wing)} ${fine(x + 2 * wing + dx * 2 * wing)} ${fine(body + tip * wing)}`;
+    return `M${fine(x)} ${fine(body + tip * wing)} Q${fine(x + wing)} ${fine(body + wrist * wing)} ${fine(x + 2 * wing)} ${fine(body)} ${side(1)}`;
+  };
+  const flock = (members, drift, first) => `<g class="hero-flock" style="animation-delay:${drift}s">` + members.map(([x, y, wing], k) => {
+    const pace = fine(2.4 + ((first + k) % 4) * 0.27), start = fine(-(first + k) * 0.87); // (slowly: a beat every few seconds)
+    return `<path data-bird="" d="${wings(x, y, wing, pose(0.7))}"><animate attributeName="d" values="${POSES.map(at => wings(x, y, wing, at)).join(';')}" dur="${pace}s" begin="${start}s" repeatCount="indefinite"/></path>`;
+  }).join('') + '</g>';
+  const birds = flock([[144, 39, 3], [160, 31, 3], [175, 42, 3]], 0, 0) + flock([[508, 41, 2.2], [521, 33, 2.2], [534, 43, 2]], -3, 3);
   const tufts = Array.from({ length: 34 }, () => { const x = rng() * W, y = RAIL_Y + 14 + rng() * (H - RAIL_Y - 16); return `M${num(x)} ${num(y)} q-0.4 -1.6 -1.4 -2.6 M${num(x)} ${num(y)} q0.2 -1.8 0.9 -3`; }).join(' ');
   const flowers = Array.from({ length: 26 }, () => `<circle cx="${num(rng() * W)}" cy="${num(RAIL_Y + 13 + rng() * (H - RAIL_Y - 15))}" r="1.1" fill="${['#f4ecd2', '#e8c44e', '#c8553d'][Math.floor(rng() * 3)]}"/>`).join('');
   const clouds = [[92, 46, 1], [300, 30, 0.75]].map(([x, y, s]) => {
@@ -881,14 +904,14 @@ export function introArt() {
       ${[['shade', '#a89d8a'], ['light', '#fdf9ee']].map(([name, colour]) => `<radialGradient id="hero-puff-${name}"><stop offset="0" stop-color="${colour}"/><stop offset="0.62" stop-color="${colour}" stop-opacity="0.92"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></radialGradient>`).join('')}
       <radialGradient id="hero-lamp"><stop offset="0" stop-color="#fffbe6"/><stop offset="0.3" stop-color="#fff3c4" stop-opacity="0.8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
       <linearGradient id="hero-beam"><stop offset="0" stop-color="#fff6d6" stop-opacity="0.55"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></linearGradient>
-      <style>${SMOKE_STYLE}.hero-flag{transform-box:fill-box;transform-origin:100% 10%;animation:hero-flag 1.7s ease-in-out infinite alternate}@keyframes hero-flag{from{transform:skewY(-5deg)}to{transform:skewY(6deg)}}.hero-sails{transform-box:fill-box;transform-origin:center;animation:hero-sails 36s linear infinite}@keyframes hero-sails{to{transform:rotate(360deg)}}.hero-wave{transform-box:fill-box;transform-origin:0% 100%;animation:hero-wave 0.9s ease-in-out infinite alternate}@keyframes hero-wave{from{transform:rotate(-9deg)}to{transform:rotate(10deg)}}.hero-show{transform-box:fill-box;transform-origin:50% 50%;animation:hero-show 1.1s ease-in-out infinite alternate}@keyframes hero-show{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}.hero-tache{transform-box:fill-box;transform-origin:100% 25%;animation:hero-tache 0.42s ease-in-out infinite alternate}@keyframes hero-tache{0%{transform:rotate(1deg)}60%{transform:rotate(-5deg)}100%{transform:rotate(-2deg) scaleX(1.04)}}.hero-tail{transform-box:fill-box;transform-origin:100% 100%;animation:hero-tail 0.35s ease-in-out infinite alternate}@keyframes hero-tail{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}.hero-wisp{transform-box:fill-box;transform-origin:center;opacity:0;animation:2.6s ease-out infinite}.hero-wisp.f{animation-name:hero-wisp-f}.hero-wisp.b{animation-name:hero-wisp-b}@keyframes hero-wisp-f{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.85}100%{transform:translate(17px,7px) scale(2.8);opacity:0}}@keyframes hero-wisp-b{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.8}100%{transform:translate(-14px,7px) scale(2.5);opacity:0}}</style>
+      <style>${SMOKE_STYLE}.hero-flag{transform-box:fill-box;transform-origin:100% 10%;animation:hero-flag 1.7s ease-in-out infinite alternate}@keyframes hero-flag{from{transform:skewY(-5deg)}to{transform:skewY(6deg)}}.hero-sails{transform-box:fill-box;transform-origin:center;animation:hero-sails 36s linear infinite}@keyframes hero-sails{to{transform:rotate(360deg)}}.hero-wave{transform-box:fill-box;transform-origin:0% 100%;animation:hero-wave 0.9s ease-in-out infinite alternate}@keyframes hero-wave{from{transform:rotate(-9deg)}to{transform:rotate(10deg)}}.hero-show{transform-box:fill-box;transform-origin:50% 50%;animation:hero-show 1.1s ease-in-out infinite alternate}@keyframes hero-show{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}.hero-tache{transform-box:fill-box;transform-origin:100% 25%;animation:hero-tache 0.42s ease-in-out infinite alternate}@keyframes hero-tache{0%{transform:rotate(1deg)}60%{transform:rotate(-5deg)}100%{transform:rotate(-2deg) scaleX(1.04)}}.hero-flock{animation:hero-flock 7s ease-in-out infinite alternate}@keyframes hero-flock{from{transform:translate(0,0)}to{transform:translate(4px,-1.5px)}}.hero-tail{transform-box:fill-box;transform-origin:100% 100%;animation:hero-tail 0.35s ease-in-out infinite alternate}@keyframes hero-tail{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}.hero-wisp{transform-box:fill-box;transform-origin:center;opacity:0;animation:2.6s ease-out infinite}.hero-wisp.f{animation-name:hero-wisp-f}.hero-wisp.b{animation-name:hero-wisp-b}@keyframes hero-wisp-f{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.85}100%{transform:translate(17px,7px) scale(2.8);opacity:0}}@keyframes hero-wisp-b{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:.8}100%{transform:translate(-14px,7px) scale(2.5);opacity:0}}</style>
       <clipPath id="hero-frame"><rect width="${W}" height="${H}" rx="8"/></clipPath>
     </defs>
     <g clip-path="url(#hero-frame)"><g transform="matrix(-1 0 0 1 ${W} 0)">
       <rect width="${W}" height="${H}" fill="url(#hero-sky)"/>
       <circle cx="${SUN_X}" cy="62" r="100" fill="url(#hero-sun)"/>
       ${clouds}
-      <path d="${birds}" fill="none" stroke="${INK}" stroke-width="0.9" opacity="0.55"/>
+      <g fill="none" stroke="${INK}" stroke-width="0.9" opacity="0.55">${birds}</g>
       <path d="${land(farRidge, 0, W)}" fill="url(#hero-far)"/>
       <path d="${land(nearRidge, 0, W)}" fill="url(#hero-near)"/><path d="${land(nearRidge, 0, W)}" fill="url(#hero-hatch-fine)"/>
       <path d="${land(leftHill, 0, 300)}" fill="${GRASS[1]}"/>${fields(leftHill, 0, 300, rng)}

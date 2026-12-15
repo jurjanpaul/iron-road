@@ -172,6 +172,14 @@ test('the train\'s wheels rest on the rail: they reach below its top, and the ne
   assert.ok(rail > lastTrain, 'the near rail after the train');
 });
 
+test('the birds fly: two flocks gliding to and fro, each bird beating its wings in its own time', () => {
+  const svg = introArt(), flocks = svg.match(/<g class="hero-flock"[^>]*>(.*?)<\/g>/g) ?? [];
+  assert.equal(flocks.length, 2);
+  const beats = [...svg.matchAll(/<path data-bird="" d="[^"]+"><animate attributeName="d" values="[^"]+" dur="([\d.]+)s" begin="(-?[\d.]+)s" repeatCount="indefinite"/g)].map(([, pace, start]) => `${pace}/${start}`);
+  assert.equal(beats.length, 6, 'six birds');
+  assert.equal(new Set(beats).size, 6, 'none in step with another in its flock');
+});
+
 test('every id in the picture is its own', () => {
   const ids = [...introArt().matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
