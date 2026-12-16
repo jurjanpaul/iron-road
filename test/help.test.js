@@ -67,3 +67,9 @@ test('the screen at a glance explains what needs explaining: not the game\'s own
   const intro = chapters.find(chapter => chapter.id === 'introduction').html;
   assert.doesNotMatch(intro, /<li>The company’s name\.<\/li>/);
 });
+
+test('known issues: the one there is, and where to report any other', () => {
+  const page = chapters.find(chapter => chapter.id === 'known-issues').html;
+  assert.doesNotMatch(page, /still being built/);
+  assert.match(page, /href="https:\/\/github\.com\/jurjanpaul\/iron-road\/issues"/);
+});
