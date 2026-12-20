@@ -16,6 +16,13 @@ test('the page names a favicon (ICO and SVG), an Apple touch icon of 180 and a m
   assert.match(page, /<meta name="theme-color" content="#[0-9a-f]{6}">/);
 });
 
+test('the page names a favicon larger than 48 (as search engines prefer): a PNG of 192, at the size it claims', () => {
+  const large = links.find(link => link.rel === 'icon' && link.href === 'icon-192.png');
+  assert.ok(large, 'a link to icon-192.png');
+  assert.match(large.tag, / type="image\/png"/); assert.match(large.tag, / sizes="192x192"/);
+  assert.deepEqual(pngSize('dist/icon-192.png'), [192, 192]);
+});
+
 test('the favicon ICO holds 16, 32 and 48', () => {
   const bytes = readFileSync('dist/favicon.ico');
   assert.equal(bytes.readUInt16LE(2), 1, 'an icon');
