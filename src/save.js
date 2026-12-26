@@ -155,10 +155,15 @@ function sealOf(bytes) {
 }
 const sameBytes = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
 
+// (damaged so that it cannot be unpacked: nothing, so not as it was sealed; the browser's own words for it would say
+// nothing to a player)
+async function unsealed(text) {
+  try { return await pipe(fromBase64(text), new DecompressionStream('deflate-raw')); } catch { return new Uint8Array(); }
+}
 async function readSave(text) {
   if (text.startsWith(UNSEALED)) throw new Error(say('saves.tooOld'));
   if (!text.startsWith(FORMAT)) throw new Error(say('saves.unknownFormat'));
-  const sealed = await pipe(fromBase64(text.slice(FORMAT.length)), new DecompressionStream('deflate-raw'));
+  const sealed = await unsealed(text.slice(FORMAT.length));
   const bytes = sealed.slice(SEAL);
   if (sealed.length < SEAL + 4 || !sameBytes(sealed.subarray(0, SEAL), sealOf(bytes))) throw new Error(say('saves.altered'));
   const len = new DataView(bytes.buffer).getUint32(0);

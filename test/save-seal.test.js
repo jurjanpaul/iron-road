@@ -63,3 +63,11 @@ test('saves from before the seal: refused as too old, in the storage and as file
   const oldFile = Uint8Array.of(0x4d, 0x49, 0x52, 0x31, 1, 2, 3); // ('MIR1': the file's old marker)
   await assert.rejects(importSave(memoryStorage(), oldFile), /too old/);
 });
+
+test('a save so damaged that it cannot be unpacked is refused as altered too, not in the browser’s own words', async () => {
+  const text = await encodeGame(aGame()), half = text.length >> 1;
+  for (const damaged of [text.slice(0, half), text.slice(0, half) + '!!' + text.slice(half), text.slice(0, 40) + 'AAAAAAAA' + text.slice(48)]) {
+    await assert.rejects(decodeGame(damaged), /altered/);
+    await assert.rejects(readSaveHeader(damaged), /altered/);
+  }
+});

@@ -178,7 +178,7 @@ export function openFinances({ game, openModal, renderLedger }, tab = 'company')
         <h3>${sayHTML('operate.treasury')}</h3>
         <div class="fin-actions">${lim.take.map(amount => `<button class="btn small" data-op-take="${amount}" ${rival.cash < amount ? 'disabled' : ''}>${sayHTML('operate.take', { amount: money(amount) })}</button>`).join('')}
           ${lim.give.map(amount => `<button class="btn ghost small" data-op-give="${amount}" ${game.cash < amount ? 'disabled' : ''}>${sayHTML('operate.give', { amount: money(amount) })}</button>`).join('')}
-          <button class="btn ghost small" data-op-buyback ${rival.bonds >= 500000 && rival.cash >= 500000 ? '' : 'disabled'}>${sayHTML('operate.buyBack', { amount: '$500,000' })}</button></div>
+          <button class="btn ghost small" data-op-buyback ${rival.bonds >= 500000 && rival.cash >= 500000 ? '' : 'disabled'}>${sayHTML('operate.buyBack', { amount: money(BOND_SIZE) })}</button></div>
         <h3>${sayHTML('operate.build')}</h3>
         ${served.length ? `<div class="op-build"><label>${sayHTML('operate.from')} <select id="op-from">${blank(buildFrom)}${served.map(fromOption).join('')}</select></label>
           <label>${sayHTML('operate.to')} <select id="op-to" ${from ? '' : 'disabled'}>${blank(buildTo)}${targets.map(option).join('')}</select></label>

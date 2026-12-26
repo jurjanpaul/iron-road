@@ -1143,7 +1143,7 @@ Take £100,000
 Take £250,000
 Give £100,000
 Give £250,000
-Buy back a $500,000 bond
+Buy back a £500,000 bond
 Build track
 From
 Choose a town
@@ -1173,7 +1173,7 @@ Take £100,000
 Take £250,000
 Give £100,000
 Give £250,000
-Buy back a $500,000 bond
+Buy back a £500,000 bond
 Build track
 From
 Choose a town
@@ -1423,7 +1423,7 @@ Take £100,000
 Take £250,000
 Give £100,000
 Give £250,000
-Buy back a $500,000 bond
+Buy back a £500,000 bond
 Build track
 It serves no town to build from.
 Building to one of its own towns links the two. Building into a town another competitor serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.
@@ -1439,7 +1439,7 @@ Annual Report for 1828
 Open the full report →
 October 1828
 Priority shipment: Passengers for Cardiff Crossing
-A consignment of passengers waits at Leeds, to be rushed to Cardiff Crossing. Any train of yours with a passengers car that calls at Leeds picks it up. Delivered now it pays £317,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+A consignment of passengers waits at Leeds, to be rushed to Cardiff Crossing. Any train of yours with a passenger car that calls at Leeds picks it up. Delivered now it pays £317,000; the fee falls every month, and at £20,000 the shipment is cancelled.
 March 1828
 Northern Counties Union dissolved
 After years of a falling share price, Sir Edmund Marlow’s railroad has folded. Its track and stations are gone, and its stock is worthless.

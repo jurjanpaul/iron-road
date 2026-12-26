@@ -1,5 +1,8 @@
 // English: the base, which every other language is translated from. How texts are written: language.js. A text changed
 // here is changed in the others too (test/lang.test.js names them; then npm run translated -- <its name>).
+// a coal car, an oil car
+const aCar = (goods, say) => { const car = say(`goods.${goods}.car`); return `${/^[aeiou]/.test(car) ? 'an' : 'a'} ${car}`; };
+
 export default {
   page: { title: 'Magnate of the Iron Road — a Railroad Tycoon tribute' },
   // the game's name, and as it is set on the title screen: in three lines (their sizes: style.css .game-title)
@@ -27,7 +30,7 @@ export default {
   // the goods: their names, in a sentence, and a wagon for them
   goods: {
     mail: { name: 'Mail', inText: 'mail', car: 'mail car' },
-    passengers: { name: 'Passengers', inText: 'passengers', car: 'passengers car' },
+    passengers: { name: 'Passengers', inText: 'passengers', car: 'passenger car' },
     livestock: { name: 'Livestock', inText: 'livestock', car: 'livestock car' },
     coal: { name: 'Coal', inText: 'coal', car: 'coal car' },
     steel: { name: 'Steel', inText: 'steel', car: 'steel car' },
@@ -98,7 +101,7 @@ export default {
     priority: {
       offered: {
         headline: ({ goods, to }, { say }) => `Priority shipment: ${say(`goods.${goods}.name`)} for ${to}`,
-        body: ({ goods, from, to, fee, least }, { say }) => `A consignment of ${say(`goods.${goods}.inText`)} waits at ${from}, to be rushed to ${to}. Any train of yours with a ${say(`goods.${goods}.car`)} that calls at ${from} picks it up. Delivered now it pays ${fee}; the fee falls every month, and at ${least} the shipment is cancelled.`,
+        body: ({ goods, from, to, fee, least }, { say }) => `A consignment of ${say(`goods.${goods}.inText`)} waits at ${from}, to be rushed to ${to}. Any train of yours with ${aCar(goods, say)} that calls at ${from} picks it up. Delivered now it pays ${fee}; the fee falls every month, and at ${least} the shipment is cancelled.`,
       },
       late: { headline: 'Priority shipment cancelled', body: ({ goods, to }, { say }) => `The ${say(`goods.${goods}.inText`)} for ${to} was not delivered in time.` },
       lost: { headline: 'Priority shipment cancelled', body: ({ goods, station, to }, { say }) => `${station} is no longer yours: the ${say(`goods.${goods}.inText`)} for ${to} cannot be delivered.` },
@@ -241,14 +244,14 @@ export default {
   },
   // the improvements: name, what it does, and that a station has it already
   improvements: {
-    engineshop: { name: 'Engine Shop', desc: 'New trains are built here, and trains calling here are maintained.', already: '{station} already has a Engine Shop' },
+    engineshop: { name: 'Engine Shop', desc: 'New trains are built here, and trains calling here are maintained.', already: '{station} already has an Engine Shop' },
     maintshop: { name: 'Maintenance Shop', desc: 'Trains calling here are maintained: a quarter of the maintenance, and slower wear.', already: '{station} already has a Maintenance Shop' },
     postoffice: { name: 'Post Office', desc: 'Mail delivered here pays 25% more; waiting mail keeps.', already: '{station} already has a Post Office' },
     restaurant: { name: 'Restaurant', desc: 'Passengers arriving here pay 10% more.', already: '{station} already has a Restaurant' },
     hotel: { name: 'Hotel', desc: 'Passengers arriving here pay 25% more; travellers wait patiently.', already: '{station} already has a Hotel' },
-    pens: { name: 'Livestock Pens', desc: 'Livestock keeps, and twice as much can wait.', already: '{station} already has a Livestock Pens' },
-    storage: { name: 'Goods Storage', desc: 'Freight keeps (coal, steel, goods and the like), and twice as much can wait.', already: '{station} already has a Goods Storage' },
-    cold: { name: 'Cold Storage', desc: 'Food, grapes and beer keep, and twice as much can wait.', already: '{station} already has a Cold Storage' },
+    pens: { name: 'Livestock Pens', desc: 'Livestock keeps, and twice as much can wait.', already: '{station} already has Livestock Pens' },
+    storage: { name: 'Goods Storage', desc: 'Freight keeps (coal, steel, goods and the like), and twice as much can wait.', already: '{station} already has Goods Storage' },
+    cold: { name: 'Cold Storage', desc: 'Food, grapes and beer keep, and twice as much can wait.', already: '{station} already has Cold Storage' },
     yard: { name: 'Switching Yard', desc: 'Trains load in half the time.', already: '{station} already has a Switching Yard' },
   },
   // why something cannot be done
@@ -334,7 +337,7 @@ export default {
     warFor: 'Rate war for {town}', warMonth: 'month {month} of 12',
     warHelp: 'Each month, station size, improvements and loads handled at each side’s station score points; the challenger’s trains may call here and their loads count too. If the challenger wins, this station passes to it. The loser’s line into this station is torn up.',
     priorityWanted: 'Priority shipment wanted here', priorityFrom: ({ goods, station, fee }, { say }) => `${say(`goods.${goods}.name`)} from ${station} · ${fee} if delivered now`,
-    priorityWaiting: 'Priority shipment waiting', priorityFor: ({ goods, station, fee }, { say }) => `${say(`goods.${goods}.name`)} for ${station} · ${fee} if delivered now. Any train with a ${say(`goods.${goods}.car`)} calling here picks it up.`,
+    priorityWaiting: 'Priority shipment waiting', priorityFor: ({ goods, station, fee }, { say }) => `${say(`goods.${goods}.name`)} for ${station} · ${fee} if delivered now. Any train with ${aCar(goods, say)} calling here picks it up.`,
   },
   train: {
     noRoute: 'No route: use “Change route &amp; cars”',
@@ -416,7 +419,7 @@ export default {
   },
   // the route in that dialog: its stops and their wagons
   route: {
-    takeOff: ({ goods }, { say }) => `Take off this ${say(`goods.${goods}.inText`)} wagon`,
+    takeOff: ({ goods }, { say }) => `Take off this ${goods === 'passengers' ? 'passenger' : say(`goods.${goods}.inText`)} wagon`,
     addWagon: 'Add wagon', addWagonAt: 'Add a wagon at stop {no}', dragHint: 'Drag to move this stop', dragStop: 'Stop {no}: drag to move it', dragHandle: 'Drag to move stop {no}',
     removeHint: 'Remove this stop', removeStop: 'Remove stop {no}, {station}', alone: 'No wagons: the engine runs on its own',
     isStop: ({ stops }) => `stop ${stops.join(', ')}`,
