@@ -20,8 +20,8 @@ test('every test the table names exists', () => {
 
 test('changes pick their tests: the title screen its own, and the tours of the English; a changed test itself; notes none', () => {
   const picked = files => testsFor(files, e2e).tests.toSorted();
-  assert.deepEqual(picked(['src/title.js']), ['english', 'english-business', 'english-maps', 'game-name', 'gb', 'languages', 'netherlands', 'title', 'title-phone']);
-  assert.deepEqual(picked(['test/e2e/news.mjs', 'src/climate.js']), ['costs', 'english', 'english-business', 'english-maps', 'news']);
+  assert.deepEqual(picked(['src/title.js']), ['english', 'english-business', 'english-maps', 'game-name', 'gb', 'languages', 'netherlands', 'title', 'title-phone', 'words', 'words-business']);
+  assert.deepEqual(picked(['test/e2e/news.mjs', 'src/climate.js']), ['costs', 'english', 'english-business', 'english-maps', 'news', 'words', 'words-business']);
   assert.deepEqual(testsFor(['NOTES.md', 'test/vary.test.js'], e2e).tests, []);
 });
 

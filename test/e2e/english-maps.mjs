@@ -12,7 +12,7 @@ for (const map of ['us', 'nl', 'eu']) {
   // two stations and a line between them, in a year when every engine is to be had (and the industries that open later)
   await stage(() => { const { game } = window.__game; game.cash = 1e8; Object.assign(game.date, { year: 1989, month: 11 });
     const { cities } = game.world, [first] = cities, far = city => Math.hypot(city.x - first.x, city.y - first.y), second = cities.filter(city => far(city) > 8).sort((a, b) => far(a) - far(b))[0];
-    window.__line(first.name, second.name); });
+    window.__line(first.title.town, second.title.town); });
   await t.run(30); await t.closeAll();
   await read(`${map}: the bar and the panel`, '.hud.clock, #side');
   await key('b'); await addStop(t.page, 0); await click('#modal [data-pick-engine]'); await read(`${map}: the engines`, '#modal .pick-pop'); await click('#modal [data-pick-close]');

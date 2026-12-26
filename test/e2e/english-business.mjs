@@ -64,7 +64,7 @@ const rivals = await stage(() => {
 });
 await t.page.waitForTimeout(200); await closeAll();
 await station(rivals.bristol); await panel('a rival’s station');
-const war = more => stage(({ rivals, more }) => { const { game } = window.__game; game.rateWars = more.war ? [{ stations: [0, rivals.bristol], owners: [0, rivals.first], city: game.world.cities.find(city => city.name === 'Bristol').id, score: [12, 34], months: 5 }] : []; game.warBans = more.ban ? [{ station: rivals.bristol, owner: 0, until: game.date.year * 12 + 14 }] : []; }, { rivals, more });
+const war = more => stage(({ rivals, more }) => { const { game } = window.__game; game.rateWars = more.war ? [{ stations: [0, rivals.bristol], owners: [0, rivals.first], city: game.world.cities.find(city => city.title.town === 'Bristol').id, score: [12, 34], months: 5 }] : []; game.warBans = more.ban ? [{ station: rivals.bristol, owner: 0, until: game.date.year * 12 + 14 }] : []; }, { rivals, more });
 await war({ war: true }); await panel('a rate war'); await war({ ban: true }); await panel('after a rate war lost'); await war({});
 // (your line into it, by hand: from a station of yours beside)
 await stage(({ bristol }) => { const { game, scene } = window.__game, { x, y } = game.stations[bristol], mine = game.stations.filter(station => station.owner === 0); for (const station of mine) station.owner = -9; const { id } = window.__stationNear({ x: x - 6, y: y + 6 }); for (const station of mine) station.owner = 0; window.__beside = id; scene.redrawStations(); }, rivals);
@@ -78,11 +78,11 @@ await shares({ yours: { you: 10000, first: 30000 }, firsts: { you: 20000, first:
 await stocks(); await read('the stock market, with rivals');
 await click(`#modal [data-operate="${rivals.second}"]`); await read('Operate');
 await t.page.selectOption('#op-from', { index: 1 }); await read('Operate: from a town');
-const orderTo = async to => { await t.page.selectOption('#op-from', { label: 'Glasgow' }); await t.page.selectOption('#op-to', { index: await t.page.$$eval('#op-to option', (options, to) => options.findIndex(option => option.textContent.startsWith(to)), to) }); await click('#modal [data-op-build]'); };
+const orderTo = async to => { await t.page.selectOption('#op-from', { label: 'Glasgow' }); await t.page.selectOption('#op-to', String((await town(to)).id)); await click('#modal [data-op-build]'); };
 await orderTo('Dundee'); await read('Operate: built', '#modal .op-result');
 await stage(({ second }) => { window.__game.game.rivals.find(rival => rival.id === second).cash = 1; }, rivals); await orderTo('Aberdeen'); await read('Operate: not enough cash', '#modal .op-result');
 await stage(({ second }) => { window.__game.game.rivals.find(rival => rival.id === second).cash = 3e6; }, rivals);
-await stage(({ first }) => { const { game } = window.__game, city = game.world.cities.find(city => city.name === 'Newcastle' || city.name === 'Newcastle upon Tyne') ?? game.world.cities.find(city => city.name === 'Carlisle'); window.__war = city.name; for (const station of game.stations) if (station.owner === first) station.owner = -9; window.__stationNear(city, first); for (const station of game.stations) if (station.owner === -9) station.owner = first; }, rivals);
+await stage(({ first }) => { const { game } = window.__game, city = game.world.cities.find(city => city.title.town === 'Newcastle' || city.title.town === 'Newcastle upon Tyne') ?? game.world.cities.find(city => city.title.town === 'Carlisle'); window.__war = city.title.town; for (const station of game.stations) if (station.owner === first) station.owner = -9; window.__stationNear(city, first); for (const station of game.stations) if (station.owner === -9) station.owner = first; }, rivals);
 await orderTo(await stage(() => window.__war)); await read('Operate: built into a competitor’s station', '#modal .op-result');
 await click('#modal [data-op-back]'); await click(`#modal [data-take="${rivals.second}"]`); await read('Take over?'); await click('#modal [data-cancel-take]');
 await close(); await war({});
@@ -99,7 +99,7 @@ await stage(() => { const { game } = window.__game; game.stock.holders = {}; gam
 for (let k = 0; k < 24; k++) { await run(15); await closeAll(); }
 await click('#news-btn'); await read('Back issues'); await click('#modal [data-report]'); await read('an annual report, from the back issues'); await click('#modal [data-back-news]'); await close();
 // a town’s offer: after the first year, for a new town
-await stage(() => { const { game, api, scene } = window.__game; game.cash = 5e6; game.stock.price = 5; api.layTrack(game, api.findBuildPath(game.world, game.stations[2], game.world.cities.find(city => city.name === 'York'), 0, { reuse: true })); scene.redrawTrack(); window.__townOfferRoll = 0; });
+await stage(() => { const { game, api, scene } = window.__game; game.cash = 5e6; game.stock.price = 5; api.layTrack(game, api.findBuildPath(game.world, game.stations[2], game.world.cities.find(city => city.title.town === 'York'), 0, { reuse: true })); scene.redrawTrack(); window.__townOfferRoll = 0; });
 await key('s'); await tile(await town('York')); await read('an offer from the town'); await t.page.evaluate(() => window.__toasts.splice(0)); await click('[data-accept-offer]'); await toasts('the offer accepted');
 // the economy, in every climate
 for (const climate of ['panic', 'recession', 'normal', 'prosperity', 'boom']) { await stage(climate => { window.__game.game.economy = { state: climate, months: 0 }; }, climate); await key('f'); await read(`Finances: the economy, ${climate}`, '#modal .report.summary tr:first-child'); await close(); }

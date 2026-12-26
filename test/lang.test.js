@@ -7,10 +7,13 @@ import { readFileSync } from 'node:fs';
 import { createLanguage } from '../src/lang/language.js';
 import { LANGUAGES, languageIn, speak, pretend, say, sayHTML, spoken, english } from '../src/lang/index.js';
 import { textsOf, gapsOf, sourceOf } from './lang/texts.js';
+import placesNL from '../src/lang/places-nl.js';
+import { createGame } from '../src/game.js';
 
 const tiny = createLanguage('nl', 'nl-NL', {
   station: { taken: 'Hier staat al een station', at: '{town} heeft {count} stations' },
   cars: ({ count }, { plural }) => plural(count, { one: 'nieuwe wagon', other: 'nieuwe wagons' }),
+  loads: ({ rate }, { decimal }) => `${decimal(rate)} ladingen`,
   carries: ({ kinds }, { and, upper }) => upper(`${and(kinds)} aan boord`),
 }, createLanguage('en', 'en-GB', { only: 'Only in English', station: { taken: 'A station is here already' } }));
 
@@ -19,6 +22,7 @@ test('a text by its name: plain, with gaps, or made by a function', () => {
   assert.equal(tiny.say('station.at', { town: 'Delft', count: 2 }), 'Delft heeft 2 stations');
   assert.equal(tiny.say('cars', { count: 1 }), '1 nieuwe wagon');
   assert.equal(tiny.say('cars', { count: 1200 }), '1.200 nieuwe wagons');
+  assert.equal(tiny.say('loads', { rate: 2 }), '2,0 ladingen');
   assert.equal(tiny.say('carries', { kinds: ['kolen', 'staal', 'vee'] }), 'Kolen, staal en vee aan boord');
 });
 
@@ -30,9 +34,10 @@ test('not translated yet: in English; no such text, or a fact left out: a mistak
 });
 
 test('as HTML, what is filled in is escaped, whoever typed it; the text’s own marks are not', () => {
-  const page = createLanguage('en', 'en-GB', { by: 'Built by <b>{company}</b>', both: ({ list }, { and }) => `<i>${and(list)}</i>` });
+  const page = createLanguage('en', 'en-GB', { by: 'Built by <b>{company}</b>', both: ({ list }, { and }) => `<i>${and(list)}</i>`, link: 'To {place}' });
   assert.equal(page.html('by', { company: '<script>&"' }), 'Built by <b>&lt;script&gt;&amp;&quot;</b>');
   assert.equal(page.html('both', { list: ['A & B', '<C>'] }), '<i>A &amp; B and &lt;C&gt;</i>');
+  assert.equal(page.html('link', { place: { html: '<a>York</a>' } }), 'To <a>York</a>', 'but for what is HTML already');
   assert.equal(page.say('by', { company: 'A & B' }), 'Built by <b>A & B</b>', 'as plain text nothing is');
 });
 
@@ -41,6 +46,8 @@ test('money as each language writes it', () => {
   assert.equal(english.money(-50, '$'), '−$50');
   assert.equal(tiny.money(1234567.4, '£'), '£\u00a01.234.567');
   assert.equal(tiny.money(-50, 'ƒ'), '−ƒ\u00a050');
+  assert.equal(english.price(1234.5, '£'), '£1,234.50', 'to the penny');
+  assert.equal(tiny.price(5, '£'), '£\u00a05,00');
 });
 
 test('the language from the address: ?lang=nl; absent or unknown, English', () => {
@@ -87,6 +94,12 @@ for (const { tag, catalogue } of LANGUAGES.filter(({ tag }) => tag !== 'en')) {
     assert.deepEqual(Object.keys(from).filter(key => !(key in base)), [], 'gone from the English: npm run translated');
   });
 }
+
+test('the towns with a Dutch name are each on a map, by the name the maps have', () => {
+  const towns = new Set(['gb', 'us', 'eu', 'nl'].flatMap(map => { const { world } = createGame({ map, vary: 'names' }); return [...world.cities, ...world.industries].map(thing => thing.title.town); }));
+  const sources = ['eu', 'nl', 'gb', 'us'].map(map => readFileSync(new URL(`../src/maps/${map}.js`, import.meta.url), 'utf8')).join('\n'); // (some only in some games)
+  assert.deepEqual(Object.keys(placesNL).filter(town => !towns.has(town) && !sources.includes(`'${town}'`)), []);
+});
 
 test('the page itself, before any script runs, is in English as the catalogue has it', () => {
   const page = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');

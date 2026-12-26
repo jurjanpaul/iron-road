@@ -340,12 +340,12 @@ export default {
     levels: { 1: 'klein', 2: 'in de groei', 3: 'groot', 4: 'bloeiend' },
     mill: ({ takes, makes }, { say }) => `Fabriek · ${takes.map(kind => say(`goods.${kind}.inText`)).join(', ')} → ${say(`goods.${makes}.inText`)}`,
     producer: ({ yields }, { say }) => `Bedrijf · ${yields.map(kind => say(`goods.${kind}.inText`)).join(', ')}`,
-    turns: ({ takes, makes, buyers, towns, loads, suppliers }, { say, and, or, decimal }) => {
+    turns: ({ takes, makes, buyers, towns, loads, suppliers }, { say, and, or, decimal, upper }) => {
       const goods = takes.map(kind => say(`goods.${kind}.inText`)), who = [...(towns === 2 ? ['stadjes en steden'] : towns === 3 ? ['steden'] : []), ...buyers.map(type => say(`industries.${type}.many`))];
       const made = say(`goods.${makes}.inText`);
-      return `Maakt van ${and(goods)} ${made}. ${who.length ? `Kopers daarvan: ${and(who)}` : 'Niemand hier koopt dat'}. Binnen het gebied van een station verwerkt dit bedrijf tot ${decimal(loads)} ladingen per maand uit ${and(suppliers.map(type => say(`industries.${type}.many`)))} in datzelfde gebied, en elke lading ${or(goods)} die per trein wordt bezorgd levert ook een lading ${made} op.`;
+      return `Maakt ${made} van ${and(goods)}. ${who.length ? `${upper(and(who))} kopen` : 'Niemand hier koopt'} ${made}. Binnen het gebied van een station verwerkt dit bedrijf tot ${decimal(loads)} ladingen per maand uit ${and(suppliers.map(type => say(`industries.${type}.many`)))} in datzelfde gebied, en elke lading ${or(goods)} die per trein wordt bezorgd levert ook een lading ${made} op.`;
     },
-    produces: ({ yields }, { say, decimal }) => `Levert ${yields.map(({ goods, loads }) => `${decimal(loads)} wagonladingen ${say(`goods.${goods}.inText`)} per maand`).join(', ')}.`,
+    produces: ({ yields }, { say, and, decimal }) => `Levert per maand ${and(yields.map(({ goods, loads }) => `${decimal(loads)} wagonladingen ${say(`goods.${goods}.inText`)}`))}.`,
     buys: ({ goods, buyers, towns }, { say, and, upper }) => {
       const who = [...(towns === 2 ? ['stadjes en steden'] : towns === 3 ? ['steden'] : []), ...buyers.map(type => say(`industries.${type}.many`))];
       return who.length ? `${upper(and(who))} kopen ${say(`goods.${goods}.inText`)}.` : `Niemand hier koopt ${say(`goods.${goods}.inText`)}.`;
@@ -475,7 +475,7 @@ export default {
     cash: 'Kas', bonds: 'Obligaties', stations: 'Stations', profit: 'Winst, afgelopen 12 maanden',
     treasury: 'Kas', take: 'Neem {amount}', give: 'Geef {amount}', buyBack: 'Koop een obligatie van {amount} terug',
     build: 'Spoor bouwen', from: 'Van', to: 'naar', choose: 'Kies een plaats', miles: '{town} · {miles} mijl', milesLink: '{town} · {miles} mijl · verbinding',
-    order: 'Geef opdracht', noTown: 'De maatschappij heeft geen plaats om vandaan te bouwen.',
+    order: 'Geef opdracht', noTown: 'De maatschappij heeft nergens een station om vandaan te bouwen.',
     builtWar: 'Gebouwd tot in het station van een concurrent in {town}, voor {cost}: er breekt een tarievenoorlog uit', built: 'Gebouwd naar {town}, voor {cost}',
     note: 'Bouwen naar een plaats waar ze al een station heeft, verbindt de twee. Bouwen in een plaats waar een andere concurrent zit, ontketent er een tarievenoorlog. Wat ze verdient blijft in haar kas: neem het eruit, of laat het de koers opdrijven.',
     back: 'Terug naar de beurs',

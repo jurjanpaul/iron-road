@@ -10,17 +10,41 @@ import { sameEnglish } from './golden.js';
 const steady = line => line.replace(/[A-Z][a-z]{2} \d{1,2}, 20\d\d, \d{1,2}:\d\d\s[AP]M/g, '‹when›').replace(/ · v[\d.]+/g, ' · v‹version›');
 export const SHEET = '#modal .sheet', PANEL = '#focus, #context';
 
+// The same tour in another language (TOUR_LANG): xx, the pretend language (src/lang/index.js), to see that every word on
+// every screen is in the catalogues (test/e2e/words*.mjs); nl, only to read (shots/english.nl.txt).
+const LANG = process.env.TOUR_LANG ?? '';
+
+// (in the page) the names that are in no language: of companies and people, engines, newspapers and, in the pretend
+// language, towns; the longest first
+const NAMES = () => {
+  const game = window.__game?.game;
+  if (!game) return [];
+  return [game.company, 'Trial & Error Railway', game.scenario?.gazette, ...game.world.cities.map(city => city.name), ...game.rivals.flatMap(rival => [rival.name, rival.president.name, ...rival.name.split(/\s|&/)]), ...game.scenario.locos.map(loco => loco.name)].filter(Boolean).sort((a, b) => b.length - a.length);
+};
+// (and what the tours themselves put on screen: news in finished words, a file's name; the lettering on a wagon; and the Help's chapters)
+const STAGED = /^(A headline|A body\.|Urgent|One|Two|Three|President thrown out!|In short · |magnate-[\w-]+\.sav|Trial|Trial & Error Railway|VIN|Installing on a phone or computer ›)$/;
+// the lines with words left when what the pretend language has marked is gone (one text may hold another, and go over
+// several lines), and those names, figures, what a field holds and the lettering in the drawing
+function unmarked(lines, names) {
+  let left = lines.filter(line => !/^\[value\]|^FIRST CLASS$/.test(line)).map(line => line.replace(/^\[[\w-]+\] |^\(off\)/, '').replace(/‹\w+›/g, '')).join('\n');
+  for (let was; was !== left;) { was = left; left = left.replace(/⟦[^⟦⟧]*⟧/g, ''); }
+  for (const name of names) left = left.replaceAll(name, '');
+  return left.split('\n').filter(line => /\p{L}{2}/u.test(line) && !STAGED.test(line));
+}
+
 // `name`: the file the tour's lines are kept in
 export async function tour(name) {
-  const browser = await launch(), lines = [];
-  process.on('exit', () => writeFileSync(`shots/${name}.txt`, lines.join('\n') + '\n')); // (what was read, also if it stopped halfway)
+  const browser = await launch(), lines = [], missed = [];
+  process.on('exit', () => writeFileSync(`shots/${name}${LANG && `.${LANG}`}.txt`, lines.join('\n') + '\n')); // (what was read, also if it stopped halfway)
   const t = {
     page: null, errors: [], lines,
-    note: (name, ...texts) => { lines.push(`## ${name}`, ...texts.map(steady)); },
+    note(name, ...texts) { lines.push(`## ${name}`, ...texts.map(steady)); if (LANG === 'xx') missed.push(...unmarked(texts.map(steady), t.names).map(line => `${name}: ${line}`)); },
+    names: [],
     // the screen, or a part of it, under a name (the panel is drawn anew twice a second: wait for that). The ? and × at
     // the top of every dialog are left out (`whole`: not)
     async read(name, selector = SHEET, { wait = selector === PANEL ? 650 : 150, whole = false } = {}) {
       await t.page.waitForTimeout(wait);
+      if (LANG === 'xx') t.names = await t.page.evaluate(NAMES);
       t.note(name, ...await t.page.evaluate(readScreen, { selector, without: whole ? null : '.sheet-head > button' }));
     },
     panel: name => t.read(name, PANEL),
@@ -42,7 +66,7 @@ export async function tour(name) {
         });
       });
       if (before) await t.page.addInitScript(before);
-      await t.page.goto(PAGE);
+      await t.page.goto(LANG ? `${PAGE}&lang=${LANG}` : PAGE);
       await t.page.waitForSelector('.intro');
     },
     // a new game, standing still on its first day
@@ -64,7 +88,7 @@ export async function tour(name) {
     close: async () => { await t.page.click('#modal .close-x'); await t.closeAll(); },
     key: key => t.page.keyboard.press(key),
     click: selector => t.page.click(selector),
-    town: name => t.stage(name => { const { x, y, id } = window.__game.game.world.cities.find(city => city.name === name); return { x, y, id }; }, name),
+    town: name => t.stage(name => { const { x, y, id } = window.__game.game.world.cities.find(city => city.title.town === name); return { x, y, id }; }, name),
     // the map brought to a square, and the pointer on it; a click there
     async point(at) {
       await t.stage(({ x, y }) => { window.__game.ui.stopFollowing(); window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.5); }, at);
@@ -84,7 +108,8 @@ export async function tour(name) {
     async end() {
       assert.deepEqual(t.errors, []);
       await browser.close();
-      sameEnglish(name, lines);
+      if (LANG === 'xx') assert.deepEqual(missed, [], 'words in no catalogue');
+      if (!LANG) sameEnglish(name, lines);
       console.log(`${name} ok (${lines.filter(line => line.startsWith('## ')).length} screens, ${lines.length} lines)`);
     },
   };
@@ -99,7 +124,7 @@ export const STAGEHANDS = () => {
     throw new Error(`no station near ${at.name ?? `${at.x},${at.y}`}`);
   };
   window.__line = (from, to, owner = 0) => {
-    const { game, scene, api } = window.__game, town = name => game.world.cities.find(city => city.name === name);
+    const { game, scene, api } = window.__game, town = name => game.world.cities.find(city => city.title.town === name);
     const start = typeof from === 'number' ? game.stations[from] : window.__stationNear(town(from), owner);
     const laid = api.layTrack(game, api.findBuildPath(game.world, start, town(to), owner, { reuse: true }), owner);
     if (!laid.ok) throw new Error(`${from}–${to}: ${laid.error}`);

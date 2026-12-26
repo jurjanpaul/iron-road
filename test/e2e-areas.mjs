@@ -46,7 +46,7 @@ export const AREAS = {
 };
 
 // The files with words the player reads, to which the tours of the English belong too (test/english/tour.js).
-const TOURS = ['english', 'english-business', 'english-maps'];
+const TOURS = ['english', 'english-business', 'english-maps', 'words', 'words-business'];
 for (const file of ['board', 'climate', 'construction', 'economy', 'finance', 'focus', 'format', 'game-title', 'growth', 'operate', 'plans', 'priority', 'ratewars', 'rivals', 'rules', 'saves-ui', 'save', 'sharechart', 'stations', 'stocks', 'takeover', 'title', 'town-offers', 'trains',
   'maps/gb', 'maps/us', 'maps/eu', 'maps/nl', 'ui/common', 'ui/errors', 'ui/finances', 'ui/game-menu', 'ui/help', 'ui/map-tools', 'ui/news', 'ui/pick-list', 'ui/route-drag', 'ui/route-plan', 'ui/station-list', 'ui/town-offer', 'ui/train-dialog', 'ui/train-filter-bar', 'ui/trains'].map(name => `src/${name}.js`))
   if (AREAS[file] !== ALL) AREAS[file] = [...AREAS[file], ...TOURS];

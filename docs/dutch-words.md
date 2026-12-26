@@ -53,4 +53,6 @@ over: einde spel.
 **Places** (only those with a Dutch name). Londen, Parijs, Berlijn, Wenen, Praag, Boedapest, Moskou, Sint-Petersburg,
 Warschau, Brussel, Antwerpen, Oostende, Luik, Keulen, München, Neurenberg, Hannover, Milaan, Genua, Venetië, Napels,
 Turijn, Kopenhagen, Lissabon, Sevilla, Athene, Straatsburg, Genève, Bazel, Krakau, Constantinopel, Boekarest; Lille stays
-Lille.
+Lille. Added while translating, for the towns of industries and the smaller ones: Gent, Aken, Duinkerke, Luxemburg, Zürich,
+Göteborg, Triëst, Belgrado, Saloniki, Adrianopel, Tarente, Sardinië, Abruzzen, Moezel, Wilna, Charkov, Cherson, Kisjinev,
+Zjitomir, Nikolajev, Jekaterinoslav, Sebastopol.
