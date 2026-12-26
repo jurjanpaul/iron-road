@@ -19,6 +19,15 @@ node scripts/help-shots.mjs [names]  # retake the Help's pictures (after a build
 node test/visual/<name>.mjs          # screenshot scripts: PNGs in shots/ to look at
 ```
 
+**The English, kept word for word** (test/english): while the texts move to a catalogue for more languages, what the
+game says must not change. `test/english.test.js` plays the simulation (four clumsy games, and scenes staged for what
+chance seldom brings: test/english/simulation.js) and compares one example of each kind of news, refusal and name with
+simulation.txt; the tours `english`, `english-business` and `english-maps` (test/e2e, sharing test/english/tour.js)
+read some 250 screens, dialogs, hints and short messages and compare them with english*.txt. A difference is told
+screen by screen. English changed on purpose: `npm run english` writes the files anew; read their diff before
+committing. Not covered: the Help's pages, a railroad's order to link two towns that fails, and a station ordered where
+there is no room (operate.js).
+
 Browser tests need Chrome at `/usr/bin/google-chrome` (headless, SwiftShader WebGL); setup in `test/browser.mjs`.
 They open the game with `?test` (`PAGE` in browser.mjs), which alone gives them `window.__game` and `window.__boot`
 (src/main.js; players get neither: test/e2e/no-tinkering.mjs). They start games directly (`window.__boot`, past the

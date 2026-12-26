@@ -1,0 +1,1011 @@
+## us: the bar and the panel
+January 1990
+[title] Pause
+[aria-label] Pause
+[title] Play
+[aria-label] Play
+[title] Fast
+[aria-label] Fast
+[title] Zoom out (−)
+−
+[title] Zoom in (+)
++
+[title] Save, load or start a game (G)
+Game
+[title] Help
+[aria-label] Help
+?
+[title] Your trains
+Trains
+[title] Finances (F)
+Finances
+[title] The news
+News
+[title] Survey (I)
+Survey
+I
+[title] Station (S)
+Station
+S
+[title] Lay Track (T)
+Lay Track
+T
+[title] Buy Train (B)
+Buy Train
+B
+[title] Remove Track (R)
+Remove Track
+R
+[title] Show details
+Tool
+Survey
+Cash
+$99,838,650
+Click a town, industry, station or train for details. Drag to pan, scroll or pinch to zoom.
+Start with a station in a town, lay track to the next town, build a second station there and buy a train.
+## us: the engines
+Locomotive
+[aria-label] Close
+×
+[aria-label] Grasshopper, 0-4-0
+Grasshopper
+0-4-0 · 15 mph · pulls 2 at speed
+$20,000
+[aria-label] Norris, 4-2-0
+Norris
+4-2-0 · 25 mph · pulls 3 at speed
+$30,000
+[aria-label] American, 4-4-0
+American
+4-4-0 · 35 mph · pulls 4 at speed
+$40,000
+[aria-label] Mogul, 2-6-0
+Mogul
+2-6-0 · 35 mph · pulls 6 at speed
+$50,000
+[aria-label] Ten-Wheeler, 4-6-0
+Ten-Wheeler
+4-6-0 · 45 mph · pulls 6 at speed
+$60,000
+[aria-label] Consolidation, 2-8-0
+Consolidation
+2-8-0 · 40 mph · pulls 8 at speed
+$70,000
+## us: the wagons
+Stop 1, New York: add a wagon
+[aria-label] Close
+×
+[aria-label] Coal, loaded
+Coal
+[aria-label] Cotton, loaded
+Cotton
+[aria-label] Food, loaded
+Food
+[aria-label] Goods, loaded
+Goods
+[aria-label] Livestock, loaded
+Livestock
+[aria-label] Mail, loaded
+Mail
+[aria-label] Oil, loaded
+Oil
+[aria-label] Paper, loaded
+Paper
+[aria-label] Passengers, loaded
+Passengers
+[aria-label] Petroleum, loaded
+Petroleum
+[aria-label] Steel, loaded
+Steel
+[aria-label] Textiles, loaded
+Textiles
+[aria-label] Wood, loaded
+Wood
+## us: a station
+[title] Show details
+Depot
+New York
+Depot · opened December 1989
+Upgrade to Station · $25,000
+reaches 7×7
+Supplies (carloads / month)
+Passengers
+5.3
+Mail
+2.9
+Food
+2.0
+Accepts
+Passengers
+Mail
+Food
+Textiles
+Goods
+Paper
+Petroleum
+Steel
+Livestock
+Waiting on the platform
+Passengers
+6
+Mail
+4
+Food
+3
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+$0
+Improvements
+[title] New trains are built here, and trains calling here are maintained.
+✓ Engine Shop
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+$25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+$50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+$25,000
+Passengers arriving here pay 10% more.
+Hotel
+$100,000
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+$25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+$25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+$25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+$50,000
+Trains load in half the time.
+## us, an industry: coalmine
+[title] Show details
+Industry
+Pottsville Coal Mine
+Industry · coal
+small
+Produces 2.5 carloads of coal a month. Steel mills buy coal.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## us, an industry: steelmill
+[title] Show details
+Industry
+Pittsburgh Steel Mill
+Mill · coal → steel
+small
+Turns coal into steel, which factories buy. With a station covering it, it uses up to 2.0 loads a month from coal mines in the same area, and every load of coal delivered by train becomes another load of steel.
+Deliver 12 loads of coal by train in a year to expand it. This year so far: 0 loads.
+## us, an industry: cattlefarm
+[title] Show details
+Industry
+Rochester Cattle Farm
+Industry · livestock
+small
+Produces 2.0 carloads of livestock a month. Stockyards buy livestock.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## us, an industry: factory
+[title] Show details
+Industry
+Pittsburgh Factory
+Mill · steel → goods
+small
+Turns steel into goods, which cities buy. With a station covering it, it uses up to 2.0 loads a month from steel mills in the same area, and every load of steel delivered by train becomes another load of goods.
+Deliver 12 loads of steel by train in a year to expand it. This year so far: 0 loads.
+## us, an industry: stockyard
+[title] Show details
+Industry
+Cincinnati Stockyard
+Mill · livestock → food
+small
+Turns livestock into food, which towns and cities buy. With a station covering it, it uses up to 2.0 loads a month from cattle farms in the same area, and every load of livestock delivered by train becomes another load of food.
+Deliver 12 loads of livestock by train in a year to expand it. This year so far: 0 loads.
+## us, an industry: papermill
+[title] Show details
+Industry
+Holyoke Paper Mill
+Mill · wood → paper
+small
+Turns wood into paper, which cities buy. With a station covering it, it uses up to 2.0 loads a month from forests in the same area, and every load of wood delivered by train becomes another load of paper.
+Deliver 12 loads of wood by train in a year to expand it. This year so far: 0 loads.
+## us, an industry: forest
+[title] Show details
+Industry
+Williamsport Forest
+Industry · wood
+small
+Produces 2.0 carloads of wood a month. Paper mills buy wood.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## us, an industry: port
+[title] Show details
+Industry
+Charleston Port
+Industry · cotton
+small
+Produces 2.5 carloads of cotton a month. Textile mills buy cotton.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## us, an industry: textilemill
+[title] Show details
+Industry
+Manchester Textile Mill
+Mill · cotton → textiles
+small
+Turns cotton into textiles, which towns and cities buy. With a station covering it, it uses up to 2.0 loads a month from ports in the same area, and every load of cotton delivered by train becomes another load of textiles.
+Deliver 12 loads of cotton by train in a year to expand it. This year so far: 0 loads.
+## us, an industry: oilwell
+[title] Show details
+Industry
+Titusville Oil Well
+Industry · oil
+small
+Produces 3.0 carloads of oil a month. Refineries buy oil.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## us, an industry: refinery
+[title] Show details
+Industry
+Pittsburgh Refinery
+Mill · oil → petroleum
+small
+Turns oil into petroleum, which cities buy. With a station covering it, it uses up to 2.0 loads a month from oil wells in the same area, and every load of oil delivered by train becomes another load of petroleum.
+Deliver 12 loads of oil by train in a year to expand it. This year so far: 0 loads.
+## us: Lay Track
+[title] Show details
+Tool
+Lay Track
+Click one of your stations or any of your track to set the railhead.
+Farmland $4k · woods $6k · hills $12k · mountains $25k per mile; bridges $40k. Trains turn at most 45° per mile, so a right angle takes two curves; branches must face the way trains will run.
+## us: Game
+Eastern United States
+Game
+January 1990
+## us: Back issues
+Back issues
+The Railway Gazette
+January 1990
+## nl: the bar and the panel
+January 1990
+[title] Pause
+[aria-label] Pause
+[title] Play
+[aria-label] Play
+[title] Fast
+[aria-label] Fast
+[title] Zoom out (−)
+−
+[title] Zoom in (+)
++
+[title] Save, load or start a game (G)
+Game
+[title] Help
+[aria-label] Help
+?
+[title] Your trains
+Trains
+[title] Finances (F)
+Finances
+[title] The news
+News
+[title] Survey (I)
+Survey
+I
+[title] Station (S)
+Station
+S
+[title] Lay Track (T)
+Lay Track
+T
+[title] Buy Train (B)
+Buy Train
+B
+[title] Remove Track (R)
+Remove Track
+R
+[title] Show details
+Tool
+Survey
+Cash
+ƒ99,858,350
+Click a town, industry, station or train for details. Drag to pan, scroll or pinch to zoom.
+Start with a station in a town, lay track to the next town, build a second station there and buy a train.
+## nl: the engines
+Locomotive
+[aria-label] Close
+×
+[aria-label] Planet, 2-2-0
+Planet
+2-2-0 · 20 mph · pulls 2 at speed
+ƒ20,000
+[aria-label] Patentee, 2-2-2
+Patentee
+2-2-2 · 28 mph · pulls 3 at speed
+ƒ28,000
+[aria-label] Iron Duke, 4-2-2
+Iron Duke
+4-2-2 · 45 mph · pulls 3 at speed
+ƒ45,000
+[aria-label] DX Goods, 0-6-0
+DX Goods
+0-6-0 · 30 mph · pulls 6 at speed
+ƒ45,000
+[aria-label] Stirling Single, 4-2-2
+Stirling Single
+4-2-2 · 55 mph · pulls 4 at speed
+ƒ60,000
+[aria-label] Gladstone, 0-4-2
+Gladstone
+0-4-2 · 50 mph · pulls 6 at speed
+ƒ70,000
+## nl: the wagons
+Stop 1, Amsterdam: add a wagon
+[aria-label] Close
+×
+[aria-label] Coal, loaded
+Coal
+[aria-label] Cotton, loaded
+Cotton
+[aria-label] Fertiliser, loaded
+P
+P
+P
+Fertiliser
+[aria-label] Food, loaded
+Food
+[aria-label] Goods, loaded
+Goods
+[aria-label] Grain, loaded
+Grain
+[aria-label] Jenever, loaded
+Jenever
+[aria-label] Livestock, loaded
+Livestock
+[aria-label] Mail, loaded
+Mail
+[aria-label] Nitrate, loaded
+Nitrate
+[aria-label] Passengers, loaded
+Passengers
+[aria-label] Peat, loaded
+Peat
+[aria-label] Steel, loaded
+Steel
+[aria-label] Textiles, loaded
+Textiles
+[aria-label] Wool, loaded
+Wool
+## nl: a station
+[title] Show details
+Depot
+Amsterdam
+Depot · opened December 1989
+Upgrade to Station · ƒ25,000
+reaches 7×7
+Supplies (carloads / month)
+Cotton
+2.5
+Nitrate
+2.0
+Passengers
+5.9
+Mail
+3.2
+Jenever
+2.0
+Accepts
+Passengers
+Mail
+Livestock
+Food
+Jenever
+Peat
+Textiles
+Goods
+Grain
+Fertiliser
+Waiting on the platform
+Cotton
+4
+Nitrate
+3
+Passengers
+7
+Mail
+4
+Jenever
+3
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+ƒ0
+Improvements
+[title] New trains are built here, and trains calling here are maintained.
+✓ Engine Shop
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+ƒ25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+ƒ50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+ƒ25,000
+Passengers arriving here pay 10% more.
+Hotel
+ƒ100,000
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+ƒ25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+ƒ25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+ƒ25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+ƒ50,000
+Trains load in half the time.
+## nl, an industry: coalmine
+[title] Show details
+Industry
+Kerkrade Coal Mine
+Industry · coal
+small
+Produces 2.5 carloads of coal a month. Steel mills buy coal.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## nl, an industry: steelmill
+[title] Show details
+Industry
+Emmerik Steel Mill
+Mill · coal → steel
+small
+Turns coal into steel, which factories buy. With a station covering it, it uses up to 2.0 loads a month from coal mines in the same area, and every load of coal delivered by train becomes another load of steel.
+Deliver 12 loads of coal by train in a year to expand it. This year so far: 0 loads.
+## nl, an industry: cattlefarm
+[title] Show details
+Industry
+Vlaardingen Cattle Farm
+Industry · livestock
+small
+Produces 2.0 carloads of livestock a month. Towns and cities buy livestock.
+Carry away half its yearly output to expand it; two idle years and it shrinks. Twelve loads of fertiliser delivered in a year expand it too. This year so far: 0 loads.
+## nl, an industry: factory
+[title] Show details
+Industry
+Amsterdam Factory
+Mill · steel → goods
+small
+Turns steel into goods, which cities buy. With a station covering it, it uses up to 2.0 loads a month from steel mills in the same area, and every load of steel delivered by train becomes another load of goods.
+Deliver 12 loads of steel by train in a year to expand it. This year so far: 0 loads.
+## nl, an industry: grainfarm
+[title] Show details
+Industry
+Usquert Grain Farm
+Industry · grain
+small
+Produces 2.0 carloads of grain a month. Distilleries buy grain.
+Carry away half its yearly output to expand it; two idle years and it shrinks. Twelve loads of fertiliser delivered in a year expand it too. This year so far: 0 loads.
+## nl, an industry: distillery
+[title] Show details
+Industry
+Schiedam Distillery
+Mill · grain → jenever
+small
+Turns grain into jenever, which towns and cities buy. With a station covering it, it uses up to 2.0 loads a month from grain farms in the same area, and every load of grain delivered by train becomes another load of jenever.
+Deliver 12 loads of grain by train in a year to expand it. This year so far: 0 loads.
+## nl, an industry: dairy
+[title] Show details
+Industry
+Sneek Dairy Farm
+Industry · food
+small
+Produces 2.0 carloads of food a month. Towns and cities buy food.
+Carry away half its yearly output to expand it; two idle years and it shrinks. Twelve loads of fertiliser delivered in a year expand it too. This year so far: 0 loads.
+## nl, an industry: port
+[title] Show details
+Industry
+Amsterdam Port
+Industry · cotton, nitrate
+small
+Produces 2.5 carloads of cotton a month, 2.0 carloads of nitrate a month. Textile mills buy cotton. Fertiliser works buy nitrate.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## nl, an industry: textilemill
+[title] Show details
+Industry
+Hengelo Textile Mill
+Mill · cotton, wool → textiles
+small
+Turns cotton and wool into textiles, which towns and cities buy. With a station covering it, it uses up to 2.0 loads a month from ports and sheep farms in the same area, and every load of cotton or wool delivered by train becomes another load of textiles.
+Deliver 12 loads of cotton or wool by train in a year to expand it. This year so far: 0 loads.
+## nl, an industry: sheepfarm
+[title] Show details
+Industry
+Texel Sheep Farm
+Industry · wool
+small
+Produces 2.0 carloads of wool a month. Textile mills buy wool.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## nl, an industry: peatbog
+[title] Show details
+Industry
+Veendam Peat Bog
+Industry · peat
+small
+Produces 2.5 carloads of peat a month. Towns and cities buy peat.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## nl, an industry: fertiliserworks
+[title] Show details
+Industry
+Antwerpen Fertiliser Works
+Mill · nitrate → fertiliser
+small
+Turns nitrate into fertiliser, which cattle farms, grain farms and dairy farms buy. With a station covering it, it uses up to 2.0 loads a month from ports in the same area, and every load of nitrate delivered by train becomes another load of fertiliser.
+Deliver 12 loads of nitrate by train in a year to expand it. This year so far: 0 loads.
+## nl: Lay Track
+[title] Show details
+Tool
+Lay Track
+Click one of your stations or any of your track to set the railhead.
+Farmland ƒ4k · woods ƒ6k · hills ƒ12k · mountains ƒ25k per mile; bridges ƒ40k. Trains turn at most 45° per mile, so a right angle takes two curves; branches must face the way trains will run.
+## nl: Game
+The Netherlands
+Game
+January 1990
+## nl: Back issues
+Back issues
+De Spoorweg-Courant
+January 1990
+## eu: the bar and the panel
+January 1990
+[title] Pause
+[aria-label] Pause
+[title] Play
+[aria-label] Play
+[title] Fast
+[aria-label] Fast
+[title] Zoom out (−)
+−
+[title] Zoom in (+)
++
+[title] Save, load or start a game (G)
+Game
+[title] Help
+[aria-label] Help
+?
+[title] Your trains
+Trains
+[title] Finances (F)
+Finances
+[title] The news
+News
+[title] Survey (I)
+Survey
+I
+[title] Station (S)
+Station
+S
+[title] Lay Track (T)
+Lay Track
+T
+[title] Buy Train (B)
+Buy Train
+B
+[title] Remove Track (R)
+Remove Track
+R
+[title] Show details
+Tool
+Survey
+Cash
+£99,877,300
+Click a town, industry, station or train for details. Drag to pan, scroll or pinch to zoom.
+Start with a station in a town, lay track to the next town, build a second station there and buy a train.
+## eu: the engines
+Locomotive
+[aria-label] Close
+×
+[aria-label] S 3, 4-4-0
+S 3
+4-4-0 · 56 mph · pulls 5 at speed
+£60,000
+[aria-label] de Glehn Atlantic, 4-4-2
+de Glehn Atlantic
+4-4-2 · 70 mph · pulls 5 at speed
+£75,000
+[aria-label] P 8, 4-6-0
+P 8
+4-6-0 · 62 mph · pulls 8 at speed
+£80,000
+[aria-label] S 3/6, 4-6-2
+S 3/6
+4-6-2 · 75 mph · pulls 8 at speed
+£95,000
+[aria-label] G 8.1, 0-8-0
+G 8.1
+0-8-0 · 34 mph · pulls 12 at speed
+£80,000
+[aria-label] Crocodile, C-C
+Crocodile
+C-C · 40 mph · pulls 14 at speed
+£120,000
+[aria-label] Class 01, 4-6-2
+Class 01
+4-6-2 · 80 mph · pulls 10 at speed
+£110,000
+[aria-label] Flying Hamburger, 2-car
+Flying Hamburger
+2-car · 100 mph · pulls 4 at speed
+£130,000
+[aria-label] Class 05, 4-6-4
+Class 05
+4-6-4 · 110 mph · pulls 9 at speed
+£140,000
+[aria-label] CC 7100, C-C
+CC 7100
+C-C · 100 mph · pulls 14 at speed
+£160,000
+[aria-label] V 200, B-B
+V 200
+B-B · 87 mph · pulls 12 at speed
+£150,000
+[aria-label] Class 103, C-C
+Class 103
+C-C · 125 mph · pulls 14 at speed
+£200,000
+[aria-label] TGV, Bo-Bo
+TGV
+Bo-Bo · 170 mph · pulls 12 at speed
+£300,000
+## eu: the wagons
+Stop 1, London: add a wagon
+[aria-label] Close
+×
+[aria-label] Beer, loaded
+Beer
+[aria-label] Chemicals, loaded
+Chemicals
+[aria-label] Coal, loaded
+Coal
+[aria-label] Fertiliser, loaded
+P
+P
+P
+Fertiliser
+[aria-label] Goods, loaded
+Goods
+[aria-label] Grapes, loaded
+Grapes
+[aria-label] Hops, loaded
+Hops
+[aria-label] Livestock, loaded
+Livestock
+[aria-label] Mail, loaded
+Mail
+[aria-label] Nitrate, loaded
+Nitrate
+[aria-label] Passengers, loaded
+Passengers
+[aria-label] Salt, loaded
+Salt
+[aria-label] Steel, loaded
+Steel
+[aria-label] Textiles, loaded
+Textiles
+[aria-label] Wine, loaded
+VIN
+VIN
+Wine
+[aria-label] Wool, loaded
+Wool
+## eu: a station
+[title] Show details
+Depot
+London
+Depot · opened December 1989
+Upgrade to Station · £25,000
+reaches 7×7
+Supplies (carloads / month)
+Passengers
+4.6
+Mail
+2.5
+Beer
+2.0
+Accepts
+Passengers
+Mail
+Livestock
+Wine
+Beer
+Textiles
+Goods
+Hops
+Chemicals
+Nitrate
+Fertiliser
+Waiting on the platform
+Passengers
+6
+Mail
+4
+Beer
+3
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£0
+Improvements
+[title] New trains are built here, and trains calling here are maintained.
+✓ Engine Shop
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+£25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+£50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+£25,000
+Passengers arriving here pay 10% more.
+Hotel
+£100,000
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+£25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+£25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+£25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+£50,000
+Trains load in half the time.
+## eu, an industry: coalmine
+[title] Show details
+Industry
+Cardiff Coal Mine
+Industry · coal
+small
+Produces 2.5 carloads of coal a month. Steel mills buy coal.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## eu, an industry: steelmill
+[title] Show details
+Industry
+Glasgow Steel Mill
+Mill · coal → steel
+small
+Turns coal into steel, which factories buy. With a station covering it, it uses up to 2.0 loads a month from coal mines in the same area, and every load of coal delivered by train becomes another load of steel.
+Deliver 12 loads of coal by train in a year to expand it. This year so far: 0 loads.
+## eu, an industry: cattlefarm
+[title] Show details
+Industry
+Vitebsk Cattle Farm
+Industry · livestock
+small
+Produces 2.0 carloads of livestock a month. Towns and cities buy livestock.
+Carry away half its yearly output to expand it; two idle years and it shrinks. Twelve loads of fertiliser delivered in a year expand it too. This year so far: 0 loads.
+## eu, an industry: factory
+[title] Show details
+Industry
+Paris Factory
+Mill · steel, chemicals → goods
+small
+Turns steel and chemicals into goods, which cities buy. With a station covering it, it uses up to 2.0 loads a month from steel mills and chemical works in the same area, and every load of steel or chemicals delivered by train becomes another load of goods.
+Deliver 12 loads of steel or chemicals by train in a year to expand it. This year so far: 0 loads.
+## eu, an industry: vineyard
+[title] Show details
+Industry
+Côte d’Or Vineyard
+Industry · grapes
+small
+Produces 2.0 carloads of grapes a month. Wineries buy grapes.
+Carry away half its yearly output to expand it; two idle years and it shrinks. Twelve loads of fertiliser delivered in a year expand it too. This year so far: 0 loads.
+## eu, an industry: winery
+[title] Show details
+Industry
+Bordeaux Winery
+Mill · grapes → wine
+small
+Turns grapes into wine, which towns and cities buy. With a station covering it, it uses up to 2.0 loads a month from vineyards in the same area, and every load of grapes delivered by train becomes another load of wine.
+Deliver 12 loads of grapes by train in a year to expand it. This year so far: 0 loads.
+## eu, an industry: hopgarden
+[title] Show details
+Industry
+Saaz Hop Garden
+Industry · hops
+small
+Produces 2.0 carloads of hops a month. Breweries buy hops.
+Carry away half its yearly output to expand it; two idle years and it shrinks. Twelve loads of fertiliser delivered in a year expand it too. This year so far: 0 loads.
+## eu, an industry: brewery
+[title] Show details
+Industry
+Pilsen Brewery
+Mill · hops → beer
+small
+Turns hops into beer, which towns and cities buy. With a station covering it, it uses up to 2.0 loads a month from hop gardens in the same area, and every load of hops delivered by train becomes another load of beer.
+Deliver 12 loads of hops by train in a year to expand it. This year so far: 0 loads.
+## eu, an industry: sheepfarm
+[title] Show details
+Industry
+Segovia Sheep Farm
+Industry · wool
+small
+Produces 2.0 carloads of wool a month. Textile mills buy wool.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## eu, an industry: textilemill
+[title] Show details
+Industry
+Ghent Textile Mill
+Mill · wool → textiles
+small
+Turns wool into textiles, which towns and cities buy. With a station covering it, it uses up to 2.0 loads a month from sheep farms in the same area, and every load of wool delivered by train becomes another load of textiles.
+Deliver 12 loads of wool by train in a year to expand it. This year so far: 0 loads.
+## eu, an industry: port
+[title] Show details
+Industry
+Hamburg Port
+Industry · nitrate
+small
+Produces 2.0 carloads of nitrate a month. Fertiliser works buy nitrate.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## eu, an industry: saltworks
+[title] Show details
+Industry
+Stassfurt Salt Works
+Industry · salt
+small
+Produces 2.5 carloads of salt a month. Chemical works buy salt.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## eu, an industry: chemicalworks
+[title] Show details
+Industry
+Ludwigshafen Chemical Works
+Mill · salt → chemicals
+small
+Turns salt into chemicals, which fertiliser works and factories buy. With a station covering it, it uses up to 2.0 loads a month from salt works in the same area, and every load of salt delivered by train becomes another load of chemicals.
+Deliver 12 loads of salt by train in a year to expand it. This year so far: 0 loads.
+## eu, an industry: fertiliserworks
+[title] Show details
+Industry
+Antwerp Fertiliser Works
+Mill · chemicals, nitrate → fertiliser
+small
+Turns chemicals and nitrate into fertiliser, which cattle farms, vineyards and hop gardens buy. With a station covering it, it uses up to 2.0 loads a month from ports and chemical works in the same area, and every load of chemicals or nitrate delivered by train becomes another load of fertiliser.
+Deliver 12 loads of chemicals or nitrate by train in a year to expand it. This year so far: 0 loads.
+## eu: Lay Track
+[title] Show details
+Tool
+Lay Track
+Click one of your stations or any of your track to set the railhead.
+Farmland £4k · woods £6k · hills £12k · mountains £25k per mile; bridges £40k. Trains turn at most 45° per mile, so a right angle takes two curves; branches must face the way trains will run.
+## eu: Game
+Europe
+Game
+January 1990
+## eu: Back issues
+Back issues
+The Continental Railway Journal
+January 1990
+## the Help, not to be had
+Help
+The help could not be loaded. It is kept beside the game and needs the connection the game came over; try again in a moment.
+## Game, in a browser that keeps nothing
+Great Britain
+Game
+January 1828
+Company
+[value] Trial & Error Railway
+(off) Save game
+Saved games
+Saving isn’t available in this browser.
+New game…
+Close
+## the title screen, on a phone
+[aria-label] Opening day on the line: a railroad magnate in a top hat laughs at us, a carnation in his buttonhole, one hand on his lapel and the other holding up two fat bundles of bank notes, in front of his steam train, flags on its engine and smoke rising from its chimney; townspeople cheer at the fence with their dog, in a valley in the morning with a town on one hill and a windmill on the other
+FIRST CLASS
+100
+100
+A tribute to Sid Meier’s Railroad Tycoon (1990)
+[aria-label] Magnate of the Iron Road
+Magnate
+of
+[aria-label] American, 4-4-0
+the Iron Road
+The age of steam is dawning. You have £1,000,000 in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities.
+[title] Help
+[aria-label] Help
+?
+Map
+Great Britain, 1828
+The real island, from Penzance to Inverness
+Eastern United States, 1830
+The real states, from Maine to Georgia, and the Great Lakes
+Europe, 1900
+Lisbon to Moscow, Sicily to Trondheim. Very large: best on a computer
+The Netherlands, 1839
+In detail, from Cadzand to Delfzijl, from Rottumeroog to Vaals; the Zuiderzee still open sea.
+Company
+[value] Albion & Wessex Junction Railway
+Choose the Station tool and build in a busy town.
+Lay Track from it to a neighbouring town and build a second station on your line.
+Buy a Train, choose its cars and route, and watch the revenue roll in.
+Begin
+## on a phone
+January 1828
+[title] Pause
+[aria-label] Pause
+[title] Play
+[aria-label] Play
+[title] Fast
+[aria-label] Fast
+[title] Zoom out (−)
+−
+[title] Zoom in (+)
++
+[title] Save, load or start a game (G)
+Game
+[title] Help
+[aria-label] Help
+?
+[aria-label] Toggle panel
+[title] Your trains
+Trains
+[title] Finances (F)
+Finances
+[title] The news
+News
+[title] Survey (I)
+Survey
+[title] Station (S)
+Station
+[title] Lay Track (T)
+Lay Track
+[title] Buy Train (B)
+Buy Train
+[title] Remove Track (R)
+Remove Track
+[title] Show details
+Tool
+Survey
+Cash
+£1,000,000
+Click a town, industry, station or train for details. Drag to pan, scroll or pinch to zoom.
+Start with a station in a town, lay track to the next town, build a second station there and buy a train.
+## by touch: a station, first tap
+Tap again to build a Depot for £25,000
+## by touch: a station, second tap
+Now lay track from your new station to the next town
+## by touch: a route
+Tap again to build for £22,400, or tap more squares to steer the route
+## by touch: a route steered
+Tap again to build for £34,400, or tap more squares to steer the route
+## by touch: a route cut back
+Cut back to this square: tap it again to build, or tap on to steer
+## by touch: a route built
+Track laid — £22,400
+## by touch: a route on
+Tap again to build for £83,600, or tap more squares to steer the route
+## by touch: no way there
+No buildable route that way — trains need gentle curves
+## by touch: track to tear up
+Tap again to tear up this track
+## on a phone, Remove Track
+[title] Show details
+Tool
+Remove Track
+Click a piece of track to tear it up. There is no salvage value.
+## the Help’s bar, on a phone
+[title] Back
+(off) ‹ Back
+[title] Table of contents
+Contents
+[aria-label] Search the Help
+[placeholder] Search the Help
+[title] Close
+[aria-label] Close the help
+×

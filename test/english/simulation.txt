@@ -1,0 +1,239 @@
+bond refused: The bankers will lend no more: a new bond would cost 9%
+buy shares refused: At least 10% of a railroad’s shares must stay outside its treasury
+buy shares refused: Not enough cash
+buy shares refused: There are no shares for sale
+engine refused: Not enough cash for a new engine
+engine refused: That locomotive is not yet available
+focus: City | Merthyr Tydfil
+focus: Depot | Scarborough
+focus: Industry | Edinburgh Coal Mine
+focus: Rival depot · Northern Counties Union | Manchester
+focus: Rival station · Pennine & Humber Railway | London
+focus: Rival terminal · Northern Counties Union | Leeds
+focus: Station | Oxford
+focus: Terminal | Gloucester
+focus: Terrain | Farmland
+focus: Terrain | Hills
+focus: Terrain | Lake
+focus: Terrain | Ocean
+focus: Terrain | Woods
+focus: Town | Swansea
+focus: Train | No. 1 Grasshopper
+focus: Village | Aberystwyth
+improvement refused: Burlington already has a Livestock Pens
+improvement refused: Czernowitz already has a Maintenance Shop
+improvement refused: Dendermonde already has a Cold Storage
+improvement refused: Dendermonde already has a Restaurant
+improvement refused: Exeter already has a Post Office
+improvement refused: Not enough cash
+improvement refused: Oxford already has a Engine Shop
+improvement refused: Oxford already has a Switching Yard
+improvement refused: Preston already has a Hotel
+improvement refused: Quebec Crossing already has a Goods Storage
+improvement refused: Unknown improvement
+name of a station: East Inverness
+name of a station: Fort William No. 12
+name of a station: Inverness Falls
+name of a station: Inverness Junction
+name of a station: Inverness Siding
+name of a station: Inverness Summit
+name of a station: Oxford
+name of a station: Quebec Crossing
+name of a station: Scarborough Depot
+name of a station: West Inverness
+name of a train: No. 1 Grasshopper
+name of a train: No. 1 Planet
+name of a train: No. 1 S 3
+name of a train: No. 2 de Glehn Atlantic
+name of an industry: 's-Hertogenbosch Grain Farm No. 2
+name of an industry: Cardiff Coal Mine
+name of an industry: Dover Cattle Farm No. 2
+name of an industry: Dumfries Cattle Farm
+name of an industry: Essen Steel Mill No. 2
+name of an industry: Fort William Sheep Farm
+name of an industry: Fort William Sheep Farm No. 2
+name of an industry: Heerenveen Dairy Farm No. 2
+name of an industry: Leiden Dairy Farm
+name of an industry: Merthyr Tydfil Steel Mill
+name of an industry: Nottingham Coal Mine No. 2
+name of an industry: Salisbury Forest
+name of an industry: Salisbury Forest No. 2
+name of an industry: Zutphen Grain Farm
+news (bankruptcy): January 1828 | Trial & Error Railway declares bankruptcy | The court cancels none of its bonds and its stock starts afresh. Until its debts are paid it may lay no new track, and new bonds will cost it more.
+news (bankruptcy): January 1839 | Trial & Error Railway declares bankruptcy | The court cancels half its bonds and its stock starts afresh. Until its debts are paid it may lay no new track, and new bonds will cost it more.
+news (board): December 1834 | Stockholders angry | Another bad year and they will throw the president of Trial & Error Railway out of office.
+news (economy): August 1831 | Prosperity: business is brisk | More freight and passengers are waiting at the stations. Building costs rise; money is cheap.
+news (economy): December 1834 | Normal times return | Trade steadies; freight, building costs and interest rates are back to their usual levels.
+news (economy): December 1839 | Financial panic! | Banks fail and shippers cut back: there is far less freight to carry. Land and labour come cheap, but money is dear.
+news (economy): January 1839 | Boom times! | The country is booming: freight is plentiful and money is cheap, but land and labour have never been dearer. Booms never last.
+news (economy): July 1832 | Recession: business slows | Factories and farms send less by rail. Building costs ease.
+news (engine): January 1830 | Now available: the Planet | A 2-2-0 of 20 miles an hour that draws 2 carriages at speed, to be had at any engine shop of your railroad for £20,000.
+news (engine): January 1834 | Now available: the Patentee | A 2-2-2 of 28 miles an hour that draws 3 carriages at speed, to be had at any engine shop of your railroad for £28,000.
+news (engine): January 1838 | Now available: the Norris | A 4-2-0 of 25 miles an hour that draws 3 carriages at speed, to be had at any engine shop of your railroad for $30,000.
+news (engine): January 1847 | Now available: the Iron Duke | A 4-2-2 of 45 miles an hour that draws 3 carriages at speed, to be had at any engine shop of your railroad for £45,000.
+news (engine): January 1847 | Now available: the Iron Duke | A 4-2-2 of 45 miles an hour that draws 3 carriages at speed, to be had at any engine shop of your railroad for ƒ45,000.
+news (engine): January 1848 | Now available: the American | A 4-4-0 of 35 miles an hour that draws 4 carriages at speed, to be had at any engine shop of your railroad for $40,000.
+news (engine): January 1858 | Now available: the DX Goods | A 0-6-0 of 30 miles an hour that draws 6 carriages at speed, to be had at any engine shop of your railroad for £45,000.
+news (engine): January 1870 | Now available: the Stirling Single | A 4-2-2 of 55 miles an hour that draws 4 carriages at speed, to be had at any engine shop of your railroad for £60,000.
+news (engine): January 1882 | Now available: the Gladstone | A 0-4-2 of 50 miles an hour that draws 6 carriages at speed, to be had at any engine shop of your railroad for £70,000.
+news (engine): January 1906 | Now available: the P 8 | A 4-6-0 of 62 miles an hour that draws 8 carriages at speed, to be had at any engine shop of your railroad for £80,000.
+news (first): February 1832 | First train arrives in Burlington! | Crowds cheer as the Grasshopper steams into town. Revenue: $0.
+news (first): February 1842 | First train arrives in Sittard! | Crowds cheer as the Planet steams into town. Revenue: ƒ0.
+news (first): September 1903 | First train arrives in Czernowitz! | Crowds cheer as the S 3 steams into town. Revenue: £0.
+news (growth): December 1839 | Maastricht grows into a town! | The railway has put the town on the map.
+news (growth): December 1841 | Groningen grows into a city! | The railway has put the town on the map.
+news (growth): December 1853 | Aken Coal Mine expands | Output rises to level 4 thanks to reliable rail service.
+news (growth): December 1853 | Hengelo Cattle Farm cuts back | Without rail service, output declines.
+news (growth): January 1859 | Oil struck in Pennsylvania! | 6 wells are drilled, and refineries open to make petroleum of their crude: new freight for the railroads.
+news (news): November 1828 | Northern Counties Union reaches Manchester
+news (over): December 1834 | President thrown out! | The stockholders of Trial & Error Railway, tired of a falling share price, have thrown you out of office.
+news (over): December 1842 | Trial & Error Railway has lost its last station! | Trial & Error Railway has lost its last station in a rate war: there is nothing left to run.
+news (over): March 1828 | Trial & Error Railway taken over! | Northern Counties Union has bought a majority of Trial & Error Railway's stock and taken it over.
+news (priority): April 1829 | Priority shipment: Coal for Oxford | A consignment of coal waits at Preston, to be rushed to Oxford. Any train of yours with a coal car that calls at Preston picks it up. Delivered now it pays £240,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): April 1831 | Priority shipment: Cotton for Exeter | A consignment of cotton waits at Preston, to be rushed to Exeter. Any train of yours with a cotton car that calls at Preston picks it up. Delivered now it pays £341,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): April 1833 | Priority shipment: Coal for Burlington | A consignment of coal waits at Quebec Crossing, to be rushed to Burlington. Any train of yours with a coal car that calls at Quebec Crossing picks it up. Delivered now it pays $290,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): August 1831 | Priority shipment: Food for Quebec Crossing | A consignment of food waits at Burlington, to be rushed to Quebec Crossing. Any train of yours with a food car that calls at Burlington picks it up. Delivered now it pays $290,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): August 1836 | Priority shipment: Steel for Quebec Crossing | A consignment of steel waits at Providence, to be rushed to Quebec Crossing. Any train of yours with a steel car that calls at Providence picks it up. Delivered now it pays $500,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): February 1829 | Priority shipment: Goods for Gloucester | A consignment of goods waits at Oxford, to be rushed to Gloucester. Any train of yours with a goods car that calls at Oxford picks it up. Delivered now it pays £100,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): February 1830 | Priority shipment: Hops for Preston | A consignment of hops waits at Oxford, to be rushed to Preston. Any train of yours with a hops car that calls at Oxford picks it up. Delivered now it pays £240,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): January 1830 | Priority shipment: Fertiliser for Preston | A consignment of fertiliser waits at Exeter, to be rushed to Preston. Any train of yours with a fertiliser car that calls at Exeter picks it up. Delivered now it pays £341,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Beer for Leiden | A consignment of beer waits at Haarlem, to be rushed to Leiden. Any train of yours with a beer car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Chemicals for Leiden | A consignment of chemicals waits at Haarlem, to be rushed to Leiden. Any train of yours with a chemicals car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Coal for Leiden | A consignment of coal waits at Haarlem, to be rushed to Leiden. Any train of yours with a coal car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Cotton for Leiden | A consignment of cotton waits at Haarlem, to be rushed to Leiden. Any train of yours with a cotton car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Food for Leiden | A consignment of food waits at Haarlem, to be rushed to Leiden. Any train of yours with a food car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Goods for Leiden | A consignment of goods waits at Haarlem, to be rushed to Leiden. Any train of yours with a goods car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Grapes for Leiden | A consignment of grapes waits at Haarlem, to be rushed to Leiden. Any train of yours with a grapes car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Hops for Leiden | A consignment of hops waits at Haarlem, to be rushed to Leiden. Any train of yours with a hops car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Jenever for Leiden | A consignment of jenever waits at Haarlem, to be rushed to Leiden. Any train of yours with a jenever car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Livestock for Leiden | A consignment of livestock waits at Haarlem, to be rushed to Leiden. Any train of yours with a livestock car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Mail for Leiden | A consignment of mail waits at Haarlem, to be rushed to Leiden. Any train of yours with a mail car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Nitrate for Leiden | A consignment of nitrate waits at Haarlem, to be rushed to Leiden. Any train of yours with a nitrate car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Oil for Leiden | A consignment of oil waits at Haarlem, to be rushed to Leiden. Any train of yours with a oil car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Paper for Leiden | A consignment of paper waits at Haarlem, to be rushed to Leiden. Any train of yours with a paper car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Passengers for Leiden | A consignment of passengers waits at Haarlem, to be rushed to Leiden. Any train of yours with a passengers car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Peat for Leiden | A consignment of peat waits at Haarlem, to be rushed to Leiden. Any train of yours with a peat car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Petroleum for Leiden | A consignment of petroleum waits at Haarlem, to be rushed to Leiden. Any train of yours with a petroleum car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Salt for Leiden | A consignment of salt waits at Haarlem, to be rushed to Leiden. Any train of yours with a salt car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Steel for Leiden | A consignment of steel waits at Haarlem, to be rushed to Leiden. Any train of yours with a steel car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Textiles for Leiden | A consignment of textiles waits at Haarlem, to be rushed to Leiden. Any train of yours with a textiles car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Wine for Leiden | A consignment of wine waits at Haarlem, to be rushed to Leiden. Any train of yours with a wine car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Wood for Leiden | A consignment of wood waits at Haarlem, to be rushed to Leiden. Any train of yours with a wood car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1839 | Priority shipment: Wool for Leiden | A consignment of wool waits at Haarlem, to be rushed to Leiden. Any train of yours with a wool car that calls at Haarlem picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): January 1843 | Priority shipment: Fertiliser for Assen | A consignment of fertiliser waits at Groningen, to be rushed to Assen. Any train of yours with a fertiliser car that calls at Groningen picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): July 1832 | Priority shipment: Livestock for Quebec Crossing | A consignment of livestock waits at Burlington, to be rushed to Quebec Crossing. Any train of yours with a livestock car that calls at Burlington picks it up. Delivered now it pays $290,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): July 1834 | Priority shipment: Goods for New York | A consignment of goods waits at Quebec Crossing, to be rushed to New York. Any train of yours with a goods car that calls at Quebec Crossing picks it up. Delivered now it pays $500,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): July 1836 | Priority shipment: Wood for New York | A consignment of wood waits at Burlington Depot, to be rushed to New York. Any train of yours with a wood car that calls at Burlington Depot picks it up. Delivered now it pays $393,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): June 1831 | Priority shipment: Mail for Quebec Crossing | A consignment of mail waits at Burlington, to be rushed to Quebec Crossing. Any train of yours with a mail car that calls at Burlington picks it up. Delivered now it pays $290,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): June 1831 | Priority shipment: Passengers for Preston | A consignment of passengers waits at Exeter, to be rushed to Preston. Any train of yours with a passengers car that calls at Exeter picks it up. Delivered now it pays £341,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): June 1834 | Priority shipment: Mail for Aberystwyth | A consignment of mail waits at Oxford, to be rushed to Aberystwyth. Any train of yours with a mail car that calls at Oxford picks it up. Delivered now it pays £180,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): June 1835 | Priority shipment: Passengers for New York | A consignment of passengers waits at Quebec Crossing, to be rushed to New York. Any train of yours with a passengers car that calls at Quebec Crossing picks it up. Delivered now it pays $500,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): March 1829 | Priority shipment: Livestock for Oxford | A consignment of livestock waits at Exeter, to be rushed to Oxford. Any train of yours with a livestock car that calls at Exeter picks it up. Delivered now it pays £166,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): March 1832 | Priority shipment: Textiles for Preston | A consignment of textiles waits at Oxford, to be rushed to Preston. Any train of yours with a textiles car that calls at Oxford picks it up. Delivered now it pays £240,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): March 1839 | Priority shipment: Grain for Groningen | A consignment of grain waits at Assen, to be rushed to Groningen. Any train of yours with a grain car that calls at Assen picks it up. Delivered now it pays ƒ100,000; the fee falls every month, and at ƒ20,000 the shipment is cancelled.
+news (priority): May 1832 | Priority shipment: Cotton for Quebec Crossing | A consignment of cotton waits at Burlington, to be rushed to Quebec Crossing. Any train of yours with a cotton car that calls at Burlington picks it up. Delivered now it pays $290,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): November 1832 | Priority shipment: Petroleum for Burlington | A consignment of petroleum waits at Quebec Crossing, to be rushed to Burlington. Any train of yours with a petroleum car that calls at Quebec Crossing picks it up. Delivered now it pays $290,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): November 1833 | Priority shipment: Oil for New York | A consignment of oil waits at Quebec Crossing, to be rushed to New York. Any train of yours with a oil car that calls at Quebec Crossing picks it up. Delivered now it pays $500,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): October 1831 | Priority shipment: Nitrate for Oxford | A consignment of nitrate waits at Preston, to be rushed to Oxford. Any train of yours with a nitrate car that calls at Preston picks it up. Delivered now it pays £240,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): October 1832 | Priority shipment: Paper for Burlington | A consignment of paper waits at Quebec Crossing, to be rushed to Burlington. Any train of yours with a paper car that calls at Quebec Crossing picks it up. Delivered now it pays $290,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): September 1831 | Priority shipment: Steel for Oxford | A consignment of steel waits at Exeter, to be rushed to Oxford. Any train of yours with a steel car that calls at Exeter picks it up. Delivered now it pays £166,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority): September 1831 | Priority shipment: Textiles for Quebec Crossing | A consignment of textiles waits at Burlington, to be rushed to Quebec Crossing. Any train of yours with a textiles car that calls at Burlington picks it up. Delivered now it pays $290,000; the fee falls every month, and at $20,000 the shipment is cancelled.
+news (priority): September 1833 | Priority shipment: Wool for Gloucester | A consignment of wool waits at Preston, to be rushed to Gloucester. Any train of yours with a wool car that calls at Preston picks it up. Delivered now it pays £212,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+news (priority-end): April 1904 | Priority shipment delivered! | No. 3 de Glehn Atlantic brings the mail into Czernowitz: £298,300.
+news (priority-end): February 1839 | Priority shipment cancelled | Leiden is no longer yours: the mail for Leiden cannot be delivered.
+news (priority-end): February 1839 | Priority shipment delivered! | No. 1 Planet brings the mail into Leiden: ƒ100,000.
+news (priority-end): February 1904 | Priority shipment delivered! | No. 1 S 3 brings the nitrate into Czernowitz: £269,216.
+news (priority-end): January 1839 | Priority shipment cancelled | The fertiliser for Leiden was not delivered in time.
+news (priority-end): January 1905 | Priority shipment delivered! | No. 4 S 3 brings the goods into Zhitomir: £283,385.
+news (priority-end): November 1834 | Priority shipment delivered! | No. 1 Grasshopper brings the cotton into Quebec Crossing: $428,688.
+news (priority-end): November 1841 | Priority shipment cancelled | The grain for Groningen was not delivered in time.
+news (ratewar): August 1832 | Rate war in Scarborough! | Trial & Error Railway has built into Northern Counties Union’s Scarborough. In a year the better-served railroad takes it; the loser’s track around it is torn up.
+news (ratewar): December 1835 | Trial & Error Railway wins the rate war in New York | Allegheny Central has been dissolved. Trial & Error Railway keeps New York.
+news (ratewar): January 1842 | The rate war in Maastricht is over | Maastricht belongs to Trial & Error Railway now.
+news (ratewar): January 1842 | The rate war in Maastricht is over | Maastricht has passed to Rhijnsche Spoorweg.
+news (ratewar): January 1842 | The rate war in Maastricht is over | Maastricht is Trial & Error Railway’s, with all of Hollandsche IJzeren Weg.
+news (ratewar): January 1842 | The rate war in Maastricht is over | Trial & Error Railway has no station left to fight it from.
+news (ratewar): January 1842 | The rate war in Maastricht is over | Trial & Error Railway now controls Hollandsche IJzeren Weg, so the two make peace; Maastricht stays Hollandsche IJzeren Weg’s.
+news (ratewar): January 1842 | Trial & Error Railway wins the rate war in Maastricht | Hollandsche IJzeren Weg has been dissolved. Maastricht passes to Trial & Error Railway.
+news (ratewar): July 1833 | Trial & Error Railway wins the rate war in Scarborough | Scarborough passes to Trial & Error Railway; Northern Counties Union’s track around it is torn up.
+news (ratewar): September 1833 | Northern Counties Union wins the rate war in Leeds | Northern Counties Union keeps Leeds; Western Valleys Railway’s track around it is torn up.
+news (report): December 1828 | Annual Report for 1828
+news (rival): December 1835 | Albion Midland Line dissolved | After years of a falling share price, Lord Ashcombe’s railroad has folded. Its track and stations are gone, and its stock is worthless.
+news (rival): January 1842 | Hollandsche IJzeren Weg dissolved | Hollandsche IJzeren Weg has lost its last station in a rate war. Its track and stations are gone, and its stock is worthless.
+news (rival): June 1828 | Northern Counties Union chartered in Leeds | Sir Edmund Marlow has founded a new railroad. Expect competition.
+news (split): December 1900 | Trial & Error Railway stock splits two for one | Its share price having passed 100 this year, each share is now two: 200,000 shares at half the price. Every holding is doubled; nothing is lost or gained.
+news (stock): December 1842 | Hollandsche IJzeren Weg stock splits two for one | Its share price having passed 100 this year, each share is now two: 200,000 shares at half the price. Every holding is doubled; nothing is lost or gained.
+news (takeover): January 1842 | Trial & Error Railway takes over Hollandsche IJzeren Weg! | Willem van der Hoeven hands over the keys to the railroad.
+news (threat): February 1828 | Takeover threat! | Northern Counties Union holds 41% of Trial & Error Railway's shares. A little more and it takes your railroad over, and with it your presidency. Buy back your own stock now.
+news (threat): January 1828 | Northern Counties Union buys into Trial & Error Railway | It now holds 26% of your shares. With more than half it would take your railroad over, and you would no longer be its president: the game would be over. Buying back your own stock keeps it out of their hands.
+news (warning): December 1842 | No. 1 Planet has lost its route | Give it a new route with “Change route & cars”.
+news (warning): March 1839 | No. 1 Planet cannot reach Leiden | The line is not connected.
+operate refused: Assen is yours already
+operate refused: Hollandsche IJzeren Weg attempts to build to Vlissingen, but cannot find a way
+operate refused: Hollandsche IJzeren Weg cannot spare that much
+operate refused: Hollandsche IJzeren Weg does not serve Groningen
+operate refused: Hollandsche IJzeren Weg has no bonds to buy back
+operate refused: Hollandsche IJzeren Weg has too little cash
+operate refused: Hollandsche IJzeren Weg has too little cash to build that link: it needs ƒ42,000 and has ƒ0
+operate refused: Hollandsche IJzeren Weg has too little cash to build to Hulst: it needs ƒ114,600 and has ƒ1,000
+operate refused: Not enough cash
+operate refused: Sluis and Eeklo are linked well already
+operate refused: Unknown order
+operate refused: You do not control Northern Counties Union
+operate refused: You do not control that railroad
+over: Northern Counties Union has bought a majority of Trial & Error Railway's stock and taken it over. | Taken over by Northern Counties Union
+over: The stockholders of Trial & Error Railway, tired of a falling share price, have thrown you out of office. | Thrown out by the stockholders
+over: Trial & Error Railway has lost its last station in a rate war: there is nothing left to run. | Lost its last station
+refit refused: Choose 2–9 stops
+refit refused: Not enough cash for the new cars
+refit refused: Your trains can only call at your own stations
+rename refused: A train needs a name
+repay refused: No bonds outstanding
+repay refused: Not enough cash to repay a bond
+retire refused: No such train
+route refused: A train cannot call at the same station twice in a row
+route refused: Choose 2–9 stops
+route refused: No need to end at Haarlem: after the last stop the train goes back to the first by itself
+sell shares refused: You do not hold enough shares
+station refused: An industry occupies this site
+station refused: Cannot build on water
+station refused: Inside the area of Leicester, a competitor’s station
+station refused: Not enough cash
+station refused: Off the map
+station refused: Stations must be built on your track
+station refused: There is already a station here
+station refused: Too close to another station
+takeover refused: No such railroad
+takeover refused: You need a majority of Northern Counties Union's stock
+tear up refused: No track here
+tear up refused: Stations cannot be demolished
+tear up refused: That track is not yours
+tender refused: Nothing to tender for
+tender refused: There are still shares for sale to the public
+track refused: Having lost the rate war over Maastricht, you may try again only after 18 months: from June 1844
+track refused: Hollandsche IJzeren Weg is under your control
+track refused: No route there
+track refused: Not enough cash
+track refused: Since the bankruptcy, no new track until every bond is repaid and there is cash in hand
+track refused: There is already a rate war over Maastricht
+track refused: Track must start from your railway
+track refused: You control Hollandsche IJzeren Weg: no rate war against yourself
+track step refused: Cannot build there
+track step refused: Not enough cash
+track step refused: Too sharp a corner — trains turn at most 45° per mile
+track step refused: Track must start from your railway
+track step refused: You cannot cross a competitor’s track
+track step refused: You cannot join a competitor’s track
+train refused: A train pulls at most 8 cars
+train refused: Choose 2–9 stops
+train refused: No engine shop is connected to Haarlem: build one on its line
+train refused: Not enough cash
+train refused: That locomotive is not yet available
+train refused: The first stop must say which wagons the train has
+train refused: Your trains can only call at your own stations
+upgrade refused: Not enough cash
+upgrade refused: Oxford is already a Terminal
+saved game refused: Unknown save format
+saved game refused: Saved by an older version of the game, too old to load
+saved game refused: Not a saved game
+saved game refused: That is not a Magnate of the Iron Road save file

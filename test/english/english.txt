@@ -1,0 +1,1155 @@
+## the title screen
+[aria-label] Opening day on the line: a railroad magnate in a top hat laughs at us, a carnation in his buttonhole, one hand on his lapel and the other holding up two fat bundles of bank notes, in front of his steam train, flags on its engine and smoke rising from its chimney; townspeople cheer at the fence with their dog, in a valley in the morning with a town on one hill and a windmill on the other
+FIRST CLASS
+100
+100
+A tribute to Sid Meier’s Railroad Tycoon (1990)
+[aria-label] Magnate of the Iron Road
+Magnate
+of
+[aria-label] American, 4-4-0
+the Iron Road
+The age of steam is dawning. You have £1,000,000 in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities.
+[title] Help
+[aria-label] Help
+?
+Map
+Great Britain, 1828
+The real island, from Penzance to Inverness
+Eastern United States, 1830
+The real states, from Maine to Georgia, and the Great Lakes
+Europe, 1900
+Lisbon to Moscow, Sicily to Trondheim. Very large: best on a computer
+The Netherlands, 1839
+In detail, from Cadzand to Delfzijl, from Rottumeroog to Vaals; the Zuiderzee still open sea.
+Company
+[value] Albion & Wessex Junction Railway
+Choose the Station tool and build in a busy town.
+Lay Track from it to a neighbouring town and build a second station on your line.
+Buy a Train, choose its cars and route, and watch the revenue roll in.
+Begin
+## the title screen: us chosen
+A tribute to Sid Meier’s Railroad Tycoon (1990)
+The age of steam is dawning. You have $1,000,000 in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities.
+[title] Help
+[aria-label] Help
+?
+Company
+[value] Delaware Mountain Railroad
+## the title screen: eu chosen
+A tribute to Sid Meier’s Railroad Tycoon (1990)
+The age of steam is dawning. You have £1,000,000 in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities.
+[title] Help
+[aria-label] Help
+?
+Company
+[value] Hanseatic Eastern Railway
+## the title screen: nl chosen
+A tribute to Sid Meier’s Railroad Tycoon (1990)
+The age of steam is dawning. You have ƒ1,000,000 in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities.
+[title] Help
+[aria-label] Help
+?
+Company
+[value] Noordelijke Spoorweg-Maatschappij
+## the title screen: gb chosen
+A tribute to Sid Meier’s Railroad Tycoon (1990)
+The age of steam is dawning. You have £1,000,000 in capital, half of it borrowed. Connect the towns, haul their mail and passengers, carry coal to the mills and livestock to the cities.
+[title] Help
+[aria-label] Help
+?
+Company
+[value] Albion & Wessex Junction Railway
+## the page’s name
+Magnate of the Iron Road — a Railroad Tycoon tribute
+## the loading screen
+Surveying the land… #%
+Surveying the land…
+## the first day
+[aria-label] Magnate of the Iron Road
+Magnate
+of
+the Iron Road
+January 1828
+[title] Pause
+[aria-label] Pause
+[title] Play
+[aria-label] Play
+[title] Fast
+[aria-label] Fast
+[title] Zoom out (−)
+−
+[title] Zoom in (+)
++
+[title] Save, load or start a game (G)
+Game
+[title] Help
+[aria-label] Help
+?
+[title] Your trains
+Trains
+[title] Finances (F)
+Finances
+[title] The news
+News
+[title] Survey (I)
+Survey
+I
+[title] Station (S)
+Station
+S
+[title] Lay Track (T)
+Lay Track
+T
+[title] Buy Train (B)
+Buy Train
+B
+[title] Remove Track (R)
+Remove Track
+R
+[title] Show details
+Tool
+Survey
+Cash
+£1,000,000
+Click a town, industry, station or train for details. Drag to pan, scroll or pinch to zoom.
+Start with a station in a town, lay track to the next town, build a second station there and buy a train.
+## Back issues, none yet
+Back issues
+The Railway Times
+January 1828
+[title] Help
+[aria-label] Help
+?
+[title] Close
+[aria-label] Close
+×
+No news yet.
+Close
+## Lay Track, no station yet
+[title] Show details
+Tool
+Lay Track
+Click one of your stations or any of your track to set the railhead.
+Farmland £4k · woods £6k · hills £12k · mountains £25k per mile; bridges £40k. Trains turn at most 45° per mile, so a right angle takes two curves; branches must face the way trains will run.
+## Lay Track, no station yet: a click
+Build your first station in a town, then lay track from it
+## Station, at sea
+[title] Show details
+Tool · £25,000
+New Station
+Every station opens as a Depot collecting from a 5×5 area; upgrade it to a Station or Terminal later to reach further. Your first one can go anywhere — pick a busy town.
+Cannot build on water
+Would supply / month
+nothing
+Would accept
+nothing
+## Station, over a town
+[title] Show details
+Tool · £25,000
+New Station
+Every station opens as a Depot collecting from a 5×5 area; upgrade it to a Station or Terminal later to reach further. Your first one can go anywhere — pick a busy town.
+Would supply / month
+Salt
+0.5
+Passengers
+6.6
+Mail
+3.6
+Livestock
+2.0
+Chemicals
+2.0
+Would accept
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Salt
+Fertiliser
+## the first station built
+Now lay track from your new station to the next town
+## Lay Track, from the first station
+[title] Show details
+Tool
+Lay Track
+Railhead set — click or tap anywhere to survey a route and build it. The surveyor keeps routes short and straight, follows your own line where it helps and forks off it smoothly. For a loop or a line of your own choosing, lay it in short pieces; on a touch screen, tap squares on the way to steer the route through them, then tap the last one again to build it all.
+Numpad 1–9 lays one segment at a time, the classic way. Esc or right-click lifts the railhead.
+Lift railhead
+Farmland £4k · woods £6k · hills £12k · mountains £25k per mile; bridges £40k. Trains turn at most 45° per mile, so a right angle takes two curves; branches must face the way trains will run.
+## Lay Track, a route surveyed
+[title] Show details
+Tool
+Lay Track
+Railhead set — click or tap anywhere to survey a route and build it. The surveyor keeps routes short and straight, follows your own line where it helps and forks off it smoothly. For a loop or a line of your own choosing, lay it in short pieces; on a touch screen, tap squares on the way to steer the route through them, then tap the last one again to build it all.
+£46,800
+Numpad 1–9 lays one segment at a time, the classic way. Esc or right-click lifts the railhead.
+Lift railhead
+Farmland £4k · woods £6k · hills £12k · mountains £25k per mile; bridges £40k. Trains turn at most 45° per mile, so a right angle takes two curves; branches must face the way trains will run.
+## Lay Track, too dear
+Not enough cash: this track costs £46,800, you have £20,000
+## Lay Track, laid
+Track laid — £46,800
+## Lay Track, no way there
+No buildable route there — remember trains need gentle curves to join a line
+## Lay Track, along your own
+Already connected: carry on from here
+## Lay Track, a step by numpad
+## Lay Track, the railhead lifted
+[title] Show details
+Tool
+Lay Track
+Click one of your stations or any of your track to set the railhead.
+Farmland £4k · woods £6k · hills £12k · mountains £25k per mile; bridges £40k. Trains turn at most 45° per mile, so a right angle takes two curves; branches must face the way trains will run.
+## Lay Track, not from your line
+Start from one of your stations or your existing line
+## Buy Train with one station
+You need at least two connected stations first
+## Station, too dear
+Not enough cash: a Depot costs £25,000, you have £100
+## Station, too dear
+[title] Show details
+Tool · £25,000
+New Station
+Every station opens as a Depot collecting from a 5×5 area; upgrade it to a Station or Terminal later to reach further. Must be built on your track.
+Not enough cash: a Depot costs £25,000, you have £100
+Would supply / month
+Passengers
+5.9
+Mail
+3.2
+Would accept
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+## Station, off your line
+Stations must be built on your track
+## the second station built
+Manchester depot opened
+## the second station in focus
+[title] Show details
+Depot
+Manchester
+Depot · opened January 1828
+Upgrade to Station · £25,000
+reaches 7×7
+Supplies (carloads / month)
+Passengers
+5.9
+Mail
+3.2
+Accepts
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Waiting on the platform
+Passengers
+2
+Mail
+2
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£0
+Improvements
+Engine Shop
+£100,000
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+£25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+£50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+£25,000
+Passengers arriving here pay 10% more.
+Hotel
+£100,000
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+£25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+£25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+£25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+£50,000
+Trains load in half the time.
+## Remove Track
+[title] Show details
+Tool
+Remove Track
+Click a piece of track to tear it up. There is no salvage value.
+## Remove Track, none there
+No track here
+## Remove Track, a station there
+Stations cannot be demolished
+## Survey, the sea in focus
+[title] Show details
+Terrain
+Ocean
+Ocean
+## Trains, none yet
+Rolling stock
+Trains
+January 1828
+No trains yet. Connect two stations, then Buy Train.
+Close
+## Buy a Train
+Buy a Train
+Locomotive
+Locomotion No. 1▾
+£18,000
+0-4-0 · 15 mph · pulls 2 at speed
+Route and wagons 2–9 stops · the wagons it leaves each stop with
+Add stop▾
+Add the stations in the order the train should call; a station may come more than once.
+Price £18,000 engine £18,000 + 0 cars at £5,000
+Close
+(off) Buy train
+## Buy a Train: one stop
+Buy a Train
+Locomotive
+Locomotion No. 1▾
+£18,000
+0-4-0 · 15 mph · pulls 2 at speed
+Route and wagons 2–9 stops · the wagons it leaves each stop with
+[title] Drag to move this stop
+[aria-label] Stop 1: drag to move it
+1
+Sheffield▾
+[title] Remove this stop
+[aria-label] Remove stop 1, Sheffield
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 1
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+[aria-label] Add a wagon at stop 1
+Add wagon▾
+Add stop▾
+Add the next stop.
+The train needs 3 wagons: 2 passengers, 1 mail
+Built at the engine shop in Liverpool, then runs to Sheffield.
+Price £33,000 engine £18,000 + 3 cars at £5,000
+Close
+(off) Buy train
+## Buy a Train: two stops
+Buy a Train
+Locomotive
+Locomotion No. 1▾
+£18,000
+0-4-0 · 15 mph · pulls 2 at speed
+Route and wagons 2–9 stops · the wagons it leaves each stop with
+[title] Drag to move this stop
+[aria-label] Stop 1: drag to move it
+1
+Liverpool▾
+[title] Remove this stop
+[aria-label] Remove stop 1, Liverpool
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 1
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+[aria-label] Add a wagon at stop 1
+Add wagon▾
+[title] Drag to move this stop
+[aria-label] Stop 2: drag to move it
+2
+Manchester▾
+[title] Remove this stop
+[aria-label] Remove stop 2, Manchester
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 2
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+[aria-label] Add a wagon at stop 2
+Add wagon▾
+Add stop▾
+back to Liverpool
+The train needs 3 wagons: 2 passengers, 1 mail
+Built at the engine shop in Liverpool.
+Price £33,000 engine £18,000 + 3 cars at £5,000
+Close
+Buy train
+## Buy a Train: the engines
+Locomotive
+[aria-label] Close
+×
+[aria-label] Locomotion No. 1, 0-4-0
+Locomotion No. 1
+0-4-0 · 15 mph · pulls 2 at speed
+£18,000
+## Buy a Train: a stop to add
+Stop 3: add a station
+[aria-label] Close
+×
+[placeholder] Find a station…
+Leeds
+Liverpool
+stop 1
+Manchester
+stop 2
+Sheffield
+## Buy a Train: a stop’s station
+Stop 2: a station
+[aria-label] Close
+×
+[placeholder] Find a station…
+— no station —
+Leeds
+Liverpool
+stop 1
+Manchester
+stop 2
+Sheffield
+## Buy a Train: the wagons
+Stop 2, Manchester: add a wagon
+[aria-label] Close
+×
+[aria-label] Beer, loaded
+Beer
+[aria-label] Chemicals, loaded
+Chemicals
+[aria-label] Coal, loaded
+Coal
+[aria-label] Cotton, loaded
+Cotton
+[aria-label] Fertiliser, loaded
+P
+P
+P
+Fertiliser
+[aria-label] Goods, loaded
+Goods
+[aria-label] Hops, loaded
+Hops
+[aria-label] Livestock, loaded
+Livestock
+[aria-label] Mail, loaded
+Mail
+Manchester → Liverpool
+[aria-label] Nitrate, loaded
+Nitrate
+[aria-label] Passengers, loaded
+Passengers
+Manchester → Liverpool
+[aria-label] Salt, loaded
+Salt
+[aria-label] Steel, loaded
+Steel
+[aria-label] Textiles, loaded
+Textiles
+Manchester → Liverpool
+[aria-label] Wool, loaded
+Wool
+## Buy a Train: a wagon more
+Buy a Train
+Locomotive
+Locomotion No. 1▾
+£18,000
+0-4-0 · 15 mph · pulls 2 at speed
+Route and wagons 2–9 stops · the wagons it leaves each stop with
+[title] Drag to move this stop
+[aria-label] Stop 1: drag to move it
+1
+Liverpool▾
+[title] Remove this stop
+[aria-label] Remove stop 1, Liverpool
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 1
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+[aria-label] Add a wagon at stop 1
+Add wagon▾
+[title] Drag to move this stop
+[aria-label] Stop 2: drag to move it
+2
+Manchester▾
+[title] Remove this stop
+[aria-label] Remove stop 2, Manchester
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 2
+[aria-label] Coal, empty
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+[aria-label] Add a wagon at stop 2
+Add wagon▾
+Add stop▾
+back to Liverpool
+The train needs 4 wagons: 2 passengers, 1 coal, 1 mail
+Built at the engine shop in Liverpool.
+Price £38,000 engine £18,000 + 4 cars at £5,000
+Close
+Buy train
+## Buy a Train: a wagon tapped
+Coal
+[title] Take off this coal wagon
+[aria-label] Take off this coal wagon
+×
+## Buy a Train: its engine tapped
+Locomotion No. 1 11 mph
+## Buy a Train: three stops
+Buy a Train
+Locomotive
+Locomotion No. 1▾
+£18,000
+0-4-0 · 15 mph · pulls 2 at speed
+Route and wagons 2–9 stops · the wagons it leaves each stop with
+[title] Drag to move this stop
+[aria-label] Stop 1: drag to move it
+1
+Liverpool▾
+[title] Remove this stop
+[aria-label] Remove stop 1, Liverpool
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 1
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+[aria-label] Add a wagon at stop 1
+Add wagon▾
+[title] Drag to move this stop
+[aria-label] Stop 2: drag to move it
+2
+Manchester▾
+[title] Remove this stop
+[aria-label] Remove stop 2, Manchester
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 2
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+[title] Drag to move this stop
+[aria-label] Stop 3: drag to move it
+3
+Leeds▾
+[title] Remove this stop
+[aria-label] Remove stop 3, Leeds
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 3
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+Add stop▾
+back to Liverpool
+The train needs 8 wagons: 6 mail, 2 passengers
+Built at the engine shop in Liverpool.
+Price £58,000 engine £18,000 + 8 cars at £5,000
+Close
+Buy train
+## Buy a Train: a wagon dragged out
+[aria-label] Mail, empty
+Release to take off
+## Buy a Train: a stop dragged out
+Release to remove
+## Buy a Train: a stop removed
+Buy a Train
+Locomotive
+Locomotion No. 1▾
+£18,000
+0-4-0 · 15 mph · pulls 2 at speed
+Route and wagons 2–9 stops · the wagons it leaves each stop with
+[title] Drag to move this stop
+[aria-label] Stop 1: drag to move it
+1
+Liverpool▾
+[title] Remove this stop
+[aria-label] Remove stop 1, Liverpool
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 1
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+[aria-label] Add a wagon at stop 1
+Add wagon▾
+[title] Drag to move this stop
+[aria-label] Stop 2: drag to move it
+2
+Leeds▾
+[title] Remove this stop
+[aria-label] Remove stop 2, Leeds
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 2
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Passengers, empty
+[aria-label] Passengers, empty
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+Add stop▾
+back to Liverpool
+The train needs 8 wagons: 6 mail, 2 passengers
+Stop 2, Manchester, removed
+Undo
+Built at the engine shop in Liverpool.
+Price £58,000 engine £18,000 + 8 cars at £5,000
+Close
+Buy train
+## Buy a Train: no engine shop
+No engine shop is connected to Liverpool: build one on its line.
+## Buy a Train: too dear
+Price £58,000 engine £18,000 + 8 cars at £5,000
+Not enough cash: you have £1,000
+Close
+(off) Buy train
+## a train bought
+No. 1 Locomotion No. 1 enters service
+## a new train in focus
+[title] Show details
+Train
+No. 1 Locomotion No. 1
+Liverpool → Manchester → Leeds
+0-4-0 Locomotion No. 1 · 15 mph
+Change route & cars
+Route
+Liverpool
+Manchester
+Leeds
+Loading at Liverpool
+[title] Mail
+[title] Passengers
+[title] Passengers
+Load 0 of 3 wagons full · 0%
+Mail
+0/1 · 0%
+Passengers
+0/2 · 0%
+This year
+£0
+Lifetime
+£0
+Last trip
+£0
+Maintenance a year
+−£6,500
+Last year, after maintenance
+—
+Engine age
+0 yrs
+## a train leaving its engine shop
+[title] Show details
+Train
+No. 1 Locomotion No. 1
+Liverpool → Manchester → Leeds
+0-4-0 Locomotion No. 1 · 15 mph
+Change route & cars
+Route
+Liverpool
+Manchester
+Leeds
+Leaving the engine shop at Leeds
+[title] Mail
+[title] Passengers
+[title] Passengers
+Load 0 of 3 wagons full · 0%
+Mail
+0/1 · 0%
+Passengers
+0/2 · 0%
+This year
+£0
+Lifetime
+£0
+Last trip
+£0
+Maintenance a year
+−£6,500
+Last year, after maintenance
+—
+Engine age
+0 yrs
+## Trains
+Rolling stock
+Trains
+January 1828
+[aria-label] Find trains by name, or by a station on their route
+[placeholder] Train or station
+[aria-label] Only trains calling at a station
+Any station▾
+Train & route
+This year
+Upkeep a year
+Age
+No. 1 Locomotion No. 1
+[aria-label] Locomotion No. 1 with Mail, Passengers and Passengers
+[aria-label] Passengers, loaded
+[aria-label] Passengers, loaded
+[aria-label] Mail, loaded
+[aria-label] Locomotion No. 1, 0-4-0
+Liverpool → Manchester → Leeds
+En route to Manchester
+Change route & cars
+[data-label] This year
+£0
+[data-label] Upkeep a year
+−£6,500
+[data-label] Age
+0 yrs
+No. 2 Locomotion No. 1
+[aria-label] Locomotion No. 1 with Coal and Coal
+[aria-label] Coal, empty
+[aria-label] Coal, empty
+[aria-label] Locomotion No. 1, 0-4-0
+Sheffield → Leeds
+En route to Sheffield
+Change route & cars
+[data-label] This year
+£0
+[data-label] Upkeep a year
+−£3,500
+[data-label] Age
+0 yrs
+No. 3 Locomotion No. 1
+[aria-label] Locomotion No. 1
+[aria-label] Locomotion No. 1, 0-4-0
+Liverpool → Manchester
+En route to Manchester
+Change route & cars
+[data-label] This year
+£0
+[data-label] Upkeep a year
+−£2,500
+[data-label] Age
+0 yrs
+Upkeep in red: last year this train cost more to keep than it earned.
+Close
+## Trains: the stations to choose from
+Trains calling at
+[aria-label] Close
+×
+[placeholder] Find a station…
+— any station —
+Leeds
+Liverpool
+Manchester
+Sheffield
+## Trains: none matching
+Rolling stock
+Trains
+January 1828
+[aria-label] Find trains by name, or by a station on their route
+[placeholder] Train or station
+[value] zzz
+[title] Clear
+[aria-label] Clear the text
+×
+[aria-label] Only trains calling at a station
+Liverpool▾
+[title] Clear
+[aria-label] Any station again
+×
+Train & route
+This year
+Upkeep a year
+Age
+No train matches this.
+Upkeep in red: last year this train cost more to keep than it earned.
+Close
+## a train in focus, on its way
+[title] Show details
+Train
+No. 1 Locomotion No. 1
+Liverpool → Manchester → Leeds
+0-4-0 Locomotion No. 1 · 15 mph
+Change route & cars
+Route
+Liverpool
+Manchester
+Leeds
+En route to Leeds
+[title] Mail (loaded)
+[title] Passengers (loaded)
+[title] Passengers (loaded)
+[title] Mail (loaded)
+[title] Mail
+[title] Mail
+[title] Mail
+Load 4 of 7 wagons full · 57%
+Mail
+2/5 · 40%
+Passengers
+2/2 · 100%
+This year
+£2,050
+Lifetime
+£2,050
+Last trip
+£2,050
+Maintenance a year
+−£6,500
+Last year, after maintenance
+—
+Engine age
+0 yrs
+## a train in focus, another
+[title] Show details
+Train
+No. 2 Locomotion No. 1
+Sheffield → Leeds
+0-4-0 Locomotion No. 1 · 15 mph
+Change route & cars
+Route
+Sheffield
+Leeds
+En route to Sheffield
+[title] Coal
+[title] Coal
+Load 0 of 2 wagons full · 0%
+Coal
+0/2 · 0%
+This year
+£0
+Lifetime
+£0
+Last trip
+£0
+Maintenance a year
+−£3,500
+Last year, after maintenance
+—
+Engine age
+0 yrs
+No stop on its route has an engine or maintenance shop: it pays full maintenance and wears out twice as fast.
+## a train in focus, without wagons
+[title] Show details
+Train
+No. 3 Locomotion No. 1
+Liverpool → Manchester
+0-4-0 Locomotion No. 1 · 15 mph
+Change route & cars
+Route
+Liverpool
+Manchester
+En route to Liverpool
+Load 0 of 0 wagons full · 0%
+This year
+£0
+Lifetime
+£0
+Last trip
+£0
+Maintenance a year
+−£2,500
+Last year, after maintenance
+—
+Engine age
+0 yrs
+## a train’s view in a dialog
+No. 3 Locomotion No. 1
+Liverpool → Manchester
+0-4-0 Locomotion No. 1 · 15 mph
+Change route & cars
+Route
+Liverpool
+Manchester
+En route to Liverpool
+Load 0 of 0 wagons full · 0%
+This year
+£0
+Lifetime
+£0
+Last trip
+£0
+Maintenance a year
+−£2,500
+Last year, after maintenance
+—
+Engine age
+0 yrs
+Close
+## Refit
+Refit
+Name
+[value] No. 3 Locomotion No. 1
+Retire this train
+Locomotive
+Locomotion No. 1▾
+0-4-0 · 15 mph · pulls 2 at speed · 0 years old
+Route and wagons 2–9 stops · the wagons it leaves each stop with
+[title] Drag to move this stop
+[aria-label] Stop 1: drag to move it
+1
+Liverpool▾
+[title] Remove this stop
+[aria-label] Remove stop 1, Liverpool
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 1
+[aria-label] Locomotion No. 1, 0-4-0
+No wagons: the engine runs on its own
+[aria-label] Add a wagon at stop 1
+Add wagon▾
+[title] Drag to move this stop
+[aria-label] Stop 2: drag to move it
+2
+Manchester▾
+[title] Remove this stop
+[aria-label] Remove stop 2, Manchester
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 2
+[aria-label] Locomotion No. 1, 0-4-0
+No wagons: the engine runs on its own
+[aria-label] Add a wagon at stop 2
+Add wagon▾
+Add stop▾
+back to Liverpool
+The train owns 0 wagons
+Heading for
+Liverpool▾
+No new engine or cars: the refit is free
+Close
+Apply
+## Refit: where to next
+Head for
+[aria-label] Close
+×
+1
+Liverpool
+2
+Manchester
+## Refit: the engines
+Fit a new engine
+[aria-label] Close
+×
+[aria-label] Locomotion No. 1, 0-4-0
+Keep the old engine
+Locomotion No. 1, 0 years old
+[aria-label] Locomotion No. 1, 0-4-0
+Locomotion No. 1
+0-4-0 · 15 mph · pulls 2 at speed
+£18,000
+## Refit: a new engine
+Refit
+Name
+[value] No. 3 Locomotion No. 1
+Retire this train
+Locomotive
+Locomotion No. 1▾
+£18,000
+0-4-0 · 15 mph · pulls 2 at speed
+Route and wagons 2–9 stops · the wagons it leaves each stop with
+[title] Drag to move this stop
+[aria-label] Stop 1: drag to move it
+1
+Liverpool▾
+[title] Remove this stop
+[aria-label] Remove stop 1, Liverpool
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 1
+[aria-label] Locomotion No. 1, 0-4-0
+No wagons: the engine runs on its own
+[aria-label] Add a wagon at stop 1
+Add wagon▾
+[title] Drag to move this stop
+[aria-label] Stop 2: drag to move it
+2
+Manchester▾
+[title] Remove this stop
+[aria-label] Remove stop 2, Manchester
+×
+[title] Drag to move this stop
+[aria-label] Drag to move stop 2
+[aria-label] Locomotion No. 1, 0-4-0
+No wagons: the engine runs on its own
+[aria-label] Add a wagon at stop 2
+Add wagon▾
+Add stop▾
+back to Liverpool
+The train owns 0 wagons
+Heading for
+Manchester▾
+a new Locomotion No. 1: £18,000
+Close
+Apply
+## Refit: a new engine and a wagon
+The train owns 0 wagons · its stops need 1 more
+a new Locomotion No. 1 and 1 new car: £23,000
+Close
+Apply
+## Refit: a new engine and more wagons
+The train owns 0 wagons · its stops need 2 more
+a new Locomotion No. 1 and 2 new cars: £28,000
+Close
+Apply
+## Refit: the stop it heads for removed
+Heading for
+the nearest stop▾
+## refitted, and renamed
+No. 3 Locomotion No. 1 refitted, now The Trial
+## refitted
+The Trial refitted
+## Retire?
+Rolling stock
+Retire?
+January 1828
+The Trial leaves service for good, with whatever it carries. Nothing is paid back for it, and it costs nothing more.
+Retire The Trial
+Keep it
+## a train retired
+The Trial retired
+## Trains: one stuck, one loading
+Rolling stock
+Trains
+January 1828
+[aria-label] Find trains by name, or by a station on their route
+[placeholder] Train or station
+[aria-label] Only trains calling at a station
+Any station▾
+Train & route
+This year
+Upkeep a year
+Age
+No. 1 Locomotion No. 1
+[aria-label] Locomotion No. 1 with Mail, Passengers, Passengers, Mail, Mail, Mail and Mail
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, empty
+[aria-label] Mail, loaded
+[aria-label] Passengers, loaded
+[aria-label] Passengers, loaded
+[aria-label] Mail, loaded
+[aria-label] Locomotion No. 1, 0-4-0
+Liverpool → Manchester → Leeds
+Cannot reach Leeds
+Change route & cars
+[data-label] This year
+£2,050
+[data-label] Upkeep a year
+−£6,500
+[data-label] Age
+1 yr
+No. 2 Locomotion No. 1
+[aria-label] Locomotion No. 1 with Coal and Coal
+[aria-label] Coal, empty
+[aria-label] Coal, empty
+[aria-label] Locomotion No. 1, 0-4-0
+Sheffield → Leeds
+Loading at Leeds
+Change route & cars
+[data-label] This year
+£0
+[data-label] Upkeep a year
+−£3,500
+[data-label] Age
+7 yrs
+Upkeep in red: last year this train cost more to keep than it earned.
+Close
+## a train without a route, in focus
+[title] Show details
+Train
+No. 2 Locomotion No. 1
+Sheffield
+0-4-0 Locomotion No. 1 · 15 mph
+Change route & cars
+Route
+Sheffield
+No route: use “Change route & cars”
+[title] Coal
+[title] Coal
+Load 0 of 2 wagons full · 0%
+Coal
+0/2 · 0%
+This year
+£0
+Lifetime
+£0
+Last trip
+£0
+Maintenance a year
+−£3,500
+Last year, after maintenance
+£85,000
+Engine age
+7 yrs
+No stop on its route has an engine or maintenance shop: it pays full maintenance and wears out twice as fast.
+## a train a year old, loading
+[title] Show details
+Train
+No. 1 Locomotion No. 1
+Liverpool → Manchester → Leeds
+0-4-0 Locomotion No. 1 · 15 mph
+Change route & cars
+Route
+Liverpool
+Manchester
+Leeds
+Loading at Manchester
+[title] Mail (loaded)
+[title] Passengers (loaded)
+[title] Passengers (loaded)
+[title] Mail (loaded)
+[title] Mail
+[title] Mail
+[title] Mail
+Load 4 of 7 wagons full · 57%
+Mail
+2/5 · 40%
+Passengers
+2/2 · 100%
+This year
+£2,050
+Lifetime
+£2,050
+Last trip
+£2,050
+Maintenance a year
+−£6,500
+Last year, after maintenance
+−£4,900
+Engine age
+1 yr

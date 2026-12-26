@@ -1,0 +1,1853 @@
+## a depot in focus
+[title] Show details
+Depot
+Manchester
+Depot · opened January 1828
+Upgrade to Station · £25,000
+reaches 7×7
+Supplies (carloads / month)
+Passengers
+5.9
+Mail
+3.2
+Accepts
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Waiting on the platform
+Passengers
+2
+Mail
+2
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£0
+Improvements
+Engine Shop
+£100,000
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+£25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+£50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+£25,000
+Passengers arriving here pay 10% more.
+Hotel
+£100,000
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+£25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+£25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+£25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+£50,000
+Trains load in half the time.
+## a depot in focus, too little cash
+[title] Show details
+Depot
+Manchester
+Depot · opened January 1828
+(off) Upgrade to Station · £25,000
+Not enough cash
+reaches 7×7
+Supplies (carloads / month)
+Passengers
+5.9
+Mail
+3.2
+Accepts
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Waiting on the platform
+Passengers
+2
+Mail
+2
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£0
+Improvements
+(off)
+Engine Shop
+£100,000 · not enough cash
+New trains are built here, and trains calling here are maintained.
+(off)
+Maintenance Shop
+£25,000 · not enough cash
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+(off)
+Post Office
+£50,000 · not enough cash
+Mail delivered here pays 25% more; waiting mail keeps.
+(off)
+Restaurant
+£25,000 · not enough cash
+Passengers arriving here pay 10% more.
+(off)
+Hotel
+£100,000 · not enough cash
+Passengers arriving here pay 25% more; travellers wait patiently.
+(off)
+Livestock Pens
+£25,000 · not enough cash
+Livestock keeps, and twice as much can wait.
+(off)
+Goods Storage
+£25,000 · not enough cash
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+(off)
+Cold Storage
+£25,000 · not enough cash
+Food, grapes and beer keep, and twice as much can wait.
+(off)
+Switching Yard
+£50,000 · not enough cash
+Trains load in half the time.
+## an improvement built
+Hotel built at Manchester
+## upgraded to a station
+Manchester upgraded to a Station
+## a station in focus
+[title] Show details
+Station
+Manchester
+Station · opened January 1828
+Upgrade to Terminal · £50,000
+reaches 9×9
+Supplies (carloads / month)
+Coal
+2.5
+Passengers
+9.2
+Mail
+5.0
+Textiles
+4.0
+Accepts
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Waiting on the platform
+Passengers
+2
+Mail
+2
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£0
+Improvements
+Engine Shop
+£100,000
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+£25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+£50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+£25,000
+Passengers arriving here pay 10% more.
+[title] Passengers arriving here pay 25% more; travellers wait patiently.
+✓ Hotel
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+£25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+£25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+£25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+£50,000
+Trains load in half the time.
+## upgraded to a terminal
+Manchester upgraded to a Terminal
+## a terminal in focus
+[title] Show details
+Terminal
+Manchester
+Terminal · opened January 1828
+Supplies (carloads / month)
+Coal
+5.0
+Passengers
+9.9
+Mail
+5.4
+Salt
+2.5
+Textiles
+6.0
+Accepts
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Waiting on the platform
+Passengers
+2
+Mail
+2
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£0
+Improvements
+Engine Shop
+£100,000
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+£25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+£50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+£25,000
+Passengers arriving here pay 10% more.
+[title] Passengers arriving here pay 25% more; travellers wait patiently.
+✓ Hotel
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+£25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+£25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+£25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+£50,000
+Trains load in half the time.
+## a terminal with every improvement
+[title] Show details
+Terminal
+Manchester
+Terminal · opened January 1828
+Supplies (carloads / month)
+Coal
+5.0
+Passengers
+9.9
+Mail
+5.4
+Salt
+2.5
+Textiles
+6.0
+Accepts
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Waiting on the platform
+Mail
+3
+Coal
+20
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£12,345
+Improvements
+[title] New trains are built here, and trains calling here are maintained.
+✓ Engine Shop
+New trains are built here, and trains calling here are maintained.
+[title] Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+✓ Maintenance Shop
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+[title] Mail delivered here pays 25% more; waiting mail keeps.
+✓ Post Office
+Mail delivered here pays 25% more; waiting mail keeps.
+[title] Passengers arriving here pay 10% more.
+✓ Restaurant
+Passengers arriving here pay 10% more.
+[title] Passengers arriving here pay 25% more; travellers wait patiently.
+✓ Hotel
+Passengers arriving here pay 25% more; travellers wait patiently.
+[title] Livestock keeps, and twice as much can wait.
+✓ Livestock Pens
+Livestock keeps, and twice as much can wait.
+[title] Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+✓ Goods Storage
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+[title] Food, grapes and beer keep, and twice as much can wait.
+✓ Cold Storage
+Food, grapes and beer keep, and twice as much can wait.
+[title] Trains load in half the time.
+✓ Switching Yard
+Trains load in half the time.
+## a depot with nothing waiting
+[title] Show details
+Depot
+Liverpool
+Depot · opened January 1828
+Upgrade to Station · £25,000
+reaches 7×7
+Supplies (carloads / month)
+Salt
+0.5
+Passengers
+6.6
+Mail
+3.6
+Livestock
+2.0
+Chemicals
+2.0
+Accepts
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Salt
+Fertiliser
+Waiting on the platform
+Nothing waiting yet
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£0
+Improvements
+[title] New trains are built here, and trains calling here are maintained.
+✓ Engine Shop
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+£25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+£50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+£25,000
+Passengers arriving here pay 10% more.
+Hotel
+£100,000
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+£25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+£25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+£25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+£50,000
+Trains load in half the time.
+## an industry: coalmine
+[title] Show details
+Industry
+Merthyr Tydfil Coal Mine
+Industry · coal
+small
+Produces 2.5 carloads of coal a month. Steel mills buy coal.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## an industry: steelmill
+[title] Show details
+Industry
+Merthyr Tydfil Steel Mill
+Mill · coal → steel
+small
+Turns coal into steel, which factories buy. With a station covering it, it uses up to 2.0 loads a month from coal mines in the same area, and every load of coal delivered by train becomes another load of steel.
+Deliver 12 loads of coal by train in a year to expand it. This year so far: 0 loads.
+## an industry: cattlefarm
+[title] Show details
+Industry
+Perth Cattle Farm
+Industry · livestock
+small
+Produces 2.0 carloads of livestock a month. Towns and cities buy livestock.
+Carry away half its yearly output to expand it; two idle years and it shrinks. Twelve loads of fertiliser delivered in a year expand it too. This year so far: 0 loads.
+## an industry: factory
+[title] Show details
+Industry
+Birmingham Factory
+Mill · steel, chemicals → goods
+small
+Turns steel and chemicals into goods, which cities buy. With a station covering it, it uses up to 2.0 loads a month from steel mills and chemical works in the same area, and every load of steel or chemicals delivered by train becomes another load of goods.
+Deliver 12 loads of steel or chemicals by train in a year to expand it. This year so far: 0 loads.
+## an industry: port
+[title] Show details
+Industry
+Liverpool Port
+Industry · cotton, nitrate
+small
+Produces 2.5 carloads of cotton a month, 2.0 carloads of nitrate a month. Textile mills buy cotton. Fertiliser works buy nitrate.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## an industry: textilemill
+[title] Show details
+Industry
+Manchester Textile Mill
+Mill · cotton, wool → textiles
+small
+Turns cotton and wool into textiles, which towns and cities buy. With a station covering it, it uses up to 2.0 loads a month from sheep farms and ports in the same area, and every load of cotton or wool delivered by train becomes another load of textiles.
+Deliver 12 loads of cotton or wool by train in a year to expand it. This year so far: 0 loads.
+## an industry: sheepfarm
+[title] Show details
+Industry
+Rossendale Sheep Farm
+Industry · wool
+small
+Produces 2.0 carloads of wool a month. Textile mills buy wool.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## an industry: hopgarden
+[title] Show details
+Industry
+Maidstone Hop Garden
+Industry · hops
+small
+Produces 2.0 carloads of hops a month. Breweries buy hops.
+Carry away half its yearly output to expand it; two idle years and it shrinks. Twelve loads of fertiliser delivered in a year expand it too. This year so far: 0 loads.
+## an industry: brewery
+[title] Show details
+Industry
+Burton Brewery
+Mill · hops → beer
+small
+Turns hops into beer, which towns and cities buy. With a station covering it, it uses up to 2.0 loads a month from hop gardens in the same area, and every load of hops delivered by train becomes another load of beer.
+Deliver 12 loads of hops by train in a year to expand it. This year so far: 0 loads.
+## an industry: saltworks
+[title] Show details
+Industry
+Northwich Salt Works
+Industry · salt
+small
+Produces 2.5 carloads of salt a month. Chemical works buy salt.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## an industry: chemicalworks
+[title] Show details
+Industry
+Widnes Chemical Works
+Mill · salt → chemicals
+small
+Turns salt into chemicals, which fertiliser works and factories buy. With a station covering it, it uses up to 2.0 loads a month from salt works in the same area, and every load of salt delivered by train becomes another load of chemicals.
+Deliver 12 loads of salt by train in a year to expand it. This year so far: 0 loads.
+## an industry: fertiliserworks
+[title] Show details
+Industry
+Deptford Fertiliser Works
+Mill · chemicals, nitrate → fertiliser
+small
+Turns chemicals and nitrate into fertiliser, which cattle farms and hop gardens buy. With a station covering it, it uses up to 2.0 loads a month from ports and chemical works in the same area, and every load of chemicals or nitrate delivered by train becomes another load of fertiliser.
+Deliver 12 loads of chemicals or nitrate by train in a year to expand it. This year so far: 0 loads.
+## a coal mine of level 1
+[title] Show details
+Industry
+Merthyr Tydfil Coal Mine
+Industry · coal
+small
+Produces 2.5 carloads of coal a month. Steel mills buy coal.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## a coal mine of level 2
+[title] Show details
+Industry
+Merthyr Tydfil Coal Mine
+Industry · coal
+growing
+Produces 4.0 carloads of coal a month. Steel mills buy coal.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## a coal mine of level 3
+[title] Show details
+Industry
+Merthyr Tydfil Coal Mine
+Industry · coal
+large
+Produces 5.5 carloads of coal a month. Steel mills buy coal.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## a coal mine of level 4
+[title] Show details
+Industry
+Merthyr Tydfil Coal Mine
+Industry · coal
+booming
+Produces 7.0 carloads of coal a month. Steel mills buy coal.
+Carry away half its yearly output to expand it; two idle years and it shrinks. This year so far: 0 loads.
+## a town of size 1
+[title] Show details
+Village
+Norwich
+Farmland · village
+Supplies and accepts passengers and mail.
+Towns grow when your trains carry their passengers and mail. This year so far: 0 loads.
+## a town of size 2
+[title] Show details
+Town
+Sheffield
+Farmland · town
+Supplies and accepts passengers and mail; buys livestock, beer and textiles.
+Towns grow when your trains carry their passengers and mail. This year so far: 0 loads.
+## a town of size 3
+[title] Show details
+City
+London
+Farmland · river · city
+Supplies and accepts passengers and mail; buys livestock, beer, textiles and goods.
+Towns grow when your trains carry their passengers and mail. This year so far: 0 loads.
+## a town served, or its station
+[title] Show details
+Depot
+Leeds
+Depot · opened January 1828
+Upgrade to Station · £25,000
+reaches 7×7
+Supplies (carloads / month)
+Passengers
+7.3
+Mail
+4.0
+Accepts
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Waiting on the platform
+Passengers
+2
+Mail
+2
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£0
+Improvements
+Engine Shop
+£100,000
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+£25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+£50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+£25,000
+Passengers arriving here pay 10% more.
+Hotel
+£100,000
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+£25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+£25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+£25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+£50,000
+Trains load in half the time.
+## land 0
+[title] Show details
+Terrain
+Ocean
+Ocean
+## land 1
+[title] Show details
+Terrain
+Lake
+Lake
+## land 2
+[title] Show details
+Terrain
+Farmland
+Farmland
+## land 3
+[title] Show details
+Terrain
+Woods
+Woods
+## land 4
+[title] Show details
+Terrain
+Hills
+Hills
+## land 5
+[title] Show details
+Terrain
+Mountains
+Mountains
+## land with a river
+[title] Show details
+Terrain
+Farmland
+Farmland · river
+## land with track
+[title] Show details
+Terrain
+Farmland
+Farmland · your track
+## a priority shipment: the news
+Est. 1828
+The Railway Times
+January 1828
+Priority shipment: Mail for Leeds
+A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £100,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+Show me
+Close
+## a priority shipment waiting
+[title] Show details
+Terminal
+Manchester
+Terminal · opened January 1828
+Priority shipment waiting
+Mail for Leeds · £100,000 if delivered now. Any train with a mail car calling here picks it up.
+Supplies (carloads / month)
+Coal
+5.0
+Passengers
+9.9
+Mail
+5.4
+Salt
+2.5
+Textiles
+6.0
+Accepts
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Waiting on the platform
+Mail
+3
+Coal
+20
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£12,345
+Improvements
+[title] New trains are built here, and trains calling here are maintained.
+✓ Engine Shop
+New trains are built here, and trains calling here are maintained.
+[title] Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+✓ Maintenance Shop
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+[title] Mail delivered here pays 25% more; waiting mail keeps.
+✓ Post Office
+Mail delivered here pays 25% more; waiting mail keeps.
+[title] Passengers arriving here pay 10% more.
+✓ Restaurant
+Passengers arriving here pay 10% more.
+[title] Passengers arriving here pay 25% more; travellers wait patiently.
+✓ Hotel
+Passengers arriving here pay 25% more; travellers wait patiently.
+[title] Livestock keeps, and twice as much can wait.
+✓ Livestock Pens
+Livestock keeps, and twice as much can wait.
+[title] Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+✓ Goods Storage
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+[title] Food, grapes and beer keep, and twice as much can wait.
+✓ Cold Storage
+Food, grapes and beer keep, and twice as much can wait.
+[title] Trains load in half the time.
+✓ Switching Yard
+Trains load in half the time.
+## a priority shipment wanted
+[title] Show details
+Depot
+Leeds
+Depot · opened January 1828
+Upgrade to Station · £25,000
+reaches 7×7
+Priority shipment wanted here
+Mail from Manchester · £100,000 if delivered now
+Supplies (carloads / month)
+Passengers
+7.3
+Mail
+4.0
+Accepts
+Cotton
+Wool
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Waiting on the platform
+Passengers
+2
+Mail
+2
+Trains calling
+None — buy a train to serve this station.
+Earned so far
+£0
+Improvements
+Engine Shop
+£100,000
+New trains are built here, and trains calling here are maintained.
+Maintenance Shop
+£25,000
+Trains calling here are maintained: a quarter of the maintenance, and slower wear.
+Post Office
+£50,000
+Mail delivered here pays 25% more; waiting mail keeps.
+Restaurant
+£25,000
+Passengers arriving here pay 10% more.
+Hotel
+£100,000
+Passengers arriving here pay 25% more; travellers wait patiently.
+Livestock Pens
+£25,000
+Livestock keeps, and twice as much can wait.
+Goods Storage
+£25,000
+Freight keeps (coal, steel, goods and the like), and twice as much can wait.
+Cold Storage
+£25,000
+Food, grapes and beer keep, and twice as much can wait.
+Switching Yard
+£50,000
+Trains load in half the time.
+## Trains, with a priority shipment
+Rolling stock
+Trains
+January 1828
+[aria-label] Find trains by name, or by a station on their route
+[placeholder] Train or station
+[aria-label] Only trains calling at a station
+Any station▾
+Train & route
+This year
+Upkeep a year
+Age
+No. 1 Locomotion No. 1
+[aria-label] Locomotion No. 1 with Mail
+[aria-label] Mail, empty
+[aria-label] Locomotion No. 1, 0-4-0
+Liverpool → Manchester
+Loading at Liverpool
+Change route & cars
+[data-label] This year
+£0
+[data-label] Upkeep a year
+−£3,000
+[data-label] Age
+0 yrs
+Upkeep in red: last year this train cost more to keep than it earned.
+Priority shipment
+Mail from Manchester to Leeds: £100,000 if delivered now · on board No. 1 Locomotion No. 1
+Close
+## a train with the priority shipment
+[title] Show details
+Train
+No. 1 Locomotion No. 1
+Liverpool → Manchester
+0-4-0 Locomotion No. 1 · 15 mph
+Change route & cars
+Carrying the priority shipment
+Mail for Leeds · £100,000 if delivered now
+Route
+Liverpool
+Manchester
+Loading at Liverpool
+[title] Mail
+Load 0 of 1 wagons full · 0%
+Mail
+0/1 · 0%
+This year
+£0
+Lifetime
+£0
+Last trip
+£0
+Maintenance a year
+−£3,000
+Last year, after maintenance
+—
+Engine age
+0 yrs
+## Finances
+Board of Directors
+Finances
+January 1828
+Company
+Stock market
+Bond
+Rate
+Interest / yr
+Principal
+Issued 1828
+4%
+£20,000
+£500,000
+Total
+£20,000
+£500,000
+Economic climate
+Normal
+Cash
+£4,477,000
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£4,671,600
+Revenue so far in 1828
+£0
+Issue £500,000 bond at 5%
+Repay a 4% bond
+Bonds come in £500,000 blocks. Each one outstanding raises the rate on the next, and once a new one would cost 9% the bankers lend no more. Repaying retires the dearest first. Interest is paid at year end.
+Declare bankruptcy…
+Close the books
+## Finances: a bond more
+Board of Directors
+Finances
+January 1828
+Company
+Stock market
+Bond
+Rate
+Interest / yr
+Principal
+Issued 1828
+4%
+£20,000
+£500,000
+Issued 1828
+5%
+£25,000
+£500,000
+Total
+£45,000
+£1,000,000
+Economic climate
+Normal
+Cash
+£4,977,000
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£4,671,600
+Revenue so far in 1828
+£0
+Issue £500,000 bond at 6%
+Repay a 5% bond
+Bonds come in £500,000 blocks. Each one outstanding raises the rate on the next, and once a new one would cost 9% the bankers lend no more. Repaying retires the dearest first. Interest is paid at year end.
+Declare bankruptcy…
+Close the books
+## Finances: the bankers will lend no more
+Board of Directors
+Finances
+January 1828
+Company
+Stock market
+Bond
+Rate
+Interest / yr
+Principal
+Issued 1828
+4%
+£20,000
+£500,000
+Issued 1828
+5%
+£25,000
+£500,000
+Issued 1828
+6%
+£30,000
+£500,000
+Issued 1828
+7%
+£35,000
+£500,000
+Issued 1828
+8%
+£40,000
+£500,000
+Total
+£150,000
+£2,500,000
+Economic climate
+Normal
+Cash
+£6,477,000
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£4,671,600
+Revenue so far in 1828
+£0
+(off) Issue £500,000 bond at 9%
+Repay a 8% bond
+The bankers will lend no more: a new bond would cost 9%.
+Bonds come in £500,000 blocks. Each one outstanding raises the rate on the next, and once a new one would cost 9% the bankers lend no more. Repaying retires the dearest first. Interest is paid at year end.
+Declare bankruptcy…
+Close the books
+## the stock market, the first month
+Exchange
+Finances
+January 1828
+Company
+Stock market
+Trial & Error Railway’s cash
+£6,477,000
+Stock it holds in other railroads, if sold now
+£0
+Book value
+what it owns less what it owes
+£4,671,600
+Market value
+all 100,000 shares at today’s price
+£500,000
+The chart of share values starts after the first month.
+Railroad
+Share
+Trial & Error Railway
+President: You
+public 100%
+£5
+Buy £55,000
+(off) Sell £45,000
+Your railroad buys and sells stock with its own cash, in blocks of 10,000, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.
+Close the books
+## Bankruptcy?
+Board of Directors
+Bankruptcy?
+January 1828
+Trial & Error Railway would go to court to be rid of its debts. This cannot be undone.
+Bonds repaid from the cash
+5
+Bonds cancelled: half of the rest
+0
+Bonds still owed
+0
+Its own stock, and what other railroads hold of it
+cancelled
+Shares, all with the public
+100,000
+Until every bond is repaid and there is cash in hand, no new track may be laid. Each bankruptcy makes new bonds 1% dearer.
+Declare bankruptcy
+Cancel
+Close the books
+## Finances: no debts
+Board of Directors
+Finances
+January 1828
+Company
+Stock market
+Bond
+Rate
+Interest / yr
+Principal
+No bonds outstanding — the railroad is debt-free.
+Total
+£0
+£0
+Economic climate
+Normal
+Cash
+£6,477,000
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£7,171,600
+Revenue so far in 1828
+£0
+Issue £500,000 bond at 4%
+(off) Repay a bond
+Bonds come in £500,000 blocks. Each one outstanding raises the rate on the next, and once a new one would cost 9% the bankers lend no more. Repaying retires the dearest first. Interest is paid at year end.
+Declare bankruptcy…
+Close the books
+## a rival’s station
+[title] Show details
+Rival depot · Northern Counties Union
+Bristol
+Depot of
+Northern Counties Union · opened January 1828
+Supplies (carloads / month)
+Passengers
+4.0
+Mail
+2.2
+Accepts
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Northern Counties Union's trains run unseen. Lay your track into this station to challenge them to a rate war for it.
+## a rate war
+[title] Show details
+Rival depot · Northern Counties Union
+Bristol
+Depot of
+Northern Counties Union · opened January 1828
+Rate war for Bristol month 5 of 12
+Trial & Error Railway 12
+34 Northern Counties Union
+Each month, station size, improvements and loads handled at each side’s station score points; the challenger’s trains may call here and their loads count too. If the challenger wins, this station passes to it. The loser’s line into this station is torn up.
+Supplies (carloads / month)
+Passengers
+4.0
+Mail
+2.2
+Accepts
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Northern Counties Union's trains run unseen. Lay your track into this station to challenge them to a rate war for it.
+## after a rate war lost
+[title] Show details
+Rival depot · Northern Counties Union
+Bristol
+Depot of
+Northern Counties Union · opened January 1828
+Supplies (carloads / month)
+Passengers
+4.0
+Mail
+2.2
+Accepts
+Passengers
+Mail
+Livestock
+Beer
+Textiles
+Goods
+Northern Counties Union's trains run unseen. Having lost the rate war over it, you may challenge them here again from March 1829.
+## Lay Track, into a rival’s station
+Track laid into a competitor’s station — a rate war begins
+## the stock market, with rivals
+Exchange
+Finances
+March 1828
+Company
+Stock market
+Trial & Error Railway’s cash
+£3,000,000
+Stock it holds in other railroads, if sold now
+£687,821
+Book value
+what it owns less what it owes
+£3,494,221
+Market value
+all 100,000 shares at today’s price
+£2,563,746
+Total share value price × shares, month by month
+Trial & Error Railway
+Northern Counties Union
+Western Valleys Railway
+[aria-label] Total share value per railroad since 1828
+£800K
+£1.6M
+£2.4M
+£3.2M
+1828
+Trial
+Northern
+Western
+February 1828
+Trial & Error Railway £2,566,171
+Northern Counties Union £1,075,101
+Western Valleys Railway £1,017,567
+Northern Counties Union holds 30% of Trial & Error Railway. Above 50% it takes you over.
+Railroad
+Share
+Trial & Error Railway
+President: You
+treasury 10% · Northern Counties Union 30% · public 60%
+£26
+Buy £282,012
+Sell £230,737
+Northern Counties Union
+President: Sir Edmund Marlow
+you 20% · treasury 30% · Western Valleys Railway 50% · public 0%
+£11▼
+(off) Buy £118,009
+Sell £96,553
+Tender for its treasury’s 30% · £643,685
+Tender for Western Valleys Railway’s 50% · £1,072,809
+Western Valleys Railway
+President: Thaddeus Grey
+you 60% · Northern Counties Union 10% · public 30%
+£10▲
+Buy £112,201
+Sell £91,801
+Operate
+Take over
+Your railroad buys and sells stock with its own cash, in blocks of 10,000, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.
+Close the books
+## Operate
+Exchange
+Operate
+March 1828
+You control Western Valleys Railway. It acts only on your orders: it builds when told to and issues no new bonds.
+Its cash
+£2,842,456
+Its bonds
+£1,000,000
+Its stations
+2
+Its profit, last 12 months
+−£6,344
+Treasury
+Take £100,000
+Take £250,000
+Give £100,000
+Give £250,000
+Buy back a $500,000 bond
+Build track
+From
+Choose a town
+Edinburgh
+Glasgow
+to
+Choose a town
+(off) Order it to build
+Building to one of its own towns links the two. Building into a town another competitor serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.
+Back to the market
+Close the books
+## Operate: from a town
+Exchange
+Operate
+March 1828
+You control Western Valleys Railway. It acts only on your orders: it builds when told to and issues no new bonds.
+Its cash
+£2,842,456
+Its bonds
+£1,000,000
+Its stations
+2
+Its profit, last 12 months
+−£6,344
+Treasury
+Take £100,000
+Take £250,000
+Give £100,000
+Give £250,000
+Buy back a $500,000 bond
+Build track
+From
+Choose a town
+Edinburgh
+Glasgow
+to
+Choose a town
+Aberdeen · 93 miles
+Ayr · 63 miles
+Belfast · 143 miles
+Berwick · 51 miles
+Birmingham · 249 miles
+Bristol · 314 miles
+Carlisle · 75 miles
+Colchester · 329 miles
+Darlington · 121 miles
+Dumfries · 65 miles
+Dundee · 39 miles
+Exeter · 362 miles
+Fort William · 96 miles
+Glasgow · 42 miles · link
+Gloucester · 286 miles
+Hull · 192 miles
+Inverness · 112 miles
+Ipswich · 321 miles
+Kendal · 113 miles
+Lancaster · 136 miles
+London · 334 miles
+Merthyr Tydfil · 291 miles
+Newcastle · 98 miles
+Perth · 31 miles
+Portsmouth · 364 miles
+Preston · 155 miles
+Salisbury · 345 miles
+Sheffield · 193 miles
+Shrewsbury · 225 miles
+Stirling · 32 miles
+York · 162 miles
+(off) Order it to build
+Building to one of its own towns links the two. Building into a town another competitor serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.
+Back to the market
+Close the books
+## Operate: built
+Built to Dundee, for £119,000
+## Operate: not enough cash
+Western Valleys Railway has too little cash to build to Aberdeen: it needs £171,000 and has £1
+## Operate: built into a competitor’s station
+Built into a competitor’s station in Newcastle, for £218,800: a rate war begins
+## Take over?
+Exchange
+Take over?
+March 1828
+Trial & Error Railway would absorb Western Valleys Railway. This cannot be undone.
+Its cash, added to yours
+£2,781,200
+Its bonds, owed by you from then on
+£1,000,000
+Its stations
+3 stations
+Its track
+45 squares
+Stock it holds in other railroads: 50% of Northern Counties Union, if sold now
+£445,658
+Its trains ran unseen and do not come with it: run your own on its lines. Its rate wars with you end; those with other railroads become yours. The rest of its stock stays with its holders.
+Take over Western Valleys Railway
+Cancel
+Close the books
+## the stock market, your treasury full
+Exchange
+Finances
+March 1828
+Company
+Stock market
+Trial & Error Railway’s cash
+£3,000,000
+Stock it holds in other railroads, if sold now
+£498,577
+Book value
+what it owns less what it owes
+£3,304,977
+Market value
+all 100,000 shares at today’s price
+£2,563,746
+Total share value price × shares, month by month
+Trial & Error Railway
+Northern Counties Union
+Western Valleys Railway
+[aria-label] Total share value per railroad since 1828
+£800K
+£1.6M
+£2.4M
+£3.2M
+1828
+Trial
+Northern
+Western
+February 1828
+Trial & Error Railway £2,566,171
+Northern Counties Union £1,075,101
+Western Valleys Railway £1,017,567
+Railroad
+Share
+Trial & Error Railway
+President: You
+treasury 90% · Western Valleys Railway 10% · public 0%
+At least 10% of its shares must stay outside its treasury
+£26
+(off) Buy £282,012
+Sell £230,737
+(off) Tender for Western Valleys Railway’s 10% · £512,749
+Northern Counties Union
+President: Sir Edmund Marlow
+treasury 30% · public 70%
+£11▼
+Buy £118,009
+(off) Sell £96,553
+Western Valleys Railway
+President: Thaddeus Grey
+you 60% · public 40%
+£10▲
+Buy £112,201
+Sell £91,801
+Operate
+Take over
+Your railroad buys and sells stock with its own cash, in blocks of 10,000, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.
+Close the books
+## Take over? It holds your stock
+Its cash, added to yours
+£2,781,200
+Its bonds, owed by you from then on
+£1,000,000
+Its stations
+3 stations
+Its track
+45 squares
+10% of your own railroad’s stock, which becomes treasury stock
+—
+## the stock market, one taken over
+Exchange
+Finances
+March 1828
+Company
+Stock market
+Trial & Error Railway’s cash
+£5,781,200
+Stock it holds in other railroads, if sold now
+£0
+Book value
+what it owns less what it owes
+£5,076,600
+Market value
+all 100,000 shares at today’s price
+£2,563,746
+Total share value price × shares, month by month
+Trial & Error Railway
+Northern Counties Union
+Western Valleys Railway (taken over)
+[aria-label] Total share value per railroad since 1828
+£800K
+£1.6M
+£2.4M
+£3.2M
+1828
+Trial
+Northern
+Western †
+February 1828
+Trial & Error Railway £2,566,171
+Northern Counties Union £1,075,101
+Western Valleys Railway £1,017,567
+Railroad
+Share
+Trial & Error Railway
+President: You
+treasury 90% · public 10%
+At least 10% of its shares must stay outside its treasury
+£26
+(off) Buy £282,012
+Sell £230,737
+Northern Counties Union
+President: Sir Edmund Marlow
+treasury 30% · public 70%
+£11▼
+Buy £118,009
+(off) Sell £96,553
+Your railroad buys and sells stock with its own cash, in blocks of 10,000, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.
+Close the books
+## the stock market, one dissolved
+Exchange
+Finances
+March 1828
+Company
+Stock market
+Trial & Error Railway’s cash
+£5,781,200
+Stock it holds in other railroads, if sold now
+£0
+Book value
+what it owns less what it owes
+£4,978,600
+Market value
+all 100,000 shares at today’s price
+£2,563,746
+Total share value price × shares, month by month
+Trial & Error Railway
+Northern Counties Union (dissolved)
+Western Valleys Railway (taken over)
+[aria-label] Total share value per railroad since 1828
+£800K
+£1.6M
+£2.4M
+£3.2M
+1828
+Trial
+Northern †
+Western †
+February 1828
+Trial & Error Railway £2,566,171
+Northern Counties Union £1,075,101
+Western Valleys Railway £1,017,567
+Railroad
+Share
+Trial & Error Railway
+President: You
+treasury 90% · public 10%
+At least 10% of its shares must stay outside its treasury
+£26
+(off) Buy £282,012
+Sell £230,737
+Your railroad buys and sells stock with its own cash, in blocks of 10,000, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.
+Close the books
+## Operate: a railroad without a town
+Exchange
+Operate
+March 1828
+You control Albion Midland Line. It acts only on your orders: it builds when told to and issues no new bonds.
+Its cash
+£1,000,000
+Its bonds
+£500,000
+Its stations
+0
+Its profit, last 12 months
+£0
+Treasury
+Take £100,000
+Take £250,000
+Give £100,000
+Give £250,000
+Buy back a $500,000 bond
+Build track
+It serves no town to build from.
+Building to one of its own towns links the two. Building into a town another competitor serves starts a rate war there. Its earnings stay in its treasury: take them, or let them raise its share price.
+Back to the market
+Close the books
+## Back issues
+Back issues
+The Railway Times
+March 1829
+1828
+December 1828
+Annual Report for 1828
+Open the full report →
+October 1828
+Priority shipment: Passengers for Cardiff Crossing
+A consignment of passengers waits at Leeds, to be rushed to Cardiff Crossing. Any train of yours with a passengers car that calls at Leeds picks it up. Delivered now it pays £317,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+March 1828
+Northern Counties Union dissolved
+After years of a falling share price, Sir Edmund Marlow’s railroad has folded. Its track and stations are gone, and its stock is worthless.
+March 1828
+Trial & Error Railway takes over Western Valleys Railway!
+Thaddeus Grey hands over the keys to the railroad.
+March 1828
+Rate war in Newcastle!
+Western Valleys Railway has built into Northern Counties Union’s Newcastle. In a year the better-served railroad takes it; the loser’s track around it is torn up.
+March 1828
+Western Valleys Railway reaches Dundee
+January 1828
+Rate war in Bristol!
+Trial & Error Railway has built into Northern Counties Union’s Bristol. In a year the better-served railroad takes it; the loser’s track around it is torn up.
+January 1828
+Priority shipment: Mail for Leeds
+A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £100,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+Close
+## an annual report, from the back issues
+Board of Directors
+Annual Report 1828
+Liverpool & Western
+Freight & passenger revenue
+£0
+Train maintenance
+£0
+Track maintenance
+−£9,600
+Station maintenance
+−£23,000
+Bond interest
+−£105,000
+Operating profit
+−£137,600
+Capital invested
+Track
+£206,400
+Stations
+£600,000
+Rolling stock
+£23,000
+Cash on hand £1,862,400 · bonds outstanding £2,000,000
+Back to the archive
+Close
+## an offer from the town
+Town council
+An offer
+March 1829
+The council of York, glad of the railway, offers to buy 10,000 new shares of Trial & Error Railway at today’s price of £5.00: £50,000 for your railroad, with no broker’s fee.
+Accept £50,000
+Decline
+## the offer accepted
+York buys 10,000 new shares: £50,000
+## Finances: the economy, panic
+Economic climate
+Panic
+## Finances: the economy, recession
+Economic climate
+Recession
+## Finances: the economy, normal
+Economic climate
+Normal
+## Finances: the economy, prosperity
+Economic climate
+Prosperity
+## Finances: the economy, boom
+Economic climate
+Boom
+## Finances: the stockholders, mood 0
+Economic climate
+Normal
+Cash
+£4,949,400
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£4,441,375
+Revenue so far in 1829
+£0
+Priority shipments so far in 1829
+£700
+Operating profit 1828
+−£137,600
+Stockholders
+they want a rising share price
+Pleased
+## Finances: the stockholders, mood 1
+Economic climate
+Normal
+Cash
+£4,949,400
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£4,441,375
+Revenue so far in 1829
+£0
+Priority shipments so far in 1829
+£700
+Operating profit 1828
+−£137,600
+Stockholders
+they want a rising share price
+Uneasy
+## Finances: the stockholders, mood 2
+Economic climate
+Normal
+Cash
+£4,949,400
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£4,441,375
+Revenue so far in 1829
+£0
+Priority shipments so far in 1829
+£700
+Operating profit 1828
+−£137,600
+Stockholders
+they want a rising share price
+Unhappy
+## Finances: the stockholders, mood 3
+Economic climate
+Normal
+Cash
+£4,949,400
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£4,441,375
+Revenue so far in 1829
+£0
+Priority shipments so far in 1829
+£700
+Operating profit 1828
+−£137,600
+Stockholders
+another year of a falling share price and they throw you out
+Angry
+## Finances: angry, but outvoted
+Economic climate
+Normal
+Cash
+£4,949,400
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£4,441,375
+Revenue so far in 1829
+£0
+Priority shipments so far in 1829
+£700
+Operating profit 1828
+−£137,600
+Stockholders
+but the treasury’s half of the stock keeps you in office
+Angry
+## an annual report, once the stockholders judge
+Board of Directors
+Annual Report 1828
+Liverpool & Western
+Freight & passenger revenue
+£0
+Priority shipments
+£5,000
+Train maintenance
+£0
+Track maintenance
+−£9,600
+Station maintenance
+−£23,000
+Bond interest
+−£105,000
+Operating profit
+−£137,600
+Capital invested
+Track
+£206,400
+Stations
+£600,000
+Rolling stock
+£23,000
+Cash on hand £1,862,400 · bonds outstanding £2,000,000 · stockholders uneasy
+Back to the archive
+Close
+## the gazette
+Est. 1828
+The Railway Times
+March 1829
+A headline
+A body.
+Close
+## an advertisement
+Advertisement
+Now to be had: a locomotive of the newest pattern
+The Planet
+[aria-label] Planet, 2-2-0
+2-2-0 · 20 miles an hour · draws 2 carriages at speed
+£20,000
+At any engine shop of your railroad.
+Close
+## Stop press
+Stop press
+game paused
+Urgent
+A body.
+Show me
+Later
+## While you were busy
+Est. 1828
+The Railway Times
+March 1829
+While you were busy
+March 1829
+One
+March 1829
+Two
+See the advertisement
+March 1829
+Three
+Close
+## Back issues: something went wrong
+1829
+March 1829
+Something went wrong
+What to do →
+March 1829
+Urgent
+A body.
+March 1829
+Three
+A body.
+## something went wrong
+Something went wrong
+The game ran into a problem it didn't expect. It is paused; you can play on, but if things look odd, save under a new name and reload.
+Copy the error details, then paste them into the report form.
+Copy error details
+Report it
+Close
+## something went wrong: copied
+Copied: now Report it, and paste them into the form.
+## something went wrong: not copied
+Couldn’t copy them in this browser.
+## Finances: bankrupt
+Economic climate
+Normal
+Cash
+−£1,000
+Book value
+what it owns (track, stations and trains at cost) less what it owes
+£490,975
+Revenue so far in 1829
+£0
+Priority shipments so far in 1829
+£700
+Operating profit 1828
+−£137,600
+Stockholders
+another year of a falling share price and they throw you out
+Angry
+Since the bankruptcy, no new track until every bond is repaid and there is cash in hand.
+## Game
+Great Britain
+Game
+March 1829
+Company
+[value] Trial & Error Railway
+Save game
+Saved games
+No saved games yet.
+Import a saved game…
+New game…
+Close
+## Game: saved
+Great Britain
+Game
+March 1829
+Company
+[value] Trial & Error Railway
+Save game
+Saved games
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Continue
+[title] Save this game to a file
+Export
+Delete
+Import a saved game…
+New game…
+Close
+Saved: Trial & Error Railway, March 1829
+## Game: a file that is no saved game
+Could not import that file: That is not a Magnate of the Iron Road save file
+## a saved game’s file
+magnate-trial-error-railway-march-1829.sav
+## Game: saves of other versions
+Continue where you left off
+Trial & Error Railway
+Great Britain · March 1829
+Saved automatically ‹when› · v‹version›
+Continue
+[title] Save this game to a file
+Export
+Delete
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Continue
+[title] Save this game to a file
+Export
+Delete
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Saved by an older version (0.1.0) that is too old to load
+(off) Continue
+Delete
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Saved by a newer version (99.0.0) of the game
+(off) Continue
+Delete
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Continue
+[title] Save this game to a file
+Export
+Delete
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Continue
+[title] Save this game to a file
+Export
+Delete
+Import a saved game…
+## Game: a save that was altered
+Could not load that game: This saved game has been altered, so it can no longer be loaded
+## Game: a file of a save that is gone
+Could not export that game: That saved game is missing
+## Game: a save that is gone
+Could not load that game: That saved game is missing
+## Game: really delete?
+Really delete?
+## Game: no room to save
+Could not save: the browser's storage is full or unavailable (full)
+## Game: no room to import
+Could not import that file: Could not import: the browser's storage is full or unavailable (full)
+## the game over
+Extra edition
+The Railway Times
+March 1829
+Game over
+President thrown out!
+The reason. You are no longer its president: the game is over.
+New game
+Load a saved game
+Close
+## the banner after it
+[title] The extra edition
+Game over
+In short · March 1829
+New game
+Load a saved game
+## a tool, the game over
+The game is over: start a new one or load a saved game
+## the title screen, with saved games
+Or continue a saved game
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Continue
+[title] Save this game to a file
+Export
+Delete
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Saved by an older version (0.1.0) that is too old to load
+(off) Continue
+Delete
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Saved by a newer version (99.0.0) of the game
+(off) Continue
+Delete
+Trial & Error Railway
+Great Britain · March 1829
+Saved ‹when› · v‹version›
+Continue
+[title] Save this game to a file
+Export
+Delete
+Import a saved game…
+## the Help: its bar
+[title] Back
+(off) ‹ Back
+[aria-label] Search the Help
+[placeholder] Search the Help
+Magnate of the Iron Road · Help
+[title] Close
+[aria-label] Close the help
+×
+## the Help: turning the page
+Installing on a phone or computer ›
+## the Help: found
+16 sections
+## the Help: found once, or not
+Nothing found for “stockpile”
+## the Help: nothing found
+Nothing found for “zzzz”

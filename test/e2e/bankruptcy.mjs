@@ -81,6 +81,7 @@ const before = await p2.evaluate(() => {
   return { id: rival.id, name: rival.name, stations: api.stationsOf(game, rival.id).length, track: game.world.trackOwner.filter(owner => owner === rival.id).length };
 });
 assert.ok(before.stations >= 1, `${before.name} has stations`);
+await p2.waitForSelector('#modal .headline'); // (its arrival, on the front page: on a busy machine a moment later)
 await closeModals(p2);
 await p2.evaluate(id => { const { game, api } = window.__game; api.dissolveRival(game, game.rivals[id - 1]); }, before.id);
 await p2.waitForSelector('#modal .headline');
