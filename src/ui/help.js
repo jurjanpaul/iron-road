@@ -5,6 +5,7 @@
 // The field in the header searches it (help-search.js): results as you type, in the page's place; a result opens its
 // section with the words found marked there for a moment.
 import { esc } from '../format.js';
+import { sayHTML } from '../lang/index.js';
 import { createHelpSearch, markFound } from './help-search.js';
 
 const BASE = () => new URL('help/', document.baseURI).href;
@@ -38,7 +39,7 @@ export function openHelp(topic = 'introduction', { onOpen, onClose } = {}) {
       <button class="help-nav" data-help-back disabled title="Back">‹ Back</button>
       <button class="help-nav help-contents" data-help-toc aria-expanded="false" title="Table of contents">Contents</button>
       <label class="help-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" placeholder="Search the Help" aria-label="Search the Help" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
-      <b class="help-book"><i>Magnate of the Iron Road</i> · Help</b>
+      <b class="help-book"><i>${sayHTML('name.full')}</i> · Help</b>
       <button class="close-x" data-help-close aria-label="Close the help" title="Close">×</button>
     </header>
     <div class="help-body"><nav class="help-toc" aria-label="Contents"></nav><article class="help-page" tabindex="-1"><p class="help-loading">Opening the help…</p></article></div>

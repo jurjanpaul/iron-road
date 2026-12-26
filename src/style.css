@@ -215,23 +215,24 @@ body:has(#modal:not([hidden]) > .sheet:not(.intro-sheet))::after { content: ''; 
 .intro .kicker { font: italic 15px var(--body); letter-spacing: 0.08em; color: #6a5634; margin: 0; }
 .intro h1 { font: 900 64px/1 var(--head); margin: 8px 0 0; letter-spacing: 0.02em; }
 /* the title, set as on a Victorian bill: Magnate and "the Iron Road" in black, of the same width (the Iron Road 0.7307
-   times the size --r, Magnate 1.172 times it; measured on screen), "of" in bold italic between double rules a little
+   times the size --r, --last, Magnate 1.172 times it, --first; measured on screen, for each language), "of" in bold italic between double rules a little
    wider, on the middle of its small letters. The rules sit between the two big lines with the gaps in proportion to their
    sizes: about 0.63 of --r from Magnate's baseline (room for the engine), about 0.42 to the tops of "the Iron Road".
    Sizes follow the sheet (cqw), so it fits a phone. The game-name browser test checks all of this on the pixels. */
 .intro { container-type: inline-size; }
-.game-title { --r: clamp(40px, 17cqw, 80px); display: flex; flex-direction: column; align-items: center; margin: 6px 0 18px !important; }
-.game-title .t-magnate { font: 900 calc(var(--r) * 1.172)/1 var(--head); }
+.game-title { --first: 1.172; --last: 0.7307; --r: clamp(40px, 17cqw, 80px); display: flex; flex-direction: column; align-items: center; margin: 6px 0 18px !important; }
+.game-title:lang(nl) { --last: 0.687; } /* (Magnaat / de IJzeren Weg: as wide as each other too) */
+.game-title .t-magnate { font: 900 calc(var(--r) * var(--first))/1 var(--head); }
 .game-title .t-of { display: flex; align-items: center; gap: 0.5em; width: calc(var(--r) * 5.8); max-width: 100%; font: italic 700 calc(var(--r) * 0.63)/1.25 var(--head); color: #6a5634; /* (and its rules: their colour is this) */ margin: 0 0 calc(var(--r) * 0.0332); } /* (the gaps: margin-top below) */
 .game-title .t-of::before, .game-title .t-of::after { content: ''; flex: 1; height: calc(var(--r) * 0.05); border-top: calc(var(--r) * 0.019) solid; border-bottom: calc(var(--r) * 0.0094) solid; transform: translateY(calc(var(--r) * 0.0945)); } /* (on the middle of its small letters: 0.15 of its size below the line's middle) */
-.game-title .t-road { font: 900 calc(var(--r) * 0.7307)/1 var(--head); }
+.game-title .t-road { font: 900 calc(var(--r) * var(--last))/1 var(--head); }
 /* (the gap above, its margin-top below.) On the rule right of "of", an American 4-4-0 heading out: the journey starts. Half --r high (its picture 200 by 80,
    the wheels at 70, no rail of its own), its wheels on the lower line of the rule, in front of the upper one. */
 .game-title .t-of { position: relative; margin-top: calc(var(--r) * 0.0322); }
 /* (the engine runs on a track as wide as "the Iron Road" below, set in the same letters but unseen, so that its front
    ends where the d does at every size, however long the rules) */
 .game-title .t-track { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 1; pointer-events: none; /* (in front of the rule after it) */ }
-.game-title .t-track-measure { display: block; height: 0; overflow: hidden; visibility: hidden; font: 900 calc(var(--r) * 0.7307)/1 var(--head); white-space: nowrap; }
+.game-title .t-track-measure { display: block; height: 0; overflow: hidden; visibility: hidden; font: 900 calc(var(--r) * var(--last))/1 var(--head); white-space: nowrap; }
 .game-title .t-engine { position: absolute; width: calc(var(--r) * 1.25); height: calc(var(--r) * 0.5); right: 0; /* (the d's own margin and the empty edge of the picture about the same) */ top: calc(50% - var(--r) * 0.3332); }
 .game-title .t-engine svg { display: block; width: 100%; height: 100%; }
 .intro p, .intro ol { font-size: 17.5px; text-align: left; }

@@ -3,10 +3,9 @@
 // Road ends. On the title screen, and small in the box at the top left of the game.
 import { locoArt } from './render/locoart.js';
 import { LOCOS } from './rules.js';
-
-const TITLE = 'Magnate of the Iron Road';
+import { sayHTML } from './lang/index.js';
 
 export const gameTitleHTML = (tag = 'h1', { engine = true } = {}) =>
-  `<${tag} class="game-title" aria-label="${TITLE}"><span class="t-magnate">Magnate</span>`
-  + `<span class="t-of"><span class="t-of-text">of</span>${engine ? `<span class="t-track" aria-hidden="true"><span class="t-track-measure">the Iron Road</span><span class="t-engine">${locoArt(LOCOS.find(loco => loco.id === 'american'), { moving: true, rail: false })}</span></span>` : ''}</span>`
-  + `<span class="t-road">the Iron Road</span></${tag}>`;
+  `<${tag} class="game-title" aria-label="${sayHTML('name.full')}"><span class="t-magnate">${sayHTML('name.first')}</span>`
+  + `<span class="t-of"><span class="t-of-text">${sayHTML('name.of')}</span>${engine ? `<span class="t-track" aria-hidden="true"><span class="t-track-measure">${sayHTML('name.last')}</span><span class="t-engine">${locoArt(LOCOS.find(loco => loco.id === 'american'), { moving: true, rail: false })}</span></span>` : ''}</span>`
+  + `<span class="t-road">${sayHTML('name.last')}</span></${tag}>`;

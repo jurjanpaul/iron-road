@@ -2,6 +2,8 @@
 // here is changed in the others too (test/lang.test.js names them; then npm run translated -- <its name>).
 export default {
   page: { title: 'Magnate of the Iron Road — a Railroad Tycoon tribute' },
+  // the game's name, and as it is set on the title screen: in three lines (their sizes: style.css .game-title)
+  name: { full: 'Magnate of the Iron Road', first: 'Magnate', of: 'of', last: 'the Iron Road' },
   maps: {
     gb: { name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness' },
     us: { name: 'Eastern United States', blurb: 'The real states, from Maine to Georgia, and the Great Lakes' },

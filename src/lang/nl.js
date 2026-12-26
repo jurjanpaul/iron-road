@@ -1,6 +1,7 @@
 // Dutch. The words for the game's own terms are those of docs/dutch-words.md, as JP decided them; the player is "je".
 export default {
-  page: { title: 'Magnate of the Iron Road — een eerbetoon aan Railroad Tycoon' },
+  page: { title: 'Magnaat van de IJzeren Weg (Magnate of the Iron Road)' },
+  name: { full: 'Magnaat van de IJzeren Weg', first: 'Magnaat', of: 'van', last: 'de IJzeren Weg' },
   maps: {
     gb: { name: 'Groot-Brittannië', blurb: 'Het echte eiland, van Penzance tot Inverness' },
     us: { name: 'Oostkust van de VS', blurb: 'De echte staten, van Maine tot Georgia, en de Grote Meren' },
@@ -42,7 +43,7 @@ export default {
     altered: 'Dit opgeslagen spel is gewijzigd en is daarom niet meer te laden',
     missing: 'Het opgeslagen spel is er niet meer',
     noSave: 'Dit is geen opgeslagen spel',
-    noSaveFile: 'Dit is geen opgeslagen spel van Magnate of the Iron Road',
+    noSaveFile: 'Dit is geen opgeslagen spel van Magnaat van de IJzeren Weg',
     noRoomToSave: 'Opslaan is niet gelukt: de opslagruimte van de browser is vol of niet beschikbaar ({detail})',
     noRoomToImport: 'Er is geen plaats: de opslagruimte van de browser is vol of niet beschikbaar ({detail})',
   },

@@ -1,6 +1,6 @@
 // The game is called Magnate of the Iron Road: on the title screen (set in three lines: Magnate, a bold "of" between
 // rules, the Iron Road; fitting even a narrow phone),
-// in the browser tab and in the box at the top left.
+// in the browser tab and in the box at the top left. In Dutch: Magnaat van de IJzeren Weg, set the same way.
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, collectErrors } from '../browser.mjs';
 
@@ -43,14 +43,18 @@ async function inkOf(page) {
 }
 
 const browser = await launch();
-for (const vp of [{ viewport: { width: 1280, height: 900 } }, { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }]) {
+const NAMES = {
+  en: { tab: 'Magnate of the Iron Road — a Railroad Tycoon tribute', name: 'Magnate of the Iron Road', lines: ['Magnate', 'of', 'the Iron Road'], last: 0.7307 },
+  nl: { tab: 'Magnaat van de IJzeren Weg (Magnate of the Iron Road)', name: 'Magnaat van de IJzeren Weg', lines: ['Magnaat', 'van', 'de IJzeren Weg'], last: 0.687 },
+};
+for (const [lang, { tab, name, lines, last }] of Object.entries(NAMES)) for (const vp of [{ viewport: { width: 1280, height: 900 } }, { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }]) {
   const ctx = await browser.newContext(vp); const page = await ctx.newPage();
   const errors = collectErrors(page);
-  await page.goto(PAGE);
+  await page.goto(`${PAGE}&lang=${lang}`);
   await page.waitForSelector('.intro .game-title');
-  assert.equal(await page.title(), 'Magnate of the Iron Road — a Railroad Tycoon tribute');
-  assert.equal(await page.getAttribute('.intro .game-title', 'aria-label'), 'Magnate of the Iron Road');
-  assert.deepEqual(await page.$$eval('.intro .game-title > span', elements => elements.map(element => element.innerText.trim())), ['Magnate', 'of', 'the Iron Road']);
+  assert.equal(await page.title(), tab);
+  assert.equal(await page.getAttribute('.intro .game-title', 'aria-label'), name);
+  assert.deepEqual(await page.$$eval('.intro .game-title > span', elements => elements.map(element => element.innerText.trim())), lines);
   const fit = await page.evaluate(() => {
     const sheet = document.querySelector('.intro').getBoundingClientRect();
     return [...document.querySelectorAll('.intro .game-title > span')].map(span => { const rect = span.getBoundingClientRect(); return rect.left >= sheet.left - 1 && rect.right <= sheet.right + 1; });
@@ -85,7 +89,7 @@ for (const vp of [{ viewport: { width: 1280, height: 900 } }, { viewport: { widt
   assert.ok(Math.abs(ink.magnate.w - ink.road.w) / ink.road.w < 0.05, `Magnate ${ink.magnate.w} and the Iron Road ${ink.road.w} as wide`);
   assert.ok(Math.abs(ink.cowcatcher - ink.road.right) <= 2, `the cowcatcher ends at ${ink.cowcatcher}, the d at ${ink.road.right}`);
   assert.ok(Math.abs(ink.wheels - ink.lowerRule) <= 1.5, `the wheels (to ${ink.wheels}) on the lower rule (from ${ink.lowerRule})`);
-  const up = ink.ruleMiddle - ink.magnate.baseline, down = ink.road.top - ink.ruleMiddle, sizes = 0.7307 / 1.172;
+  const up = ink.ruleMiddle - ink.magnate.baseline, down = ink.road.top - ink.ruleMiddle, sizes = last / 1.172;
   // (allowing a pixel of rounding either way: where the title lands on a fraction of a pixel, the rules snap to a
   // different pixel row than the letters)
   const [least, most] = [(down - 1) / (up + 1), (down + 1) / (up - 1)];
@@ -96,8 +100,8 @@ for (const vp of [{ viewport: { width: 1280, height: 900 } }, { viewport: { widt
   if (vp.viewport.width > 900) {
     await startGame(page);
     // the box at the top left: the title set the same way, small, in the panel's colours
-    assert.deepEqual(await page.$$eval('.brand .game-title > span', elements => elements.map(element => element.textContent)), ['Magnate', 'of', 'the Iron Road']);
-    assert.equal(await page.getAttribute('.brand .game-title', 'aria-label'), 'Magnate of the Iron Road');
+    assert.deepEqual(await page.$$eval('.brand .game-title > span', elements => elements.map(element => element.textContent)), lines);
+    assert.equal(await page.getAttribute('.brand .game-title', 'aria-label'), name);
     const [bm, br] = await page.evaluate(() => ['.t-magnate', '.t-road'].map(selector => { const range = document.createRange(); range.selectNodeContents(document.querySelector(`.brand .game-title ${selector}`)); return range.getBoundingClientRect().width; }));
     assert.ok(Math.abs(bm - br) / br < 0.05, `in the box too, Magnate ${bm} and Iron Road ${br} the same width`);
     // no engine in the box, and no gold: the words in cream

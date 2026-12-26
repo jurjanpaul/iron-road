@@ -19,9 +19,9 @@ const texts = () => page.evaluate(readScreen, { selector: '#modal' });
 // what depends on the language: the page's own name and language, the texts, the numbers
 await open('nl');
 assert.equal(await page.evaluate(() => document.documentElement.lang), 'nl');
-assert.match(await page.title(), /een eerbetoon aan Railroad Tycoon/);
+assert.match(await page.title(), /^Magnaat van de IJzeren Weg \(Magnate of the Iron Road\)$/);
 const dutch = await texts();
-for (const line of ['Kaart', 'Groot-Brittannië, 1828', 'Oostkust van de VS, 1830', 'Europa, 1900', 'Nederland, 1839', 'Maatschappij', 'Begin', 'Magnate']) assert.ok(dutch.includes(line), `${line}: ${dutch.join(' | ')}`);
+for (const line of ['Kaart', 'Groot-Brittannië, 1828', 'Oostkust van de VS, 1830', 'Europa, 1900', 'Nederland, 1839', 'Maatschappij', 'Begin', 'Magnaat']) assert.ok(dutch.includes(line), `${line}: ${dutch.join(' | ')}`);
 assert.match(dutch.join(' '), /kapitaal van £\s1\.000\.000, voor de helft geleend/);
 await page.click('[data-map="nl"]');
 assert.equal(await page.textContent('[data-capital]'), 'ƒ\u00a01.000.000', 'the capital in the currency of the map chosen, written the Dutch way');
@@ -39,7 +39,7 @@ for (const line of [/Of ga verder met een opgeslagen spel/, /<b>Goods & Co<\/b>/
 await page.click('[data-del]'); assert.equal(await page.textContent('[data-del]'), 'Echt verwijderen?');
 await page.setInputFiles('.saves-io input[type=file]', { name: 'x.sav', mimeType: 'application/octet-stream', buffer: Buffer.from('nonsense') });
 await page.waitForFunction(() => /show/.test(document.getElementById('toast').className));
-assert.equal(await page.textContent('#toast'), 'Dat bestand kan niet worden geïmporteerd. Dit is geen opgeslagen spel van Magnate of the Iron Road');
+assert.equal(await page.textContent('#toast'), 'Dat bestand kan niet worden geïmporteerd. Dit is geen opgeslagen spel van Magnaat van de IJzeren Weg');
 await page.locator('.intro .saves-slot').scrollIntoViewIfNeeded();
 await page.screenshot({ path: 'shots/languages-nl-saves.png' });
 assert.deepEqual(errors, []);
@@ -56,9 +56,9 @@ await open('de');
 assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
 assert.ok((await texts()).includes('Great Britain, 1828'));
 
-// no word outside the catalogues (but the game's name, a company's, an engine's, and the lettering in the drawing)
+// no word outside the catalogues (but a company's name, an engine's, and the lettering in the drawing)
 await open('xx');
-const known = /^\[value\]|^\[aria-label\] Magnate of the Iron Road$|^(Magnate|of|the Iron Road|FIRST CLASS)$|^\[aria-label\] American, 4-4-0$/;
+const known = /^\[value\]|^FIRST CLASS$|^\[aria-label\] American, 4-4-0$/;
 const missed = (await texts()).filter(line => !known.test(line) && /\p{L}/u.test(line.replace(/⟦[^⟧]*⟧/g, '').replace(/^\[[\w-]+\]/, '')));
 assert.deepEqual(missed, [], 'words in no catalogue');
 await browser.close();
