@@ -44,14 +44,14 @@ test('an old save in Dutch: its names and dates Dutch, its old news as it was, i
 }));
 
 // a line, a train and ten years with rivals, on a map
-function tenYears(map) {
+function tenYears(map, years = 10) {
   const game = createGame({ map, vary: 'languages', company: 'Proef & Trial' });
   const [biggest, next] = game.world.cities.slice().sort((p, q) => q.size - p.size);
   placeStation(game, biggest.x, biggest.y);
   layTrack(game, findBuildPath(game.world, biggest, next));
   placeStation(game, next.x, next.y);
   buyTrain(game, availableLocos(game)[0].id, ['mail', 'passengers'], stationsOf(game, 0).map(station => station.id));
-  advance(game, 360 * 10);
+  advance(game, 360 * years);
   return game;
 }
 // what a game holds, as it is kept (nothing said)
@@ -67,6 +67,14 @@ for (const map of ['gb', 'nl']) test(`ten years in Dutch and in English are the 
   assert.deepEqual(JSON.parse(held(back)), JSON.parse(held(english)));
   assert.deepEqual(said(back), said(english));
   assert.deepEqual(await inDutch(async () => said(await decodeGame(await encodeGame(english)))), await inDutch(() => said(dutch)));
+});
+
+test('in Europe too, but for the names of the rivals, which are in the language spoken at their founding', async () => {
+  const english = tenYears('eu', 5), dutch = await inDutch(() => tenYears('eu', 5));
+  assert.ok(dutch.rivals.length >= 2);
+  const renamed = dutch.rivals.reduce((text, rival, k) => text.replaceAll(rival.name, english.rivals[k].name), held(dutch));
+  assert.notEqual(held(dutch), held(english));
+  assert.equal(renamed, held(english));
 });
 
 test('the list of saved games: lines written before say their map and date in the language spoken; files keep English names', async () => {

@@ -34,6 +34,9 @@ string with {gaps}, or a function where grammar needs it (language.js), always a
 nl.js lacks is said in English. The language comes from the address (`?lang=nl`; main.js), never from the browser.
 `english` speaks English whatever the language (stations and industries are numbered apart by their English names, so a
 game goes the same way in every language; files of saves are named in it).
+Company names (suggested: names.js; rivals: rivals.js) follow the map, not the language spoken: English in Great Britain
+and the United States, Dutch in the Netherlands; only in Europe are they in the language spoken, when the company is
+founded. They are kept as text and never change.
 **Saves hold no language** (src/titles.js, save format 16): a town, station, industry or train keeps a `title` ({ station:
 'York', form: 'east' }) and its `name` is a getter that says it (`called`: a name typed by the player); news is told by
 `tell(game, 'rateWar.stationKept', facts, …)`, kept as the text's name and its facts, its `headline` and `body` getters;

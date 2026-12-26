@@ -1,5 +1,8 @@
 // Suggested company names for the title screen: random, in the manner of the early railway companies of
-// each country (places joined by "&", a "Great" this or a "Central" that), never a real company on purpose.
+// each country and in its language (places joined by "&", a "Great" this or a "Central" that), never a real company on
+// purpose. Europe has no language of its own: there they are in the one spoken (`eu`, `eu-nl`).
+import { spoken } from './lang/index.js';
+
 const NAMES = {
   gb: {
     places: ['Albion', 'Avon', 'Bristol', 'Carlisle', 'Cheshire', 'Clyde', 'Cornwall', 'Derby', 'Dover', 'Durham', 'Exeter', 'Forth', 'Hull',
@@ -28,6 +31,15 @@ const NAMES = {
     suffix: ['Railway', 'Railway', 'Railways', 'Railway Company'],
     patterns: ['{p} & {q} {s}', '{p} & {q} {s}', '{r} {p} {s}', 'Great {c} {s}', '{p} {r} {s}', 'Trans-{p} {s}'],
   },
+  'eu-nl': {
+    places: ['Rijn', 'Donau', 'Elbe', 'Oder', 'Weichsel', 'Adria', 'Alpen', 'Oriënt', 'Lombardije', 'Beieren', 'Saksen', 'Silezië', 'Vlaanderen',
+      'Normandië', 'Bourgondië', 'Provence', 'Iberië', 'Castilië', 'Piëmont', 'Tirol', 'Bohemen', 'Moravië', 'Galicië', 'Pommeren', 'Dalmatië', 'Thracië'],
+    regions: ['Rijnsche', 'Baltische', 'Adriatische', 'Lombardische', 'Beiersche', 'Saksische', 'Silezische', 'Vlaamsche', 'Normandische',
+      'Bourgondische', 'Iberische', 'Tiroolsche', 'Boheemsche', 'Moravische', 'Noordsche', 'Dalmatische', 'Hanzeatische'],
+    compass: ['Noordelijke', 'Zuidelijke', 'Westelijke', 'Oostelijke', 'Centrale', 'Continentale', 'Keizerlijke', 'Koninklijke'],
+    suffix: ['Spoorweg', 'Spoorweg', 'Spoorwegen', 'Spoorweg-Maatschappij'],
+    patterns: ['{p} & {q} {s}', '{p}-{q} {s}', '{c} {r} {s}', '{c} {r} {s}', '{r} {s}', 'Trans-{p} {s}'],
+  },
   // in the manner of the Dutch companies (Hollandsche IJzeren Spoorweg-Maatschappij, Nederlandsche Rhijnspoorweg)
   nl: {
     places: ['Amstel', 'Maas', 'IJssel', 'Zaan', 'Holland', 'Utrecht', 'Gelderland', 'Zeeland', 'Brabant', 'Friesland', 'Twente', 'Veluwe',
@@ -41,7 +53,7 @@ const NAMES = {
 };
 
 export function suggestCompany(map, rand = Math.random) {
-  const names = NAMES[map] ?? NAMES.us;
+  const names = NAMES[`${map}-${spoken().tag}`] ?? NAMES[map] ?? NAMES.us;
   const pick = list => list[Math.floor(rand() * list.length)];
   for (;;) {
     const place = pick(names.places), other = pick(names.places), region = pick(names.regions);

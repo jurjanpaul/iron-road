@@ -818,3 +818,27 @@ test('Operate does not offer your own towns: it may never build into them', () =
   assert.ok(![...near, ...far].some(target => target.city === yours), 'Valladolid is not offered');
   assert.equal(near.length, 14, 'still fourteen nearby');
 });
+
+// ---------- their names, in which language ----------
+import { speak } from '../src/lang/index.js';
+test('rivals are named in the language of their map; in Europe in the one spoken when they are founded, for good', () => {
+  const names = map => { const game = createGame({ map, vary: 'names' }); for (let k = 0; k < 8; k++) addRival(game); return game.rivals.map(rival => rival.name); };
+  const english = Object.fromEntries(['gb', 'us', 'nl', 'eu'].map(map => [map, names(map)]));
+  try {
+    speak('nl');
+    for (const map of ['gb', 'us', 'nl']) assert.deepEqual(names(map), english[map], map);
+    assert.ok(names('eu').includes('Donau-Adriatische Lijn') && !names('eu').includes('Danube & Adriatic Line'), names('eu').join(' | '));
+    // when the names come round again, they are new ones in the map's language
+    assert.match(english.gb[6], /^New /); assert.match(names('nl')[6], /^Nieuwe /); assert.match(names('eu')[6], /^Nieuwe /);
+    // a game going on in another language: those there keep their names, and none is founded twice under another
+    speak('en');
+    const game = createGame({ map: 'eu', vary: 'names' });
+    for (let k = 0; k < 3; k++) addRival(game);
+    const before = game.rivals.map(rival => rival.name);
+    speak('nl');
+    for (let k = 0; k < 3; k++) addRival(game);
+    assert.deepEqual(game.rivals.slice(0, 3).map(rival => rival.name), before);
+    assert.deepEqual(game.rivals.slice(3).map(rival => rival.name), names('eu').slice(3, 6));
+    assert.equal(new Set(game.rivals.map(rival => rival.president.name)).size, 6, 'six different railroads');
+  } finally { speak('en'); }
+});

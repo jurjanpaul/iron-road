@@ -5,6 +5,7 @@ import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, controlle
 import { trackCost, layTrack } from './construction.js';
 import { placeStation, upgradeStation } from './stations.js';
 import { tell, stationsOf, openStations, companies, companyName, closeCompany } from './company.js';
+import { spoken } from './lang/index.js';
 import { titleOf } from './titles.js';
 import { isLive, warAt, warBan, endWarsBetween, scoreRateWars, forfeitWars } from './ratewars.js';
 import { fundamentalValue } from './valuation.js';
@@ -14,7 +15,8 @@ import { YOU } from './world.js';
 import { nextRandom } from './rng.js';
 import { distance, nearest, tileIndexOf } from './grid.js';
 
-// Fictional companies and presidents for each map.
+// Fictional companies and presidents for each map, in the language of the country; Europe has none of its own, so there
+// a company is named in the language spoken when it is founded (`nl`: its Dutch name), and keeps that name.
 const RIVALS = {
   us: [
     { name: 'Allegheny Central', president: 'Cornelius Hale' },
@@ -33,12 +35,12 @@ const RIVALS = {
     { name: 'East Anglian Counties', president: 'Ambrose Whitfield' },
   ],
   eu: [
-    { name: 'Rhenish Continental', president: 'Baron Konrad von Elmshorn' },
+    { name: 'Rhenish Continental', nl: 'Rijnsche Continentale', president: 'Baron Konrad von Elmshorn' },
     { name: 'Compagnie du Midi-Orient', president: 'Émile Duvernay' },
-    { name: 'Danube & Adriatic Line', president: 'Count Ferenc Szalay' },
-    { name: 'Nordic Express Union', president: 'Axel Lindqvist' },
-    { name: 'Iberia & Gascony Railway', president: 'Don Rafael Montero' },
-    { name: 'Baltic & Vistula Line', president: 'Stanisław Wierzbicki' },
+    { name: 'Danube & Adriatic Line', nl: 'Donau-Adriatische Lijn', president: 'Count Ferenc Szalay' },
+    { name: 'Nordic Express Union', nl: 'Noordsche Expres-Unie', president: 'Axel Lindqvist' },
+    { name: 'Iberia & Gascony Railway', nl: 'Iberisch-Gasconsche Spoorweg', president: 'Don Rafael Montero' },
+    { name: 'Baltic & Vistula Line', nl: 'Baltische Weichsellijn', president: 'Stanisław Wierzbicki' },
   ],
   nl: [
     { name: 'Hollandsche IJzeren Weg', president: 'Willem van der Hoeven' },
@@ -49,6 +51,8 @@ const RIVALS = {
     { name: 'Zeeuwsche Spoorweg', president: 'Cornelis de Wolff' },
   ],
 };
+// names are Dutch in the Netherlands, and in Europe where Dutch is spoken
+const isDutch = game => game.scenario?.id === 'nl' || (game.scenario?.id === 'eu' && spoken().tag === 'nl');
 export const rivalRoster = game => RIVALS[game.scenario?.id] ?? RIVALS.us;
 const SPAWN_DAYS = [180, 720, 1440]; // rivals appear after six months, two years and four years
 // At most three rivals in business. When one has gone (dissolved, or taken over by you), a new one may be chartered:
@@ -61,15 +65,17 @@ const COLORS = [0x2f5fa8, 0x8a3a8a, 0x2f8a6a];
 export function addRival(game, { cash = 1000000 } = {}) {
   const id = game.rivals.length + 1;
   const roster = rivalRoster(game);
-  // the next name not yet used; in a long game, the names come round again as new companies: the New Allegheny Central
-  const used = name => game.rivals.some(rival => rival.name === name);
-  const again = roster[(id - 1) % roster.length];
-  const spec = roster.find(candidate => !used(candidate.name)) ?? { ...again, name: used(`New ${again.name}`) ? `${again.name} (${id})` : `New ${again.name}` };
+  // the next company not yet used, whatever language it was named in; in a long game, they come round again as new
+  // ones: the New Allegheny Central
+  const used = name => game.rivals.some(rival => rival.name === name), named = company => company[spoken().tag] ?? company.name;
+  const fresh = roster.find(company => !used(company.name) && !used(company.nl)), company = fresh ?? roster[(id - 1) % roster.length];
+  const again = isDutch(game) ? `Nieuwe ${named(company)}` : `New ${named(company)}`;
+  const name = fresh ? named(company) : used(again) ? `${named(company)} (${id})` : again;
   const taken = game.rivals.filter(rival => rival.active).map(rival => rival.color);
   const color = COLORS.find(hue => !taken.includes(hue)) ?? COLORS[(id - 1) % COLORS.length];
   const rival = {
-    id, name: spec.name, color, active: true, founded: game.day,
-    president: { name: spec.president },
+    id, name, color, active: true, founded: game.day,
+    president: { name: company.president },
     cash, bonds: 500000, revenueYear: 0, costYear: 0,
     stock: newStock(),
   };
