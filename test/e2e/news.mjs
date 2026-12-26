@@ -1,4 +1,5 @@
 // The news log: every headline so far, newest first, opened by tapping the date or from the panel.
+import { misfits } from '../english/layout.js';
 import assert from 'node:assert/strict';
 import { PAGE, launch, startGame, closeModals, collectErrors } from '../browser.mjs';
 const browser = await launch();
@@ -37,7 +38,19 @@ for (const [vp, mobile] of [[{ width: 1440, height: 900 }, false], [{ width: 375
   assert.equal(await report.count(), 1, 'the report for 1831 can be opened');
   await report.click();
   await page.waitForFunction(() => /Annual Report/i.test(document.querySelector('#modal').textContent) && /1831/.test(document.querySelector('#modal').textContent) && !document.querySelector('.news-log'));
+  // under your company's name, however long, whatever was typed
+  assert.equal(await page.textContent('#modal .masthead > span:last-child'), await page.evaluate(() => window.__game.game.company));
   await page.screenshot({ path: `shots/news-report-${vp.width}.png` });
+  const own = await page.evaluate(() => window.__game.game.company);
+  for (const [k, name] of ['Koninklijke Nederlandsch-Westfaalsche Stoomspoorweg-Mij. BV', '<b>' + 'W'.repeat(56)].entries()) {
+    await page.click('[data-back-news]'); await page.waitForSelector('.news-log');
+    await page.evaluate(name => { window.__game.game.company = name; }, name);
+    await page.click('.news-log [data-report="1831"]'); await page.waitForSelector('#modal .report');
+    assert.equal(await page.textContent('#modal .masthead > span:last-child'), name);
+    assert.deepEqual(await page.evaluate(misfits, '#modal .sheet'), [], `${name} fits`);
+    await page.waitForTimeout(400); await page.screenshot({ path: `shots/news-report-${vp.width}-${k}.png` });
+  }
+  await page.evaluate(own => { window.__game.game.company = own; }, own);
   await page.click('[data-back-news]');
   await page.waitForSelector('.news-log');
   await page.click('#modal [data-close]');

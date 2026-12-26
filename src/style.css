@@ -200,6 +200,8 @@ body:has(#modal:not([hidden]) > .sheet:not(.intro-sheet))::after { content: ''; 
 .masthead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; font: italic 13px var(--body); color: #5a4a30; }
 .masthead span:last-child { text-align: right; }
 .masthead span:first-child { text-align: left; }
+.masthead:has(.company) { grid-template-columns: 1fr auto minmax(6em, 1fr); } /* (room for its words, a name of up to 60 letters) */
+.masthead .company { overflow-wrap: anywhere; }
 .masthead h1 { margin: 0; font: 900 34px/1 var(--head); letter-spacing: 0.01em; }
 .rule { height: 6px; border-top: 3px double #3a2e1c; border-bottom: 1px solid #3a2e1c; margin: 8px 0 14px; }
 .engraving { width: 220px; color: #3a2e1c; opacity: 0.85; }

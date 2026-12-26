@@ -4,8 +4,7 @@
 // and goes there (item.show), Later lets the game run on. Other news is held (uiState.held) until the dialog closes
 // (flushHeld): then one page, "While you were busy", or the one item as ever.
 import { $, esc, money, masthead } from './common.js';
-import { fmtDate, openStations } from '../game.js';
-import { YOU } from '../world.js';
+import { fmtDate } from '../game.js';
 import { locoArt } from '../render/locoart.js';
 import { wheelsOf } from '../titles.js';
 import { sayHTML, sayDate } from '../lang/index.js';
@@ -79,8 +78,8 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
 
   function annualReport(report, { back } = {}) {
     const row = (line, value, cls = '') => `<tr class="${cls}"><td>${sayHTML(`report.${line}`)}</td><td>${money(value)}</td></tr>`;
-    const cash = money(report.cash), bonds = money(report.bonds), name = openStations(game).find(station => station.owner === YOU)?.name ?? '';
-    openModal(`${masthead(sayHTML('report.kicker'), sayHTML('report.title', { year: report.year }), sayHTML('report.andWestern', { station: name }))}
+    const cash = money(report.cash), bonds = money(report.bonds);
+    openModal(`${masthead(sayHTML('report.kicker'), sayHTML('report.title', { year: report.year }), `<i class="company">${esc(game.company)}</i>`)}
       <table class="report">${[
         row('revenue', report.revenue), ...(report.other ? [row('priority', report.other)] : []), row('trainMaint', -report.trainMaint), row('trackMaint', -report.trackMaint),
         row('stationMaint', -report.stationMaint), row('interest', -report.interest), row('profit', report.net, 'total'),

@@ -440,7 +440,7 @@ export default {
     advertFigures: '{wheels} · {mph} miles an hour · draws {power} carriages at speed', advertWhere: 'At any engine shop of your railroad.', seeAdvert: 'See the advertisement',
   },
   report: {
-    kicker: 'Board of Directors', title: 'Annual Report {year}', andWestern: '{station} & Western',
+    kicker: 'Board of Directors', title: 'Annual Report {year}',
     revenue: 'Freight &amp; passenger revenue', priority: 'Priority shipments', trainMaint: 'Train maintenance', trackMaint: 'Track maintenance', stationMaint: 'Station maintenance',
     interest: 'Bond interest', profit: 'Operating profit', invested: 'Capital invested', track: 'Track', stations: 'Stations', trains: 'Rolling stock',
     cash: 'Cash on hand {cash} · bonds outstanding {bonds}',

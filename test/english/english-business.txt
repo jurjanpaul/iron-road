@@ -1461,7 +1461,7 @@ Close
 ## an annual report, from the back issues
 Board of Directors
 Annual Report 1828
-Liverpool & Western
+Trial & Error Railway
 Freight & passenger revenue
 £0
 Train maintenance
@@ -1596,7 +1596,7 @@ Angry
 ## an annual report, once the stockholders judge
 Board of Directors
 Annual Report 1828
-Liverpool & Western
+Trial & Error Railway
 Freight & passenger revenue
 £0
 Priority shipments

@@ -422,7 +422,7 @@ export default {
     advertFigures: '{wheels} · {mph} mijl per uur · trekt {power} wagons op snelheid', advertWhere: 'Bij elke locomotiefwerkplaats van je maatschappij.', seeAdvert: 'Bekijk de advertentie',
   },
   report: {
-    kicker: 'Raad van commissarissen', title: 'Jaarverslag {year}', andWestern: '{station} & omstreken',
+    kicker: 'Raad van commissarissen', title: 'Jaarverslag {year}',
     revenue: 'Opbrengst van vracht en reizigers', priority: 'Spoedzendingen', trainMaint: 'Onderhoud treinen', trackMaint: 'Onderhoud spoor', stationMaint: 'Onderhoud stations',
     interest: 'Rente op obligaties', profit: 'Bedrijfsresultaat', invested: 'Geïnvesteerd kapitaal', track: 'Spoor', stations: 'Stations', trains: 'Rollend materieel',
     cash: 'In kas {cash} · uitstaande obligaties {bonds}',
