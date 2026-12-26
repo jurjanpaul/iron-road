@@ -455,7 +455,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .report.train-list .train-pic { cursor: pointer; margin: 0 0 2px; line-height: 0; }
 .report.train-list .train-art { display: block; max-width: 100%; height: auto; }
 .report.train-list small { display: block; font-size: 13.5px; color: #5a4a30; font-style: italic; }
-.report.summary td:last-child { white-space: nowrap; }
+.report.summary td:last-child, .report:not(.stocks, .train-list) td:last-child:not([colspan]) { white-space: nowrap; } /* (an amount never breaks after its minus) */
 .report.summary td small { display: block; font-size: 13.5px; font-style: italic; color: #5a4a30; }
 
 /* the news archive */
@@ -473,7 +473,7 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .operate .op-result.ok { color: #24502f; background: rgba(60, 130, 80, 0.12); border-color: rgba(60, 130, 80, 0.45); }
 .operate .op-result.warn { color: #7a2418; background: rgba(170, 60, 40, 0.1); border-color: rgba(170, 60, 40, 0.45); }
 .op-build { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.op-build select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(60, 40, 20, .35); background: #fbf5e6; max-width: 100%; }
+.op-build select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(60, 40, 20, .35); color: #2b2118; background: #fbf5e6; max-width: 100%; }
 button.news-item { width: 100%; background: none; border: 0; border-bottom: 1px dotted rgba(60, 40, 20, .25); font: inherit; color: inherit; cursor: pointer; }
 button.news-item:hover b { text-decoration: underline; }
 /* (in the While you were busy page: a new engine's line, unfolding into its advertisement) */

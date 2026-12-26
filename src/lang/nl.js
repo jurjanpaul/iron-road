@@ -226,8 +226,9 @@ export default {
     upgraded: ({ station, type }, { say }) => `${station} uitgebreid tot ${say(`stationTypes.${type}.name`).toLowerCase()}`,
     improvementBuilt: ({ improvement, station }, { say }) => `${say(`improvements.${improvement}.name`)} gebouwd in ${station}`,
   },
+  // (rival: said before its railroad's name, which tells that it is a rival's: Halte · Rhijnsche Spoorweg)
   stationTypes: {
-    depot: { name: 'Halte', rival: 'Halte van een concurrent' }, station: { name: 'Station', rival: 'Station van een concurrent' }, terminal: { name: 'Groot station', rival: 'Groot station van een concurrent' },
+    depot: { name: 'Halte', rival: 'Halte' }, station: { name: 'Station', rival: 'Station' }, terminal: { name: 'Groot station', rival: 'Groot station' },
   },
   improvements: {
     engineshop: { name: 'Locomotiefwerkplaats', desc: 'Hier worden nieuwe treinen gebouwd, en treinen die hier stoppen krijgen onderhoud.', already: '{station} heeft al een locomotiefwerkplaats' },
@@ -373,8 +374,8 @@ export default {
   },
   trains: {
     kicker: 'Rollend materieel', title: 'Treinen',
-    trainAndRoute: 'Trein en route', thisYear: 'Dit jaar', upkeep: 'Onderhoud per jaar', age: 'Leeftijd',
-    inRed: 'Onderhoud in het rood: vorig jaar kostte deze trein meer dan hij opbracht.',
+    trainAndRoute: 'Trein en route', thisYear: 'Dit jaar', upkeep: 'Onderhoud', age: 'Leeftijd',
+    inRed: 'Onderhoud is per jaar. In het rood: vorig jaar kostte deze trein meer dan hij opbracht.',
     none: 'Nog geen treinen. Verbind twee stations en kies dan Trein kopen.',
     priority: 'Spoedzending',
     priorityLine: ({ goods, from, to, fee, aboard }, { say }) => `${say(`goods.${goods}.name`)} van ${from} naar ${to}: ${fee} bij bezorging nu${aboard.length ? ` · aan boord van ${aboard.join(', ')}` : ''}`,
@@ -395,7 +396,7 @@ export default {
     short: 'Niet genoeg geld in kas: je hebt {cash}', refitShort: 'Niet genoeg geld in kas: dit kost {cost}, je hebt {cash}',
     refitCost: ({ engine, count, cost }) => `${[engine && `een nieuwe ${engine}`, count && `${count} nieuwe wagon${count === 1 ? '' : 's'}`].filter(Boolean).join(' en ')}: <b>${cost}</b>`,
     refitFree: 'Geen nieuwe locomotief of wagons: wijzigen is gratis',
-    buy: 'Trein kopen', apply: 'Toepassen',
+    buy: 'Kopen', apply: 'Toepassen',
     noShop: 'Er is geen locomotiefwerkplaats verbonden met {station}: bouw er een aan de lijn.',
     builtHere: 'Wordt gebouwd in de locomotiefwerkplaats van <b>{shop}</b>.', builtThere: 'Wordt gebouwd in de locomotiefwerkplaats van <b>{shop}</b> en rijdt dan naar {station}.',
     refitted: '{train} is gewijzigd', refittedNow: '{train} is gewijzigd en heet nu {name}', entersService: '{train} komt in dienst',
@@ -473,7 +474,7 @@ export default {
   operate: {
     title: 'Aansturen', text: 'Je hebt <b>{railroad}</b> in handen. De maatschappij doet alleen wat je opdraagt: ze bouwt als jij het zegt en geeft geen nieuwe obligaties uit.',
     cash: 'Kas', bonds: 'Obligaties', stations: 'Stations', profit: 'Winst, afgelopen 12 maanden',
-    treasury: 'Kas', take: 'Neem {amount}', give: 'Geef {amount}', buyBack: 'Koop een obligatie van {amount} terug',
+    treasury: 'Geld', take: 'Neem {amount}', give: 'Geef {amount}', buyBack: 'Koop een obligatie van {amount} terug',
     build: 'Spoor bouwen', from: 'Van', to: 'naar', choose: 'Kies een plaats', miles: '{town} · {miles} mijl', milesLink: '{town} · {miles} mijl · verbinding',
     order: 'Geef opdracht', noTown: 'De maatschappij heeft nergens een station om vandaan te bouwen.',
     builtWar: 'Gebouwd tot in het station van een concurrent in {town}, voor {cost}: er breekt een tarievenoorlog uit', built: 'Gebouwd naar {town}, voor {cost}',
@@ -482,7 +483,7 @@ export default {
   },
   game: {
     title: 'Spel', company: 'Maatschappij', save: 'Spel opslaan', savedGames: 'Opgeslagen spellen', newGame: 'Nieuw spel…', saved: 'Opgeslagen: {company}, {date}',
-    extra: 'Extra editie', over: 'Einde spel', overText: '{reason} Je bent geen president meer: het spel is voorbij.', startNew: 'Nieuw spel', load: 'Laad een opgeslagen spel', extraHint: 'De extra editie',
+    extra: 'Extra editie', over: 'Einde spel', overText: '{reason} Je bent geen president meer: het spel is voorbij.', startNew: 'Nieuw spel', load: 'Spel laden', extraHint: 'De extra editie',
   },
   error: {
     title: 'Er ging iets mis', text: 'Het spel liep tegen een onverwacht probleem aan. Het staat op pauze; je kunt verder spelen, maar als er iets niet klopt, sla het spel dan op onder een nieuwe naam en laad de pagina opnieuw.',

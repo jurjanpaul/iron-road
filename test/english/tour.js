@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { PAGE, launch, collectErrors, closeModals, ready, tileOnScreen } from '../browser.mjs';
 import { readScreen } from './recorder.js';
+import { misfits } from './layout.js';
 import { sameEnglish } from './golden.js';
 
 // what depends on when, and with which version, the tests are run
@@ -11,7 +12,8 @@ const steady = line => line.replace(/[A-Z][a-z]{2} \d{1,2}, 20\d\d, \d{1,2}:\d\d
 export const SHEET = '#modal .sheet', PANEL = '#focus, #context';
 
 // The same tour in another language (TOUR_LANG): xx, the pretend language (src/lang/index.js), to see that every word on
-// every screen is in the catalogues (test/e2e/words*.mjs); nl, only to read (shots/english.nl.txt).
+// every screen is in the catalogues (test/e2e/words*.mjs); nl, to see that the Dutch, often longer, fits on every screen,
+// on a computer and a phone (test/e2e/dutch*.mjs), and to read (shots/english.nl.txt).
 const LANG = process.env.TOUR_LANG ?? '';
 
 // (in the page) the names that are in no language: of companies and people, engines, newspapers and, in the pretend
@@ -34,8 +36,19 @@ function unmarked(lines, names) {
 
 // `name`: the file the tour's lines are kept in
 export async function tour(name) {
-  const browser = await launch(), lines = [], missed = [];
+  const browser = await launch(), lines = [], missed = [], cut = [];
   process.on('exit', () => writeFileSync(`shots/${name}${LANG && `.${LANG}`}.txt`, lines.join('\n') + '\n')); // (what was read, also if it stopped halfway)
+  // the screen as it is, and as on a small phone: every text in its place
+  async function fits(name, selector) {
+    const size = t.page.viewportSize(), shot = `${process.env.TOUR_LAYOUT ?? ''}${LANG}-${String(++shots).padStart(3, '0')}-${name.replace(/[^\w]+/g, '-')}`;
+    for (const [on, at] of [['', size], [', on a phone', { width: 375, height: 667 }]]) {
+      if (on) { await t.page.setViewportSize(at); await t.page.waitForTimeout(120); }
+      cut.push(...(await t.page.evaluate(misfits, selector)).map(line => `${name}${on}: ${line}`));
+      if (process.env.TOUR_SHOTS) await t.page.screenshot({ path: `${process.env.TOUR_SHOTS}/${shot}${on ? '-phone' : ''}.png` });
+    }
+    await t.page.setViewportSize(size); await t.page.waitForTimeout(120);
+  }
+  let shots = 0;
   const t = {
     page: null, errors: [], lines,
     note(name, ...texts) { lines.push(`## ${name}`, ...texts.map(steady)); if (LANG === 'xx') missed.push(...unmarked(texts.map(steady), t.names).map(line => `${name}: ${line}`)); },
@@ -46,6 +59,7 @@ export async function tour(name) {
       await t.page.waitForTimeout(wait);
       if (LANG === 'xx') t.names = await t.page.evaluate(NAMES);
       t.note(name, ...await t.page.evaluate(readScreen, { selector, without: whole ? null : '.sheet-head > button' }));
+      if (LANG && LANG !== 'xx' || process.env.TOUR_LAYOUT) await fits(name, selector);
     },
     panel: name => t.read(name, PANEL),
     // the short messages at the foot since the last time (each is gone after a moment, so they are caught as they come)
@@ -109,6 +123,7 @@ export async function tour(name) {
       assert.deepEqual(t.errors, []);
       await browser.close();
       if (LANG === 'xx') assert.deepEqual(missed, [], 'words in no catalogue');
+      if (process.env.TOUR_LAYOUT) { writeFileSync(`shots/${name}${LANG && `.${LANG}`}.cut.txt`, cut.join('\n')); } else assert.deepEqual(cut, [], 'texts that do not fit');
       if (!LANG) sameEnglish(name, lines);
       console.log(`${name} ok (${lines.filter(line => line.startsWith('## ')).length} screens, ${lines.length} lines)`);
     },

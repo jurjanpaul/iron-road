@@ -28,8 +28,9 @@ screen by screen. English changed on purpose: `npm run english` writes the files
 committing. Not covered: the Help's pages, a railroad's order to link two towns that fails, and a station ordered where
 there is no room (operate.js).
 
-**Languages** (src/lang; the plan has seven steps, 1 to 3 done: the title screen, the list of saves, the news, dates,
-goods and the names of things are in the catalogues; panels, dialogs, hints and refusals not yet). `say(name, facts)` gives a text as plain text, `sayHTML` as HTML with the facts escaped; a text is a
+**Languages** (src/lang; the plan has seven steps, 1 to 5 done: all the game's texts are in the catalogues, in English and
+Dutch; the Help is still English, and no player can choose Dutch yet but by the address). `say(name, facts)` gives a text as plain text, `sayHTML` as HTML with the facts escaped (but `{ html: '<a …' }`,
+for a link in a sentence); `refuse('noCash')` is the answer of a game function that cannot do something. A text is a
 string with {gaps}, or a function where grammar needs it (language.js), always a whole sentence. en.js is the base; what
 nl.js lacks is said in English. The language comes from the address (`?lang=nl`; main.js), never from the browser.
 `english` speaks English whatever the language (stations and industries are numbered apart by their English names, so a
@@ -45,7 +46,10 @@ loading, `nameAll`), so a clone or spread of one has no name. Saves of format 15
 names and dates become titles, old news keeps its English words. test/old-saves.test.js does it to real ones (test/saves). test/lang.test.js: the
 catalogues match, and test/lang/nl-from.json notes which English each Dutch text was made from: after changing an English
 text, look at the Dutch and run `npm run translated -- <name>`. `?test&lang=xx` puts every catalogue text between ⟦ ⟧, to
-find words that are in none (test/e2e/languages.mjs). The Dutch for the game's terms: docs/dutch-words.md.
+find words that are in none. The tours of the English are run in two more languages (TOUR_LANG, test/english/tour.js):
+`words` and `words-business` in that pretend one (no word on any screen outside the catalogues), `dutch` and
+`dutch-business` in Dutch, on a computer and a small phone (every text in its place: test/english/layout.js); with
+TOUR_SHOTS=<folder> they take a picture of every screen, and shots/english*.nl.txt is all the Dutch there is to read. The Dutch for the game's terms: docs/dutch-words.md.
 
 Browser tests need Chrome at `/usr/bin/google-chrome` (headless, SwiftShader WebGL); setup in `test/browser.mjs`.
 They open the game with `?test` (`PAGE` in browser.mjs), which alone gives them `window.__game` and `window.__boot`

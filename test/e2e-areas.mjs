@@ -12,7 +12,7 @@ export const AREAS = {
   'src/gpu-memory.js': ['redraw'],
   'src/saves-ui.js': ['languages', 'autosave', 'save', 'title', 'title-phone', 'feedback', 'save-file'],
   // the languages
-  'src/lang/language.js': ALL, 'src/lang/index.js': ALL, 'src/lang/en.js': ALL, 'src/lang/nl.js': ['languages'], 'src/escape.js': ALL, 'src/titles.js': ALL, 'src/old-saves.js': ['languages', 'save', 'autosave', 'save-file'], 'src/lang/places-nl.js': ['languages'],
+  'src/lang/language.js': ALL, 'src/lang/index.js': ALL, 'src/lang/en.js': ALL, 'src/lang/nl.js': ['languages', 'dutch', 'dutch-business'], 'src/escape.js': ALL, 'src/titles.js': ALL, 'src/old-saves.js': ['languages', 'save', 'autosave', 'save-file'], 'src/lang/places-nl.js': ['languages'],
   // dialogs and panels
   'src/ui/help.js': ['help', 'help-search'], 'src/ui/help-search.js': ['help-search'], 'scripts/help-bundle.mjs': ['help'],
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],
@@ -46,10 +46,10 @@ export const AREAS = {
 };
 
 // The files with words the player reads, to which the tours of the English belong too (test/english/tour.js).
-const TOURS = ['english', 'english-business', 'english-maps', 'words', 'words-business'];
+const TOURS = ['english', 'english-business', 'english-maps', 'words', 'words-business'], DUTCH = ['dutch', 'dutch-business'];
 for (const file of ['board', 'climate', 'construction', 'economy', 'finance', 'focus', 'format', 'game-title', 'growth', 'operate', 'plans', 'priority', 'ratewars', 'rivals', 'rules', 'saves-ui', 'save', 'sharechart', 'stations', 'stocks', 'takeover', 'title', 'town-offers', 'trains',
   'maps/gb', 'maps/us', 'maps/eu', 'maps/nl', 'ui/common', 'ui/errors', 'ui/finances', 'ui/game-menu', 'ui/help', 'ui/map-tools', 'ui/news', 'ui/pick-list', 'ui/route-drag', 'ui/route-plan', 'ui/station-list', 'ui/town-offer', 'ui/train-dialog', 'ui/train-filter-bar', 'ui/trains'].map(name => `src/${name}.js`))
-  if (AREAS[file] !== ALL) AREAS[file] = [...AREAS[file], ...TOURS];
+  if (AREAS[file] !== ALL) AREAS[file] = [...AREAS[file], ...TOURS, ...DUTCH];
 
 // The tests to run for these changed files, and why: { tests: [...] | ALL, why: { test: [files] } }.
 export function testsFor(changed, allTests) {
