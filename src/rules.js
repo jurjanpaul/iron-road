@@ -51,13 +51,14 @@ export const LOCOS_EU = [
   { id: 'tgv', name: 'TGV', wheels: 'Bo-Bo', year: 1981, mph: 170, power: 12, price: 300000, upkeep: 15000, traction: 'electric' },
 ];
 
+// (their names and descriptions: src/lang, maps)
 export const SCENARIOS = {
-  us: { id: 'us', name: 'Eastern United States', blurb: 'The real states, from Maine to Georgia, and the Great Lakes', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS, startYear: 1830 },
-  gb: { id: 'gb', name: 'Great Britain', blurb: 'The real island, from Penzance to Inverness', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB, startYear: 1828 }, // (as in the original),
-  eu: { id: 'eu', name: 'Europe', blurb: 'Lisbon to Moscow, Sicily to Trondheim. Very large: best on a computer', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900,
+  us: { id: 'us', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS, startYear: 1830 },
+  gb: { id: 'gb', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB, startYear: 1828 }, // (as in the original),
+  eu: { id: 'eu', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900,
     clock: 1 / 3, mphFrom: 56, trainPace: 0.5 }, // a calendar at a third of the pace, and speeds compressed (see trainSpeed)
   // (the first Dutch engines, De Arend and Snelheid of 1839, were British-built Patentees: the British roster, from the Planet on)
-  nl: { id: 'nl', name: 'The Netherlands', blurb: 'In detail, from Cadzand to Delfzijl, from Rottumeroog to Vaals; the Zuiderzee still open sea.', currency: 'ƒ', gazette: 'De Spoorweg-Courant', locos: LOCOS_GB.filter(loco => loco.id !== 'locomotion'), startYear: 1839 },
+  nl: { id: 'nl', currency: 'ƒ', gazette: 'De Spoorweg-Courant', locos: LOCOS_GB.filter(loco => loco.id !== 'locomotion'), startYear: 1839 },
 };
 
 export const CAR_PRICE = 5000; // each car, as in the original

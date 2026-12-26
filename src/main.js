@@ -19,6 +19,7 @@ import { bakeScale, limitedDevice } from './render/chunks.js';
 import { createScene, S } from './render/scene.js';
 import { createUI } from './ui.js';
 import { showTitle } from './title.js';
+import { languageIn, speak, pretend, say } from './lang/index.js';
 
 // Safari on iPhone and iPad zooms the page on a pinch whatever the page says (the viewport tag, touch-action): its own
 // gesture events, cancelled, keep the game's furniture at its size. (The map's pinch is made of touch events: untouched.)
@@ -32,6 +33,11 @@ try { for (const key of ['ironhorse:diag', 'ironhorse:diag-crash']) localStorage
 // Only the tests (the page opened with ?test) get the running game in the console (window.__game) and a way to
 // start one directly (window.__boot): as players get it, the game can't be changed from the console (cash, say).
 const TESTING = new URLSearchParams(location.search).has('test');
+// The language, from the address: ?lang=nl (src/lang)
+speak(languageIn(location.search));
+if (TESTING && new URLSearchParams(location.search).get('lang') === 'xx') pretend(); // (to find words that are in no catalogue)
+document.documentElement.lang = languageIn(location.search);
+document.title = say('page.title');
 let current = null;
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 

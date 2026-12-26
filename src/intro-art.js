@@ -9,6 +9,7 @@
 // (the smoke, the flags, the handkerchiefs); and nothing behind the train stands so as to seem a part of it.
 import { ROOFS } from './render/house.js';
 import { makeRng } from './rng.js';
+import { sayHTML } from './lang/index.js';
 
 const W = 560, H = 269;
 const RAIL_Y = 238, SCALE = 1.8; // the line along the front (the top of its near rail), and the size of the train on it (nearly twice the game's)
@@ -896,7 +897,7 @@ export function introArt() {
       + `<ellipse cx="${num(x + 8 * s)}" cy="${num(y - 1 * s)}" rx="${num(32 * s)}" ry="${num(5 * s)}" fill="#fffaf0"/>`;
   }).join('');
 
-  return sepia(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Opening day on the line: a railroad magnate in a top hat laughs at us, a carnation in his buttonhole, one hand on his lapel and the other holding up two fat bundles of bank notes, in front of his steam train, flags on its engine and smoke rising from its chimney; townspeople cheer at the fence with their dog, in a valley in the morning with a town on one hill and a windmill on the other" preserveAspectRatio="xMidYMid slice">
+  return sepia(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${sayHTML('title.art')}" preserveAspectRatio="xMidYMid slice">
     <defs>
       <linearGradient id="hero-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc2d6"/><stop offset="0.55" stop-color="#d6e4de"/><stop offset="1" stop-color="#f6e7c2"/></linearGradient>
       <radialGradient id="hero-sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff8dc"/><stop offset="0.25" stop-color="#fdf0c8" stop-opacity="0.9"/><stop offset="1" stop-color="#f6e7c2" stop-opacity="0"/></radialGradient>

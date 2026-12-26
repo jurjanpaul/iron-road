@@ -3,6 +3,7 @@ import { fmtDate } from '../game.js';
 import { saveGame } from '../save.js';
 import { STORE, savesHTML, wireSaves as wireSaveList } from '../saves-ui.js';
 import { $, esc, dialogNote, rememberView, masthead } from './common.js';
+import { sayHTML } from '../lang/index.js';
 
 export function createGameMenu({ game, scene, st: uiState, openModal, closeModal, onNewMap, onLoad }) {
   // The game over (taken over, or thrown out by the stockholders): an extra edition that says so plainly.
@@ -18,7 +19,7 @@ export function createGameMenu({ game, scene, st: uiState, openModal, closeModal
   const wireSaves = root => wireSaveList(root, { onLoad: game => { closeModal(); onLoad(game); }, warn: msg => dialogNote(msg, 'warn') });
 
   function openGameMenu() {
-    const sheet = openModal(`${masthead(esc(game.scenario.name), 'Game', fmtDate(game))}
+    const sheet = openModal(`${masthead(sayHTML(`maps.${game.scenario.id}.name`), 'Game', fmtDate(game))}
       <div class="save-now"><label>Company <input id="company" value="${esc(game.company)}" maxlength="60" spellcheck="false"></label>
         <button class="btn" data-save ${STORE ? '' : 'disabled'}>Save game</button></div>
       <h3 class="saves-title">Saved games</h3>

@@ -1,0 +1,95 @@
+// The languages: how a text is found and filled in (src/lang/language.js), which language is spoken (src/lang/index.js),
+// and that the catalogues match: every text in each language, from the same facts, and none made from English that has
+// changed since.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createLanguage } from '../src/lang/language.js';
+import { LANGUAGES, languageIn, speak, pretend, say, sayHTML, spoken, english } from '../src/lang/index.js';
+import { textsOf, gapsOf, sourceOf } from './lang/texts.js';
+
+const tiny = createLanguage('nl', 'nl-NL', {
+  station: { taken: 'Hier staat al een station', at: '{town} heeft {count} stations' },
+  cars: ({ count }, { plural }) => plural(count, { one: 'nieuwe wagon', other: 'nieuwe wagons' }),
+  carries: ({ kinds }, { and, upper }) => upper(`${and(kinds)} aan boord`),
+}, createLanguage('en', 'en-GB', { only: 'Only in English', station: { taken: 'A station is here already' } }));
+
+test('a text by its name: plain, with gaps, or made by a function', () => {
+  assert.equal(tiny.say('station.taken'), 'Hier staat al een station');
+  assert.equal(tiny.say('station.at', { town: 'Delft', count: 2 }), 'Delft heeft 2 stations');
+  assert.equal(tiny.say('cars', { count: 1 }), '1 nieuwe wagon');
+  assert.equal(tiny.say('cars', { count: 1200 }), '1.200 nieuwe wagons');
+  assert.equal(tiny.say('carries', { kinds: ['kolen', 'staal', 'vee'] }), 'Kolen, staal en vee aan boord');
+});
+
+test('not translated yet: in English; no such text, or a fact left out: a mistake, and it says so', () => {
+  assert.equal(tiny.say('only'), 'Only in English');
+  assert.throws(() => tiny.say('station.nowhere'), /no text “station.nowhere”/);
+  assert.throws(() => tiny.say('station'), /no text “station”/);
+  assert.throws(() => tiny.say('station.at', { town: 'Delft' }), /“station.at”: no count given/);
+});
+
+test('as HTML, what is filled in is escaped, whoever typed it; the text’s own marks are not', () => {
+  const page = createLanguage('en', 'en-GB', { by: 'Built by <b>{company}</b>', both: ({ list }, { and }) => `<i>${and(list)}</i>` });
+  assert.equal(page.html('by', { company: '<script>&"' }), 'Built by <b>&lt;script&gt;&amp;&quot;</b>');
+  assert.equal(page.html('both', { list: ['A & B', '<C>'] }), '<i>A &amp; B and &lt;C&gt;</i>');
+  assert.equal(page.say('by', { company: 'A & B' }), 'Built by <b>A & B</b>', 'as plain text nothing is');
+});
+
+test('money as each language writes it', () => {
+  assert.equal(english.money(1234567.4, '£'), '£1,234,567');
+  assert.equal(english.money(-50, '$'), '−$50');
+  assert.equal(tiny.money(1234567.4, '£'), '£\u00a01.234.567');
+  assert.equal(tiny.money(-50, 'ƒ'), '−ƒ\u00a050');
+});
+
+test('the language from the address: ?lang=nl; absent or unknown, English', () => {
+  for (const [search, tag] of [['', 'en'], ['?lang=nl', 'nl'], ['?test&lang=NL', 'nl'], ['?lang=nl-BE', 'nl'], ['?lang=en', 'en'], ['?lang=xx', 'en'], ['?lang=', 'en'], ['?lang=constructor', 'en']]) assert.equal(languageIn(search), tag, search);
+});
+
+test('one language is spoken at a time, English to begin with', () => {
+  assert.equal(spoken().tag, 'en');
+  try {
+    speak('nl');
+    assert.equal(spoken().tag, 'nl');
+    assert.equal(say('maps.gb.name'), 'Groot-Brittannië');
+    assert.equal(english.say('maps.gb.name'), 'Great Britain');
+    assert.match(sayHTML('title.lead', { capital: '£1' }), /<b data-capital>£1<\/b>/);
+  } finally { speak('en'); }
+  assert.equal(say('maps.gb.name'), 'Great Britain');
+});
+
+test('the pretend language marks every text, however it is made', () => {
+  try {
+    pretend();
+    assert.equal(say('maps.gb.name'), '⟦Great Britain⟧');
+    assert.equal(say('saves.newer', { version: '9' }), '⟦Saved by a newer version (9) of the game⟧');
+  } finally { speak('en'); }
+});
+
+for (const { tag, catalogue } of LANGUAGES.filter(({ tag }) => tag !== 'en')) {
+  const base = textsOf(LANGUAGES[0].catalogue), texts = textsOf(catalogue);
+  test(`${tag}: every text there is in English, and no other`, () => {
+    assert.deepEqual(Object.keys(texts).filter(key => !(key in base)), [], 'not in English');
+    assert.deepEqual(Object.keys(base).filter(key => !(key in texts)), [], `not in ${tag}`);
+  });
+  test(`${tag}: from the same facts as the English, and the same marks in the text`, () => {
+    for (const key of Object.keys(texts)) {
+      assert.deepEqual(gapsOf(texts[key]), gapsOf(base[key]), key);
+      const marks = text => (typeof text === 'string' ? (text.match(/<[^>]+>/g) ?? []).toSorted() : null);
+      if (marks(texts[key]) && marks(base[key])) assert.deepEqual(marks(texts[key]), marks(base[key]), key);
+    }
+  });
+  test(`${tag}: no text made from English that has changed since`, () => {
+    const from = JSON.parse(readFileSync(new URL(`./lang/${tag}-from.json`, import.meta.url), 'utf8'));
+    const old = Object.keys(texts).filter(key => from[key] !== sourceOf(base[key])).map(key => `${key}: from “${from[key] ?? 'nothing noted'}”, now “${sourceOf(base[key])}”`);
+    assert.deepEqual(old, [], `look at these again in src/lang/${tag}.js, then: npm run translated -- <their names>`);
+    assert.deepEqual(Object.keys(from).filter(key => !(key in base)), [], 'gone from the English: npm run translated');
+  });
+}
+
+test('the page itself, before any script runs, is in English as the catalogue has it', () => {
+  const page = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
+  assert.equal(page.match(/<title>(.*)<\/title>/)[1], english.say('page.title'));
+  assert.match(page, /<html lang="en">/);
+});

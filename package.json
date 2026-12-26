@@ -9,6 +9,7 @@
     "pack": "node build.mjs && node scripts/pack-standalone.mjs",
     "e2e": "node build.mjs && node test/run-e2e.mjs",
     "e2e:changed": "node build.mjs && node test/run-e2e.mjs --changed",
+    "translated": "node scripts/translated.mjs",
     "english": "node build.mjs && UPDATE_ENGLISH=1 node --test test/english.test.js && UPDATE_ENGLISH=1 node test/run-e2e.mjs english"
   },
   "keywords": [],

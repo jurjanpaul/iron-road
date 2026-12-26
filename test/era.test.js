@@ -6,6 +6,7 @@ import { createGame, availableLocos, SCENARIOS, placeStation, layTrack, delivery
 import { revenueFor, rateFactor } from '../src/economy.js';
 import { encodeGame, decodeGame } from '../src/save.js';
 import { flatWorld } from '../src/world.js';
+import { english } from '../src/lang/index.js';
 import { findBuildPath } from '../src/track.js';
 
 test('Europe starts in 1900, in pounds, with the engines of 1900', () => {
@@ -37,7 +38,7 @@ test('the United States starts in 1830 (also the default), Great Britain in 1828
 });
 
 test('map names carry no year (the title screen list adds it; the game menu shows the date)', () => {
-  for (const scenario of Object.values(SCENARIOS)) assert.doesNotMatch(scenario.name, /\d{4}/, scenario.id);
+  for (const scenario of Object.values(SCENARIOS)) assert.doesNotMatch(english.say(`maps.${scenario.id}.name`), /\d{4}/, scenario.id);
 });
 
 test('the European roster: steam, then electric and diesel, ending with the TGV in 1981', () => {

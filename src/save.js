@@ -9,6 +9,7 @@
 // localStorage. In front of it all, a seal (sealOf): a save changed afterwards no longer matches it, and is refused.
 import { createGame, SCENARIOS, fmtDate, worldFor } from './game.js';
 import { flatWorld } from './world.js';
+import { english, say } from './lang/index.js';
 
 const FORMAT = 'IH2:'; // container: deflated bytes, base64 (IH1: before saves were sealed)
 const UNSEALED = 'IH1:';
@@ -149,13 +150,12 @@ function sealOf(bytes) {
 }
 const sameBytes = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
 
-const TOO_OLD = 'Saved by an older version of the game, too old to load';
 async function readSave(text) {
-  if (text.startsWith(UNSEALED)) throw new Error(TOO_OLD);
-  if (!text.startsWith(FORMAT)) throw new Error('Unknown save format');
+  if (text.startsWith(UNSEALED)) throw new Error(say('saves.tooOld'));
+  if (!text.startsWith(FORMAT)) throw new Error(say('saves.unknownFormat'));
   const sealed = await pipe(fromBase64(text.slice(FORMAT.length)), new DecompressionStream('deflate-raw'));
   const bytes = sealed.slice(SEAL);
-  if (sealed.length < SEAL + 4 || !sameBytes(sealed.subarray(0, SEAL), sealOf(bytes))) throw new Error('This saved game has been altered, so it can no longer be loaded');
+  if (sealed.length < SEAL + 4 || !sameBytes(sealed.subarray(0, SEAL), sealOf(bytes))) throw new Error(say('saves.altered'));
   const len = new DataView(bytes.buffer).getUint32(0);
   return { bytes, len, data: JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + len))) };
 }
@@ -167,8 +167,8 @@ export async function readSaveHeader(text) {
 
 // Can a save with this format be loaded by this version of the game?
 export function saveCompatibility({ format, version }, current = CURRENT) {
-  if (format > current.format) return { ok: false, reason: `Saved by a newer version (${version}) of the game` };
-  if (format < current.min) return { ok: false, reason: `Saved by an older version (${version}) that is too old to load` };
+  if (format > current.format) return { ok: false, reason: say('saves.newer', { version }) };
+  if (format < current.min) return { ok: false, reason: say('saves.older', { version }) };
   return { ok: true };
 }
 
@@ -205,7 +205,7 @@ export function listSaves(storage) {
 export async function saveGame(storage, game, now = Date.now(), { auto = false } = {}) {
   const id = auto ? 'auto' : `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const meta = {
-    id, map: game.scenario.name, company: game.company, savedAt: now, date: fmtDate(game),
+    id, map: english.say(`maps.${game.scenario.id}.name`), company: game.company, savedAt: now, date: fmtDate(game),
     format: SAVE_FORMAT, version: GAME_VERSION, ...(auto ? { auto: true } : {}),
   };
   let had = true; // (a failed save never takes away an earlier one under the same name: the autosave)
@@ -218,13 +218,13 @@ export async function saveGame(storage, game, now = Date.now(), { auto = false }
     return { ok: true, ...meta };
   } catch (e) {
     if (!had) try { storage.removeItem(slot(id)); } catch {}
-    return { ok: false, error: `Could not save: the browser's storage is full or unavailable (${e.message})` };
+    return { ok: false, error: say('saves.noRoomToSave', { detail: e.message }) };
   }
 }
 
 export async function loadSave(storage, id) {
   const text = storage.getItem(slot(id));
-  if (!text) throw new Error('That saved game is missing');
+  if (!text) throw new Error(say('saves.missing'));
   return decodeGame(text);
 }
 
@@ -242,7 +242,7 @@ const UNSEALED_MAGIC = Uint8Array.of(0x4d, 0x49, 0x52, 0x31);
 const hasMagic = (bytes, magic = FILE_MAGIC) => bytes.length >= magic.length && magic.every((byte, i) => bytes[i] === byte);
 
 export function encodeSaveFile(saveText) {
-  if (!saveText?.startsWith(FORMAT)) throw new Error('Not a saved game');
+  if (!saveText?.startsWith(FORMAT)) throw new Error(say('saves.noSave'));
   const payload = fromBase64(saveText.slice(FORMAT.length));
   const bytes = new Uint8Array(FILE_MAGIC.length + payload.length);
   bytes.set(FILE_MAGIC);
@@ -252,8 +252,8 @@ export function encodeSaveFile(saveText) {
 
 export function decodeSaveFile(data) {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-  if (hasMagic(bytes, UNSEALED_MAGIC)) throw new Error(TOO_OLD);
-  if (!hasMagic(bytes)) throw new Error('That is not a Magnate of the Iron Road save file');
+  if (hasMagic(bytes, UNSEALED_MAGIC)) throw new Error(say('saves.tooOld'));
+  if (!hasMagic(bytes)) throw new Error(say('saves.noSaveFile'));
   return FORMAT + toBase64(bytes.subarray(FILE_MAGIC.length));
 }
 
@@ -266,7 +266,7 @@ export function saveFileName(meta) {
 // The bytes of a stored game and a filename for them.
 export function exportSave(storage, id) {
   const text = storage.getItem(slot(id));
-  if (!text) throw new Error('That saved game is missing');
+  if (!text) throw new Error(say('saves.missing'));
   const meta = listSaves(storage).find(save => save.id === id) ?? { company: 'game', date: '' };
   return { bytes: encodeSaveFile(text), name: saveFileName(meta) };
 }
@@ -280,14 +280,14 @@ export async function importSave(storage, data, now = Date.now()) {
   if (!compat.ok) throw new Error(compat.reason);
   const game = await decodeGame(text); // proves it really loads, and gives its details
   const id = `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const meta = { id, map: game.scenario.name, company: game.company, savedAt: now, date: fmtDate(game),
+  const meta = { id, map: english.say(`maps.${game.scenario.id}.name`), company: game.company, savedAt: now, date: fmtDate(game),
     format: header.format, version: header.version, size: text.length };
   try {
     storage.setItem(slot(id), text);
     storage.setItem(INDEX, JSON.stringify([...listSaves(storage).filter(save => save.id !== id), meta]));
   } catch (e) {
     try { storage.removeItem(slot(id)); } catch {}
-    throw new Error(`Could not import: the browser's storage is full or unavailable (${e.message})`);
+    throw new Error(say('saves.noRoomToImport', { detail: e.message }));
   }
   return meta;
 }

@@ -1,0 +1,30 @@
+// The languages the game speaks, and the one it speaks now: English, unless the page's address asks for another
+// (?lang=nl: main.js). Another language is a catalogue beside en.js, a line here, and its own Help.
+import { createLanguage } from './language.js';
+import en from './en.js';
+import nl from './nl.js';
+
+export const english = createLanguage('en', 'en-GB', en);
+export const LANGUAGES = [
+  { tag: 'en', catalogue: en, language: english },
+  { tag: 'nl', catalogue: nl, language: createLanguage('nl', 'nl-NL', nl, english) },
+];
+
+// the language an address asks for ('nl-BE' is Dutch too); none, or one the game does not speak: English
+export function languageIn(search) {
+  const asked = (new URLSearchParams(search).get('lang') ?? '').toLowerCase().split('-')[0];
+  return LANGUAGES.some(({ tag }) => tag === asked) ? asked : 'en';
+}
+
+// A pretend language for the tests (?test&lang=xx): English with every text between ⟦ and ⟧, so that any word outside them
+// on the screen is one the catalogues do not have.
+const marked = catalogue => Object.fromEntries(Object.entries(catalogue).map(([name, text]) => [name,
+  typeof text === 'object' ? marked(text) : typeof text === 'function' ? (...facts) => `⟦${text(...facts)}⟧` : `⟦${text}⟧`]));
+
+let current = english;
+export const pretend = () => { current = createLanguage('xx', 'en-GB', marked(en)); };
+export const speak = tag => { current = LANGUAGES.find(language => language.tag === tag).language; };
+export const spoken = () => current;
+// a text in the language spoken now: as plain text, or as HTML (see language.js)
+export const say = (name, facts) => current.say(name, facts);
+export const sayHTML = (name, facts) => current.html(name, facts);
