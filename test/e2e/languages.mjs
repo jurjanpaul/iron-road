@@ -21,7 +21,7 @@ await open('nl');
 assert.equal(await page.evaluate(() => document.documentElement.lang), 'nl');
 assert.match(await page.title(), /een eerbetoon aan Railroad Tycoon/);
 const dutch = await texts();
-for (const line of ['Kaart', 'Groot-Brittannië, 1828', 'Oosten van de Verenigde Staten, 1830', 'Europa, 1900', 'Nederland, 1839', 'Maatschappij', 'Begin', 'Magnate']) assert.ok(dutch.includes(line), `${line}: ${dutch.join(' | ')}`);
+for (const line of ['Kaart', 'Groot-Brittannië, 1828', 'Oostkust van de VS, 1830', 'Europa, 1900', 'Nederland, 1839', 'Maatschappij', 'Begin', 'Magnate']) assert.ok(dutch.includes(line), `${line}: ${dutch.join(' | ')}`);
 assert.match(dutch.join(' '), /kapitaal van £\s1\.000\.000, voor de helft geleend/);
 await page.click('[data-map="nl"]');
 assert.equal(await page.textContent('[data-capital]'), 'ƒ\u00a01.000.000', 'the capital in the currency of the map chosen, written the Dutch way');

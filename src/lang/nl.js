@@ -3,7 +3,7 @@ export default {
   page: { title: 'Magnate of the Iron Road — een eerbetoon aan Railroad Tycoon' },
   maps: {
     gb: { name: 'Groot-Brittannië', blurb: 'Het echte eiland, van Penzance tot Inverness' },
-    us: { name: 'Oosten van de Verenigde Staten', blurb: 'De echte staten, van Maine tot Georgia, en de Grote Meren' },
+    us: { name: 'Oostkust van de VS', blurb: 'De echte staten, van Maine tot Georgia, en de Grote Meren' },
     eu: { name: 'Europa', blurb: 'Van Lissabon tot Moskou, van Sicilië tot Trondheim. Heel groot: speelt het best op een computer' },
     nl: { name: 'Nederland', blurb: 'In detail, van Cadzand tot Delfzijl, van Rottumeroog tot Vaals; de Zuiderzee is nog open zee.' },
   },
