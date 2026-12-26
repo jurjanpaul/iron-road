@@ -233,12 +233,12 @@ export default {
   improvements: {
     engineshop: { name: 'Locomotiefwerkplaats', desc: 'Hier worden nieuwe treinen gebouwd, en treinen die hier stoppen krijgen onderhoud.', already: '{station} heeft al een locomotiefwerkplaats' },
     maintshop: { name: 'Onderhoudswerkplaats', desc: 'Treinen die hier stoppen krijgen onderhoud: een kwart van de kosten, en minder slijtage.', already: '{station} heeft al een onderhoudswerkplaats' },
-    postoffice: { name: 'Postkantoor', desc: 'Post die hier wordt bezorgd brengt 25% meer op; wachtende post blijft goed.', already: '{station} heeft al een postkantoor' },
+    postoffice: { name: 'Postkantoor', desc: 'Post die hier wordt bezorgd brengt 25% meer op; post blijft liggen.', already: '{station} heeft al een postkantoor' },
     restaurant: { name: 'Stationsrestauratie', desc: 'Reizigers die hier aankomen betalen 10% meer.', already: '{station} heeft al een stationsrestauratie' },
     hotel: { name: 'Hotel', desc: 'Reizigers die hier aankomen betalen 25% meer; wie moet wachten, heeft geduld.', already: '{station} heeft al een hotel' },
-    pens: { name: 'Veehokken', desc: 'Vee blijft goed, en er kan twee keer zoveel wachten.', already: '{station} heeft al veehokken' },
-    storage: { name: 'Goederenloods', desc: 'Vracht blijft goed (kolen, staal, goederen en dergelijke), en er kan twee keer zoveel wachten.', already: '{station} heeft al een goederenloods' },
-    cold: { name: 'Koelhuis', desc: 'Voedsel, druiven en bier blijven goed, en er kan twee keer zoveel wachten.', already: '{station} heeft al een koelhuis' },
+    pens: { name: 'Veehokken', desc: 'Vee loopt niet weg, en er is plaats voor twee keer zoveel.', already: '{station} heeft al veehokken' },
+    storage: { name: 'Goederenloods', desc: 'Vracht blijft liggen (kolen, staal, goederen en dergelijke), en er is plaats voor twee keer zoveel.', already: '{station} heeft al een goederenloods' },
+    cold: { name: 'Koelhuis', desc: 'Voedsel, druiven en bier bederven niet, en er is plaats voor twee keer zoveel.', already: '{station} heeft al een koelhuis' },
     yard: { name: 'Rangeerterrein', desc: 'Treinen laden in de helft van de tijd.', already: '{station} heeft al een rangeerterrein' },
   },
   refused: {
