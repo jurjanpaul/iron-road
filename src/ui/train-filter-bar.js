@@ -5,17 +5,18 @@
 // all above it) stays put, rather than the pop-up moving to the middle of the window again.
 import { trainById } from '../game.js';
 import { esc } from './common.js';
+import { sayHTML } from '../lang/index.js';
 import { trainMatches } from '../train-filter.js';
 import { pickList, placeList, keepPlaced } from './pick-list.js';
 import { stationChoices, findStation, firstStation, focusSearch } from './station-list.js';
 
 // its markup: the bar, then where its list of stations opens
-export const filterBarHTML = `<div class="train-filter">
-    <label class="train-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input name="find-train" type="search" placeholder="Train or station" aria-label="Find trains by name, or by a station on their route" autocomplete="off" spellcheck="false" enterkeyhint="search"><button class="clear-filter" data-clear-find aria-label="Clear the text" title="Clear" hidden>×</button></label>
-    <div class="filter-station-wrap"><button class="filter-station" data-pick-filter-station aria-label="Only trains calling at a station"></button><button class="clear-filter" data-clear-station aria-label="Any station again" title="Clear" hidden>×</button></div></div>
+export const filterBarHTML = () => `<div class="train-filter">
+    <label class="train-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input name="find-train" type="search" placeholder="${sayHTML('trains.find')}" aria-label="${sayHTML('trains.findHint')}" autocomplete="off" spellcheck="false" enterkeyhint="search"><button class="clear-filter" data-clear-find aria-label="${sayHTML('trains.clearText')}" title="${sayHTML('trains.clear')}" hidden>×</button></label>
+    <div class="filter-station-wrap"><button class="filter-station" data-pick-filter-station aria-label="${sayHTML('trains.stationHint')}"></button><button class="clear-filter" data-clear-station aria-label="${sayHTML('trains.clearStation')}" title="${sayHTML('trains.clear')}" hidden>×</button></div></div>
   <div class="filter-pop"></div>`;
 // (said when no train matches)
-export const noneHTML = '<p class="dek train-filter-none" hidden>No train matches this.</p>';
+export const noneHTML = () => `<p class="dek train-filter-none" hidden>${sayHTML('trains.noMatch')}</p>`;
 
 // The bar at work in the pop-up `sheet`: its rows (tr[data-row], data-id: the train) shown or hidden as it changes.
 export function wireFilterBar(sheet, game) {
@@ -26,12 +27,12 @@ export function wireFilterBar(sheet, game) {
     let any = false;
     for (const row of sheet.querySelectorAll('tr[data-row]')) { const match = trainMatches(game, trainById(game, +row.dataset.id), filter); row.hidden = !match; any ||= match; }
     sheet.querySelector('.train-filter-none').hidden = any;
-    box.innerHTML = `${filter.station == null ? 'Any station' : esc(game.stations[filter.station].name)}<span class="caret">▾</span>`;
+    box.innerHTML = `${filter.station == null ? sayHTML('trains.anyStation') : esc(game.stations[filter.station].name)}<span class="caret">▾</span>`;
     box.classList.toggle('set', filter.station != null);
     sheet.querySelector('[data-clear-find]').hidden = !filter.text;
     sheet.querySelector('[data-clear-station]').hidden = filter.station == null;
     sheet.querySelector('.filter-pop').innerHTML = filter.open
-      ? pickList({ cls: 'stations-pop', opener: '[data-pick-filter-station]', title: 'Trains calling at', body: stationChoices(game, { chosen: filter.station, first: `<li><button class="no-station" data-any-station>— any station —</button></li>` }) })
+      ? pickList({ cls: 'stations-pop', opener: '[data-pick-filter-station]', title: sayHTML('trains.callingAt'), body: stationChoices(game, { chosen: filter.station, first: `<li><button class="no-station" data-any-station>${sayHTML('trains.anyChoice')}</button></li>` }) })
       : '';
     placeList(sheet);
     if (filter.open) focusSearch(sheet);

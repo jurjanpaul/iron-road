@@ -2,6 +2,7 @@
 // another place in the route or out of the list; a wagon, within its train, to another stop's or off. Each works on
 // the dialog's state `dialog` (dialog.plan, the stops and their wagons) and redraws when let go.
 import { MAX_CARS } from '../game.js';
+import { say, sayHTML } from '../lang/index.js';
 
 // Dragging a stop by its dot or handle (mouse, pen or touch): the row follows the pointer, the others make room, a dashed
 // slot shows where it lands; let go, and the stop is there. Dragged out over any side of the list (OUT px beyond it),
@@ -19,7 +20,7 @@ export function dragStop(event, redraw, { d: dialog, removeStop }) {
   let to = from, moved = false, out = false;
   const ghost = document.createElement('li'), x0 = event.clientX, release = document.createElement('span');
   ghost.className = 'plan-ghost'; ghost.style.height = `${hs[from]}px`;
-  release.className = 'release'; release.textContent = 'Release to remove';
+  release.className = 'release'; release.textContent = say('route.releaseStop');
   handle.setPointerCapture?.(event.pointerId);
   const move = moveEvent => {
     const y = moveEvent.clientY + sy(), dy = y - y0, dx = moveEvent.clientX - x0;
@@ -75,7 +76,7 @@ export function dragWagon(event, redraw, { d: dialog, hideName }) {
     wagon.classList.add('lifted');
     copyEl = document.createElement('div');
     copyEl.className = 'wagon-drag';
-    copyEl.innerHTML = `${wagon.querySelector('svg').outerHTML}<span class="release">Release to take off</span>`;
+    copyEl.innerHTML = `${wagon.querySelector('svg').outerHTML}<span class="release">${sayHTML('route.releaseWagon')}</span>`;
     copyEl.style.width = `${wagon.getBoundingClientRect().width}px`;
     document.body.append(copyEl);
     slot = document.createElement('span');

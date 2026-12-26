@@ -4,14 +4,15 @@
 import { MAX_CARS, MAX_STOPS } from './rules.js';
 import { callable } from './stations.js';
 import { INDUSTRY } from './economy.js';
+import { say } from './lang/index.js';
 
 // What is wrong with a route, if anything: 2–9 stops at your stations; a station may come more than once, but never
 // twice in a row, nor last when it is first (after the last stop a train goes back to the first by itself).
 export function routeProblem(game, stops) {
-  if (stops.length < 2 || stops.length > MAX_STOPS) return `Choose 2–${MAX_STOPS} stops`;
-  if (!stops.every(id => callable(game, game.stations[id]))) return 'Your trains can only call at your own stations';
-  if (stops.some((id, k) => k > 0 && id === stops[k - 1])) return 'A train cannot call at the same station twice in a row';
-  if (stops.at(-1) === stops[0]) return `No need to end at ${game.stations[stops[0]].name}: after the last stop the train goes back to the first by itself`;
+  if (stops.length < 2 || stops.length > MAX_STOPS) return say('refused.fewStops', { most: MAX_STOPS });
+  if (!stops.every(id => callable(game, game.stations[id]))) return say('refused.notYourStation');
+  if (stops.some((id, k) => k > 0 && id === stops[k - 1])) return say('refused.sameTwice');
+  if (stops.at(-1) === stops[0]) return say('refused.endsAtFirst', { station: game.stations[stops[0]].name });
   return null;
 }
 
@@ -33,8 +34,8 @@ export function simplifyPlan(plan) {
 export function planProblem(game, plan) {
   const bad = routeProblem(game, plan.map(stop => stop.station));
   if (bad) return bad;
-  if (!plan[0].wagons) return 'The first stop must say which wagons the train has';
-  if (plan.some(stop => stop.wagons?.length > MAX_CARS)) return `A train pulls at most ${MAX_CARS} cars`; // (or none: an engine alone)
+  if (!plan[0].wagons) return say('refused.firstWagons');
+  if (plan.some(stop => stop.wagons?.length > MAX_CARS)) return say('refused.tooManyCars', { most: MAX_CARS }); // (or none: an engine alone)
   return null;
 }
 

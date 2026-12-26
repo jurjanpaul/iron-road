@@ -6,7 +6,7 @@ import { stationAngle } from './trackshape.js';
 import { isWater, NO_OWNER, YOU } from './world.js';
 import { thisMonth, spend, openStations } from './company.js';
 import { named, titleOf, inWords } from './titles.js';
-import { english } from './lang/index.js';
+import { english, say, refuse } from './lang/index.js';
 import { distance, nearest, tileIndex, tileIndexOf } from './grid.js';
 import { STATION_TYPES, IMPROVEMENTS } from './rules.js';
 
@@ -41,9 +41,9 @@ export const nextStationType = station => UPGRADE[station.type] ?? null;
 export function upgradeStation(game, id) {
   const station = game.stations[id];
   const next = station && nextStationType(station);
-  if (!next) return { ok: false, error: `${station?.name ?? 'It'} is already a Terminal` };
+  if (!next) return refuse('largest', { station: station?.name });
   const cost = STATION_TYPES[next].cost - STATION_TYPES[station.type].cost;
-  if (!spend(game, cost, 'stations', station.owner)) return { ok: false, error: 'Not enough cash' };
+  if (!spend(game, cost, 'stations', station.owner)) return refuse('noCash');
   station.cost = (station.cost ?? 0) + cost;
   station.type = next;
   station.radius = STATION_TYPES[next].radius;
@@ -59,9 +59,9 @@ export function refreshStation(game, station) {
 
 export function buyImprovement(game, stationId, id) {
   const station = game.stations[stationId], imp = IMPROVEMENTS[id];
-  if (!station || !imp) return { ok: false, error: 'Unknown improvement' };
-  if (hasImp(station, id)) return { ok: false, error: `${station.name} already has a ${imp.name}` };
-  if (!spend(game, imp.cost, 'stations')) return { ok: false, error: 'Not enough cash' };
+  if (!station || !imp) return refuse('unknownImprovement');
+  if (hasImp(station, id)) return { ok: false, error: say(`improvements.${id}.already`, { station: station.name }) };
+  if (!spend(game, imp.cost, 'stations')) return refuse('noCash');
   station.cost = (station.cost ?? 0) + imp.cost;
   station.improvements.push(id);
   return { ok: true };
@@ -97,15 +97,15 @@ const hasStations = (game, owner) => openStations(game).some(station => station.
 export function stationProblem(game, x, y, owner = YOU, { onTrack = true } = {}) {
   const { world } = game;
   const i = tileIndex(world, x, y);
-  if (x < 0 || y < 0 || x >= world.w || y >= world.h) return 'Off the map';
-  if (isWater(world.terrain[i])) return 'Cannot build on water';
-  if (world.stationAt[i] >= 0) return 'There is already a station here';
-  if (world.industryAt[i] >= 0) return 'An industry occupies this site';
-  if (onTrack && hasStations(game, owner) && !hasTrack(world, x, y, owner)) return 'Stations must be built on your track';
-  if (world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner) return 'Stations must be built on your track';
+  if (x < 0 || y < 0 || x >= world.w || y >= world.h) return say('refused.offMap');
+  if (isWater(world.terrain[i])) return say('refused.onWater');
+  if (world.stationAt[i] >= 0) return say('refused.stationHere');
+  if (world.industryAt[i] >= 0) return say('refused.industryHere');
+  if (onTrack && hasStations(game, owner) && !hasTrack(world, x, y, owner)) return say('refused.offTrack');
+  if (world.trackOwner[i] !== NO_OWNER && world.trackOwner[i] !== owner) return say('refused.offTrack');
   const theirs = competitorAreaAt(game, x, y, owner);
-  if (theirs) return `Inside the area of ${theirs.name}, a competitor’s station`;
-  if (openStations(game).some(station => Math.max(Math.abs(station.x - x), Math.abs(station.y - y)) < 3)) return 'Too close to another station';
+  if (theirs) return say('refused.rivalArea', { station: theirs.name });
+  if (openStations(game).some(station => Math.max(Math.abs(station.x - x), Math.abs(station.y - y)) < 3)) return say('refused.tooClose');
   return null;
 }
 
@@ -119,7 +119,7 @@ export function placeStation(game, x, y, owner = YOU) {
   const why = stationProblem(game, x, y, owner);
   if (why) return { ok: false, error: why };
   const first = !hasStations(game, owner); // a railroad's first station comes with an engine shop
-  if (!spend(game, spec.cost, 'stations', owner)) return { ok: false, error: 'Not enough cash' };
+  if (!spend(game, spec.cost, 'stations', owner)) return refuse('noCash');
   const station = named({
     id: game.stations.length, title: stationTitle(game, x, y, type), type, x, y, radius: spec.radius,
     waiting: {}, visited: false, built: thisMonth(game), improvements: first ? ['engineshop'] : [], owner, traffic: 0,

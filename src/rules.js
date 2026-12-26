@@ -4,11 +4,11 @@ import { T } from './world.js';
 
 export const DAYS_PER_MONTH = 30;
 
-export const STATION_TYPES = {
+export const STATION_TYPES = { // (their names: src/lang, stationTypes)
   // upkeep a year, as in the original
-  depot: { name: 'Depot', radius: 2, cost: 25000, upkeep: 2000 },
-  station: { name: 'Station', radius: 3, cost: 50000, upkeep: 3000 },
-  terminal: { name: 'Terminal', radius: 4, cost: 100000, upkeep: 4000 },
+  depot: { radius: 2, cost: 25000, upkeep: 2000 },
+  station: { radius: 3, cost: 50000, upkeep: 3000 },
+  terminal: { radius: 4, cost: 100000, upkeep: 4000 },
 };
 
 // The locomotive roster of the American map, in order of introduction.
@@ -71,19 +71,19 @@ export const OVERDRAFT_RATE = 0.12;
 export const MAX_CARS = 8;
 export const MAX_STOPS = 9; // stops on a train's route (the original allowed four)
 export const BOND_SIZE = 500000;
-// Station improvements, as in the original.
+// Station improvements, as in the original. (Their names and what they do: src/lang, improvements.)
 export const IMPROVEMENTS = {
   // as in the original: trains are built only at engine shops; a railroad's first station gets one free
-  engineshop: { name: 'Engine Shop', cost: 100000, desc: 'New trains are built here, and trains calling here are maintained.', maintains: true },
-  maintshop: { name: 'Maintenance Shop', cost: 25000, desc: 'Trains calling here are maintained: a quarter of the maintenance, and slower wear.', maintains: true },
-  postoffice: { name: 'Post Office', cost: 50000, desc: 'Mail delivered here pays 25% more; waiting mail keeps.', keeps: ['mail'], bonus: { mail: 0.25 } },
-  restaurant: { name: 'Restaurant', cost: 25000, upkeep: 2000, desc: 'Passengers arriving here pay 10% more.', bonus: { passengers: 0.1 } },
-  hotel: { name: 'Hotel', cost: 100000, upkeep: 5000, desc: 'Passengers arriving here pay 25% more; travellers wait patiently.', keeps: ['passengers'], bonus: { passengers: 0.25 } },
-  pens: { name: 'Livestock Pens', cost: 25000, desc: 'Livestock keeps, and twice as much can wait.', keeps: ['livestock'] },
-  storage: { name: 'Goods Storage', cost: 25000, desc: 'Freight keeps (coal, steel, goods and the like), and twice as much can wait.',
+  engineshop: { cost: 100000, maintains: true },
+  maintshop: { cost: 25000, maintains: true },
+  postoffice: { cost: 50000, keeps: ['mail'], bonus: { mail: 0.25 } },
+  restaurant: { cost: 25000, upkeep: 2000, bonus: { passengers: 0.1 } },
+  hotel: { cost: 100000, upkeep: 5000, keeps: ['passengers'], bonus: { passengers: 0.25 } },
+  pens: { cost: 25000, keeps: ['livestock'] },
+  storage: { cost: 25000,
     keeps: ['coal', 'steel', 'goods', 'textiles', 'paper', 'cotton', 'wool', 'wood', 'salt', 'chemicals', 'oil', 'petroleum', 'peat', 'grain', 'wine', 'jenever', 'nitrate', 'fertiliser'] },
-  cold: { name: 'Cold Storage', cost: 25000, desc: 'Food, grapes and beer keep, and twice as much can wait.', keeps: ['food', 'grapes', 'beer'] },
-  yard: { name: 'Switching Yard', cost: 50000, desc: 'Trains load in half the time.' },
+  cold: { cost: 25000, keeps: ['food', 'grapes', 'beer'] },
+  yard: { cost: 50000 },
 };
 const GRADE_FACTOR = { [T.HILLS]: 0.8, [T.MOUNTAINS]: 0.6 };
 // a train's speed on a square of `terrain`, as a share of its speed on the flat (the same for every engine and load)

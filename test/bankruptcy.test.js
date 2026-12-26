@@ -13,7 +13,7 @@ import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, issueBond, nextBondRate, placeStation, layTrack, advance, BOND_SIZE } from '../src/game.js';
 import { canIssueBond, declareBankruptcy, bankruptcyPlan, BOND_RATE_LIMIT, trackBanned } from '../src/finance.js';
-import { judgeStockholders, MOODS } from '../src/board.js';
+import { judgeStockholders, ANGRY } from '../src/board.js';
 import { addRival, dissolveRival, LOW_PRICE, LOW_MONTHS } from '../src/rivals.js';
 import { companies } from '../src/company.js';
 import { shareChartHTML } from '../src/sharechart.js';
@@ -125,7 +125,7 @@ test('stockholders: each bad year angers them more; then they throw the presiden
     judgeStockholders(game);
     moods.push(game.over ? 'out' : game.board.mood);
   }
-  assert.deepEqual(MOODS.length, 4);
+  assert.equal(ANGRY, 3);
   assert.deepEqual(moods, [1, 2, 3, 'out'], 'angrier year by year, then out');
   assert.ok(game.over, 'thrown out');
   assert.match(game.over.reason, /stockholders/i);
@@ -142,12 +142,12 @@ test('stockholders: nobody judges the first two years', () => {
 
 test('stockholders: with half its own stock in the treasury they cannot throw you out', () => {
   const game = fresh();
-  game.board = { mood: MOODS.length - 1, prices: [9, 8, 7] };
+  game.board = { mood: ANGRY, prices: [9, 8, 7] };
   game.stock.holders = { 0: 50000 };
   game.stock.price = 5;
   judgeStockholders(game);
   assert.equal(game.over, null, 'still president');
-  assert.equal(game.board.mood, MOODS.length - 1, 'however angry');
+  assert.equal(game.board.mood, ANGRY, 'however angry');
 });
 
 test('stockholders: judged at each year end by the game itself', () => {

@@ -18,6 +18,7 @@ import { carArt, locoBackArt, cropArt } from '../render/carart.js';
 import { pickList } from './pick-list.js';
 import { stationChoices, findStation, firstStation } from './station-list.js';
 import { dragStop, dragWagon } from './route-drag.js';
+import { say, sayHTML } from '../lang/index.js';
 
 // The pictures: the band where wagons are drawn (an engine's chimney rises above it); in a row at most ROW_H pixels
 // high (smaller when the row is narrow), in the picker PICK_H.
@@ -35,11 +36,11 @@ const art = cargo => cropArt(carArt(cargo, false), ...BAND);
 const pickPicture = cargo => { const picture = cropArt(carArt(cargo, true), ...BAND); return picture.replace('<svg ', `<svg width="${Math.round((picture.w * PICK_H) / (BAND[1] - BAND[0]))}" height="${PICK_H}" `); };
 // a name over a wagon or the engine (and the train's speed for the engine): tapped, with a × for a wagon (`off`); under
 // the mouse, `hover`
-const nameTag = ({ name, speed = null, off = null, label = '', cls = '' }) => `<span class="name-tag ${cls}">${esc(name)}${speed ? ` <i>${speed}</i>` : ''}${off ? `<button class="wagon-x" data-off="${off}" title="Take off this ${label} wagon" aria-label="Take off this ${label} wagon">×</button>` : ''}</span>`;
+const nameTag = ({ name, speed = null, off = null, goods = null, cls = '' }) => `<span class="name-tag ${cls}">${esc(name)}${speed ? ` <i>${speed}</i>` : ''}${off ? `<button class="wagon-x" data-off="${off}" title="${sayHTML('route.takeOff', { goods })}" aria-label="${sayHTML('route.takeOff', { goods })}">×</button>` : ''}</span>`;
 const part = (measure, inner, cls, attrs = '', tag = 'span') => `<${tag} class="${cls}"${attrs} style="flex: ${measure.w} 1 0; max-width: ${(measure.w * K).toFixed(1)}px">${inner}</${tag}>`;
 
 export function routePlan(game, dialog) {
-  const name = id => esc(game.stations[id].name);
+  const plainName = id => game.stations[id].name, name = id => esc(plainName(id));
   const stops = () => dialog.plan.map(stop => stop.station);
   // the train as it leaves stop k: heading right, the last wagon added on the left. Every stop's train at the same
   // scale, that of the longest, and their engines in one column at the right: a shorter one starts after room as long
@@ -49,28 +50,28 @@ export function routePlan(game, dialog) {
     const own = dialog.plan[k].wagons;
     const parts = own.map((cargo, i) => [cargo, i]).reverse().map(([cargo, i]) => {
       const wagonArt = art(cargo), name = CARGO[cargo].name, tapped = dialog.tapped?.k === k && dialog.tapped.i === i;
-      const tag = tapped ? nameTag({ name, off: `${k}:${i}`, label: name.toLowerCase(), cls: 'wagon-tag' }) : '';
+      const tag = tapped ? nameTag({ name, off: `${k}:${i}`, goods: cargo, cls: 'wagon-tag' }) : '';
       return part(wagonArt, `${wagonArt}${tag}`, `w${tapped ? ' tapped' : ''}`, ` data-name="${esc(name)}" data-i="${i}"`);
     });
     const engineArt = cropArt(locoBackArt(loco), ...BAND), room = Math.max(...dialog.plan.map((_, j) => length(j, loco))) - length(k, loco);
     // the engine: tapped (or under the mouse), its name and the train's speed as it leaves this stop
-    const fast = `${speed(own, loco)} mph`, onEngine = dialog.tapped?.k === k && dialog.tapped.i === 'engine';
+    const fast = say('engine.mph', { mph: speed(own, loco) }), onEngine = dialog.tapped?.k === k && dialog.tapped.i === 'engine';
     const engine = part(engineArt, `${engineArt}${onEngine ? nameTag({ name: loco.name, speed: fast, cls: 'engine-tag' }) : ''}`, `engine${onEngine ? ' tapped' : ''}`, ` data-name="${esc(loco.name)}" data-speed="${fast}"`);
     return `<div class="train">${room > 0 ? part({ w: room }, '', 'room') : ''}${parts.join('')}${engine}</div>`;
   }
   // a small button under the train's engine, for a wagon from a list (none when the train is full)
   const addWagon = k => (dialog.plan[k].wagons.length >= MAX_CARS ? ''
-    : `<button class="btn ghost small add-wagon" data-pick-wagon="${k}" data-opens-list aria-label="Add a wagon at stop ${k + 1}">Add wagon<span class="caret">▾</span></button>`);
+    : `<button class="btn ghost small add-wagon" data-pick-wagon="${k}" data-opens-list aria-label="${sayHTML('route.addWagonAt', { no: k + 1 })}">${sayHTML('route.addWagon')}<span class="caret">▾</span></button>`);
   const speed = (cars, loco) => Math.round(trainSpeed({ loco, wagons: cars }, T.CLEAR) * 25);
   function row(stop, k, loco, heading) {
     const open = dialog.pick && dialog.pick.k === k;
     return `<li class="plan-stop${open ? ' open' : ''}${k === heading ? ' marked' : ''}" data-k="${k}" data-station="${stop.station}" data-wagons="${stop.wagons.join(',')}">${heading > 0 && k === heading - 1 ? TRIANGLE : ''}
-      <span class="num dot" data-grip="${k}" title="Drag to move this stop" aria-label="Stop ${k + 1}: drag to move it">${k + 1}</span>
+      <span class="num dot" data-grip="${k}" title="${sayHTML('route.dragHint')}" aria-label="${sayHTML('route.dragStop', { no: k + 1 })}">${k + 1}</span>
       <div class="plan-head"><button class="station-pick" data-pick-station="${k}" data-opens-list>${name(stop.station)}<span class="caret">▾</span></button>
-        <button class="unstop" data-unstop="${k}" title="Remove this stop" aria-label="Remove stop ${k + 1}, ${name(stop.station)}">×</button>
-        <span class="handle" data-grip="${k}" title="Drag to move this stop" aria-label="Drag to move stop ${k + 1}">${HANDLE}</span></div>
+        <button class="unstop" data-unstop="${k}" title="${sayHTML('route.removeHint')}" aria-label="${sayHTML('route.removeStop', { no: k + 1, station: plainName(stop.station) })}">×</button>
+        <span class="handle" data-grip="${k}" title="${sayHTML('route.dragHint')}" aria-label="${sayHTML('route.dragHandle', { no: k + 1 })}">${HANDLE}</span></div>
       ${open && dialog.pick.kind === 'station' ? stationBox(k) : ''}
-      <div class="plan-wagons">${train(k, loco)}${stop.wagons.length ? '' : '<p class="alone">No wagons: the engine runs on its own</p>'}${addWagon(k)}</div>
+      <div class="plan-wagons">${train(k, loco)}${stop.wagons.length ? '' : `<p class="alone">${sayHTML('route.alone')}</p>`}${addWagon(k)}</div>
       ${dialog.pick?.kind === 'wagon' && dialog.pick.k === k ? wagonBox(k) : ''}</li>`;
   }
   // the stations to choose from for stop k (k = the number of stops: a new one), A to Z; each says where it already
@@ -78,24 +79,24 @@ export function routePlan(game, dialog) {
   // stop already there, first "— no station —": removes it.
   function stationBox(k) {
     const ids = stops();
-    const tag = station => { const at = ids.flatMap((id, j) => (id === station.id ? [j + 1] : [])); return at.length ? `<span class="tag">stop ${at.join(', ')}</span>` : ''; };
+    const tag = station => { const at = ids.flatMap((id, j) => (id === station.id ? [j + 1] : [])); return at.length ? `<span class="tag">${sayHTML('route.isStop', { stops: at })}</span>` : ''; };
     return pickList({
       cls: 'stations-pop', opener: k < ids.length ? `[data-pick-station='${k}']` : '[data-add-stop]',
-      title: k < ids.length ? `Stop ${k + 1}: a station` : `Stop ${k + 1}: add a station`,
-      body: stationChoices(game, { chosen: ids[k], tag, first: k < ids.length ? `<li><button class="no-station" data-unstop="${k}">— no station —</button></li>` : '' }),
+      title: sayHTML(k < ids.length ? 'route.chooseStation' : 'route.addStation', { no: k + 1 }),
+      body: stationChoices(game, { chosen: ids[k], tag, first: k < ids.length ? `<li><button class="no-station" data-unstop="${k}">${sayHTML('route.noStation')}</button></li>` : '' }),
     });
   }
   // the kinds of wagon, with pictures, in one list A to Z; those that suit this stop's wagons (stopCargo: what the
   // train can load while it runs with them, for another stop) marked, saying where they go
   function wagonBox(k) {
     const fit = stopCargo(game, dialog.plan, k);
-    const why = cargo => { const pairs = fit[cargo]; return pairs.slice(0, 2).map(pair => `${name(pair.from)} → ${name(pair.to)}`).join(', ') + (pairs.length > 2 ? ` and ${pairs.length - 2} more` : ''); };
+    const why = cargo => { const pairs = fit[cargo]; return sayHTML('route.fits', { ways: pairs.slice(0, 2).map(pair => `${plainName(pair.from)} → ${plainName(pair.to)}`), more: Math.max(0, pairs.length - 2) }); };
     const full = dialog.plan[k].wagons.length >= MAX_CARS;
     const kinds = economyOf(game.world).cars.slice().sort((a, b) => CARGO[a].name.localeCompare(CARGO[b].name));
     const item = cargo => `<li class="${fit[cargo] ? 'fits' : ''}"><button data-wagon-choice="${cargo}" ${full ? 'disabled' : ''}><span class="pic">${pickPicture(cargo)}</span><span><span class="name">${CARGO[cargo].name}</span>${fit[cargo] ? `<small>${why(cargo)}</small>` : ''}</span></button></li>`;
     return pickList({
-      cls: 'wagons-pop', opener: `[data-pick-wagon='${k}']`, title: `Stop ${k + 1}, ${name(dialog.plan[k].station)}: add a wagon`,
-      body: `<div class="choices">${full ? `<p class="full">A train pulls at most ${MAX_CARS} wagons</p>` : ''}<ul>${kinds.map(item).join('')}</ul></div>`,
+      cls: 'wagons-pop', opener: `[data-pick-wagon='${k}']`, title: sayHTML('route.chooseWagon', { no: k + 1, station: plainName(dialog.plan[k].station) }),
+      body: `<div class="choices">${full ? `<p class="full">${sayHTML('route.full', { most: MAX_CARS })}</p>` : ''}<ul>${kinds.map(item).join('')}</ul></div>`,
     });
   }
   // owned: a refit's train's wagons; heading: the number of the stop it heads for (a refit), or -1
@@ -104,29 +105,27 @@ export function routePlan(game, dialog) {
     const count = dialog.plan.length, saved = simplifyPlan(dialog.plan), problem = count >= 2 && planProblem(game, saved);
     // the end of the line: Add stop (an open dot), then back to the first stop (or what is wrong, or what to do)
     const toFirst = heading === 0;
-    const backRow = count >= 2 && !problem ? `<div class="route-back${toFirst ? ' marked' : ''}">${toFirst ? TRIANGLE : ''}<span class="dot back-dot" aria-hidden="true">${back(toFirst ? STEM : 0)}</span>back to ${name(dialog.plan[0].station)}</div>` : '';
+    const backRow = count >= 2 && !problem ? `<div class="route-back${toFirst ? ' marked' : ''}">${toFirst ? TRIANGLE : ''}<span class="dot back-dot" aria-hidden="true">${back(toFirst ? STEM : 0)}</span>${sayHTML('route.backTo', { station: plainName(dialog.plan[0].station) })}</div>` : '';
     const note = problem ? `<p class="route-note warn-note">${esc(problem)}</p>`
-      : count < 2 ? `<p class="muted">${count ? 'Add the next stop.' : 'Add the stations in the order the train should call; a station may come more than once.'}</p>` : '';
+      : count < 2 ? `<p class="muted">${sayHTML(count ? 'route.addNext' : 'route.addFirst')}</p>` : '';
     // what the train owns (new: will own): of each kind of wagon the most any stop's set has (said by kind when there
     // are more kinds than one); a refit buys only those it lacks
     const need = wagonsNeeded(saved), most = carsNeeded(saved), more = owned == null ? 0 : Math.max(0, most - owned);
-    const many = cars => `<b>${cars} wagon${cars === 1 ? '' : 's'}</b>`;
-    const kinds = Object.entries(need).sort(([typeA, countA], [typeB, countB]) => countB - countA || CARGO[typeA].name.localeCompare(CARGO[typeB].name)).map(([cargo, count]) => `${count} ${CARGO[cargo].name.toLowerCase()}`);
-    const byKind = kinds.length > 1 ? `: ${kinds.join(', ')}` : '';
-    const summary = !count ? '' : owned == null ? `<p class="summary">The train needs ${many(most)}${byKind}</p>`
-      : `<p class="summary">The train owns ${many(owned)}${more ? ` · its stops need ${more} more${byKind}` : ''}</p>`;
+    const kinds = Object.entries(need).sort(([typeA, countA], [typeB, countB]) => countB - countA || CARGO[typeA].name.localeCompare(CARGO[typeB].name)).map(([goods, count]) => ({ goods, count }));
+    const summary = !count ? '' : owned == null ? `<p class="summary">${sayHTML('route.needs', { count: most, kinds })}</p>`
+      : `<p class="summary">${sayHTML('route.owns', { count: owned, more, kinds })}</p>`;
     return `<div class="plan"><div class="route-line${count ? '' : ' empty'}"><ol class="plan-list">${dialog.plan.map((stop, k) => row(stop, k, loco, heading)).join('')}</ol>
-      <div class="route-end">${count < MAX_STOPS ? `<div class="add-stop-row"><span class="dot open" aria-hidden="true"></span><button class="btn ghost add-stop" data-add-stop data-opens-list>Add stop<span class="caret">▾</span></button></div>` : ''}${backRow}</div></div>
+      <div class="route-end">${count < MAX_STOPS ? `<div class="add-stop-row"><span class="dot open" aria-hidden="true"></span><button class="btn ghost add-stop" data-add-stop data-opens-list>${sayHTML('route.addStop')}<span class="caret">▾</span></button></div>` : ''}${backRow}</div></div>
       ${dialog.pick?.kind === 'station' && dialog.pick.k === count ? stationBox(count) : ''}
       ${note}${summary}
-      ${dialog.undo ? `<div class="undo-toast">${esc(dialog.undo.text)} <button data-undo>Undo</button></div>` : ''}</div>`;
+      ${dialog.undo ? `<div class="undo-toast">${esc(dialog.undo.text)} <button data-undo>${sayHTML('route.undo')}</button></div>` : ''}</div>`;
   }
 
   const copy = plan => plan.map(stop => ({ station: stop.station, wagons: stop.wagons && [...stop.wagons] }));
   // a stop removed (Undo brings it back, for a while)
   function removeStop(k) {
     const was = dialog.plan;
-    dialog.undo = { plan: copy(was), text: `Stop ${k + 1}, ${game.stations[was[k].station].name}, removed` };
+    dialog.undo = { plan: copy(was), text: say('route.removed', { no: k + 1, station: plainName(was[k].station) }) };
     dialog.plan = was.filter((stop, j) => j !== k);
     dialog.pick = null;
     clearTimeout(dialog.undoTimer);

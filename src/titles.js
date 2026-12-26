@@ -17,6 +17,9 @@ export function inWords(fact, language = spoken()) {
   return town(fact.town);
 }
 
+// an engine's wheels (4-4-0); a railcar's, in words
+export const wheelsOf = loco => (loco.wheels === '2-car' ? say('engine.railcar') : loco.wheels);
+
 // what a thing is called, as a fact (for the news)
 export const titleOf = thing => (thing.called != null ? { called: thing.called } : thing.title);
 

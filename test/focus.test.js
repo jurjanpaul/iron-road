@@ -33,6 +33,7 @@ test('trains, tools, and nothing selected', () => {
   placeStation(game, 14, 4);
   const { train } = buyTrain(game, availableLocos(game)[0].id, ['mail'], [0, 1]);
   assert.deepEqual(focusOf(game, { kind: 'train', id: train.id }, 'inspect'), { kind: 'Train', name: train.name });
+  assert.deepEqual(focusOf(game, { kind: 'train', id: 99 }, 'inspect'), { kind: 'Tool', name: 'Survey' }, 'a train that is gone');
   assert.deepEqual(focusOf(game, { kind: 'station', id: 0 }, 'track'), { kind: 'Tool', name: 'Lay Track' });
   assert.deepEqual(focusOf(game, null, 'depot'), { kind: 'Tool', name: 'New Station' });
   assert.deepEqual(focusOf(game, null, 'inspect'), { kind: 'Tool', name: 'Survey' });

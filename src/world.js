@@ -6,6 +6,7 @@ import { named, titleOf, inWords } from './titles.js';
 import { inBounds, tileIndex, tileXY } from './grid.js';
 
 export const T = { OCEAN: 0, LAKE: 1, CLEAR: 2, WOODS: 3, HILLS: 4, MOUNTAINS: 5 };
+export const LAND = ['ocean', 'lake', 'farmland', 'woods', 'hills', 'mountains']; // (their names: src/lang, focus.land)
 export const isWater = terrain => terrain === T.OCEAN || terrain === T.LAKE;
 // trackOwner: which company owns the track or station on a square, if any
 export const NO_OWNER = 255;

@@ -6,6 +6,7 @@ import { TRACK_UPKEEP, BOND_SIZE } from './rules.js';
 import { stationUpkeep } from './stations.js';
 import { trainMaintenance } from './trains.js';
 import { YOU } from './world.js';
+import { refuse } from './lang/index.js';
 
 // What the railway costs to run for a year: trains, track and stations, and bond interest.
 export function annualCosts(game) {
@@ -23,7 +24,7 @@ export const nextBondRate = game => Math.round((climate(game).bond + 0.01 * game
 export const canIssueBond = game => nextBondRate(game) < BOND_RATE_LIMIT - 1e-9;
 
 export function issueBond(game) {
-  if (!canIssueBond(game)) return { ok: false, error: `The bankers will lend no more: a new bond would cost ${Math.round(nextBondRate(game) * 100)}%` };
+  if (!canIssueBond(game)) return refuse('noMoreBonds', { rate: `${Math.round(nextBondRate(game) * 100)}%` });
   const bond = { amount: BOND_SIZE, rate: nextBondRate(game), issued: game.date.year };
   game.bondList.push(bond);
   game.cash += BOND_SIZE;
@@ -31,8 +32,8 @@ export function issueBond(game) {
 }
 
 export function repayBond(game) {
-  if (!game.bondList.length) return { ok: false, error: 'No bonds outstanding' };
-  if (game.cash < BOND_SIZE) return { ok: false, error: 'Not enough cash to repay a bond' };
+  if (!game.bondList.length) return refuse('noBonds');
+  if (game.cash < BOND_SIZE) return refuse('noCashBond');
   const dearest = game.bondList.reduce((dearest, bond) => (bond.rate > dearest.rate ? bond : dearest));
   game.bondList.splice(game.bondList.indexOf(dearest), 1);
   game.cash -= dearest.amount;

@@ -3,12 +3,13 @@
 // Opening and closing one never changes the dialog's length. The button that opens one says so (`data-opens-list`):
 // with a list open, a tap on any other button behind it only closes the list.
 import { homeScreenCutHere } from './home-screen.js';
+import { sayHTML } from '../lang/index.js';
 
 // a list's markup. `opener`: a selector for the button it belongs to (a wide screen places it beside that); `under`:
 // one for the line it hangs from instead, on a phone too, when there is room under it.
 export function pickList({ cls, opener, under = null, title, body }) {
   return `<div class="pick-backdrop"></div><div class="pick-pop ${cls}" data-for="${opener}"${under ? ` data-under="${under}"` : ''}>
-    <div class="pick-title">${title}<button class="pick-x" data-pick-close aria-label="Close">×</button></div>
+    <div class="pick-title">${title}<button class="pick-x" data-pick-close aria-label="${sayHTML('common.close')}">×</button></div>
     ${body}<div class="shade up" hidden></div><div class="shade down" hidden></div></div>`;
 }
 

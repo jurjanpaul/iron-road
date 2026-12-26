@@ -3,6 +3,7 @@ import { mainStation, rivalOf } from '../game.js';
 import { esc, formatMoney } from '../format.js';
 import { CARGO } from '../economy.js';
 import { YOU } from '../world.js';
+import { spoken, sayHTML } from '../lang/index.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 // a dialog's head, as a newspaper's: a kicker, the title, and on the right (usually the date: fmtDate), then a rule.
 // (HTML: the caller escapes what needs it)
@@ -79,12 +80,13 @@ export function dialogNote(text, kind = 'ok') {
 // the whole page (ui.js). Plain text for your own railroad, and for one without stations.
 export const companyLink = (game, owner, name) => (owner !== YOU && mainStation(game, owner) ? `<a class="place co-link" data-company="${owner}">${esc(name)}</a>` : esc(name));
 
-// cargo chips (Passengers 5.3, or just the name), and a rate to one decimal
+// cargo chips (Passengers 5.3, or just the name)
 export const chips = (obj, unit = '') => Object.entries(obj).map(([kind, value]) =>
-  `<span class="chip" style="--c:${hex(CARGO[kind].color)}">${CARGO[kind].name}${value != null ? ` <b>${value}${unit}</b>` : ''}</span>`).join('') || '<span class="muted">nothing</span>';
+  `<span class="chip" style="--c:${hex(CARGO[kind].color)}">${CARGO[kind].name}${value != null ? ` <b>${value}${unit}</b>` : ''}</span>`).join('') || `<span class="muted">${sayHTML('common.nothing')}</span>`;
 // Where the player was looking and at what speed, kept with the game for when a save is loaded.
 export function rememberView(game, scene, uiState) {
   const view = scene.viewport();
   game.view = { cx: view.x + view.w / 2, cy: view.y + view.h / 2, z: scene.view.z, speed: uiState.speedIdx };
 }
-export const fmtRate = value => (Math.round(value * 10) / 10).toFixed(1);
+// what comes in a month, by cargo, each to one decimal
+export const rates = supply => Object.fromEntries(Object.entries(supply).map(([kind, rate]) => [kind, spoken().decimal(Math.round(rate * 10) / 10)]));

@@ -1,7 +1,7 @@
 // The game screen around the map: toolbar and speed, the panel with what is in focus, following a train, keys and
 // clicks, and the tick that runs it all. The parts (dialogs, news, the panel, the automatic save…) live in ./ui/.
 import { threatened } from './stocks.js';
-import { fmtDate, advance, upgradeStation, buyImprovement, IMPROVEMENTS, STATION_TYPES, trainById, daysPerSecond, GAME_SPEEDS, mainStation } from './game.js';
+import { fmtDate, advance, upgradeStation, buyImprovement, STATION_TYPES, trainById, daysPerSecond, GAME_SPEEDS, mainStation } from './game.js';
 import { focusOf } from './focus.js';
 import { S } from './render/scene.js';
 import { $, esc, money, setCurrency, fillSheet, patchSheet } from './ui/common.js';
@@ -24,6 +24,7 @@ import { deleteSave } from './save.js';
 import { STORE } from './saves-ui.js';
 import { gameTitleHTML } from './game-title.js';
 import { ICONS } from './ui/icons.js';
+import { say, sayHTML } from './lang/index.js';
 
 // drawn, not typed: iOS shows the ❚❚ and ▶ characters as emoji
 const icon = path => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${path}" fill="currentColor"/></svg>`;
@@ -38,16 +39,24 @@ const ICON = {
   train: ICONS.engine,
 };
 // in the order a beginner uses them: look around, build a station, lay track to the next town, buy a train; and last,
-// the one for undoing
-const TOOLS = [
-  ['inspect', 'Survey', 'I'], ['depot', 'Station', 'S'], ['track', 'Lay Track', 'T'],
-  ['train', 'Buy Train', 'B'], ['remove', 'Remove Track', 'R'],
-];
+// the one for undoing. Each with its key, the same in every language (their names: src/lang, tools)
+const TOOLS = [['inspect', 'I'], ['depot', 'S'], ['track', 'T'], ['train', 'B'], ['remove', 'R']];
+
+// The words of the page's own furniture (template.html), in the language spoken: once, for it stays from game to game.
+function nameFurniture() {
+  for (const [id, hint] of [['zoom-out', 'zoomOut'], ['zoom-in', 'zoomIn'], ['game-btn', 'gameHint'], ['help-btn', 'help'], ['trains-btn', 'trainsHint'], ['finance-btn', 'financesHint'], ['news-btn', 'newsHint'], ['focus', 'details']]) $(`#${id}`).title = say(`bar.${hint}`);
+  $('#help-btn').setAttribute('aria-label', say('bar.help'));
+  $('#drawer-toggle').setAttribute('aria-label', say('bar.panel'));
+  $('#game-btn').textContent = say('bar.game');
+  for (const name of ['trains', 'finance', 'news']) $(`#${name}-btn > span`).textContent = say(`bar.${name === 'finance' ? 'finances' : name}`);
+  $('.cash-box small').textContent = say('bar.cash');
+}
 
 export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('.brand').innerHTML = gameTitleHTML('div', { engine: false }); // (the title, small: as on the title screen)
   // (the page's furniture stays from game to game: anything a game left on it goes, and the icons go in once)
   for (const [id, icon] of [['trains-btn', 'trains'], ['finance-btn', 'ledger'], ['news-btn', 'news']]) if (!$(`#${id} svg`)) $(`#${id}`).insertAdjacentHTML('afterbegin', ICONS[icon]);
+  nameFurniture();
   $('#ticker').replaceChildren();
   $('#toast').className = '';
   $('#side .scroll').scrollTop = 0;
@@ -90,12 +99,12 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   // ---------- toolbar ----------
   const toolsEl = $('#tools');
-  toolsEl.innerHTML = TOOLS.map(([id, label, key]) =>
-    `<button class="tool" data-tool="${id}" title="${label} (${key})">${ICON[id]}<span>${label}</span><kbd>${key}</kbd></button>`).join('');
+  toolsEl.innerHTML = TOOLS.map(([id, key]) =>
+    `<button class="tool" data-tool="${id}" title="${sayHTML('bar.toolHint', { tool: say(`tools.${id}`), key })}">${ICON[id]}<span>${sayHTML(`tools.${id}`)}</span><kbd>${key}</kbd></button>`).join('');
   toolsEl.addEventListener('click', event => { const button = event.target.closest('[data-tool]'); if (button) setTool(button.dataset.tool); }, sig);
 
-  $('#speed').innerHTML = ['Pause', 'Play', 'Fast'].map((label, i) =>
-    `<button data-speed="${i}" title="${label}" aria-label="${label}">${SPEED_ICONS[i]}</button>`).join('');
+  $('#speed').innerHTML = ['pause', 'play', 'fast'].map((name, i) =>
+    `<button data-speed="${i}" title="${sayHTML(`bar.${name}`)}" aria-label="${sayHTML(`bar.${name}`)}">${SPEED_ICONS[i]}</button>`).join('');
   $('#speed').addEventListener('click', event => { const button = event.target.closest('[data-speed]'); if (button) setSpeed(+button.dataset.speed); }, sig);
   $('#zoom-in').onclick = () => scene.zoomBy(1.4);
   $('#zoom-out').onclick = () => scene.zoomBy(1 / 1.4);
@@ -127,7 +136,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
 
   function setTool(tool) {
     // the game over: nothing more to build or buy (Survey still looks around)
-    if (game.over && tool !== 'inspect') { toast('The game is over: start a new one or load a saved game', 'warn'); return; }
+    if (game.over && tool !== 'inspect') { toast(say('tools.over'), 'warn'); return; }
     if (tool === 'train') { openTrainDialog(); return; }
     // (choosing Lay Track again forgets the starting point, so you can start afresh anywhere; the outline stays)
     const again = tool === 'track' && uiState.tool === 'track';
@@ -168,7 +177,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (event.target.closest('input, textarea') || uiState.modalOpen) { if (event.key === 'Escape' && uiState.modalOpen) closeModal(); return; }
     if (tools.numpadKey(event.code)) return;
     const key = event.key.toLowerCase();
-    const tool = TOOLS.find(([, , toolKey]) => toolKey.toLowerCase() === key);
+    const tool = TOOLS.find(([, toolKey]) => toolKey.toLowerCase() === key);
     if (tool) return setTool(tool[0]);
     if (event.key === ' ') { event.preventDefault(); setSpeed(uiState.speedIdx === 0 ? (uiState.lastSpeed ?? 2) : (uiState.lastSpeed = uiState.speedIdx, 0)); }
     if (key === 'f') return openFinances();
@@ -221,14 +230,14 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       const result = upgradeStation(game, +upgradeEl.dataset.upgrade);
       if (!result.ok) return toast(result.error, 'warn');
       scene.redrawStations(); scene.setSelectedStation(result.station); uiState.dirty = true;
-      return toast(`${result.station.name} upgraded to a ${STATION_TYPES[result.station.type].name}`);
+      return toast(say('tools.upgraded', { station: result.station.name, type: result.station.type }));
     }
     const impEl = event.target.closest('[data-imp]');
     if (impEl) {
       const result = buyImprovement(game, +impEl.dataset.st, impEl.dataset.imp);
       if (!result.ok) return toast(result.error, 'warn');
       scene.redrawStations(); uiState.dirty = true;
-      return toast(`${IMPROVEMENTS[impEl.dataset.imp].name} built at ${game.stations[+impEl.dataset.st].name}`);
+      return toast(say('tools.improvementBuilt', { improvement: impEl.dataset.imp, station: game.stations[+impEl.dataset.st].name }));
     }
     if (event.target.closest('[data-cancel]')) cancel();
   }, sig);
@@ -240,7 +249,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     const body = openModal('', 'buy focus-sheet', { help: HELP_OF[sel.kind] ?? 'introduction' });
     const html = () => {
       const view = focusHTML(sel);
-      return view && `<header><h1>${esc(focusOf(game, sel, 'inspect').name)}</h1></header><div class="focus-view">${view}</div><div class="fin-actions"><button class="btn ghost" data-close>Close</button></div>`;
+      return view && `<header><h1>${esc(focusOf(game, sel, 'inspect').name)}</h1></header><div class="focus-view">${view}</div><div class="fin-actions"><button class="btn ghost" data-close>${sayHTML('common.close')}</button></div>`;
     };
     fillSheet(body, html());
     body.live = () => { const rendered = html(); if (rendered) patchSheet(body, rendered); else closeModal(); };

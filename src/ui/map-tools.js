@@ -6,11 +6,12 @@ import { placeStation, layTrack, layStep, tearUp, STATION_TYPES, stationProblem,
 import { T, YOU } from '../world.js';
 import { pickAt } from '../pick.js';
 import { S } from '../render/scene.js';
-import { money, currency, chips, fmtRate } from './common.js';
+import { money, currency, chips, rates, esc } from './common.js';
+import { say, sayHTML } from '../lang/index.js';
 import { tileIndex, tileIndexOf } from '../grid.js';
 
 const NUMPAD = { Numpad8: 0, Numpad9: 1, Numpad6: 2, Numpad3: 3, Numpad2: 4, Numpad1: 5, Numpad4: 6, Numpad7: 7 };
-const thousands = amount => `${currency()}${amount / 1000}k`;
+const thousands = amount => say('tools.thousands', { amount, currency: currency() });
 
 export function createMapTools({ game, scene, st: uiState, toast, select, setTool, openStation, openFocus, showOffer }) {
   let lastInspect = null; // (Survey: the last click, for a double click)
@@ -54,7 +55,7 @@ export function createMapTools({ game, scene, st: uiState, toast, select, setToo
     const why = stationProblem(game, tile.x, tile.y);
     if (why) return why;
     const spec = STATION_TYPES[uiState.tool] ?? STATION_TYPES.depot;
-    if (spec.cost > game.cash) return `Not enough cash: a ${spec.name} costs ${money(spec.cost)}, you have ${money(game.cash)}`;
+    if (spec.cost > game.cash) return say('tools.stationTooDear', { cost: money(spec.cost), cash: money(game.cash) });
     return null;
   }
 
@@ -97,7 +98,7 @@ export function createMapTools({ game, scene, st: uiState, toast, select, setToo
       if (hasTrack(game.world, tile.x, tile.y)) { setRailhead(tile); uiState.dirty = true; return; }
       // by touch, a first tap off your track starts from the square outlined before, if that is on your track
       if (touch && outlined && hasTrack(game.world, outlined.x, outlined.y)) { setRailhead(outlined); uiState.dirty = true; return again(); }
-      return toast(haveStation() ? 'Start from one of your stations or your existing line' : 'Build your first station in a town, then lay track from it', 'warn');
+      return toast(say(haveStation() ? 'tools.startFrom' : 'tools.firstBuild'), 'warn');
     }
     if (sameTile(tile, uiState.railhead)) { uiState.via = []; uiState.fixed = null; uiState.pending = null; previewTrack(null); return; }
     // by touch, a tap on another square steers the route through the one tapped before (a waypoint); a tap on any
@@ -109,27 +110,27 @@ export function createMapTools({ game, scene, st: uiState, toast, select, setToo
         const i = uiState.preview.path.tiles.findIndex(([x, y]) => x === tile.x && y === tile.y);
         uiState.fixed = { route: routeStart(game.world, uiState.preview.path, i), via: at };
         uiState.via = uiState.via.slice(0, at); uiState.pending = tile; previewTrack(tile); scene.setHover(tile); uiState.lastTile = tile;
-        return toast('Cut back to this square: tap it again to build, or tap on to steer');
+        return toast(say('tools.cutBack'));
       }
       const via = [...(uiState.via ?? []), uiState.pending], before = uiState.via;
       uiState.via = via; previewTrack(tile);
-      if (!uiState.preview) { uiState.via = before; previewTrack(uiState.pending); return toast('No buildable route that way — trains need gentle curves', 'warn'); }
+      if (!uiState.preview) { uiState.via = before; previewTrack(uiState.pending); return toast(say('tools.noWayThat'), 'warn'); }
     }
     previewTrack(tile);
-    if (!uiState.preview) return toast('No buildable route there — remember trains need gentle curves to join a line', 'warn');
-    if (!uiState.preview.affordable) return toast(`Not enough cash: this track costs ${money(uiState.preview.cost)}, you have ${money(game.cash)}`, 'warn');
+    if (!uiState.preview) return toast(say('tools.noWayThere'), 'warn');
+    if (!uiState.preview.affordable) return toast(say('tools.trackTooDear', { cost: money(uiState.preview.cost), cash: money(game.cash) }), 'warn');
     if (!uiState.preview.path.cost) { // all along existing track: just carry on from there
       setRailhead(tile); forgetRoute(); uiState.dirty = true;
-      return toast('Already connected: carry on from here');
+      return toast(say('tools.connected'));
     }
     if (confirmFirst) {
       uiState.pending = tile; scene.setHover(tile);
-      return toast(`Tap again to build for ${money(trackCost(game, uiState.preview.path))}, or tap more squares to steer the route`);
+      return toast(say('tools.tapToLay', { cost: money(trackCost(game, uiState.preview.path)) }));
     }
     const cost = trackCost(game, uiState.preview.path), result = layTrack(game, uiState.preview.path);
     if (!result.ok) return toast(result.error, 'warn');
     setRailhead(result.railhead); forgetRoute(); scene.redrawTrack();
-    toast(result.rateWar ? `Track laid into a competitor’s station — a rate war begins` : `Track laid — ${money(cost)}`);
+    toast(result.rateWar ? say('tools.laidIntoRival') : say('tools.laid', { cost: money(cost) }));
     uiState.dirty = true;
   }
 
@@ -140,15 +141,15 @@ export function createMapTools({ game, scene, st: uiState, toast, select, setToo
     scene.setCatchment({ ...tile, r: STATION_TYPES[uiState.tool].radius, ok: !stationCheck(tile) });
     const why = stationCheck(tile);
     if (why) { uiState.lastTile = tile; uiState.pending = null; uiState.dirty = true; return toast(why, 'warn'); }
-    if (confirmFirst) { uiState.pending = tile; uiState.lastTile = tile; uiState.dirty = true; return toast(`Tap again to build a ${STATION_TYPES[uiState.tool].name} for ${money(STATION_TYPES[uiState.tool].cost)}`); }
+    if (confirmFirst) { uiState.pending = tile; uiState.lastTile = tile; uiState.dirty = true; return toast(say('tools.tapToBuild', { cost: money(STATION_TYPES[uiState.tool].cost) })); }
     const first = !haveStation();
     const result = placeStation(game, tile.x, tile.y);
     if (!result.ok) return toast(result.error, 'warn');
     scene.redrawStations(); scene.setCatchment(null);
-    toast(`${result.station.name} depot opened`);
+    toast(say('tools.stationOpened', { station: result.station.name }));
     select({ kind: 'station', id: result.station.id });
     // the first station: on to laying track from it; any later one: back to Survey, with the station in focus
-    if (first) { setTool('track'); setRailhead(tile); toast('Now lay track from your new station to the next town'); }
+    if (first) { setTool('track'); setRailhead(tile); toast(say('tools.nowLayTrack')); }
     else setTool('inspect');
     uiState.pending = null;
     // a town newly on your railway: its council may offer to buy new shares
@@ -158,7 +159,7 @@ export function createMapTools({ game, scene, st: uiState, toast, select, setToo
 
   // Remove Track: the track on the square torn up (by touch, on a second tap)
   function removeClick(tile, { confirmFirst }) {
-    if (confirmFirst && hasTrack(game.world, tile.x, tile.y)) { uiState.pending = tile; scene.setHover(tile); return toast('Tap again to tear up this track'); }
+    if (confirmFirst && hasTrack(game.world, tile.x, tile.y)) { uiState.pending = tile; scene.setHover(tile); return toast(say('tools.tapToRemove')); }
     const result = tearUp(game, tile.x, tile.y);
     if (!result.ok) return toast(result.error, 'warn');
     scene.redrawTrack(); uiState.pending = null;
@@ -208,18 +209,13 @@ export function createMapTools({ game, scene, st: uiState, toast, select, setToo
     const tool = uiState.tool;
     if (tool === 'track') {
       const lines = uiState.railhead
-        ? `<p>Railhead set — <b>click or tap anywhere</b> to survey a route and build it. The surveyor keeps routes short and
-             straight, follows your own line where it helps and forks off it smoothly. For a loop or a line of your own
-             choosing, lay it in short pieces; on a touch screen, tap squares on the way to steer the route through them,
-             then tap the last one again to build it all.</p>
-           ${uiState.preview ? `<p class="big">${uiState.preview.path.cost ? money(trackCost(game, uiState.preview.path)) : 'Already connected'}</p>` : ''}
-           <p class="muted">Numpad 1–9 lays one segment at a time, the classic way. Esc or right-click lifts the railhead.</p>
-           <button class="btn ghost" data-cancel>Lift railhead</button>`
-        : '<p>Click one of your stations or any of your track to set the <b>railhead</b>.</p>';
-      const prices = `Farmland ${thousands(TERRAIN_COST[T.CLEAR])} · woods ${thousands(TERRAIN_COST[T.WOODS])} · hills ${thousands(TERRAIN_COST[T.HILLS])}`
-        + ` · mountains ${thousands(TERRAIN_COST[T.MOUNTAINS])} per mile; bridges ${thousands(BRIDGE_COST)}.`;
-      return `${lines}<p class="muted">${prices} Trains turn at most 45° per mile, so a right angle takes two
-        curves; branches must face the way trains will run.</p>`;
+        ? `<p>${sayHTML('tools.railheadSet')}</p>
+           ${uiState.preview ? `<p class="big">${uiState.preview.path.cost ? money(trackCost(game, uiState.preview.path)) : sayHTML('tools.alreadyConnected')}</p>` : ''}
+           <p class="muted">${sayHTML('tools.numpad')}</p>
+           <button class="btn ghost" data-cancel>${sayHTML('tools.liftRailhead')}</button>`
+        : `<p>${sayHTML('tools.noRailhead')}</p>`;
+      const prices = { farmland: TERRAIN_COST[T.CLEAR], woods: TERRAIN_COST[T.WOODS], hills: TERRAIN_COST[T.HILLS], mountains: TERRAIN_COST[T.MOUNTAINS], bridges: BRIDGE_COST };
+      return `${lines}<p class="muted">${sayHTML('tools.prices', Object.fromEntries(Object.entries(prices).map(([land, price]) => [land, thousands(price)])))}</p>`;
     }
     if (STATION_TYPES[tool]) {
       const spec = STATION_TYPES[tool];
@@ -228,19 +224,15 @@ export function createMapTools({ game, scene, st: uiState, toast, select, setToo
       if (tile) {
         const area = catchment(game.world, tile.x, tile.y, spec.radius);
         const err = stationCheck(tile);
-        const supply = Object.fromEntries(Object.entries(area.supply).map(([kind, rate]) => [kind, fmtRate(rate)]));
-        info = `${err ? `<p class="warn">${err}</p>` : ''}
-          <h4>Would supply / month</h4><div class="chips">${chips(supply)}</div>
-          <h4>Would accept</h4><div class="chips">${chips(Object.fromEntries([...area.demand].map(kind => [kind, null])))}</div>`;
+        info = `${err ? `<p class="warn">${esc(err)}</p>` : ''}
+          <h4>${sayHTML('tools.wouldSupply')}</h4><div class="chips">${chips(rates(area.supply))}</div>
+          <h4>${sayHTML('tools.wouldAccept')}</h4><div class="chips">${chips(Object.fromEntries([...area.demand].map(kind => [kind, null])))}</div>`;
       }
-      const side = spec.radius * 2 + 1;
-      return `<p>Every station opens as a <b>Depot</b> collecting from a ${side}×${side}
-        area; upgrade it to a Station or Terminal later to reach further.
-        ${haveStation() ? 'Must be built on your track.' : 'Your first one can go anywhere — pick a busy town.'}</p>${info}`;
+      return `<p>${sayHTML(haveStation() ? 'tools.stationHelp' : 'tools.firstStationHelp', { side: spec.radius * 2 + 1 })}</p>${info}`;
     }
-    if (tool === 'remove') return '<p>Click a piece of track to tear it up. There is no salvage value.</p>';
-    return `<p>Click a town, industry, station or train for details. Drag to pan, scroll or pinch to zoom.</p>
-      <p class="muted">Start with a station in a town, lay track to the next town, build a second station there and buy a train.</p>`;
+    if (tool === 'remove') return `<p>${sayHTML('tools.removeHelp')}</p>`;
+    return `<p>${sayHTML('tools.surveyHelp')}</p>
+      <p class="muted">${sayHTML('tools.firstSteps')}</p>`;
   }
 
   return { hover, click, cancel, reset, numpadKey, toolHTML, cashChanged };

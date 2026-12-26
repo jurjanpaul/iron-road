@@ -5,6 +5,7 @@ import { flatWorld, addCity } from '../src/world.js';
 import { findBuildPath } from '../src/track.js';
 import { createGame, placeStation, layTrack, advance, nextBondRate, trackCost } from '../src/game.js';
 import { CLIMATES, climate, NEXT_CLIMATE } from '../src/climate.js';
+import { english } from '../src/lang/index.js';
 
 function line() {
   const world = flatWorld(60, 30);
@@ -46,7 +47,7 @@ test('a change of climate makes the newspaper', () => {
   const start = game.economy.state;
   while (game.economy.state === start) advance(game, 30);
   assert.equal(game.news.at(-1).kind, 'economy');
-  assert.match(game.news.at(-1).headline, new RegExp(CLIMATES[game.economy.state].name, 'i'));
+  assert.match(game.news.at(-1).headline, new RegExp(english.say(`climates.${game.economy.state}`), 'i'));
 });
 
 test('good times bring more cargo; bad times less', () => {

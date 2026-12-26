@@ -1,22 +1,20 @@
-import { T } from './world.js';
-import { STATION_TYPES, rivalOf } from './game.js';
+import { rivalOf } from './game.js';
 import { tileIndexOf } from './grid.js';
-
-const TOOL_NAME = { inspect: 'Survey', track: 'Lay Track', depot: 'New Station', remove: 'Remove Track' };
-const TERRAIN_NAME = { [T.OCEAN]: 'Ocean', [T.LAKE]: 'Lake', [T.CLEAR]: 'Farmland', [T.WOODS]: 'Woods', [T.HILLS]: 'Hills', [T.MOUNTAINS]: 'Mountains' };
-const TOWN_KIND = ['', 'Village', 'Town', 'City'];
+import { LAND } from './world.js';
+import { say } from './lang/index.js';
 
 // What the information panel is about: a name, and what kind of thing it is.
 export function focusOf(game, sel, tool) {
-  if (tool !== 'inspect' || !sel) return { kind: 'Tool', name: TOOL_NAME[tool] ?? 'Survey' };
+  const train = sel?.kind === 'train' && game.trains.find(each => each.id === sel.id);
+  if (tool !== 'inspect' || !sel || (sel.kind === 'train' && !train)) return { kind: say('focus.tool'), name: say(`tools.${tool === 'depot' ? 'newStation' : tool}`) };
   if (sel.kind === 'station') {
     const station = game.stations[sel.id];
-    if (station.owner) return { kind: `Rival ${STATION_TYPES[station.type].name.toLowerCase()} · ${rivalOf(game, station.owner).name}`, name: station.name };
-    return { kind: STATION_TYPES[station.type].name, name: station.name };
+    if (station.owner) return { kind: say('focus.rival', { type: say(`stationTypes.${station.type}.rival`), railroad: rivalOf(game, station.owner).name }), name: station.name };
+    return { kind: say(`stationTypes.${station.type}.name`), name: station.name };
   }
-  if (sel.kind === 'train') { const train = game.trains.find(train => train.id === sel.id); if (train) return { kind: 'Train', name: train.name }; }
+  if (train) return { kind: say('focus.train'), name: train.name };
   const i = tileIndexOf(game.world, sel);
-  if (game.world.industryAt[i] >= 0) return { kind: 'Industry', name: game.world.industries[game.world.industryAt[i]].name };
-  if (game.world.cityAt[i] >= 0) { const city = game.world.cities[game.world.cityAt[i]]; return { kind: TOWN_KIND[city.size], name: city.name }; }
-  return { kind: 'Terrain', name: TERRAIN_NAME[game.world.terrain[i]] };
+  if (game.world.industryAt[i] >= 0) return { kind: say('focus.industry'), name: game.world.industries[game.world.industryAt[i]].name };
+  if (game.world.cityAt[i] >= 0) { const city = game.world.cities[game.world.cityAt[i]]; return { kind: say(`focus.towns.${city.size}`), name: city.name }; }
+  return { kind: say('focus.terrain'), name: say(`focus.land.${LAND[game.world.terrain[i]]}`) };
 }

@@ -4,7 +4,7 @@
 // where, how often, and the game around it) as JSON for whoever looks into it. The details are not shown on screen.
 // The same error over and over (every frame, say) is one report, counted.
 import { tell, fmtDate, routeOf } from '../game.js';
-import { sayDate } from '../lang/index.js';
+import { sayDate, say, sayHTML } from '../lang/index.js';
 
 /* global __BUILD__ */
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'; // (the commit it was built from: build.mjs)
@@ -54,16 +54,16 @@ export function createErrors({ game, st: uiState, setSpeed, openModal, signal })
 
   // the pop-up, for a news item of kind 'error'
   function openError(item) {
-    const body = openModal(`<div class="error-sheet"><h2 class="headline">Something went wrong</h2>
-      <p class="dek">The game ran into a problem it didn't expect. It is paused; you can play on, but if things look odd, save under a new name and reload.</p>
-      <p>Copy the error details, then paste them into the report form.</p>
+    const body = openModal(`<div class="error-sheet"><h2 class="headline">${sayHTML('error.title')}</h2>
+      <p class="dek">${sayHTML('error.text')}</p>
+      <p>${sayHTML('error.how')}</p>
       <p class="copy-note" hidden></p>
-      <div class="fin-actions"><button class="btn" data-copy-error>Copy error details</button><a class="btn" data-report-error href="${REPORT_FORM}" target="_blank" rel="noopener">Report it</a><button class="btn ghost" data-close>Close</button></div></div>`, 'paper', { help: 'news' });
+      <div class="fin-actions"><button class="btn" data-copy-error>${sayHTML('error.copy')}</button><a class="btn" data-report-error href="${REPORT_FORM}" target="_blank" rel="noopener">${sayHTML('error.report')}</a><button class="btn ghost" data-close>${sayHTML('common.close')}</button></div></div>`, 'paper', { help: 'news' });
     body.querySelector('[data-copy-error]').onclick = async () => {
       const ok = await copy(JSON.stringify(item.details ?? { message: item.headline, date: sayDate(item.date) }, null, 2));
       const note = body.querySelector('.copy-note');
       note.hidden = false;
-      note.textContent = ok ? 'Copied: now Report it, and paste them into the form.' : 'Couldn’t copy them in this browser.';
+      note.textContent = say(ok ? 'error.copied' : 'error.notCopied');
     };
   }
   return { report, guard, openError };

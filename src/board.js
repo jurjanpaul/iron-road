@@ -6,7 +6,7 @@
 import { tell, endGame } from './company.js';
 import { YOU } from './world.js';
 
-export const MOODS = ['Pleased', 'Uneasy', 'Unhappy', 'Angry'];
+export const ANGRY = 3; // moods: 0, pleased; 1, uneasy; 2, unhappy; 3, angry (their names: src/lang, moods)
 export const JUDGED_FROM = 3; // the first judgement at the end of the third year: two years to get going
 const YEARS = 5;
 
@@ -27,9 +27,9 @@ export function judgeStockholders(game) {
   if (board.prices.length < JUDGED_FROM || game.over) return;
   // a year with the price up and a good five years calms them; up, but still recovering from worse: no change
   if (board.prices.at(-1) > board.prices.at(-2)) { if (averageReturn(board.prices) > 0) board.mood = Math.max(0, board.mood - 1); return; }
-  if (board.mood < MOODS.length - 1) {
+  if (board.mood < ANGRY) {
     board.mood++;
-    if (board.mood === MOODS.length - 1) tell(game, 'stockholdersAngry', { company: game.company }, 'board');
+    if (board.mood === ANGRY) tell(game, 'stockholdersAngry', { company: game.company }, 'board');
     return;
   }
   if (safeFromBoard(game)) return; // angry, but outvoted

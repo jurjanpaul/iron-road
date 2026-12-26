@@ -9,6 +9,7 @@ import { openStations } from './company.js';
 import { BLOCK } from './rules.js';
 import { nextRandom } from './rng.js';
 import { YOU } from './world.js';
+import { refuse } from './lang/index.js';
 
 export const OFFER_CHANCE = [0, 0.2, 1 / 3, 0.5]; // by town size: village, town, city
 export const TOWN_BUDGET = [0, 100000, 300000, 1000000];
@@ -34,7 +35,7 @@ export function townOffer(game, station, roll = null) {
 
 // Accepting: new shares, all to the public; the money to your railroad, with no broker's fee.
 export function acceptTownOffer(game, offer) {
-  if (offer.done) return { ok: false, error: 'Already accepted' };
+  if (offer.done) return refuse('offerTaken');
   offer.done = true;
   game.stock.shares += offer.shares;
   game.cash += offer.amount;

@@ -29,5 +29,7 @@ export const spoken = () => current;
 // a text in the language spoken now: as plain text, or as HTML (see language.js)
 export const say = (name, facts) => current.say(name, facts);
 export const sayHTML = (name, facts) => current.html(name, facts);
+// why something cannot be done, as the game's functions answer (refused, in the catalogues)
+export const refuse = (why, facts) => ({ ok: false, error: say(`refused.${why}`, facts) });
 // a month and year: January 1830
 export const sayDate = ({ month, year }) => current.say('date', { month, year });

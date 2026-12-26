@@ -6,6 +6,7 @@ import { BLOCK, BROKER_FEE } from './rules.js';
 import { fundamentalValue } from './valuation.js';
 import { nextRandom } from './rng.js';
 import { YOU } from './world.js';
+import { refuse } from './lang/index.js';
 
 export { BLOCK, BROKER_FEE }; // (the market's rules: rules.js)
 export const buyCost = stock => Math.round(BLOCK * stock.price * (1 + BROKER_FEE));
@@ -22,15 +23,14 @@ export const controller = stock => Object.entries(stock.holders).find(([, shares
 const TREASURY_MAX = 0.9;
 export const treasurySpace = (stock, owner) => Math.max(0, stock.shares * TREASURY_MAX - (stock.holders[owner] ?? 0)); // shares it may still take in
 export const treasuryRoom = (stock, owner, more) => more <= treasurySpace(stock, owner);
-const TREASURY_FULL = 'At least 10% of a railroad’s shares must stay outside its treasury';
 
 // `buyer` railroad buys a block of `target` railroad's stock (its own: treasury stock).
 export function buyShares(game, buyer, target) {
   const stock = stockOf(game, target);
   const cost = buyCost(stock);
-  if (floatOf(stock) < BLOCK) return { ok: false, error: 'There are no shares for sale' };
-  if (+buyer === +target && !treasuryRoom(stock, buyer, BLOCK)) return { ok: false, error: TREASURY_FULL };
-  if (cashOf(game, buyer) < cost) return { ok: false, error: 'Not enough cash' };
+  if (floatOf(stock) < BLOCK) return refuse('noShares');
+  if (+buyer === +target && !treasuryRoom(stock, buyer, BLOCK)) return refuse('treasuryFull');
+  if (cashOf(game, buyer) < cost) return refuse('noCash');
   addCash(game, buyer, -cost);
   stock.holders[buyer] = (stock.holders[buyer] ?? 0) + BLOCK;
   stock.price *= 1.04;
@@ -39,7 +39,7 @@ export function buyShares(game, buyer, target) {
 
 export function sellShares(game, seller, target) {
   const stock = stockOf(game, target);
-  if ((stock.holders[seller] ?? 0) < BLOCK) return { ok: false, error: 'You do not hold enough shares' };
+  if ((stock.holders[seller] ?? 0) < BLOCK) return refuse('fewShares');
   const proceeds = sellProceeds(stock);
   addCash(game, seller, proceeds);
   stock.holders[seller] -= BLOCK;
@@ -54,12 +54,12 @@ export const tenderCost = (stock, holder) => Math.round((stock.holders[holder] ?
 
 export function tender(game, buyer, target, holder) {
   const stock = stockOf(game, target);
-  if (!stock) return { ok: false, error: 'No such railroad' };
-  if (+holder === +buyer || !(stock.holders[holder] > 0)) return { ok: false, error: 'Nothing to tender for' };
-  if (floatOf(stock) >= BLOCK) return { ok: false, error: 'There are still shares for sale to the public' };
-  if (+buyer === +target && !treasuryRoom(stock, buyer, stock.holders[holder])) return { ok: false, error: TREASURY_FULL };
+  if (!stock) return refuse('noRailroad');
+  if (+holder === +buyer || !(stock.holders[holder] > 0)) return refuse('nothingToTender');
+  if (floatOf(stock) >= BLOCK) return refuse('stillPublic');
+  if (+buyer === +target && !treasuryRoom(stock, buyer, stock.holders[holder])) return refuse('treasuryFull');
   const cost = tenderCost(stock, holder);
-  if (cashOf(game, buyer) < cost) return { ok: false, error: 'Not enough cash' };
+  if (cashOf(game, buyer) < cost) return refuse('noCash');
   addCash(game, buyer, -cost);
   addCash(game, +holder, cost);
   stock.holders[buyer] = (stock.holders[buyer] ?? 0) + stock.holders[holder];

@@ -1,6 +1,8 @@
 // Stylised side views of the period locomotives, for the train dialog.
 // Each engine is drawn from a few facts about the real thing: its wheel arrangement and wheel
 // sizes, chimney, domes, firebox, cab (if any), cowcatcher, tender and livery.
+import { wheelsOf } from '../titles.js';
+import { sayHTML } from '../lang/index.js';
 
 const RAIL = 70; // top of the rail
 const fmt = n => (Math.round(n * 10) / 10).toString();
@@ -182,7 +184,7 @@ function locomotion(look) {
 export function locoArt(loco, { moving = false, rail = true } = {}) {
   const look = LOCO_LOOKS[loco.id];
   const body = look.special === 'grasshopper' ? grasshopper(look) : look.special === 'locomotion' ? locomotion(look) : look.special === 'modern' ? modern(look) : engine(loco, look, moving);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" role="img" aria-label="${loco.name}, ${loco.wheels}"${moving ? ' class="moving" overflow="visible"' : ''}>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" role="img" aria-label="${sayHTML('engine.label', { engine: loco.name, wheels: wheelsOf(loco) })}"${moving ? ' class="moving" overflow="visible"' : ''}>`
     + (rail ? `<rect x="0" y="${RAIL}" width="200" height="2.4" fill="#8b8f93"/><rect x="0" y="${RAIL + 2.4}" width="200" height="2" fill="#3a3430" opacity="0.6"/>` : '')
     + body + '</svg>';
 }

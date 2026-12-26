@@ -5,6 +5,7 @@ import { controller, treasurySpace } from './stocks.js';
 import { liquidationValue } from './valuation.js';
 import { endWarsBetween } from './ratewars.js';
 import { YOU } from './world.js';
+import { refuse } from './lang/index.js';
 
 // What taking over a railroad brings: shown before the player confirms.
 export function takeoverSummary(game, owner) {
@@ -26,8 +27,8 @@ export function takeoverSummary(game, owner) {
 // With a majority of a rival you take it over: its track, stations, cash and debts become yours.
 export function takeOver(game, owner) {
   const rival = rivalOf(game, owner);
-  if (!rival?.active) return { ok: false, error: 'No such railroad' };
-  if (controller(rival.stock) !== String(YOU)) return { ok: false, error: `You need a majority of ${rival.name}'s stock` };
+  if (!rival?.active) return refuse('noRailroad');
+  if (controller(rival.stock) !== String(YOU)) return refuse('noMajority', { railroad: rival.name });
   const { world } = game;
   for (let i = 0; i < world.trackOwner.length; i++) if (world.trackOwner[i] === owner) world.trackOwner[i] = 0;
   for (const station of openStations(game)) if (station.owner === owner) { station.owner = YOU; station.visited = true; } // no first-train news for these

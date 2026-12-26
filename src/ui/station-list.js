@@ -6,12 +6,13 @@ import { callable, openStations } from '../game.js';
 import { YOU } from '../world.js';
 import { plain } from '../format.js';
 import { shades } from './pick-list.js';
+import { sayHTML } from '../lang/index.js';
 
 // the field and the choices: `chosen` marked; `tag(station)` after a name; `first`, a choice before them all
 export function stationChoices(game, { chosen = null, tag = () => '', first = '' } = {}) {
-  const choice = station => `<li><button data-station-choice="${station.id}" data-name="${esc(plain(station.name))}" class="${station.id === chosen ? 'hl' : ''}">${esc(station.name)}${station.owner !== YOU ? ' <small>rate war</small>' : ''}${tag(station)}</button></li>`;
+  const choice = station => `<li><button data-station-choice="${station.id}" data-name="${esc(plain(station.name))}" class="${station.id === chosen ? 'hl' : ''}">${esc(station.name)}${station.owner !== YOU ? ` <small>${sayHTML('route.rateWar')}</small>` : ''}${tag(station)}</button></li>`;
   const all = openStations(game).filter(station => callable(game, station)).sort(byName);
-  return `<input name="find-station" type="search" placeholder="Find a station…" autocomplete="off" spellcheck="false">
+  return `<input name="find-station" type="search" placeholder="${sayHTML('route.findStation')}" autocomplete="off" spellcheck="false">
     <ul class="choices">${first}${all.map(choice).join('')}</ul>`;
 }
 

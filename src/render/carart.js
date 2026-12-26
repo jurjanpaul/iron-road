@@ -1,7 +1,8 @@
 // Side views of the wagons, drawn at the scale of the engine pictures (locoart.js: rail at 70, 80 high), empty or
 // with their load showing: lit windows with travellers, mail sacks in the van's door, cattle between the slats,
 // a heap of coal, a stack of steel.
-import { CARGO } from '../economy.js';
+import { esc } from '../escape.js';
+import { sayHTML } from '../lang/index.js';
 import { locoArt, locoLeft } from './locoart.js';
 
 const RAIL = 70;
@@ -188,7 +189,7 @@ export function cropArt(svg, top, bottom) {
 
 export function carArt(type, loaded) {
   const spec = DRAW[type], w = spec.w;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 80" role="img" aria-label="${CARGO[type].name}, ${loaded ? 'loaded' : 'empty'}">`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 80" role="img" aria-label="${sayHTML(loaded ? 'art.loaded' : 'art.empty', { goods: type })}">`
     + `<rect x="0" y="${RAIL}" width="${w}" height="2.4" fill="#8b8f93"/><rect x="0" y="${RAIL + 2.4}" width="${w}" height="2" fill="#3a3430" opacity="0.6"/>`
     + wheels(w) + frame(w, RAIL - 13) + spec.art(w, loaded) + '</svg>';
 }
@@ -216,8 +217,7 @@ export function trainArt(loco, wagons) {
   const left = locoLeft(loco), lw = 200 - left;
   svg += place(locoArt(loco), x, lw, `${fmt(left)} 0 ${fmt(lw)} 80`);
   x += lw;
-  const names = cars.map(cargo => CARGO[cargo].name);
-  const label = names.length ? `${loco.name} with ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0]}` : loco.name;
+  const label = cars.length ? sayHTML('art.train', { engine: loco.name, wagons: cars }) : esc(loco.name);
   const rail = `<rect x="0" y="${RAIL}" width="${fmt(x)}" height="2.4" fill="#8b8f93"/><rect x="0" y="${RAIL + 2.4}" width="${fmt(x)}" height="2" fill="#3a3430" opacity="0.6"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="train-art" viewBox="0 0 ${fmt(x)} 80" style="width:${fmt(x * 0.42)}px" role="img" aria-label="${label}">${rail}${svg}</svg>`;
 }

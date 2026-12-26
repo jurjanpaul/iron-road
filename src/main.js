@@ -38,6 +38,7 @@ speak(languageIn(location.search));
 if (TESTING && new URLSearchParams(location.search).get('lang') === 'xx') pretend(); // (to find words that are in no catalogue)
 document.documentElement.lang = languageIn(location.search);
 document.title = say('page.title');
+document.querySelector('#loading p').textContent = say('bar.loading');
 let current = null;
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
@@ -59,18 +60,17 @@ function title(choice = {}) {
 }
 
 async function boot({ map = 'gb', vary, company, game: saved, seed, w, h } = {}) {
-  const loading = document.getElementById('loading');
+  const loading = document.getElementById('loading'), label = loading.querySelector('p');
   loading.hidden = false;
   await nextFrame();
   teardown();
   document.body.classList.remove('on-title');
   const game = saved ?? createGame(seed ? { seed, w, h, company } : { map, vary, company }); // (seed: tests' small map)
   if (!saved) rememberFresh(game.worldSpec, game.world);
-  const label = loading.querySelector('p');
   // on a phone or tablet, a map too big for its memory is drawn coarser (Europe at half resolution)
   const scale = bakeScale({ w: game.world.w, h: game.world.h, S, limited: limitedDevice() });
-  const terrain = await bakeTerrain(game.world, S, frac => (label.textContent = `Surveying the land… ${Math.round(frac * 100)}%`), { k: scale });
-  label.textContent = 'Surveying the land…';
+  const terrain = await bakeTerrain(game.world, S, frac => (label.textContent = say('bar.loadingPart', { percent: Math.round(frac * 100) })), { k: scale });
+  label.textContent = say('bar.loading');
   const host = document.getElementById('stage');
   host.innerHTML = '';
   const scene = await createScene(host, game, terrain, { antialias: !limitedDevice() });

@@ -5,7 +5,7 @@
 // The field in the header searches it (help-search.js): results as you type, in the page's place; a result opens its
 // section with the words found marked there for a moment.
 import { esc } from '../format.js';
-import { sayHTML } from '../lang/index.js';
+import { say, sayHTML } from '../lang/index.js';
 import { createHelpSearch, markFound } from './help-search.js';
 
 const BASE = () => new URL('help/', document.baseURI).href;
@@ -33,16 +33,16 @@ export function openHelp(topic = 'introduction', { onOpen, onClose } = {}) {
   const el = document.createElement('div');
   el.id = 'help';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'Help');
+  el.setAttribute('aria-label', say('help.title'));
   el.innerHTML = `<div class="help-sheet">
     <header class="help-head">
-      <button class="help-nav" data-help-back disabled title="Back">‹ Back</button>
-      <button class="help-nav help-contents" data-help-toc aria-expanded="false" title="Table of contents">Contents</button>
-      <label class="help-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" placeholder="Search the Help" aria-label="Search the Help" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
-      <b class="help-book"><i>${sayHTML('name.full')}</i> · Help</b>
-      <button class="close-x" data-help-close aria-label="Close the help" title="Close">×</button>
+      <button class="help-nav" data-help-back disabled title="${sayHTML('help.back')}">‹ ${sayHTML('help.back')}</button>
+      <button class="help-nav help-contents" data-help-toc aria-expanded="false" title="${sayHTML('help.contentsHint')}">${sayHTML('help.contents')}</button>
+      <label class="help-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" placeholder="${sayHTML('help.search')}" aria-label="${sayHTML('help.search')}" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+      <b class="help-book">${sayHTML('help.book', { game: say('name.full') })}</b>
+      <button class="close-x" data-help-close aria-label="${sayHTML('help.close')}" title="${sayHTML('common.close')}">×</button>
     </header>
-    <div class="help-body"><nav class="help-toc" aria-label="Contents"></nav><article class="help-page" tabindex="-1"><p class="help-loading">Opening the help…</p></article></div>
+    <div class="help-body"><nav class="help-toc" aria-label="${sayHTML('help.contents')}"></nav><article class="help-page" tabindex="-1"><p class="help-loading">${sayHTML('help.opening')}</p></article></div>
   </div>`;
   document.body.append(el);
   view = { el, history: [], onClose };
@@ -117,7 +117,7 @@ async function search(query) {
   help.el.querySelector('[data-help-back]').disabled = false; // (back to the page)
   const results = searchIn(query);
   page.innerHTML = `<div class="search-results" aria-live="polite"><p class="count">${results.length
-    ? `${results.length} section${results.length === 1 ? '' : 's'}` : `Nothing found for “${esc(query.trim())}”`}</p>
+    ? sayHTML('help.found', { count: results.length }) : sayHTML('help.notFound', { query: query.trim() })}</p>
     ${results.map(result => `<a href="#${result.id}" data-terms="${esc(result.terms.join(' '))}"><span class="ch">${esc(result.chapter)}</span><b class="t">${esc(result.title)}</b><p>${result.snippet}</p></a>`).join('')}</div>`;
   help.el.scrollTop = 0;
 }
@@ -146,8 +146,7 @@ async function show(topic, push) {
   const help = view;
   let book;
   try { book = await load(); } catch {
-    help.el.querySelector('.help-page').innerHTML = `<h1>Help</h1><p class="help-error">The help could not be loaded. It is kept beside the
-      game and needs the connection the game came over; try again in a moment.</p>`;
+    help.el.querySelector('.help-page').innerHTML = `<h1>${sayHTML('help.title')}</h1><p class="help-error">${sayHTML('help.failed')}</p>`;
     return;
   }
   if (view !== help) return; // closed meanwhile

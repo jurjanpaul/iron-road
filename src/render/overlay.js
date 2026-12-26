@@ -2,6 +2,7 @@
 // or the one selected), a surveyed route with its cost, and the railhead where Lay Track goes on from.
 import { Graphics, Text } from 'pixi.js';
 import { cash } from '../format.js';
+import { say } from '../lang/index.js';
 import { routePolyline } from './geometry.js';
 import { walk, strokePaths } from './paths.js';
 import { FONT_BODY } from './text.js';
@@ -50,7 +51,7 @@ export function createOverlay({ game, layers }) {
     // squares the route was steered through (waypoints): a ring each
     for (const waypoint of preview.via ?? []) previewGfx.circle((waypoint.x + 0.5) * S, (waypoint.y + 0.5) * S, S * 0.32).stroke({ width: 3, color });
     const [ex, ey] = preview.path.tiles.at(-1);
-    costTag.text = preview.path.cost ? cash(game, preview.cost ?? preview.path.cost) : 'existing line';
+    costTag.text = preview.path.cost ? cash(game, preview.cost ?? preview.path.cost) : say('tools.existingLine');
     costTag.style.fill = preview.affordable ? 0xfdf6e3 : 0xffb0a8;
     costTag.position.set((ex + 0.8) * S, (ey + 0.1) * S);
   }

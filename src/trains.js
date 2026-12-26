@@ -10,6 +10,7 @@ import { simplifyPlan, planProblem, planOf, routeOf, stopStation, carsNeeded } f
 import { trainRoute, setPath, wayFrom, goOn, headOn, nearestByRail, relocate, nearestStop } from './ways.js';
 import { tileIndex } from './grid.js';
 import { pathTime } from './track.js';
+import { refuse } from './lang/index.js';
 
 export const availableLocos = game => game.scenario.locos.filter(loco => loco.year <= game.date.year);
 
@@ -42,12 +43,12 @@ export function engineShopFor(game, first) {
 // it leaves the first with (planOf). It owns the wagons its sets need (carsNeeded), all paid for now.
 export function buyTrain(game, locoId, cars, stops) {
   const loco = availableLocos(game).find(loco => loco.id === locoId);
-  if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
+  if (!loco) return refuse('noLoco');
   const plan = simplifyPlan(planOf(cars, stops)), bad = planProblem(game, plan);
   if (bad) return { ok: false, error: bad };
   const shop = engineShopFor(game, game.stations[plan[0].station]);
-  if (!shop) return { ok: false, error: `No engine shop is connected to ${game.stations[plan[0].station].name}: build one on its line` };
-  if (!spend(game, loco.price + carsNeeded(plan) * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash' };
+  if (!shop) return refuse('noShop', { station: game.stations[plan[0].station].name });
+  if (!spend(game, loco.price + carsNeeded(plan) * CAR_PRICE, 'trains')) return refuse('noCash');
   // numbers are never reused, even after a train is retired
   const id = Math.max(game.trainSeq ?? 0, ...game.trains.map(train => train.id + 1));
   game.trainSeq = id + 1;
@@ -91,7 +92,7 @@ export function refitTrain(game, train, { route, cars, stops, next = null }) {
   const plan = simplifyPlan(planOf(cars, route ?? stops)), bad = planProblem(game, plan);
   if (bad) return { ok: false, error: bad };
   const added = Math.max(0, carsNeeded(plan) - ownedCars(train));
-  if (added && !spend(game, added * CAR_PRICE, 'trains')) return { ok: false, error: 'Not enough cash for the new cars' };
+  if (added && !spend(game, added * CAR_PRICE, 'trains')) return refuse('noCashCars');
   if (!same(plan.map(stop => stop.station), routeOf(train))) changeRoute(game, train, plan);
   else train.route = plan;
   changeHere(game, train);
@@ -154,7 +155,7 @@ export const trainById = (game, id) => game.trains.find(train => train.id === id
 // Retire a train for good: it leaves service with its cargo, and costs nothing more.
 export function retireTrain(game, train) {
   const k = game.trains.indexOf(train);
-  if (k < 0) return { ok: false, error: 'No such train' };
+  if (k < 0) return refuse('noTrain');
   game.trains.splice(k, 1);
   return { ok: true };
 }
@@ -162,8 +163,8 @@ export function retireTrain(game, train) {
 // A new engine for a train: paid for in full, and the old one's wear goes with it.
 export function replaceEngine(game, train, locoId) {
   const loco = availableLocos(game).find(loco => loco.id === locoId);
-  if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
-  if (!spend(game, loco.price, 'trains')) return { ok: false, error: 'Not enough cash for a new engine' };
+  if (!loco) return refuse('noLoco');
+  if (!spend(game, loco.price, 'trains')) return refuse('noCashEngine');
   train.loco = loco; train.wear = 0; train.built = game.date.year; // (called by its number and engine, it is renamed too: titles.js)
   return { ok: true };
 }
@@ -172,7 +173,7 @@ export function replaceEngine(game, train, locoId) {
 export const TRAIN_NAME_MAX = 32;
 export function renameTrain(game, train, name) {
   const tidy = String(name).replace(/\s+/g, ' ').trim().slice(0, TRAIN_NAME_MAX).trim();
-  if (!tidy) return { ok: false, error: 'A train needs a name' };
+  if (!tidy) return refuse('noName');
   if (tidy !== train.name) train.called = tidy;
   return { ok: true };
 }
