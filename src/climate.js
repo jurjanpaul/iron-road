@@ -4,16 +4,11 @@
 import { nextRandom } from './rng.js';
 
 export const CLIMATES = {
-  panic: { name: 'Panic', supply: 0.6, build: 0.67, bond: 0.06, shares: 0.7, months: 18,
-    headline: 'Financial panic!', body: 'Banks fail and shippers cut back: there is far less freight to carry. Land and labour come cheap, but money is dear.' },
-  recession: { name: 'Recession', supply: 0.8, build: 0.83, bond: 0.05, shares: 0.85, months: 30,
-    headline: 'Recession: business slows', body: 'Factories and farms send less by rail. Building costs ease.' },
-  normal: { name: 'Normal', supply: 1, build: 1, bond: 0.04, shares: 1, months: 36,
-    headline: 'Normal times return', body: 'Trade steadies; freight, building costs and interest rates are back to their usual levels.' },
-  prosperity: { name: 'Prosperity', supply: 1.15, build: 1.17, bond: 0.03, shares: 1.1, months: 30,
-    headline: 'Prosperity: business is brisk', body: 'More freight and passengers are waiting at the stations. Building costs rise; money is cheap.' },
-  boom: { name: 'Boom', supply: 1.3, build: 1.33, bond: 0.02, shares: 1.25, months: 18,
-    headline: 'Boom times!', body: 'The country is booming: freight is plentiful and money is cheap, but land and labour have never been dearer. Booms never last.' },
+  panic: { name: 'Panic', supply: 0.6, build: 0.67, bond: 0.06, shares: 0.7, months: 18, },
+  recession: { name: 'Recession', supply: 0.8, build: 0.83, bond: 0.05, shares: 0.85, months: 30, },
+  normal: { name: 'Normal', supply: 1, build: 1, bond: 0.04, shares: 1, months: 36, },
+  prosperity: { name: 'Prosperity', supply: 1.15, build: 1.17, bond: 0.03, shares: 1.1, months: 30, },
+  boom: { name: 'Boom', supply: 1.3, build: 1.33, bond: 0.02, shares: 1.25, months: 18, },
 };
 
 // The original's paths between climates; when a change comes, the odds of each way.
@@ -40,6 +35,5 @@ export function climateMonthly(game) {
   while (roll >= acc && k < ways.length - 1) acc += odds[++k];
   game.economy.state = ways[k];
   game.economy.months = 0;
-  const current = climate(game);
-  return { headline: current.headline, body: current.body };
+  return true;
 }

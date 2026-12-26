@@ -12,7 +12,7 @@ export const AREAS = {
   'src/gpu-memory.js': ['redraw'],
   'src/saves-ui.js': ['languages', 'autosave', 'save', 'title', 'title-phone', 'feedback', 'save-file'],
   // the languages
-  'src/lang/language.js': ALL, 'src/lang/index.js': ALL, 'src/lang/en.js': ALL, 'src/lang/nl.js': ['languages'], 'src/escape.js': ALL,
+  'src/lang/language.js': ALL, 'src/lang/index.js': ALL, 'src/lang/en.js': ALL, 'src/lang/nl.js': ['languages'], 'src/escape.js': ALL, 'src/titles.js': ALL, 'src/old-saves.js': ['languages', 'save', 'autosave', 'save-file'], 'src/lang/places-nl.js': ['languages'],
   // dialogs and panels
   'src/ui/help.js': ['help', 'help-search'], 'src/ui/help-search.js': ['help-search'], 'scripts/help-bundle.mjs': ['help'],
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],

@@ -2,7 +2,6 @@
 // station improvements, and how fast the calendar runs.
 import { T } from './world.js';
 
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const DAYS_PER_MONTH = 30;
 
 export const STATION_TYPES = {

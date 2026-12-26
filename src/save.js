@@ -7,7 +7,10 @@
 // differs from the fresh land (track, stations...). Large typed arrays travel as
 // raw bytes after the JSON, and the lot is deflate-compressed, then base64'd for
 // localStorage. In front of it all, a seal (sealOf): a save changed afterwards no longer matches it, and is refused.
-import { createGame, SCENARIOS, fmtDate, worldFor } from './game.js';
+import { createGame, SCENARIOS, worldFor } from './game.js';
+import { thisMonth } from './company.js';
+import { nameAll } from './titles.js';
+import { titlesFromNames, metaFromWords } from './old-saves.js';
 import { flatWorld } from './world.js';
 import { english, say } from './lang/index.js';
 
@@ -17,13 +20,15 @@ const UNSEALED = 'IH1:';
 // The game's version, shown with each save, and the save format number. Bump
 // SAVE_FORMAT whenever saved state changes shape, and add a migration from the
 // previous format. Saves older than MIN_SAVE_FORMAT can no longer be upgraded.
-export const GAME_VERSION = '0.21.0';
-export const SAVE_FORMAT = 15;
+export const GAME_VERSION = '0.22.0';
+export const SAVE_FORMAT = 16;
 const MIN_SAVE_FORMAT = 15; // earlier saves are no longer supported (before 15, saves were not sealed)
 // MIGRATIONS[n] turns a format-n state (plain data, before the game is rebuilt) into format n + 1;
 // it also gets the map size { w, h }.
 // Missing top-level fields are filled in from a fresh game, so migrations only fix what that can't.
-const MIGRATIONS = {};
+const MIGRATIONS = {
+  15: titlesFromNames, // names, dates and news were kept in English words
+};
 // Steps that need the rebuilt game: AFTER[n] runs after loading a format-n save (or older).
 const AFTER = {};
 const CURRENT = { format: SAVE_FORMAT, min: MIN_SAVE_FORMAT, migrations: MIGRATIONS, after: AFTER };
@@ -183,6 +188,7 @@ export async function decodeGame(text, current = CURRENT) {
   const game = createGame({ world, map: state.scenario });
   for (const [key, value] of Object.entries(state)) if (key !== 'world' && key !== 'scenario') game[key] = value;
   game.scenario = SCENARIOS[state.scenario] ?? SCENARIOS.us;
+  nameAll(game);
   for (let fmt = data.format; fmt < current.format; fmt++) current.after?.[fmt]?.(game);
   return game;
 }
@@ -197,7 +203,7 @@ export function listSaves(storage) {
     const all = JSON.parse(storage.getItem(INDEX) ?? '[]') ?? [];
     const there = all.filter(save => !!storage.getItem(slot(save.id))); // (empty: as good as gone)
     if (there.length < all.length) try { storage.setItem(INDEX, JSON.stringify(there)); } catch {}
-    return there.sort((a, b) => b.savedAt - a.savedAt);
+    return there.map(metaFromWords).sort((a, b) => b.savedAt - a.savedAt);
   } catch { return []; }
 }
 
@@ -205,7 +211,7 @@ export function listSaves(storage) {
 export async function saveGame(storage, game, now = Date.now(), { auto = false } = {}) {
   const id = auto ? 'auto' : `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const meta = {
-    id, map: english.say(`maps.${game.scenario.id}.name`), company: game.company, savedAt: now, date: fmtDate(game),
+    id, map: game.scenario.id, company: game.company, savedAt: now, date: thisMonth(game),
     format: SAVE_FORMAT, version: GAME_VERSION, ...(auto ? { auto: true } : {}),
   };
   let had = true; // (a failed save never takes away an earlier one under the same name: the autosave)
@@ -260,14 +266,14 @@ export function decodeSaveFile(data) {
 // A safe, telling filename: the game name, the company and the in-game date.
 const fileWord = text => String(text).normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
 export function saveFileName(meta) {
-  return ['magnate', fileWord(meta.company), fileWord(meta.date)].filter(Boolean).join('-') + '.sav';
+  return ['magnate', fileWord(meta.company), meta.date && fileWord(typeof meta.date === 'object' ? english.say('date', meta.date) : meta.date)].filter(Boolean).join('-') + '.sav';
 }
 
 // The bytes of a stored game and a filename for them.
 export function exportSave(storage, id) {
   const text = storage.getItem(slot(id));
   if (!text) throw new Error(say('saves.missing'));
-  const meta = listSaves(storage).find(save => save.id === id) ?? { company: 'game', date: '' };
+  const meta = listSaves(storage).find(save => save.id === id) ?? { company: 'game' };
   return { bytes: encodeSaveFile(text), name: saveFileName(meta) };
 }
 
@@ -280,7 +286,7 @@ export async function importSave(storage, data, now = Date.now()) {
   if (!compat.ok) throw new Error(compat.reason);
   const game = await decodeGame(text); // proves it really loads, and gives its details
   const id = `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const meta = { id, map: english.say(`maps.${game.scenario.id}.name`), company: game.company, savedAt: now, date: fmtDate(game),
+  const meta = { id, map: game.scenario.id, company: game.company, savedAt: now, date: thisMonth(game),
     format: header.format, version: header.version, size: text.length };
   try {
     storage.setItem(slot(id), text);

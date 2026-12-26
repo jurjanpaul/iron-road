@@ -2,12 +2,12 @@
 // fertiliser), a mill takes cargo and makes another of it. Its name is with it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { INDUSTRY, ECONOMIES, CARGO, isMill, yieldsOf, usesOf } from '../src/economy.js';
+import { INDUSTRY, ECONOMIES, CARGO, isMill, yieldsOf, usesOf, industryName } from '../src/economy.js';
 
 test('each industry is a producer or a mill, with only the fields of its kind', () => {
   for (const [type, spec] of Object.entries(INDUSTRY)) {
     assert.ok(['producer', 'mill'].includes(spec.kind), `${type}: ${spec.kind}`);
-    assert.equal(typeof spec.name, 'string', type);
+    assert.equal(typeof industryName(type), 'string', type);
     if (spec.kind === 'producer') {
       assert.ok(Object.keys(spec.yields).length && Object.keys(spec.yields).every(cargo => CARGO[cargo]), `${type} yields cargo`);
       assert.equal(spec.takes, undefined, type); assert.equal(spec.makes, undefined, type);
@@ -20,9 +20,9 @@ test('each industry is a producer or a mill, with only the fields of its kind', 
 });
 
 test('the farm of livestock is a Cattle Farm; the port is a port', () => {
-  assert.equal(INDUSTRY.cattlefarm.name, 'Cattle Farm');
+  assert.equal(industryName('cattlefarm'), 'Cattle Farm');
   assert.deepEqual(INDUSTRY.cattlefarm.yields, { livestock: 2 });
-  assert.equal(INDUSTRY.port.name, 'Port');
+  assert.equal(industryName('port'), 'Port');
   assert.equal(INDUSTRY.farm, undefined);
   assert.equal(INDUSTRY.harbour, undefined);
   for (const eco of Object.values(ECONOMIES)) assert.ok(eco.industries.every(type => INDUSTRY[type]));

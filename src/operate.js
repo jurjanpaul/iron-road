@@ -2,7 +2,8 @@
 // bonds, and lines built on your orders.
 import { trackCost, layTrack } from './construction.js';
 import { placeStation } from './stations.js';
-import { announce, rivalOf, stationsOf, openStations } from './company.js';
+import { tell, rivalOf, stationsOf, openStations } from './company.js';
+import { titleOf } from './titles.js';
 import { controlledBy } from './stocks.js';
 import { servesTown, siteIn, network } from './rival-network.js';
 import { isLive, warAt, warBan } from './ratewars.js';
@@ -90,7 +91,7 @@ function buildTo(game, rival, { from, to }) {
   if (!theirs) {
     const placed = placeStation(game, target.x, target.y, rival.id);
     if (!placed.ok) return placed;
-    announce(game, `${rival.name} reaches ${city.name}`, '', 'news');
+    tell(game, 'rival.reaches', { railroad: rival.name, town: titleOf(city) });
   }
   return { ok: true, rateWar: !!theirs };
 }

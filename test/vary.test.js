@@ -7,9 +7,11 @@ import { generateUS } from '../src/maps/us.js';
 import { createGame } from '../src/game.js';
 import { encodeGame, decodeGame } from '../src/save.js';
 
+// (towns and industries by their names, as they were kept before they had titles)
+const byName = thing => (thing?.title ? Object.fromEntries(Object.entries(thing).map(([key, value]) => (key === 'title' ? ['name', thing.name] : [key, value]))) : thing);
 const fingerprint = world => {
   const hash = createHash('sha256');
-  for (const [key, value] of Object.entries(world).sort(([a], [b]) => a.localeCompare(b))) hash.update(key + ':' + (ArrayBuffer.isView(value) ? Buffer.from(value.buffer).toString('base64') : JSON.stringify(value)));
+  for (const [key, value] of Object.entries(world).sort(([a], [b]) => a.localeCompare(b))) hash.update(key + ':' + (ArrayBuffer.isView(value) ? Buffer.from(value.buffer).toString('base64') : JSON.stringify(Array.isArray(value) ? value.map(byName) : value)));
   return hash.digest('hex').slice(0, 16);
 };
 const towns = world => world.cities.map(city => `${city.name}:${city.size}:${city.tiles.length}`).join();

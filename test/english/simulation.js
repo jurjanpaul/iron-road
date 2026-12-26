@@ -14,6 +14,7 @@ import { routeProblem } from '../../src/plans.js';
 import { priorityLost } from '../../src/priority.js';
 import { endGame } from '../../src/company.js';
 import { CARGO } from '../../src/economy.js';
+import { sayDate } from '../../src/lang/index.js';
 import { tileIndexOf } from '../../src/grid.js';
 import { stationNear } from '../helpers.js';
 
@@ -49,7 +50,7 @@ export function createListener() {
       for (const station of game.stations) named('a station', station.name);
       for (const industry of game.world.industries) if (!industry.place) named('an industry', industry.name);
       for (const train of game.trains) named('a train', train.name);
-      for (const item of game.news) { hear(game, `news (${item.kind})`, `${item.date} | ${item.headline}${item.body ? ` | ${item.body}` : ''}`); }
+      for (const item of game.news) { hear(game, `news (${item.kind})`, `${sayDate(item.date)} | ${item.headline}${item.body ? ` | ${item.body}` : ''}`); }
       if (game.over) hear(game, 'over', `${game.over.reason} | ${game.over.short}`);
     },
     lines: () => [...heard.values()].sort(),
@@ -302,7 +303,7 @@ const SCENES = {
     for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) { game.stations.forEach(station => (station.owner = -9)); placeStation(game, city.x + dx, city.y + dy, YOU); }
     return game;
   },
-  'a game ended twice stays as it ended'() { const game = quiet(); endGame(game, 'One', 'The first.', 'First'); endGame(game, 'Two', 'The second.', 'Second'); game.news.pop(); game.over = null; return game; },
+  'a game ended twice stays as it ended'() { const game = quiet(); endGame(game, 'thrownOut', { company: game.company }); endGame(game, 'takenOver', { company: game.company, railroad: 'Another' }); return game; },
 };
 
 export function simulationLines() {

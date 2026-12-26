@@ -2,6 +2,7 @@
 // games too; an unknown language is English; and in the pretend language (?lang=xx) no word on the title screen is
 // outside the marks ⟦ ⟧, so none is missing from the catalogues.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PAGE, launch, collectErrors, ready } from '../browser.mjs';
 import { readScreen } from '../english/recorder.js';
 
@@ -42,6 +43,27 @@ await page.waitForFunction(() => /show/.test(document.getElementById('toast').cl
 assert.equal(await page.textContent('#toast'), 'Dat bestand kan niet worden geïmporteerd. Dit is geen opgeslagen spel van Magnaat van de IJzeren Weg');
 await page.locator('.intro .saves-slot').scrollIntoViewIfNeeded();
 await page.screenshot({ path: 'shots/languages-nl-saves.png' });
+assert.deepEqual(errors, []);
+
+// a game saved before saves were without language (test/saves; its line in the list as it was then): listed in Dutch, and
+// loaded, its names and dates in Dutch and its news as it was printed
+await open('nl');
+await page.evaluate(text => {
+  localStorage.setItem('ironhorse:save:old', text);
+  localStorage.setItem('ironhorse:saves', JSON.stringify([{ id: 'old', map: 'Great Britain', company: 'Trial & Error Railway', savedAt: 1766000000000, date: 'January 1840', format: 15, version: '0.21.0' }]));
+}, readFileSync('test/saves/gb.save', 'utf8'));
+await page.reload(); await page.waitForSelector('.intro .save-row');
+assert.equal(await page.textContent('.save-row .save-id span'), 'Groot-Brittannië · januari 1840');
+await page.click('[data-load="old"]'); await ready(page); await page.click('#speed [data-speed="0"]');
+assert.match(await page.textContent('#date'), /^januari 1840$/);
+await page.click('#news-btn'); await page.waitForSelector('#modal .news-item time');
+assert.match(await page.textContent('#modal .news-item time'), /^\p{Ll}+ 18\d\d$/u, 'the month in Dutch');
+const names = await page.evaluate(() => { const { game } = window.__game; return [...game.world.cities, ...game.world.industries].map(thing => thing.name); });
+assert.ok(names.includes('Londen') && names.some(name => /^Kolenmijn /.test(name)), names.slice(0, 9).join());
+await page.screenshot({ path: 'shots/languages-nl-old-save.png' });
+await page.click('#modal .close-x');
+await page.evaluate(() => { const { game, scene } = window.__game, { x, y } = game.world.cities.find(city => city.name === 'Londen'); scene.centerOn(x * 32, y * 32, 1.2); window.__game.advance(game, 400); });
+await page.waitForTimeout(1500); await page.screenshot({ path: 'shots/languages-nl-map.png' });
 assert.deepEqual(errors, []);
 
 // on a phone: nothing wider than the screen, no text cut off

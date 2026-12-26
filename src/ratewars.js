@@ -4,8 +4,9 @@ import { changeRoute } from './trains.js';
 import { nearestBefore, trainsOffGoneTrack } from './ways.js';
 import { keepFastestWays } from './track.js';
 import { routeOf, routeWithout } from './plans.js';
-import { announce, rivalOf, stationsOf, companyName, endGame } from './company.js';
-import { MONTHS } from './rules.js';
+import { tell, rivalOf, stationsOf, companyName, endGame } from './company.js';
+import { titleOf } from './titles.js';
+import { sayDate } from './lang/index.js';
 import { YOU } from './world.js';
 import { nearest, tileIndexOf } from './grid.js';
 import { dissolveRival } from './rivals.js';
@@ -24,15 +25,14 @@ export const WAR_BAN_MONTHS = 18;
 const monthIndex = game => game.date.year * 12 + game.date.month;
 export const warBan = (game, station, owner) =>
   game.warBans.find(ban => ban.station === station.id && ban.owner === owner && ban.until > monthIndex(game)) ?? null;
-export const banEnds = ban => `${MONTHS[ban.until % 12]} ${Math.floor(ban.until / 12)}`;
+export const banEnds = ban => sayDate({ month: ban.until % 12, year: Math.floor(ban.until / 12) });
 
 export function startRateWar(game, station, challenger) {
   const near = nearest(stationsOf(game, challenger).filter(own => own.id !== station.id), station);
   const city = nearestCity(game, station);
   const war = { city: city.id, stations: [(near ?? station).id, station.id], owners: [challenger, station.owner], score: [0, 0], months: 0 };
   game.rateWars.push(war);
-  announce(game, `Rate war in ${city.name}!`,
-    `${companyName(game, challenger)} has built into ${companyName(game, station.owner)}’s ${station.name}. In a year the better-served railroad takes it; the loser’s track around it is torn up.`, 'ratewar',
+  tell(game, 'rateWar.begins', { town: titleOf(city), challenger: companyName(game, challenger), defender: companyName(game, station.owner), station: titleOf(station) }, 'ratewar',
     war.owners.includes(YOU) ? { urgent: true, show: { station: station.id } } : {});
   return war;
 }
@@ -66,36 +66,36 @@ function dropFromRoutes(game, station) {
     const route = routeWithout(train.route, station.id);
     changeRoute(game, train, route);
     if (route.length < 2) {
-      announce(game, `${train.name} has lost its route`, 'Give it a new route with “Change route & cars”.', 'warning');
+      tell(game, 'trainWithoutRoute', { train: titleOf(train) }, 'warning');
     }
   }
 }
 
-// A rate war that ends before its year is out says so in the news, and why; if you were the challenger, your trains
+// A rate war that ends before its year is out says so in the news, and why (`why`, the news's text: src/lang,
+// news.rateWar, with its `facts`); if you were the challenger, your trains
 // stop calling at the station you no longer may use.
-function endWar(game, war, why) {
+function endWar(game, war, why, facts) {
   war.done = true;
   const contested = game.stations[war.stations[1]];
   if (war.owners[0] === YOU && contested.owner !== YOU) dropFromRoutes(game, contested);
-  announce(game, `The rate war in ${game.world.cities[war.city].name} is over`, why, 'ratewar');
+  tell(game, `rateWar.${why}`, { town: titleOf(game.world.cities[war.city]), station: titleOf(contested), ...facts }, 'ratewar');
 }
 
-// The rate wars between railroads A and B end (each with the news): `why` the reason, or a function of the war giving it.
-export function endWarsBetween(game, railroadA, railroadB, why) {
-  for (const war of game.rateWars.filter(war => !war.done && war.owners.includes(railroadA) && war.owners.includes(railroadB))) endWar(game, war, typeof why === 'function' ? why(war) : why);
+// The rate wars between railroads A and B end, each with the news (`why`; `facts`: a function of the war).
+export function endWarsBetween(game, railroadA, railroadB, why, facts) {
+  for (const war of game.rateWars.filter(war => !war.done && war.owners.includes(railroadA) && war.owners.includes(railroadB))) endWar(game, war, why, facts(war));
   game.rateWars = game.rateWars.filter(war => !war.done);
 }
 
 // A railroad dissolved in the middle of its rate wars forfeits them (called before its stations vanish): the other
-// side wins at once, taking the station from it, or keeping its own. `why`: the news's reason.
-export function forfeitWars(game, owner, why) {
+// side wins at once, taking the station from it, or keeping its own.
+export function forfeitWars(game, owner) {
   for (const war of game.rateWars.filter(war => !war.done && war.owners.includes(owner))) {
     const contested = game.stations[war.stations[1]], winner = war.owners[0] === owner ? war.owners[1] : war.owners[0];
     const taken = contested.owner === owner;
     if (taken) transfer(game, contested, winner);
     war.done = true;
-    announce(game, `${companyName(game, winner)} wins the rate war in ${game.world.cities[war.city].name}`,
-      `${why} ${taken ? `${contested.name} passes to ${companyName(game, winner)}.` : `${companyName(game, winner)} keeps ${contested.name}.`}`, 'ratewar');
+    tell(game, taken ? 'rateWar.forfeitWon' : 'rateWar.forfeitKept', { town: titleOf(game.world.cities[war.city]), station: titleOf(contested), winner: companyName(game, winner), loser: companyName(game, owner) }, 'ratewar');
   }
   game.rateWars = game.rateWars.filter(war => !war.done);
 }
@@ -105,13 +105,13 @@ export function scoreRateWars(game) {
   for (const war of game.rateWars) {
     const contested = game.stations[war.stations[1]], [challenger, defender] = war.owners;
     if (contested.owner !== defender || !isLive(game, contested)) {
-      endWar(game, war, contested.owner === challenger ? `${contested.name} belongs to ${companyName(game, challenger)} now.` : `${contested.name} has passed to ${companyName(game, contested.owner) ?? 'another railroad'}.`);
+      endWar(game, war, contested.owner === challenger ? 'overByChallenger' : 'overByAnother', { railroad: companyName(game, contested.owner) ?? null });
       continue;
     }
     // the challenger fights from whichever of its stations is now nearest the disputed one (a station of its may have
     // changed hands, or a takeover brought it a nearer one)
     const challengerStation = nearest(stationsOf(game, challenger).filter(station => station.id !== contested.id && isLive(game, station)), contested);
-    if (!challengerStation) { endWar(game, war, `${companyName(game, challenger)} has no station left to fight it from.`); continue; }
+    if (!challengerStation) { endWar(game, war, 'overWithoutStation', { railroad: companyName(game, challenger) }); continue; }
     war.stations[0] = challengerStation.id;
     // the challenger also scores for its trains' work at the contested station (only yours are counted there)
     war.score[0] += warPoints(challengerStation) + (war.owners[0] === YOU ? contested.traffic * 0.5 : 0);
@@ -125,18 +125,16 @@ export function scoreRateWars(game) {
     game.warBans = [...game.warBans.filter(ban => ban.until > monthIndex(game)), { station: contested.id, owner: loser, until: monthIndex(game) + WAR_BAN_MONTHS }];
     if (loser === YOU && win === 1) dropFromRoutes(game, contested); // your challenge failed: your trains no longer call there
     tearUpLines(game, contested, loser);
-    announce(game, `${companyName(game, winner)} wins the rate war in ${game.world.cities[war.city].name}`,
-      win === 0 ? `${contested.name} passes to ${companyName(game, winner)}; ${companyName(game, loser)}’s track around it is torn up.`
-        : `${companyName(game, winner)} keeps ${contested.name}; ${companyName(game, loser)}’s track around it is torn up.`, 'ratewar');
+    tell(game, win === 0 ? 'rateWar.stationWon' : 'rateWar.stationKept', { town: titleOf(game.world.cities[war.city]), station: titleOf(contested), winner: companyName(game, winner), loser: companyName(game, loser) }, 'ratewar');
   }
   game.rateWars = game.rateWars.filter(war => !war.done);
   // a railroad left without a station is finished: yours, the game is over; a rival's, it is dissolved
   for (const loser of new Set(lost)) {
     if (stationsOf(game, loser).length) continue;
-    if (loser === YOU) endGame(game, `${game.company} has lost its last station!`, `${game.company} has lost its last station in a rate war: there is nothing left to run.`, 'Lost its last station');
+    if (loser === YOU) endGame(game, 'withoutStation', { company: game.company });
     else {
       const rival = rivalOf(game, loser);
-      if (rival?.active) dissolveRival(game, rival, `${rival.name} has lost its last station in a rate war.`);
+      if (rival?.active) dissolveRival(game, rival, 'withoutStation');
     }
   }
 }

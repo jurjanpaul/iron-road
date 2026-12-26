@@ -4,7 +4,9 @@ import { catchment, revenueFor, INDUSTRY, isMill, yieldsOf, usesOf } from './eco
 import { hasTrack } from './track.js';
 import { stationAngle } from './trackshape.js';
 import { isWater, NO_OWNER, YOU } from './world.js';
-import { fmtDate, spend, openStations } from './company.js';
+import { thisMonth, spend, openStations } from './company.js';
+import { named, titleOf, inWords } from './titles.js';
+import { english } from './lang/index.js';
 import { distance, nearest, tileIndex, tileIndexOf } from './grid.js';
 import { STATION_TYPES, IMPROVEMENTS } from './rules.js';
 
@@ -22,16 +24,15 @@ export const hasImp = (station, id) => station.improvements.includes(id);
 const keeps = (station, type) => station.improvements.some(id => IMPROVEMENTS[id].keeps?.includes(type));
 export const capFor = (station, type) => WAITING_CAP * (keeps(station, type) && !['mail', 'passengers'].includes(type) ? 2 : 1);
 export const loadDays = (game, station) => LOAD_DAYS * (hasImp(station, 'yard') ? 0.5 : 1);
-function stationName(game, x, y, type) {
-  const { world } = game;
-  const near = nearest(world.cities, { x, y });
-  const base = near ? near.name : 'Prairie';
+// How a new station is called, as a title (titles.js): after the nearest town, no two alike (compared by their English
+// names, so that a game goes the same way in every language).
+function stationTitle(game, x, y, type) {
+  const near = nearest(game.world.cities, { x, y }), town = near ? near.title.town : null;
   const close = near && distance(near, { x, y }) <= 5;
-  const used = name => openStations(game).some(station => station.name === name);
-  const candidates = close
-    ? [base, `${base} ${STATION_TYPES[type].name}`, `${base} Junction`, `East ${base}`, `West ${base}`]
-    : [`${base} Crossing`, `${base} Siding`, `${base} Summit`, `${base} Falls`];
-  return candidates.find(name => !used(name)) ?? `${base} No. ${game.stations.length + 1}`;
+  const names = new Set(openStations(game).map(station => inWords(titleOf(station), english)));
+  const forms = close ? ['plain', type, 'junction', 'east', 'west'] : ['crossing', 'siding', 'summit', 'falls'];
+  const form = forms.find(form => !names.has(inWords({ station: town, form }, english)));
+  return form ? { station: town, form } : { station: town, form: 'number', no: game.stations.length + 1 };
 }
 
 const UPGRADE = { depot: 'station', station: 'terminal' };
@@ -119,14 +120,14 @@ export function placeStation(game, x, y, owner = YOU) {
   if (why) return { ok: false, error: why };
   const first = !hasStations(game, owner); // a railroad's first station comes with an engine shop
   if (!spend(game, spec.cost, 'stations', owner)) return { ok: false, error: 'Not enough cash' };
-  const station = {
-    id: game.stations.length, name: stationName(game, x, y, type), type, x, y, radius: spec.radius,
-    waiting: {}, visited: false, built: fmtDate(game), improvements: first ? ['engineshop'] : [], owner, traffic: 0,
+  const station = named({
+    id: game.stations.length, title: stationTitle(game, x, y, type), type, x, y, radius: spec.radius,
+    waiting: {}, visited: false, built: thisMonth(game), improvements: first ? ['engineshop'] : [], owner, traffic: 0,
     cost: spec.cost, // on the books: what was paid for it, upgrades and improvements included (a first engine shop is free)
     // fixed for good: later track never turns the building. A first station on bare ground (null)
     // takes the direction of the first track laid from it.
     angle: world.track[i] ? stationAngle(world.track[i]) : null,
-  };
+  });
   world.trackOwner[i] = owner;
   refreshStation(game, station);
   for (const kind of Object.keys(station.supply)) station.waiting[kind] = Math.min(2, station.supply[kind]);

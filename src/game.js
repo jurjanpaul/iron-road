@@ -10,7 +10,7 @@ import { rivalsMonthly, rivalsYearly } from './rivals.js';
 import { seedState } from './rng.js';
 import { monthlyMarket, newStock, splitStocks } from './stocks.js';
 import { generateWorld } from './world.js';
-import { newLedger, announce, openStations } from './company.js';
+import { newLedger, tell, openStations, inMoney } from './company.js';
 import { annualCosts } from './finance.js';
 import { judgeStockholders, newBoard, JUDGED_FROM } from './board.js';
 import { priorityMonthly } from './priority.js';
@@ -18,7 +18,6 @@ import { growIndustries, growCities, openIndustries } from './growth.js';
 import { DAYS_PER_MONTH, SCENARIOS, WEAR, OVERDRAFT_RATE, BOND_SIZE, DEFAULT_COMPANY } from './rules.js';
 import { stationsMonthly, refreshStation } from './stations.js';
 import { stepTrain, trainMaintenance } from './trains.js';
-import { cash } from './format.js';
 
 // The map for a game. A real map when a map is named without a seed, its town sizes and industries shifted by `vary`
 // (a seed for the game; none: always the same); with a seed and no map, the small generated map, for tests.
@@ -59,8 +58,7 @@ export function createGame({ seed, w = 144, h = 96, world, map, company, vary } 
 }
 
 function monthly(game) {
-  const change = climateMonthly(game);
-  if (change) announce(game, change.headline, change.body, 'economy');
+  if (climateMonthly(game)) tell(game, `climate.${game.economy.state}`, {}, 'economy');
   const more = climate(game).supply; // good times bring more cargo
   stationsMonthly(game, more);
   rivalsMonthly(game);
@@ -84,7 +82,7 @@ function yearly(game) {
   const ledger = game.ledger;
   const report = { year: game.date.year, ...ledger, net: ledger.revenue + (ledger.other ?? 0) - ledger.trainMaint - ledger.trackMaint - ledger.stationMaint - ledger.interest, cash: game.cash, bonds: game.bonds };
   game.reports.push(report);
-  announce(game, `Annual Report for ${game.date.year}`, '', 'report', { year: game.date.year });
+  tell(game, 'annualReport', { year: game.date.year }, 'report', { year: game.date.year });
   // the stockholders' verdict on the year, in the report (once they judge), and their news after it
   judgeStockholders(game);
   if (game.board.prices.length >= JUDGED_FROM) report.mood = game.board.mood;
@@ -97,9 +95,7 @@ function yearly(game) {
 // A new engine on the market, at the start of its year: an advertisement in the news (not urgent).
 function advertiseEngines(game) {
   for (const loco of game.scenario.locos.filter(loco => loco.year === game.date.year)) {
-    announce(game, `Now available: the ${loco.name}`,
-      `A ${loco.wheels} of ${loco.mph} miles an hour that draws ${loco.power} carriages at speed, to be had at any engine shop of your railroad for ${cash(game, loco.price)}.`,
-      'engine', { loco: loco.id });
+    tell(game, 'newEngine', { engine: loco.name, wheels: loco.wheels, mph: loco.mph, power: loco.power, price: inMoney(game, loco.price) }, 'engine', { loco: loco.id });
   }
 }
 function tickCalendar(game, before) {
@@ -126,8 +122,8 @@ export function advance(game, days) {
 }
 
 // the game's rules, from its modules
-export { MONTHS, STATION_TYPES, LOCOS, LOCOS_GB, LOCOS_EU, SCENARIOS, CAR_PRICE, CAR_UPKEEP, WEAR, SERVICED_SHARE, TRACK_UPKEEP, OVERDRAFT_RATE, MAX_CARS, MAX_STOPS, BOND_SIZE, IMPROVEMENTS, DEFAULT_COMPANY, GAME_SPEEDS, daysPerSecond } from './rules.js';
-export { fmtDate, announce, rivalOf, stationsOf, openStations, spend, companyName, companies, stockOf } from './company.js';
+export { STATION_TYPES, LOCOS, LOCOS_GB, LOCOS_EU, SCENARIOS, CAR_PRICE, CAR_UPKEEP, WEAR, SERVICED_SHARE, TRACK_UPKEEP, OVERDRAFT_RATE, MAX_CARS, MAX_STOPS, BOND_SIZE, IMPROVEMENTS, DEFAULT_COMPANY, GAME_SPEEDS, daysPerSecond } from './rules.js';
+export { fmtDate, announce, tell, rivalOf, stationsOf, openStations, spend, companyName, companies, stockOf } from './company.js';
 export { loadDays, nextStationType, upgradeStation, refreshStation, buyImprovement, deliveryRevenue, canPlaceStation, competitorAreaAt, stationProblem, placeStation, callable, mainStation, stationUpkeep } from './stations.js';
 export { routeProblem, planProblem, routeWithout, leavesWith, planOf, carsNeeded, wagonsNeeded, simplifyPlan, routeOf, routeFrom, stopStation, routeCargo, stopCargo } from './plans.js';
 export { trackLost, nearestByRail } from './ways.js';

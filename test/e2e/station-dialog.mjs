@@ -10,7 +10,7 @@ const browser = await launch();
   const line = await buildLine(page, { zoom: 1.2 });
   await closeModals(page);
   await page.evaluate(() => { window.__game.game.cash = 5e6; });
-  const station = await page.evaluate(town => window.__game.game.stations.find(station => station.x === town.x && station.y === town.y), line.from);
+  const station = await page.evaluate(town => { const { id, name } = window.__game.game.stations.find(station => station.x === town.x && station.y === town.y); return { id, name }; }, line.from);
 
   await page.click('.tool[data-tool="depot"]');
   await clickTile(page, line.from);

@@ -30,7 +30,7 @@ test('decodeSaveFile rejects data that is not one of our save files', () => {
 });
 
 test('saveFileName is a sanitised .sav name carrying company and date', () => {
-  const name = saveFileName({ company: 'Baltimore & Ohio', date: 'March 1831' });
+  const name = saveFileName({ company: 'Baltimore & Ohio', date: { month: 2, year: 1831 } });
   assert.match(name, /\.sav$/);
   assert.match(name, /baltimore-ohio/);
   assert.match(name, /1831/);

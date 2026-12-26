@@ -8,6 +8,7 @@ import { fmtDate, openStations } from '../game.js';
 import { MOODS } from '../board.js';
 import { YOU } from '../world.js';
 import { locoArt } from '../render/locoart.js';
+import { sayDate } from '../lang/index.js';
 
 const LOCO_SVG = `<svg class="engraving" viewBox="0 0 220 90"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
 <path d="M18 62h150M40 62V40h60V30h-8v-6h26v6h-8v10h28l14 10v12M150 40h22v22M58 40V26h-6v-6h14v6h-6v14"/>
@@ -20,11 +21,11 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
   // a line in a list of news (the back issues; While you were busy, `brief`: no body). An annual report's opens the
   // year's report, something gone wrong's what to do, a new engine's unfolds into its advertisement.
   const newsLine = (item, { brief = false } = {}) => reportLine(item) ?? errorLine(item) ?? adLine(item)
-    ?? `<div class="news-item"><time>${esc(item.date)}</time><b>${headline(item)}</b>${item.body && !brief ? `<p>${linkPlaces(item.body)}</p>` : ''}</div>`;
+    ?? `<div class="news-item"><time>${esc(sayDate(item.date))}</time><b>${headline(item)}</b>${item.body && !brief ? `<p>${linkPlaces(item.body)}</p>` : ''}</div>`;
   const reportLine = item => (item.kind === 'report' && game.reports.some(report => report.year === item.year)
-    ? `<button class="news-item report-link" data-report="${item.year}"><time>${esc(item.date)}</time><b>${esc(item.headline)}</b><p>Open the full report →</p></button>` : null);
+    ? `<button class="news-item report-link" data-report="${item.year}"><time>${esc(sayDate(item.date))}</time><b>${esc(item.headline)}</b><p>Open the full report →</p></button>` : null);
   // something gone wrong (errors.js)
-  const errorLine = item => (item.kind === 'error' ? `<button class="news-item report-link" data-error-news="${item.id}"><time>${esc(item.date)}</time><b>${esc(item.headline)}</b><p>What to do →</p></button>` : null);
+  const errorLine = item => (item.kind === 'error' ? `<button class="news-item report-link" data-error-news="${item.id}"><time>${esc(sayDate(item.date))}</time><b>${esc(item.headline)}</b><p>What to do →</p></button>` : null);
   $('#modal').addEventListener('click', event => {
     const errEl = event.target.closest('.news-log [data-error-news]'), repEl = event.target.closest('.news-log [data-report]');
     const item = errEl && game.news.find(candidate => String(candidate.id) === errEl.dataset.errorNews), report = repEl && game.reports.find(candidate => String(candidate.year) === repEl.dataset.report);
@@ -36,7 +37,7 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
   function openNewsLog() {
     const byYear = new Map();
     for (const item of [...game.news].reverse()) {
-      const year = item.date.split(' ').at(-1);
+      const { year } = item.date;
       if (!byYear.has(year)) byYear.set(year, []);
       byYear.get(year).push(item);
     }
@@ -49,13 +50,13 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
   const gazetteHead = date => masthead(`Est. ${game.startYear ?? 1830}`, esc(game.scenario.gazette), esc(date));
   // a news item. Urgent (showMe given): the game waits while it is open, and Show me goes there
   function gazette(item, { showMe } = {}) {
-    openModal(`${gazetteHead(item.date)}${LOCO_SVG}<h2 class="headline">${headline(item)}</h2><p class="dek">${linkPlaces(item.body)}</p>
+    openModal(`${gazetteHead(sayDate(item.date))}${LOCO_SVG}<h2 class="headline">${headline(item)}</h2><p class="dek">${linkPlaces(item.body)}</p>
       ${showMe ? '<button class="btn brass" data-show-me>Show me</button> ' : ''}<button class="btn ghost" data-close>Close</button>`, 'paper', { help: 'news', pause: !!showMe });
     if (showMe) $('#modal [data-show-me]').onclick = showMe;
   }
   // the news that came while a dialog was open: one page
   function recap(items) {
-    openModal(`<div class="recap">${gazetteHead(items.at(-1).date)}<h2 class="headline">While you were busy</h2>
+    openModal(`<div class="recap">${gazetteHead(sayDate(items.at(-1).date))}<h2 class="headline">While you were busy</h2>
       <div class="news-log">${items.map(item => newsLine(item, { brief: true })).join('')}</div>
       <button class="btn ghost" data-close>Close</button></div>`, 'paper', { help: 'news' });
   }
@@ -68,7 +69,7 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
   // a new engine's line in a list of news (While you were busy, the back issues): it unfolds into its advertisement
   const adLine = item => {
     const loco = adLoco(item);
-    return loco ? `<details class="news-ad"><summary class="news-item"><time>${esc(item.date)}</time><b>${esc(item.headline)}</b><p>See the advertisement</p></summary>${adHtml(loco)}</details>` : null;
+    return loco ? `<details class="news-ad"><summary class="news-item"><time>${esc(sayDate(item.date))}</time><b>${esc(item.headline)}</b><p>See the advertisement</p></summary>${adHtml(loco)}</details>` : null;
   };
   function advert(item) {
     const loco = adLoco(item);
@@ -93,7 +94,7 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     const el = $('#ticker');
     const tick = document.createElement('div');
     tick.className = `tick ${item.kind}`;
-    tick.innerHTML = `<small>${esc(item.date)}</small> ${headline(item)}`;
+    tick.innerHTML = `<small>${esc(sayDate(item.date))}</small> ${headline(item)}`;
     if (item.kind === 'error') { tick.setAttribute('role', 'button'); tick.onclick = () => openError(item); } // (it stays longer)
     el.prepend(tick);
     while (el.children.length > 4) el.lastChild.remove();

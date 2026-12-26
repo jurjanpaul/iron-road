@@ -3,10 +3,11 @@ import { DIRS } from './dirs.js';
 import { LEVEL_OUTPUT, isMill, yieldsOf } from './economy.js';
 import { isWater, T } from './world.js';
 import { aroundFirst, tileIndex, tileIndexOf, tileXY } from './grid.js';
-import { announce, openStations } from './company.js';
+import { tell, openStations } from './company.js';
+import { titleOf } from './titles.js';
 import { refreshStation } from './stations.js';
 
-const CITY_SIZE_NAME = ['', 'village', 'town', 'city'];
+const CITY = 3; // (the largest size)
 const GROWTH_THRESHOLD = [0, 6, 14, 24]; // loads of passengers & mail a year
 const sizeFor = tiles => (tiles <= 3 ? 1 : tiles <= 8 ? 2 : 3);
 // A city spreads no further than this many squares (about twice the largest town at the start of a real map):
@@ -20,10 +21,10 @@ export function growIndustries(game) {
     const thriving = (isMill(industry.type) ? industry.carried >= 12 : industry.carried >= yearly * 0.5) || (industry.fed ?? 0) >= 12;
     if (thriving && industry.level < 4) {
       industry.level++; industry.idle = 0;
-      announce(game, `${industry.name} expands`, `Output rises to level ${industry.level} thanks to reliable rail service.`, 'growth');
+      tell(game, 'industryExpands', { industry: titleOf(industry), level: industry.level }, 'growth');
     } else if (industry.carried < 1) {
       industry.idle++;
-      if (industry.idle >= 2 && industry.level > 1) { industry.level--; industry.idle = 0; announce(game, `${industry.name} cuts back`, 'Without rail service, output declines.', 'growth'); }
+      if (industry.idle >= 2 && industry.level > 1) { industry.level--; industry.idle = 0; tell(game, 'industryCutsBack', { industry: titleOf(industry) }, 'growth'); }
     } else industry.idle = 0;
     industry.carried = 0;
     if (industry.fed) industry.fed = 0;
@@ -34,7 +35,7 @@ export function growIndustries(game) {
 // year, on their own square or, if a town, a station or track has taken it meanwhile, the nearest free one; the news
 // tells of it, and stations around them now count them. Those opened.
 const OPENING_NEWS = {
-  oilwell: ['Oil struck in Pennsylvania!', count => `${count} wells are drilled, and refineries open to make petroleum of their crude: new freight for the railroads.`],
+  oilwell: 'oilStruck',
 };
 export function openIndustries(game) {
   const { world } = game, opened = [];
@@ -49,9 +50,9 @@ export function openIndustries(game) {
   }
   if (!opened.length) return opened;
   for (const station of openStations(game)) if (opened.some(industry => Math.max(Math.abs(industry.x - station.x), Math.abs(industry.y - station.y)) <= station.radius)) refreshStation(game, station);
-  for (const [type, [headline, body]] of Object.entries(OPENING_NEWS)) {
+  for (const [type, text] of Object.entries(OPENING_NEWS)) {
     const count = opened.filter(industry => industry.type === type).length;
-    if (count) announce(game, headline, body(count), 'growth');
+    if (count) tell(game, text, { count }, 'growth');
   }
   for (const industry of opened) game.events.push({ kind: 'industry', id: industry.id });
   return opened;
@@ -84,7 +85,7 @@ export function growCities(game) {
     const size = Math.max(city.size, sizeFor(city.tiles.length));
     if (size > city.size) {
       city.size = size;
-      announce(game, `${city.name} grows into a ${CITY_SIZE_NAME[size]}!`, 'The railway has put the town on the map.', 'growth', { front: size === CITY_SIZE_NAME.length - 1 }); // (a city: front-page news)
+      tell(game, 'townGrows', { town: titleOf(city), size }, 'growth', { front: size === CITY }); // (a city: front-page news)
     }
   }
 }

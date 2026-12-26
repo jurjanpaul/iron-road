@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { createGame, advance, placeStation, layTrack } from '../src/game.js';
 import { stationProblem, canPlaceStation } from '../src/stations.js';
 import { findBuildPath } from '../src/track.js';
+import { nameAll } from '../src/titles.js';
 
-const clone = game => structuredClone(game);
+const clone = game => nameAll(structuredClone(game)); // (named again: a clone is plain)
 
 function sample(game, step = 3) {
   const out = [];

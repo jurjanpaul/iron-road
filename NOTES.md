@@ -28,11 +28,18 @@ screen by screen. English changed on purpose: `npm run english` writes the files
 committing. Not covered: the Help's pages, a railroad's order to link two towns that fails, and a station ordered where
 there is no room (operate.js).
 
-**Languages** (src/lang; the plan has seven steps, 1 and 2 done: only the title screen and the list of saves are in the
-catalogues yet). `say(name, facts)` gives a text as plain text, `sayHTML` as HTML with the facts escaped; a text is a
+**Languages** (src/lang; the plan has seven steps, 1 to 3 done: the title screen, the list of saves, the news, dates,
+goods and the names of things are in the catalogues; panels, dialogs, hints and refusals not yet). `say(name, facts)` gives a text as plain text, `sayHTML` as HTML with the facts escaped; a text is a
 string with {gaps}, or a function where grammar needs it (language.js), always a whole sentence. en.js is the base; what
 nl.js lacks is said in English. The language comes from the address (`?lang=nl`; main.js), never from the browser.
-`english` speaks English whatever the language (for what is still kept in saves, until step 3). test/lang.test.js: the
+`english` speaks English whatever the language (stations and industries are numbered apart by their English names, so a
+game goes the same way in every language; files of saves are named in it).
+**Saves hold no language** (src/titles.js, save format 16): a town, station, industry or train keeps a `title` ({ station:
+'York', form: 'east' }) and its `name` is a getter that says it (`called`: a name typed by the player); news is told by
+`tell(game, 'rateWar.stationKept', facts, …)`, kept as the text's name and its facts, its `headline` and `body` getters;
+dates are { month, year } (`sayDate`). Plain objects get these getters by their prototype (`named`, `newsItem`…; after
+loading, `nameAll`), so a clone or spread of one has no name. Saves of format 15 are converted on loading (old-saves.js):
+names and dates become titles, old news keeps its English words. test/old-saves.test.js does it to real ones (test/saves). test/lang.test.js: the
 catalogues match, and test/lang/nl-from.json notes which English each Dutch text was made from: after changing an English
 text, look at the Dutch and run `npm run translated -- <name>`. `?test&lang=xx` puts every catalogue text between ⟦ ⟧, to
 find words that are in none (test/e2e/languages.mjs). The Dutch for the game's terms: docs/dutch-words.md.

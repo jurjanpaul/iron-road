@@ -1,7 +1,8 @@
 import { createNoise2D } from 'simplex-noise';
 import { makeRng } from './rng.js';
 import { DIRS } from './dirs.js';
-import { industryName } from './economy.js';
+import { english } from './lang/index.js';
+import { named, titleOf, inWords } from './titles.js';
 import { inBounds, tileIndex, tileXY } from './grid.js';
 
 export const T = { OCEAN: 0, LAKE: 1, CLEAR: 2, WOODS: 3, HILLS: 4, MOUNTAINS: 5 };
@@ -125,7 +126,7 @@ function placeCities(world, rng) {
     const roll = rng();
     const size = roll < 0.25 ? 3 : roll < 0.65 ? 2 : 1;
     const nameI = Math.floor(rng() * names.length);
-    const city = { id: world.cities.length, name: names.splice(nameI, 1)[0], x: cand.x, y: cand.y, size, tiles: [], served: 0 };
+    const city = named({ id: world.cities.length, title: { town: names.splice(nameI, 1)[0] }, x: cand.x, y: cand.y, size, tiles: [], served: 0 });
     growCity(world, city, rng);
     world.cities.push(city);
   }
@@ -183,16 +184,17 @@ function nearestCity(world, x, y) {
 // real place it is named for (else the nearest town)
 export function addIndustry(world, type, x, y, { opens, place } = {}) {
   const nearCity = place ? null : nearestCity(world, x, y);
-  let name = `${place ?? (nearCity ? nearCity.name : 'Prairie')} ${industryName(type)}`;
-  if (world.industries.some(other => other.name === name)) name = `${name} No. ${world.industries.filter(other => other.name.startsWith(name)).length + 1}`;
-  const ind = { id: world.industries.length, type, x, y, name, level: 1, carried: 0, idle: 0, ...(opens ? { opens } : {}), ...(place ? { place } : {}) };
+  const title = { industry: type, town: place ?? nearCity?.title.town ?? null }, name = inWords(title, english); // (numbered by its English name, whatever the language)
+  const names = world.industries.map(other => inWords(titleOf(other), english));
+  if (names.includes(name)) title.no = names.filter(other => other.startsWith(name)).length + 1;
+  const ind = named({ id: world.industries.length, type, x, y, title, level: 1, carried: 0, idle: 0, ...(opens ? { opens } : {}), ...(place ? { place } : {}) });
   if (!opens) world.industryAt[tileIndex(world, x, y)] = ind.id;
   world.industries.push(ind);
   return ind;
 }
 
 export function addCity(world, { name, x, y, size = 1 }) {
-  const city = { id: world.cities.length, name, x, y, size, tiles: [[x, y]], served: 0 };
+  const city = named({ id: world.cities.length, title: { town: name }, x, y, size, tiles: [[x, y]], served: 0 });
   world.cityAt[tileIndex(world, x, y)] = city.id;
   world.cities.push(city);
   return city;

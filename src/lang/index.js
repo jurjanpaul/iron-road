@@ -3,11 +3,12 @@
 import { createLanguage } from './language.js';
 import en from './en.js';
 import nl from './nl.js';
+import placesNL from './places-nl.js';
 
 export const english = createLanguage('en', 'en-GB', en);
 export const LANGUAGES = [
   { tag: 'en', catalogue: en, language: english },
-  { tag: 'nl', catalogue: nl, language: createLanguage('nl', 'nl-NL', nl, english) },
+  { tag: 'nl', catalogue: nl, language: createLanguage('nl', 'nl-NL', nl, english, placesNL) },
 ];
 
 // the language an address asks for ('nl-BE' is Dutch too); none, or one the game does not speak: English
@@ -28,3 +29,5 @@ export const spoken = () => current;
 // a text in the language spoken now: as plain text, or as HTML (see language.js)
 export const say = (name, facts) => current.say(name, facts);
 export const sayHTML = (name, facts) => current.html(name, facts);
+// a month and year: January 1830
+export const sayDate = ({ month, year }) => current.say('date', { month, year });

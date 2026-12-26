@@ -3,7 +3,7 @@
 // the price up and a good five years calms them by a step; up but still recovering from worse leaves them as they are;
 // the price down angers them by a step, and once angry, another year down and they throw him out. Not while the
 // railroad itself holds half its own stock (the treasury's votes keep him in office).
-import { announce, endGame } from './company.js';
+import { tell, endGame } from './company.js';
 import { YOU } from './world.js';
 
 export const MOODS = ['Pleased', 'Uneasy', 'Unhappy', 'Angry'];
@@ -29,9 +29,9 @@ export function judgeStockholders(game) {
   if (board.prices.at(-1) > board.prices.at(-2)) { if (averageReturn(board.prices) > 0) board.mood = Math.max(0, board.mood - 1); return; }
   if (board.mood < MOODS.length - 1) {
     board.mood++;
-    if (board.mood === MOODS.length - 1) announce(game, 'Stockholders angry', `Another bad year and they will throw the president of ${game.company} out of office.`, 'board');
+    if (board.mood === MOODS.length - 1) tell(game, 'stockholdersAngry', { company: game.company }, 'board');
     return;
   }
   if (safeFromBoard(game)) return; // angry, but outvoted
-  endGame(game, 'President thrown out!', `The stockholders of ${game.company}, tired of a falling share price, have thrown you out of office.`, 'Thrown out by the stockholders');
+  endGame(game, 'thrownOut', { company: game.company });
 }

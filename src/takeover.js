@@ -1,6 +1,6 @@
 // Taking over a rival you hold a majority of: what it would bring (shown before you confirm), and the takeover itself
 // (its track, stations, cash, debts and holdings become yours; its rate wars with you end, its others become yours).
-import { rivalOf, stationsOf, announce, openStations, companies, closeCompany } from './company.js';
+import { rivalOf, stationsOf, tell, openStations, companies, closeCompany } from './company.js';
 import { controller, treasurySpace } from './stocks.js';
 import { liquidationValue } from './valuation.js';
 import { endWarsBetween } from './ratewars.js';
@@ -43,9 +43,9 @@ export function takeOver(game, owner) {
     company.stock.holders[YOU] = (company.stock.holders[YOU] ?? 0) + Math.min(shares, room);
   }
   closeCompany(game, rival);
-  announce(game, `${game.company} takes over ${rival.name}!`, `${rival.president.name} hands over the keys to the railroad.`, 'takeover');
+  tell(game, 'rival.takenOver', { company: game.company, railroad: rival.name, president: rival.president.name }, 'takeover');
   // its rate wars with you end (each with the news); those with other railroads are now yours to win or lose
-  endWarsBetween(game, YOU, owner, war => `${game.stations[war.stations[1]].name} is ${game.company}’s, with all of ${rival.name}.`);
+  endWarsBetween(game, YOU, owner, 'overByTakeover', () => ({ company: game.company, railroad: rival.name }));
   for (const war of game.rateWars) war.owners = war.owners.map(who => (who === owner ? YOU : who));
   return { ok: true };
 }

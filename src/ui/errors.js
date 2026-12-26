@@ -3,7 +3,8 @@
 // went wrong" (kind 'error'); opened, a pop-up says so in plain words, with a button that copies the details (the error,
 // where, how often, and the game around it) as JSON for whoever looks into it. The details are not shown on screen.
 // The same error over and over (every frame, say) is one report, counted.
-import { announce, fmtDate, routeOf } from '../game.js';
+import { tell, fmtDate, routeOf } from '../game.js';
+import { sayDate } from '../lang/index.js';
 
 /* global __BUILD__ */
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'; // (the commit it was built from: build.mjs)
@@ -36,7 +37,7 @@ export function createErrors({ game, st: uiState, setSpeed, openModal, signal })
     const seen = reports.get(key);
     if (seen) { seen.details.count++; seen.details.last = now; return; }
     setSpeed(0); // (paused: the player decides whether to play on)
-    announce(game, 'Something went wrong', 'The game ran into a problem. It is paused; open this for what to do.', 'error');
+    tell(game, 'error', {}, 'error');
     const item = game.news.at(-1);
     item.details = {
       message: error.message, where, stack: error.stack ?? null, count: 1, first: now, last: now, build: BUILD,
@@ -59,7 +60,7 @@ export function createErrors({ game, st: uiState, setSpeed, openModal, signal })
       <p class="copy-note" hidden></p>
       <div class="fin-actions"><button class="btn" data-copy-error>Copy error details</button><a class="btn" data-report-error href="${REPORT_FORM}" target="_blank" rel="noopener">Report it</a><button class="btn ghost" data-close>Close</button></div></div>`, 'paper', { help: 'news' });
     body.querySelector('[data-copy-error]').onclick = async () => {
-      const ok = await copy(JSON.stringify(item.details ?? { message: item.headline, date: item.date }, null, 2));
+      const ok = await copy(JSON.stringify(item.details ?? { message: item.headline, date: sayDate(item.date) }, null, 2));
       const note = body.querySelector('.copy-note');
       note.hidden = false;
       note.textContent = ok ? 'Copied: now Report it, and paste them into the form.' : 'Couldn’t copy them in this browser.';

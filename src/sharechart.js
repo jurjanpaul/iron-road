@@ -1,7 +1,8 @@
 // One chart for the Stock market: each railroad's total share value since the start of the game.
 // Each line wears its company's hue (as on the map), in shades validated for the cream paper.
 import { marketHistory } from './stocks.js';
-import { MONTHS, rivalOf } from './game.js';
+import { rivalOf } from './game.js';
+import { sayDate } from './lang/index.js';
 import { esc, formatMoney } from './format.js';
 import { YOU } from './world.js';
 
@@ -70,7 +71,7 @@ export function wireShareChart(root, currency = '$') {
   // the values for one month, below the plot (never covering a line); the latest month by default
   const read = month => {
     const points = data.series.map(line => ({ line, value: line.values[month - line.from] })).filter(point => point.value != null).sort((a, b) => b.value - a.value);
-    out.innerHTML = `<b>${MONTHS[((month % 12) + 12) % 12]} ${Math.floor(month / 12)}</b>${points.map(point => `<span><i style="background:${point.line.color}"></i>${esc(point.line.name)} <em>${money(point.value)}</em></span>`).join('')}`;
+    out.innerHTML = `<b>${sayDate({ month: ((month % 12) + 12) % 12, year: Math.floor(month / 12) })}</b>${points.map(point => `<span><i style="background:${point.line.color}"></i>${esc(point.line.name)} <em>${money(point.value)}</em></span>`).join('')}`;
     return points;
   };
   const show = event => {

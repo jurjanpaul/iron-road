@@ -5,9 +5,9 @@
 // month by month; at 20,000 the shipment is cancelled.
 // (The original's manual doesn't give the fee or how fast it falls: about 1,000 a kilometre, between 100,000 and
 // 500,000, falling 5% a month; offered on average about once a year.)
-import { announce, stationsOf } from './company.js';
-import { cash } from './format.js';
-import { CARGO, economyOf } from './economy.js';
+import { tell, stationsOf, inMoney } from './company.js';
+import { titleOf } from './titles.js';
+import { economyOf } from './economy.js';
 import { milesBetween } from './miles.js';
 import { tileRng } from './rng.js';
 import { YOU } from './world.js';
@@ -18,7 +18,6 @@ export const MIN_START_FEE = 100000, MAX_START_FEE = 500000;
 const PER_KM = 1000, ODDS = 1 / 12; // (each month without one)
 
 export const priorityFee = game => (game.priority ? Math.round(game.priority.fee) : 0);
-const cargoName = cargo => CARGO[cargo].name.toLowerCase();
 const carTypes = train => train.wagons.map(wagon => wagon.type);
 // the shipments' own luck, so that they leave the rest of the game's (rivals, markets) as it was: from a number taken
 // once from the game's business luck, and the month
@@ -40,8 +39,8 @@ export function offerPriority(game, spec = null) {
   const km = milesBetween(game.world, fromStation, toStation) * 1.609;
   const fee = Math.min(MAX_START_FEE, Math.max(MIN_START_FEE, Math.round((km * PER_KM) / 1000) * 1000));
   game.priority = { cargo: spec.cargo, from: spec.from, to: spec.to, fee, stocked: [spec.from], since: game.day };
-  announce(game, `Priority shipment: ${CARGO[spec.cargo].name} for ${toStation.name}`,
-    `A consignment of ${cargoName(spec.cargo)} waits at ${fromStation.name}, to be rushed to ${toStation.name}. Any train of yours with a ${cargoName(spec.cargo)} car that calls at ${fromStation.name} picks it up. Delivered now it pays ${cash(game, fee)}; the fee falls every month, and at ${cash(game, PRIORITY_MIN_FEE)} the shipment is cancelled.`, 'priority', { urgent: true, show: { station: spec.from } });
+  tell(game, 'priority.offered', { goods: spec.cargo, from: titleOf(fromStation), to: titleOf(toStation), fee: inMoney(game, fee), least: inMoney(game, PRIORITY_MIN_FEE) },
+    'priority', { urgent: true, show: { station: spec.from } });
   return game.priority;
 }
 
@@ -51,7 +50,7 @@ export function priorityMonthly(game) {
   if (shipment) {
     shipment.fee *= 1 - PRIORITY_DECLINE;
     if (shipment.fee <= PRIORITY_MIN_FEE) {
-      announce(game, 'Priority shipment cancelled', `The ${cargoName(shipment.cargo)} for ${game.stations[shipment.to].name} was not delivered in time.`, 'priority-end');
+      tell(game, 'priority.late', { goods: shipment.cargo, to: titleOf(game.stations[shipment.to]) }, 'priority-end');
       endPriority(game);
     }
     return;
@@ -63,7 +62,7 @@ export function priorityMonthly(game) {
 export function priorityLost(game, station) {
   const shipment = game.priority;
   if (!shipment || (shipment.from !== station.id && shipment.to !== station.id)) return;
-  announce(game, 'Priority shipment cancelled', `${station.name} is no longer yours: the ${cargoName(shipment.cargo)} for ${game.stations[shipment.to].name} cannot be delivered.`, 'priority-end');
+  tell(game, 'priority.lost', { goods: shipment.cargo, station: titleOf(station), to: titleOf(game.stations[shipment.to]) }, 'priority-end');
   endPriority(game);
 }
 
@@ -80,7 +79,7 @@ export function priorityAt(game, train, station) {
   if (train.priority && station.id === shipment.to) {
     const fee = Math.round(shipment.fee);
     game.cash += fee; game.ledger.other = (game.ledger.other ?? 0) + fee; // (other income: not freight revenue)
-    announce(game, 'Priority shipment delivered!', `${train.name} brings the ${cargoName(shipment.cargo)} into ${station.name}: ${cash(game, fee)}.`, 'priority-end', { front: true });
+    tell(game, 'priority.delivered', { goods: shipment.cargo, train: titleOf(train), station: titleOf(station), fee: inMoney(game, fee) }, 'priority-end', { front: true });
     endPriority(game);
     return;
   }

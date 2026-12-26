@@ -1,7 +1,7 @@
 // Trains: buying, refitting and retiring them; their speed; loading, unloading and running from stop to stop; their
 // upkeep and book value. (Their routes as plans: plans.js; where they go: ways.js.)
-import { cash } from './format.js';
-import { announce, spend, openStations } from './company.js';
+import { tell, spend, openStations, inMoney } from './company.js';
+import { titleOf, trainNamed } from './titles.js';
 import { CAR_PRICE, CAR_UPKEEP, SERVICED_SHARE, IMPROVEMENTS, gradeFactor } from './rules.js';
 import { hasImp, capFor, loadDays, deliveryRevenue, credit, convertDelivery } from './stations.js';
 import { YOU } from './world.js';
@@ -51,8 +51,8 @@ export function buyTrain(game, locoId, cars, stops) {
   // numbers are never reused, even after a train is retired
   const id = Math.max(game.trainSeq ?? 0, ...game.trains.map(train => train.id + 1));
   game.trainSeq = id + 1;
-  const train = {
-    id, name: `No. ${id + 1} ${loco.name}`, loco,
+  const train = trainNamed({
+    id, loco,
     wagons: wagonsOf(plan[0].wagons), route: plan, stopIdx: 0,
     builtAt: shop.id,
     // built at the shop: there it leaves (after a day) for its first stop, unless that is the shop itself
@@ -60,7 +60,7 @@ export function buyTrain(game, locoId, cars, stops) {
     path: null, pos: 0, lengths: [],
     revenueYear: 0, revenueTotal: 0, lastTrip: 0, warned: false, delivered: 0,
     built: game.date.year, wear: 0, serviced: false,
-  };
+  });
   game.trains.push(train);
   return { ok: true, train };
 }
@@ -164,8 +164,7 @@ export function replaceEngine(game, train, locoId) {
   const loco = availableLocos(game).find(loco => loco.id === locoId);
   if (!loco) return { ok: false, error: 'That locomotive is not yet available' };
   if (!spend(game, loco.price, 'trains')) return { ok: false, error: 'Not enough cash for a new engine' };
-  train.loco = loco; train.wear = 0; train.built = game.date.year;
-  if (!train.named) train.name = train.name.replace(/^(No\. \d+) .*$/, `$1 ${loco.name}`); // (a name of its own stays)
+  train.loco = loco; train.wear = 0; train.built = game.date.year; // (called by its number and engine, it is renamed too: titles.js)
   return { ok: true };
 }
 
@@ -174,7 +173,7 @@ export const TRAIN_NAME_MAX = 32;
 export function renameTrain(game, train, name) {
   const tidy = String(name).replace(/\s+/g, ' ').trim().slice(0, TRAIN_NAME_MAX).trim();
   if (!tidy) return { ok: false, error: 'A train needs a name' };
-  if (tidy !== train.name) { train.name = tidy; train.named = true; }
+  if (tidy !== train.name) train.called = tidy;
   return { ok: true };
 }
 
@@ -249,7 +248,7 @@ function departFrom(game, train) {
   const path = trainRoute(game, here, next);
   if (!path) {
     train.state = fromShop ? 'shop' : 'stuck'; train.timer = 5; // (a new train keeps trying from its shop)
-    if (!train.warned) announce(game, `${train.name} cannot reach ${next.name}`, 'The line is not connected.', 'warning');
+    if (!train.warned) tell(game, 'trainStuck', { train: titleOf(train), station: titleOf(next) }, 'warning');
     train.warned = true;
     return;
   }
@@ -274,8 +273,7 @@ function arrive(game, train) {
     station.visited = true;
     // news only when it is the town's first railway: not at a competitor's station (yours call there only
     // in a rate war), nor where a competitor's trains already call
-    if (station.owner === YOU && !servedByOthers(game, station)) announce(game, `First train arrives in ${station.name}!`,
-      `Crowds cheer as the ${train.loco.name} steams into town. Revenue: ${cash(game, earned)}.`, 'first');
+    if (station.owner === YOU && !servedByOthers(game, station)) tell(game, 'firstTrain', { station: titleOf(station), engine: train.loco.name, revenue: inMoney(game, earned) }, 'first');
   }
   if (earned) train.lastEarned = { amount: earned, day: game.day };
   train.state = 'loading'; train.timer = loadDays(game, station); train.path = null;

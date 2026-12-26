@@ -16,7 +16,7 @@ await closeModals(page);
 const day = () => page.evaluate(() => window.__game.game.day);
 const run = () => page.evaluate(() => document.querySelector('#speed [data-speed="2"]').click());
 const urgent = (station) => page.evaluate(stationId => { const { game, api } = window.__game; game.priority = null; api.offerPriority(game, { cargo: 'mail', from: stationId, to: stationId === 0 ? 1 : 0 }); }, station);
-const news = (headline, kind = 'growth') => page.evaluate(([headline, kind]) => { const game = window.__game.game; game.news.push({ id: ++game.newsSeq, date: 'Jun 1831', headline, body: '', kind }); }, [headline, kind]);
+const news = (headline, kind = 'growth') => page.evaluate(([headline, kind]) => { const game = window.__game.game; game.news.push({ id: ++game.newsSeq, date: { month: 5, year: 1831 }, headline, body: '', kind }); }, [headline, kind]);
 const slip = '#stop-press:not([hidden])';
 
 // a dialog open, the game running: an urgent item comes over it, and the game waits
@@ -47,7 +47,7 @@ assert.ok((await day()) > d0, 'the game runs on');
 // other news waits until the dialog closes: then one page, "While you were busy"
 await news('Ashton grows into a town!');
 await news('Coal mine near Ashton expands');
-await page.evaluate(() => { const game = window.__game.game, loco = game.scenario.locos.at(-1); game.news.push({ id: ++game.newsSeq, date: 'Jan 1840', headline: `Now available: the ${loco.name}`, body: '', kind: 'engine', loco: loco.id }); });
+await page.evaluate(() => { const game = window.__game.game, loco = game.scenario.locos.at(-1); game.news.push({ id: ++game.newsSeq, date: { month: 0, year: 1840 }, headline: `Now available: the ${loco.name}`, body: '', kind: 'engine', loco: loco.id }); });
 await page.waitForTimeout(300);
 assert.equal(await page.locator(slip).count(), 0, 'no slip for news that can wait');
 assert.equal(await page.locator('#modal .plan').count(), 1, 'nor a page over the dialog');
@@ -87,7 +87,7 @@ assert.ok((await day()) > d1, 'and the game runs on');
 await closeModals(page); // (news that came meanwhile: the B key opens nothing over a dialog)
 await page.keyboard.press('b');
 await page.waitForSelector('#modal .plan');
-await page.evaluate(() => { const game = window.__game.game; game.news.push({ id: ++game.newsSeq, date: 'Jun 1831', headline: 'Takeover threat!', body: 'Buy back your own stock now.', kind: 'threat', urgent: true, show: { stocks: true } }); });
+await page.evaluate(() => { const game = window.__game.game; game.news.push({ id: ++game.newsSeq, date: { month: 5, year: 1831 }, headline: 'Takeover threat!', body: 'Buy back your own stock now.', kind: 'threat', urgent: true, show: { stocks: true } }); });
 await page.waitForSelector(slip);
 await page.click(`${slip} [data-show-me]`);
 await page.waitForSelector('#modal:not([hidden]) .tabs');
@@ -103,7 +103,7 @@ assert.equal(await day(), d2, 'the game waits while you read it');
 await closeModals(page);
 
 // a new engine: an advertisement, with its picture
-await page.evaluate(() => { const game = window.__game.game, loco = game.scenario.locos.at(-1); game.news.push({ id: ++game.newsSeq, date: 'Jan 1840', headline: `Now available: the ${loco.name}`, body: 'To be had at any engine shop.', kind: 'engine', loco: loco.id }); });
+await page.evaluate(() => { const game = window.__game.game, loco = game.scenario.locos.at(-1); game.news.push({ id: ++game.newsSeq, date: { month: 0, year: 1840 }, headline: `Now available: the ${loco.name}`, body: 'To be had at any engine shop.', kind: 'engine', loco: loco.id }); });
 await page.waitForSelector('#modal:not([hidden]) .advert');
 assert.match(await page.textContent('#modal .advert'), /Advertisement/i);
 assert.ok((await page.textContent('#modal .advert')).includes(await page.evaluate(() => window.__game.game.scenario.locos.at(-1).name)), 'its name');

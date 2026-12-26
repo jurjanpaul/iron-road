@@ -1,6 +1,6 @@
 // The books: yearly costs, bonds and bankruptcy. (What a railroad is worth: valuation.js.)
 import { climate } from './climate.js';
-import { stationsOf, announce } from './company.js';
+import { stationsOf, tell } from './company.js';
 import { trackSegments } from './construction.js';
 import { TRACK_UPKEEP, BOND_SIZE } from './rules.js';
 import { stationUpkeep } from './stations.js';
@@ -59,7 +59,7 @@ export function declareBankruptcy(game) {
   game.stock.holders = {};
   game.stock.shares = RESTARTED_SHARES;
   game.bankruptcies = (game.bankruptcies ?? 0) + 1;
-  announce(game, `${game.company} declares bankruptcy`, `The court cancels ${cancelled.length ? `half its bonds` : 'none of its bonds'} and its stock starts afresh. Until its debts are paid it may lay no new track, and new bonds will cost it more.`, 'bankruptcy');
+  tell(game, 'bankruptcy', { company: game.company, cancelled: cancelled.length > 0 }, 'bankruptcy');
   return { ok: true, cancelled: cancelled.length };
 }
 export const trackBanned = game => (game.bankruptcies ?? 0) > 0 && (game.cash <= 0 || game.bondList.length > 0);

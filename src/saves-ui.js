@@ -4,9 +4,13 @@ import { listSaves, loadSave, deleteSave, saveCompatibility, exportSave, importS
 // localStorage can be missing or refuse access (private modes, sandboxes)
 export const STORE = (() => { try { const s = window.localStorage; s.getItem('ironhorse:probe'); return s; } catch { return null; } })();
 import { esc } from './format.js';
-import { say, sayHTML, spoken } from './lang/index.js';
+import { SCENARIOS } from './rules.js';
+import { say, sayHTML, sayDate, spoken } from './lang/index.js';
 // (in English, dates as the player's browser writes them)
 const when = ms => new Date(ms).toLocaleString(spoken().tag === 'en' ? undefined : spoken().locale, { dateStyle: 'medium', timeStyle: 'short' });
+
+// (the map's id; or, in the list of an older version, its name)
+const mapName = map => (SCENARIOS[map] ? say(`maps.${map}.name`) : map);
 
 export const hasSaves = () => !!STORE && listSaves(STORE).length > 0;
 
@@ -18,7 +22,7 @@ export function savesHTML() {
   const auto = list.filter(save => save.auto), rest = list.filter(save => !save.auto);
   const rows = list.length
     ? `<div class="saves">${[...auto, ...rest].map(save => { const compat = saveCompatibility(save); return `<div class="save-row${save.auto ? ' auto' : ''}${compat.ok ? '' : ' blocked'}">
-      <div class="save-id">${save.auto ? `<i class="save-auto">${sayHTML('saves.latest')}</i>` : ''}<b>${esc(save.company)}</b><span>${esc(save.map)} · ${esc(save.date)}</span><small>${sayHTML(save.auto ? 'saves.savedByItself' : 'saves.saved', { when: when(save.savedAt) })} · v${esc(save.version ?? '?')}</small>${compat.ok ? '' : `<em>${esc(compat.reason)}</em>`}</div>
+      <div class="save-id">${save.auto ? `<i class="save-auto">${sayHTML('saves.latest')}</i>` : ''}<b>${esc(save.company)}</b><span>${esc(mapName(save.map))} · ${esc(typeof save.date === 'object' ? sayDate(save.date) : save.date)}</span><small>${sayHTML(save.auto ? 'saves.savedByItself' : 'saves.saved', { when: when(save.savedAt) })} · v${esc(save.version ?? '?')}</small>${compat.ok ? '' : `<em>${esc(compat.reason)}</em>`}</div>
       <button class="btn small brass" data-load="${save.id}" ${compat.ok ? '' : 'disabled'}>${sayHTML('saves.continue')}</button>
       ${compat.ok ? `<button class="btn ghost small" data-export="${save.id}" title="${sayHTML('saves.exportHint')}">${sayHTML('saves.export')}</button>` : ''}
       <button class="btn ghost small" data-del="${save.id}">${sayHTML('saves.delete')}</button></div>`; }).join('')}</div>`

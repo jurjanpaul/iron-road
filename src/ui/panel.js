@@ -10,6 +10,7 @@ import { warBan, banEnds } from '../ratewars.js';
 import { controller } from '../stocks.js';
 import { $, hex, money, esc, companyLink, companyColor, chips, fmtRate } from './common.js';
 import { tileIndex } from '../grid.js';
+import { sayDate } from '../lang/index.js';
 // "a", "a and b", "a, b and c"
 const capital = text => text[0].toUpperCase() + text.slice(1);
 
@@ -34,7 +35,7 @@ export function createPanel({ game, st: uiState, places, toolHTML }) {
     const war = game.rateWars.find(war => war.stations.includes(station.id));
     if (station.owner) {
       const rival = rivalOf(game, station.owner);
-      return `<p class="sub">${STATION_TYPES[station.type].name} of <span class="co" style="--c:${hex(rival.color)}"><i class="co-dot"></i>${companyLink(game, station.owner, rival.name)}</span> · opened ${station.built}</p>
+      return `<p class="sub">${STATION_TYPES[station.type].name} of <span class="co" style="--c:${hex(rival.color)}"><i class="co-dot"></i>${companyLink(game, station.owner, rival.name)}</span> · opened ${sayDate(station.built)}</p>
         ${war ? rateWarHTML(war) : ''}
         <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
         <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...station.demand].map(kind => [kind, null])))}</div>
@@ -43,7 +44,7 @@ export function createPanel({ game, st: uiState, places, toolHTML }) {
           ? `Having lost the rate war over it, you may challenge them here again from ${banEnds(warBan(game, station, YOU))}.`
           : 'Lay your track into this station to challenge them to a rate war for it.'}</p>`;
     }
-    return `<p class="sub">${STATION_TYPES[station.type].name} · opened ${station.built}</p>${upgrade}${war ? rateWarHTML(war) : ''}${priorityStationHTML(station)}
+    return `<p class="sub">${STATION_TYPES[station.type].name} · opened ${sayDate(station.built)}</p>${upgrade}${war ? rateWarHTML(war) : ''}${priorityStationHTML(station)}
       <h4>Supplies (carloads / month)</h4><div class="chips">${chips(supply)}</div>
       <h4>Accepts</h4><div class="chips">${chips(Object.fromEntries([...station.demand].map(kind => [kind, null])))}</div>
       <h4>Waiting on the platform</h4>${waiting || '<p class="muted">Nothing waiting yet</p>'}

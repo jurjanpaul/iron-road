@@ -4,7 +4,8 @@
 import { newStock, buyShares, sellShares, floatOf, tender, tenderCost, controller, controlledBy, BLOCK, BROKER_FEE } from './stocks.js';
 import { trackCost, layTrack } from './construction.js';
 import { placeStation, upgradeStation } from './stations.js';
-import { announce, stationsOf, openStations, companies, companyName, closeCompany } from './company.js';
+import { tell, stationsOf, openStations, companies, companyName, closeCompany } from './company.js';
+import { titleOf } from './titles.js';
 import { isLive, warAt, warBan, endWarsBetween, scoreRateWars, forfeitWars } from './ratewars.js';
 import { fundamentalValue } from './valuation.js';
 import { servesTown, servedBy, ownStations, siteIn, earnings, planLink } from './rival-network.js';
@@ -92,7 +93,7 @@ function spawn(game) {
   const rival = addRival(game);
   const site = siteIn(game, pick.city, rival.id);
   if (!site || !placeStation(game, site.x, site.y, rival.id).ok) { game.rivals.pop(); return; }
-  announce(game, `${rival.name} chartered in ${pick.city.name}`, `${rival.president.name} has founded a new railroad. Expect competition.`, 'rival');
+  tell(game, 'rival.chartered', { railroad: rival.name, town: titleOf(pick.city), president: rival.president.name }, 'rival');
 }
 
 // Twice a year a rival lays a line from its network to a promising town.
@@ -123,7 +124,7 @@ function expand(game, rival) {
     const path = findBuildPath(game.world, from, site, rival.id, { reuse: true });
     if (!path || trackCost(game, path) + 25000 > rival.cash * 0.8) continue;
     if (!layTrack(game, path, rival.id).ok) continue;
-    if (placeStation(game, site.x, site.y, rival.id).ok) announce(game, `${rival.name} reaches ${city.name}`, '', 'news');
+    if (placeStation(game, site.x, site.y, rival.id).ok) tell(game, 'rival.reaches', { railroad: rival.name, town: titleOf(city) });
     return;
   }
 }
@@ -175,7 +176,7 @@ export function rivalsMonthly(game) {
     rival.lowMonths = rival.stock.price < LOW_PRICE && game.day - (rival.founded ?? 0) > GRACE_DAYS ? (rival.lowMonths ?? 0) + 1 : 0;
     const ctl = controlledBy(game, rival.id);
     // under your control it builds only on your orders, and it is at peace with you
-    if (ctl) endWarsBetween(game, YOU, rival.id, war => `${game.company} now controls ${rival.name}, so the two make peace; ${game.stations[war.stations[1]].name} stays ${companyName(game, war.owners[1])}’s.`);
+    if (ctl) endWarsBetween(game, YOU, rival.id, 'overByControl', war => ({ company: game.company, railroad: rival.name, owner: companyName(game, war.owners[1]) }));
     else if ((month + rival.id) % 6 === 0) expand(game, rival); // a new town every six months, cash permitting
     else if ((month + rival.id) % 3 === 1) linkUp(game, rival); // and links its stations where that pays
     earnings(game, rival, ctl);
@@ -207,10 +208,11 @@ export const LOW_MONTHS = 24;
 const DISSOLVE_ODDS = 0.5; // at each year's end, once it has been below $5 that long
 const GRACE_DAYS = 720;
 
-export function dissolveRival(game, rival, why = 'After years of a falling share price, ' + rival.president.name + '’s railroad has folded.') {
+// (`why`: the news's text, src/lang, news.rival: folded, after years of a falling share price, or withoutStation)
+export function dissolveRival(game, rival, why = 'folded') {
   const { world } = game;
   // its rate wars are lost: the other side takes or keeps the station (which stays on the map)
-  forfeitWars(game, rival.id, `${rival.name} has been dissolved.`);
+  forfeitWars(game, rival.id);
   // its stations and track vanish (another railroad's line that ran into one of its stations now stops short of it)
   for (const s of game.stations) if (s.owner === rival.id && !s.gone) { s.gone = true; world.stationAt[tileIndexOf(world, s)] = -1; }
   const touched = removeOwnersTrack(world, rival.id); // other railroads' squares that were joined to it
@@ -219,5 +221,5 @@ export function dissolveRival(game, rival, why = 'After years of a falling share
   for (const company of companies(game)) delete company.stock.holders[rival.id];
   closeCompany(game, rival);
   rival.dissolved = true;
-  announce(game, `${rival.name} dissolved`, `${why} Its track and stations are gone, and its stock is worthless.`, 'rival');
+  tell(game, `rival.${why}`, { railroad: rival.name, president: rival.president.name }, 'rival');
 }

@@ -73,8 +73,9 @@ test('a priority shipment to or from a station you lose is cancelled, with the n
 import { endGame } from '../src/company.js';
 test('the game ends once, as it first ended', () => {
   const game = { over: null, news: [], newsSeq: 0, date: { month: 0, year: 1850 } };
-  endGame(game, 'First!', 'the first reason', 'First');
-  endGame(game, 'Second!', 'the second reason', 'Second');
-  assert.deepEqual(game.over, { reason: 'the first reason', short: 'First' });
-  assert.deepEqual(game.news.map(item => [item.headline, item.kind]), [['First!', 'over']]);
+  endGame(game, 'thrownOut', { company: 'Trial' });
+  endGame(game, 'withoutStation', { company: 'Trial' });
+  assert.match(game.over.reason, /stockholders of Trial.*thrown you out/);
+  assert.equal(game.over.short, 'Thrown out by the stockholders');
+  assert.deepEqual(game.news.map(item => [item.headline, item.kind]), [['President thrown out!', 'over']]);
 });

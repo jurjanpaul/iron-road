@@ -75,10 +75,10 @@ test('the save list names each save clearly, newest first; saves load and delete
   const second = await saveGame(store, game, Date.UTC(2026, 10, 20, 10, 0));
   const list = listSaves(store);
   assert.deepEqual(list.map(save => save.id), [second.id, first.id]);
-  assert.equal(list[0].map, 'Eastern United States');
+  assert.equal(list[0].map, 'us');
   assert.equal(list[0].company, 'Atlantic & Western Railroad');
   assert.equal(list[0].savedAt, Date.UTC(2026, 10, 20, 10, 0));
-  assert.match(list[0].date, /^[A-Z][a-z]+ 18\d\d$/);
+  assert.deepEqual(list[0].date, { month: 3, year: 1831 });
   const back = await loadSave(store, first.id);
   assert.ok(back.cash !== undefined && back.stations.filter(station => station.owner === 0).length === 2);
   deleteSave(store, first.id);
@@ -158,7 +158,7 @@ test('what the screen still has to draw (towns grown, industries opened) is not 
 test('saves from before they were sealed (format 14 and older) are refused as too old', async () => {
   const game = createGame({ seed: 'v' });
   await assert.rejects(decodeGame(await encodeGame(game, { format: 14 })), /too old/);
-  assert.equal(SAVE_FORMAT, 15);
+  assert.equal(SAVE_FORMAT, 16);
 });
 
 // A save keeps its own towns and industries; only the land is built again from the map. So a change to how a game's

@@ -1,33 +1,36 @@
 import { inBounds, tileIndex } from './grid.js';
+import { say } from './lang/index.js';
 
 // Every kind of cargo; each map carries only those of its economy (ECONOMIES).
 export const CARGO = {
-  mail: { name: 'Mail', perTile: 520, color: 0x2f5d50 },
-  passengers: { name: 'Passengers', perTile: 400, color: 0x7a2a2a },
-  livestock: { name: 'Livestock', perTile: 330, color: 0x8a5a2b },
-  coal: { name: 'Coal', perTile: 260, color: 0x2b2b2b },
-  steel: { name: 'Steel', perTile: 380, color: 0x5d7286 },
-  goods: { name: 'Goods', perTile: 450, color: 0x5b4a8a },
-  food: { name: 'Food', perTile: 420, color: 0x3f7a8c },
-  wood: { name: 'Wood', perTile: 240, color: 0x7b5b34 },
-  paper: { name: 'Paper', perTile: 360, color: 0xa89878 },
-  cotton: { name: 'Cotton', perTile: 300, color: 0xb8b09a },
-  wool: { name: 'Wool', perTile: 300, color: 0x8f8470 },
-  textiles: { name: 'Textiles', perTile: 430, color: 0x9c3f6b },
-  oil: { name: 'Oil', perTile: 280, color: 0x3d3226 },
-  petroleum: { name: 'Petroleum', perTile: 360, color: 0xa0782a },
-  hops: { name: 'Hops', perTile: 320, color: 0x6f8f3a },
-  beer: { name: 'Beer', perTile: 400, color: 0xb0662a },
-  salt: { name: 'Salt', perTile: 250, color: 0x9aa3a8 },
-  chemicals: { name: 'Chemicals', perTile: 380, color: 0x4d8a7a },
-  grain: { name: 'Grain', perTile: 270, color: 0xc29a3a },
-  jenever: { name: 'Jenever', perTile: 420, color: 0x6f8696 },
-  peat: { name: 'Peat', perTile: 220, color: 0x5a4632 },
-  grapes: { name: 'Grapes', perTile: 330, color: 0x5c2a4d },
-  wine: { name: 'Wine', perTile: 440, color: 0x7a1e34 },
-  nitrate: { name: 'Nitrate', perTile: 290, color: 0xb8ae94 },
-  fertiliser: { name: 'Fertiliser', perTile: 320, color: 0x7a6a34 },
+  mail: { perTile: 520, color: 0x2f5d50 },
+  passengers: { perTile: 400, color: 0x7a2a2a },
+  livestock: { perTile: 330, color: 0x8a5a2b },
+  coal: { perTile: 260, color: 0x2b2b2b },
+  steel: { perTile: 380, color: 0x5d7286 },
+  goods: { perTile: 450, color: 0x5b4a8a },
+  food: { perTile: 420, color: 0x3f7a8c },
+  wood: { perTile: 240, color: 0x7b5b34 },
+  paper: { perTile: 360, color: 0xa89878 },
+  cotton: { perTile: 300, color: 0xb8b09a },
+  wool: { perTile: 300, color: 0x8f8470 },
+  textiles: { perTile: 430, color: 0x9c3f6b },
+  oil: { perTile: 280, color: 0x3d3226 },
+  petroleum: { perTile: 360, color: 0xa0782a },
+  hops: { perTile: 320, color: 0x6f8f3a },
+  beer: { perTile: 400, color: 0xb0662a },
+  salt: { perTile: 250, color: 0x9aa3a8 },
+  chemicals: { perTile: 380, color: 0x4d8a7a },
+  grain: { perTile: 270, color: 0xc29a3a },
+  jenever: { perTile: 420, color: 0x6f8696 },
+  peat: { perTile: 220, color: 0x5a4632 },
+  grapes: { perTile: 330, color: 0x5c2a4d },
+  wine: { perTile: 440, color: 0x7a1e34 },
+  nitrate: { perTile: 290, color: 0xb8ae94 },
+  fertiliser: { perTile: 320, color: 0x7a6a34 },
 };
+// (their names, and the industries': src/lang)
+for (const [kind, cargo] of Object.entries(CARGO)) Object.defineProperty(cargo, 'name', { get: () => say(`goods.${kind}.name`) });
 export const LEVEL_OUTPUT = [0, 1, 1.6, 2.2, 2.8];
 export const CARGO_TYPES = Object.keys(CARGO);
 
@@ -38,29 +41,29 @@ const CITY_SUPPLY = { passengers: 0.55, mail: 0.3 };
 // steel mills turn coal into steel; mills are listed after their suppliers, so a chain works within one area (salt into
 // chemicals into goods). A port lands what its region carries (cotton, Chilean nitrate).
 export const INDUSTRY = {
-  coalmine: { name: 'Coal Mine', kind: 'producer', yields: { coal: 2.5 } },
-  cattlefarm: { name: 'Cattle Farm', kind: 'producer', yields: { livestock: 2 }, grows: 'fertiliser' },
-  forest: { name: 'Forest', kind: 'producer', yields: { wood: 2 } },
-  port: { name: 'Port', kind: 'producer', yields: { cotton: 2.5, nitrate: 2 } },
-  sheepfarm: { name: 'Sheep Farm', kind: 'producer', yields: { wool: 2 } },
-  hopgarden: { name: 'Hop Garden', kind: 'producer', yields: { hops: 2 }, grows: 'fertiliser' },
-  saltworks: { name: 'Salt Works', kind: 'producer', yields: { salt: 2.5 } },
-  grainfarm: { name: 'Grain Farm', kind: 'producer', yields: { grain: 2 }, grows: 'fertiliser' },
-  dairy: { name: 'Dairy Farm', kind: 'producer', yields: { food: 2 }, grows: 'fertiliser' },
-  peatbog: { name: 'Peat Bog', kind: 'producer', yields: { peat: 2.5 } },
-  vineyard: { name: 'Vineyard', kind: 'producer', yields: { grapes: 2 }, grows: 'fertiliser' },
-  oilwell: { name: 'Oil Well', kind: 'producer', yields: { oil: 3 } },
-  steelmill: { name: 'Steel Mill', kind: 'mill', takes: ['coal'], makes: 'steel' },
-  chemicalworks: { name: 'Chemical Works', kind: 'mill', takes: ['salt'], makes: 'chemicals' },
-  fertiliserworks: { name: 'Fertiliser Works', kind: 'mill', takes: ['chemicals', 'nitrate'], makes: 'fertiliser' },
-  factory: { name: 'Factory', kind: 'mill', takes: ['steel', 'chemicals'], makes: 'goods' },
-  stockyard: { name: 'Stockyard', kind: 'mill', takes: ['livestock'], makes: 'food' },
-  papermill: { name: 'Paper Mill', kind: 'mill', takes: ['wood'], makes: 'paper' },
-  textilemill: { name: 'Textile Mill', kind: 'mill', takes: ['cotton', 'wool'], makes: 'textiles' },
-  refinery: { name: 'Refinery', kind: 'mill', takes: ['oil'], makes: 'petroleum' },
-  brewery: { name: 'Brewery', kind: 'mill', takes: ['hops'], makes: 'beer' },
-  distillery: { name: 'Distillery', kind: 'mill', takes: ['grain'], makes: 'jenever' },
-  winery: { name: 'Winery', kind: 'mill', takes: ['grapes'], makes: 'wine' },
+  coalmine: { kind: 'producer', yields: { coal: 2.5 } },
+  cattlefarm: { kind: 'producer', yields: { livestock: 2 }, grows: 'fertiliser' },
+  forest: { kind: 'producer', yields: { wood: 2 } },
+  port: { kind: 'producer', yields: { cotton: 2.5, nitrate: 2 } },
+  sheepfarm: { kind: 'producer', yields: { wool: 2 } },
+  hopgarden: { kind: 'producer', yields: { hops: 2 }, grows: 'fertiliser' },
+  saltworks: { kind: 'producer', yields: { salt: 2.5 } },
+  grainfarm: { kind: 'producer', yields: { grain: 2 }, grows: 'fertiliser' },
+  dairy: { kind: 'producer', yields: { food: 2 }, grows: 'fertiliser' },
+  peatbog: { kind: 'producer', yields: { peat: 2.5 } },
+  vineyard: { kind: 'producer', yields: { grapes: 2 }, grows: 'fertiliser' },
+  oilwell: { kind: 'producer', yields: { oil: 3 } },
+  steelmill: { kind: 'mill', takes: ['coal'], makes: 'steel' },
+  chemicalworks: { kind: 'mill', takes: ['salt'], makes: 'chemicals' },
+  fertiliserworks: { kind: 'mill', takes: ['chemicals', 'nitrate'], makes: 'fertiliser' },
+  factory: { kind: 'mill', takes: ['steel', 'chemicals'], makes: 'goods' },
+  stockyard: { kind: 'mill', takes: ['livestock'], makes: 'food' },
+  papermill: { kind: 'mill', takes: ['wood'], makes: 'paper' },
+  textilemill: { kind: 'mill', takes: ['cotton', 'wool'], makes: 'textiles' },
+  refinery: { kind: 'mill', takes: ['oil'], makes: 'petroleum' },
+  brewery: { kind: 'mill', takes: ['hops'], makes: 'beer' },
+  distillery: { kind: 'mill', takes: ['grain'], makes: 'jenever' },
+  winery: { kind: 'mill', takes: ['grapes'], makes: 'wine' },
 };
 export const isMill = type => INDUSTRY[type].kind === 'mill';
 // what a producer yields a month (nothing, for a mill)
@@ -68,8 +71,8 @@ export const yieldsOf = type => INDUSTRY[type].yields ?? {};
 // the cargo delivered to it that it uses: what a mill takes, or what a producer grows on
 export const usesOf = type => INDUSTRY[type].takes ?? (INDUSTRY[type].grows ? [INDUSTRY[type].grows] : []);
 // an industry's name, and its name for many of them: steel mills, factories, salt works
-export const industryName = type => INDUSTRY[type].name;
-export const industryPlural = type => { const lower = industryName(type).toLowerCase(); return /works$/.test(lower) ? lower : /y$/.test(lower) ? `${lower.slice(0, -1)}ies` : `${lower}s`; };
+export const industryName = type => say(`industries.${type}.one`);
+export const industryPlural = type => say(`industries.${type}.many`);
 
 // Each map's economy: the wagons there are, its industries, and what towns buy besides passengers and mail (from
 // towns of size 2 on, and more from cities, size 3). Each real map has its region's; `small` is the small generated

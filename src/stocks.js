@@ -1,7 +1,7 @@
 // The stock market, as in the original: railroads buy and sell stock with their own cash.
 // A railroad may hold its own stock (treasury stock) and other railroads' stock.
 // Holders are railroad ids as keys: '0' is yours, '1', '2'... are the rivals.
-import { rivalOf, announce, stockOf, companyName, companies, cashOf, addCash, endGame } from './company.js';
+import { rivalOf, tell, stockOf, companyName, companies, cashOf, addCash, endGame } from './company.js';
 import { BLOCK, BROKER_FEE } from './rules.js';
 import { fundamentalValue } from './valuation.js';
 import { nextRandom } from './rng.js';
@@ -91,7 +91,7 @@ export function monthlyMarket(game) {
   }
   warnOfRaiders(game);
   const boss = controller(game.stock);
-  if (boss && boss !== String(YOU)) endGame(game, `${game.company} taken over!`, `${companyName(game, boss)} has bought a majority of ${game.company}'s stock and taken it over.`, `Taken over by ${companyName(game, boss)}`);
+  if (boss && boss !== String(YOU)) endGame(game, 'takenOver', { company: game.company, railroad: companyName(game, boss) });
 }
 
 // Stock splits, as in the original: a railroad whose share price reached SPLIT_AT in the year splits its stock two for
@@ -110,8 +110,7 @@ export function splitStocks(game) {
     if (stock.prev != null) stock.prev /= 2;
     if (stock.hist) { if (stock.hist.steps.length) stock.hist.steps[0] -= HALF; stock.hist.at -= HALF; }
     if (company.owner === YOU && game.board) game.board.prices = game.board.prices.map(price => price / 2);
-    announce(game, `${company.name} stock splits two for one`,
-      `Its share price having passed ${SPLIT_AT} this year, each share is now two: ${stock.shares.toLocaleString('en-US')} shares at half the price. Every holding is doubled; nothing is lost or gained.`, company.owner === YOU ? 'split' : 'stock'); // (yours on the front page)
+    tell(game, 'stock.split', { railroad: company.name, passed: SPLIT_AT, shares: stock.shares }, company.owner === YOU ? 'split' : 'stock'); // (yours on the front page)
   }
 }
 
@@ -124,9 +123,9 @@ function warnOfRaiders(game) {
     if (who === String(YOU)) continue;
     const level = WARN_AT.filter(frac => shares >= stock.shares * frac).length;
     if (level > (warned[who] ?? 0)) {
-      const name = companyName(game, who), pct = Math.round((shares / stock.shares) * 100);
-      if (level === 1) announce(game, `${name} buys into ${game.company}`, `It now holds ${pct}% of your shares. With more than half it would take your railroad over, and you would no longer be its president: the game would be over. Buying back your own stock keeps it out of their hands.`, 'threat', { urgent: true, show: { stocks: true } });
-      else announce(game, 'Takeover threat!', `${name} holds ${pct}% of ${game.company}'s shares. A little more and it takes your railroad over, and with it your presidency. Buy back your own stock now.`, 'threat', { urgent: true, show: { stocks: true } });
+      const facts = { railroad: companyName(game, who), company: game.company, percent: Math.round((shares / stock.shares) * 100) };
+      if (level === 1) tell(game, 'stock.boughtInto', facts, 'threat', { urgent: true, show: { stocks: true } });
+      else tell(game, 'stock.threat', facts, 'threat', { urgent: true, show: { stocks: true } });
     }
     warned[who] = level ? Math.max(level, warned[who] ?? 0) : 0;
   }
