@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createLanguage } from '../src/lang/language.js';
-import { LANGUAGES, languageIn, speak, pretend, say, sayHTML, spoken, english } from '../src/lang/index.js';
+import { LANGUAGES, languageIn, addressIn, speak, pretend, say, sayHTML, spoken, english } from '../src/lang/index.js';
 import { textsOf, gapsOf, sourceOf } from './lang/texts.js';
 import placesNL from '../src/lang/places-nl.js';
 import { createGame } from '../src/game.js';
@@ -52,6 +52,14 @@ test('money as each language writes it', () => {
 
 test('the language from the address: ?lang=nl; absent or unknown, English', () => {
   for (const [search, tag] of [['', 'en'], ['?lang=nl', 'nl'], ['?test&lang=NL', 'nl'], ['?lang=nl-BE', 'nl'], ['?lang=en', 'en'], ['?lang=xx', 'en'], ['?lang=', 'en'], ['?lang=constructor', 'en']]) assert.equal(languageIn(search), tag, search);
+});
+
+test('the address in another language: the rest of it kept; English has none in it', () => {
+  assert.equal(addressIn('nl', 'https://iron-road.jurjan-paul.nl/'), 'https://iron-road.jurjan-paul.nl/?lang=nl');
+  assert.equal(addressIn('nl', 'file:///x/index.html?test&lang=en#top'), 'file:///x/index.html?test=&lang=nl#top');
+  assert.equal(addressIn('en', 'https://iron-road.jurjan-paul.nl/?lang=nl'), 'https://iron-road.jurjan-paul.nl/');
+  assert.equal(addressIn('en', 'https://iron-road.jurjan-paul.nl/?test&lang=nl-BE'), 'https://iron-road.jurjan-paul.nl/?test=');
+  for (const { tag } of LANGUAGES) assert.equal(languageIn(new URL(addressIn(tag, 'https://x.nl/?lang=nl')).search), tag);
 });
 
 test('one language is spoken at a time, English to begin with', () => {

@@ -9,6 +9,7 @@
 // Run after `node build.mjs`: it reads dist/ and writes dist-standalone/. The artifact keeps using dist/ unchanged.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { LANGUAGES } from '../src/lang/index.js';
 
 export const ASSET = 'assets/locomotive-plate.webp'; // the game, posing as an image
 export const HEADER_LEN = 12; // the RIFF/WEBP magic bytes before the scrambled payload
@@ -40,16 +41,18 @@ export function extractModule(html) {
 }
 
 // the loader that fetches the disguised file, unscrambles it and runs the game as a module (on failure, a word in the
-// splash). Kept tiny and dependency-free; the key is inlined.
+// splash). Kept tiny and dependency-free; the key is inlined, and what it says in each language (the address tells which).
 function loaderScript({ asset = ASSET, key = KEY } = {}) {
   const k = JSON.stringify(Array.from(key));
-  return '(async()=>{try{' +
+  const words = JSON.stringify(Object.fromEntries(LANGUAGES.map(({ tag, language: { say } }) => [tag, [say('page.starting'), say('page.failed')]])));
+  return `(async()=>{const w=${words},t=w[(new URLSearchParams(location.search).get('lang')||'').toLowerCase().split('-')[0]]||w.en,` +
+    "l=document.getElementById('loading'),p=l&&l.querySelector('p');if(p)p.textContent=t[0];try{" +
     `const k=${k},r=await fetch(${JSON.stringify(asset)});` +
     'if(!r.ok)throw new Error(r.status);' +
     `const b=new Uint8Array(await r.arrayBuffer()).subarray(${HEADER_LEN});` +
     'for(let i=0;i<b.length;i++)b[i]^=k[i%k.length];' +
     "const s=document.createElement('script');s.type='module';s.textContent=new TextDecoder().decode(b);document.body.appendChild(s);" +
-    "}catch(e){var l=document.getElementById('loading');if(l){l.hidden=false;var p=l.querySelector('p');if(p)p.textContent='Could not load the game — please check your connection and reload.';}console.error(e);}})();";
+    "}catch(e){if(l)l.hidden=false;if(p)p.textContent=t[1];console.error(e);}})();";
 }
 
 // The built index.html turned into the loader page: the inline game module replaced by the loader, and the loading

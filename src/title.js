@@ -5,6 +5,7 @@ import { savesHTML, wireSaves, hasSaves } from './saves-ui.js';
 import { esc } from './format.js';
 import { sayHTML, spoken } from './lang/index.js';
 import { suggestCompany } from './names.js';
+import { languagesHTML, wireLanguages } from './page-language.js';
 import { introArt } from './intro-art.js';
 import { openHelp } from './ui/help.js';
 import { gameTitleHTML } from './game-title.js';
@@ -30,6 +31,7 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
   function render() {
     // (no × here: there is no game yet to go back to; it scrolls, as every dialog does)
     modal.innerHTML = `<div class="sheet paper intro-sheet"><div class="sheet-body"><div class="intro">
+      ${languagesHTML()}
       <div class="intro-art">${introArt()}</div>
       <p class="kicker">${sayHTML('title.tribute')}</p>
       ${gameTitleHTML()}
@@ -56,6 +58,8 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
       capital.textContent = capitalOf(choice.map);
       if (!choice.company) company.value = suggested[choice.map];
     }));
+    // another language: the same screen again, the choices kept (but for a suggested name that follows the language)
+    wireLanguages(sheet, () => { suggested.eu = suggestCompany('eu'); render(); modal.querySelector('.languages [aria-current]').focus(); });
     sheet.querySelector('[data-help-here]').onclick = () => openHelp('introduction');
     sheet.querySelector('[data-begin]').onclick = () => {
       close();

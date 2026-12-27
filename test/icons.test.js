@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { LANGUAGES, addressIn } from '../src/lang/index.js';
 
 const page = readFileSync('dist/index.html', 'utf8').slice(0, 5000);
 const pngSize = file => { const bytes = readFileSync(file); return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)]; };
@@ -40,4 +41,22 @@ test('the manifest: names, standalone, colours, and its icons at their sizes (19
     assert.equal(`${w}x${h}`, icon.sizes, icon.src);
   }
   assert.deepEqual(manifest.icons.map(icon => `${icon.sizes} ${icon.purpose}`), ['192x192 any', '512x512 any', '512x512 maskable']);
+});
+
+test('a manifest for each other language: its own names, starting in that language; all else as the English', () => {
+  const english = JSON.parse(readFileSync('dist/site.webmanifest', 'utf8'));
+  for (const { tag, language } of LANGUAGES.filter(({ tag }) => tag !== 'en')) {
+    const { name, short_name, description, lang, start_url, ...rest } = JSON.parse(readFileSync(`dist/site.${tag}.webmanifest`, 'utf8'));
+    assert.deepEqual({ name, lang, start_url }, { name: language.say('name.full'), lang: tag, start_url: `./?lang=${tag}` });
+    assert.ok(short_name !== english.short_name && short_name.length <= 12, `${tag}: a short name of its own that fits`);
+    assert.notEqual(description, english.description);
+    const { name: _n, short_name: _s, description: _d, lang: _l, start_url: _u, ...same } = english;
+    assert.deepEqual(rest, same);
+  }
+});
+
+test('search engines are told where the game is in each language', () => {
+  const site = 'https://iron-road.jurjan-paul.nl/';
+  const told = [...page.matchAll(/<link rel="alternate" hreflang="([\w-]+)" href="([^"]+)">/g)].map(([, tag, href]) => [tag, href]);
+  assert.deepEqual(told, [...LANGUAGES.map(({ tag }) => [tag, addressIn(tag, site)]), ['x-default', site]]);
 });

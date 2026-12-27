@@ -42,20 +42,31 @@ const ICON = {
 // the one for undoing. Each with its key, the same in every language (their names: src/lang, tools)
 const TOOLS = [['inspect', 'I'], ['depot', 'S'], ['track', 'T'], ['train', 'B'], ['remove', 'R']];
 
-// The words of the page's own furniture (template.html), in the language spoken: once, for it stays from game to game.
+// The words of the furniture around the map (template.html, and the buttons createUI adds), in the language spoken.
 function nameFurniture() {
+  $('.brand').innerHTML = gameTitleHTML('div', { engine: false }); // (the title, small: as on the title screen)
   for (const [id, hint] of [['zoom-out', 'zoomOut'], ['zoom-in', 'zoomIn'], ['game-btn', 'gameHint'], ['help-btn', 'help'], ['trains-btn', 'trainsHint'], ['finance-btn', 'financesHint'], ['news-btn', 'newsHint'], ['focus', 'details']]) $(`#${id}`).title = say(`bar.${hint}`);
   $('#help-btn').setAttribute('aria-label', say('bar.help'));
   $('#drawer-toggle').setAttribute('aria-label', say('bar.panel'));
   $('#game-btn').textContent = say('bar.game');
   for (const name of ['trains', 'finance', 'news']) $(`#${name}-btn > span`).textContent = say(`bar.${name === 'finance' ? 'finances' : name}`);
   $('.cash-box small').textContent = say('bar.cash');
+  for (const [id, key] of TOOLS) {
+    const button = $(`#tools [data-tool="${id}"]`), tool = say(`tools.${id}`);
+    button.title = say('bar.toolHint', { tool, key });
+    button.querySelector('span').textContent = tool;
+  }
+  for (const [i, name] of ['pause', 'play', 'fast'].entries()) {
+    const button = $(`#speed [data-speed="${i}"]`);
+    button.title = say(`bar.${name}`); button.setAttribute('aria-label', say(`bar.${name}`));
+  }
 }
 
 export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
-  $('.brand').innerHTML = gameTitleHTML('div', { engine: false }); // (the title, small: as on the title screen)
   // (the page's furniture stays from game to game: anything a game left on it goes, and the icons go in once)
   for (const [id, icon] of [['trains-btn', 'trains'], ['finance-btn', 'ledger'], ['news-btn', 'news']]) if (!$(`#${id} svg`)) $(`#${id}`).insertAdjacentHTML('afterbegin', ICONS[icon]);
+  $('#tools').innerHTML = TOOLS.map(([id, key]) => `<button class="tool" data-tool="${id}">${ICON[id]}<span></span><kbd>${key}</kbd></button>`).join('');
+  $('#speed').innerHTML = SPEED_ICONS.map((speedIcon, i) => `<button data-speed="${i}">${speedIcon}</button>`).join('');
   nameFurniture();
   $('#ticker').replaceChildren();
   $('#toast').className = '';
@@ -81,10 +92,11 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const tools = createMapTools({ game, scene, st: uiState, toast, select, setTool, openStation, openFocus, showOffer });
   const { renderContext, trainStatus, focusHTML } = createPanel({ game, st: uiState, places, toolHTML: tools.toolHTML });
   const { openTrainList, confirmRetire } = createTrains({ game, st: uiState, openModal, closeModal, toast, places, trainStatus });
-  const { openGameMenu, gameOver, overBanner } = createGameMenu({ game, scene, st: uiState, openModal, closeModal, onNewMap, onLoad });
+  const { openGameMenu, gameOver, overBanner } = createGameMenu({ game, scene, st: uiState, openModal, closeModal, onNewMap, onLoad, onLanguage: sayAgain });
   // the game-over banner: only for a game that is over (one loaded so, too)
   $('#over-banner').hidden = true;
-  if (game.over) { const overNews = game.news.findLast(item => item.kind === 'over'); if (overNews) overBanner(overNews); }
+  const showOver = () => { const overNews = game.over && game.news.findLast(item => item.kind === 'over'); if (overNews) overBanner(overNews); };
+  showOver();
   const cancel = tools.cancel;
   // what the dialogs in ./ui/ need from the panel (all function declarations, so usable from here on)
   const ui = { game, openModal, closeModal, toast, renderLedger, select, setTool, linkPlaces };
@@ -98,13 +110,8 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const openTrainDialog = existing => showTrainDialog(ui, existing, { first: !existing && uiState.selected?.kind === 'station' ? uiState.selected.id : null });
 
   // ---------- toolbar ----------
-  const toolsEl = $('#tools');
-  toolsEl.innerHTML = TOOLS.map(([id, key]) =>
-    `<button class="tool" data-tool="${id}" title="${sayHTML('bar.toolHint', { tool: say(`tools.${id}`), key })}">${ICON[id]}<span>${sayHTML(`tools.${id}`)}</span><kbd>${key}</kbd></button>`).join('');
-  toolsEl.addEventListener('click', event => { const button = event.target.closest('[data-tool]'); if (button) setTool(button.dataset.tool); }, sig);
+  $('#tools').addEventListener('click', event => { const button = event.target.closest('[data-tool]'); if (button) setTool(button.dataset.tool); }, sig);
 
-  $('#speed').innerHTML = ['pause', 'play', 'fast'].map((name, i) =>
-    `<button data-speed="${i}" title="${sayHTML(`bar.${name}`)}" aria-label="${sayHTML(`bar.${name}`)}">${SPEED_ICONS[i]}</button>`).join('');
   $('#speed').addEventListener('click', event => { const button = event.target.closest('[data-speed]'); if (button) setSpeed(+button.dataset.speed); }, sig);
   $('#zoom-in').onclick = () => scene.zoomBy(1.4);
   $('#zoom-out').onclick = () => scene.zoomBy(1 / 1.4);
@@ -317,6 +324,18 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
       renderLedger(); renderContext(); renderMini();
       openBody()?.live?.(); // (a dialog kept up to date as the game goes on)
     }
+  }
+
+  // Another language (chosen in the Game menu): what is on screen, and the names on the map, said again; the rest is said
+  // anew whenever it is shown. The game itself holds no language (titles.js).
+  function sayAgain() {
+    nameFurniture();
+    news.sayAgain();
+    showOver();
+    scene.renamePlaces(); scene.setFocus(uiState.selected);
+    if (uiState.preview) scene.setPreview(uiState.preview); // (its price)
+    $('#toast').className = '';
+    renderLedger(); renderContext();
   }
 
   setTool('inspect');

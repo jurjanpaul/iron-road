@@ -61,6 +61,13 @@ try {
   await page.waitForSelector('#help .help-page h1');
   assert.match(await page.textContent('#help .help-page h1'), /\w/, 'the help opened');
   await page.keyboard.press('Escape');
+  // in Dutch from the address: from the first words on
+  const said = [];
+  await page.exposeFunction('__said', text => said.push(text));
+  await page.addInitScript(() => addEventListener('DOMContentLoaded', () => window.__said(document.querySelector('#loading p').textContent)));
+  await page.goto(`${base}?test&lang=nl`);
+  await page.waitForSelector('.intro');
+  assert.equal(said[0], 'Laden…'); assert.match(await page.title(), /^Magnaat/);
   assert.deepEqual(errors, [], 'no errors');
 } catch (error) {
   failed = error;

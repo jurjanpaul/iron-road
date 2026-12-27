@@ -1709,6 +1709,10 @@ No saved games yet.
 Import a saved game…
 New game…
 Close
+[aria-label] Language
+English
+·
+Nederlands
 ## Game: saved
 Great Britain
 Game
@@ -1727,6 +1731,10 @@ Delete
 Import a saved game…
 New game…
 Close
+[aria-label] Language
+English
+·
+Nederlands
 Saved: Trial & Error Railway, March 1829
 ## Game: a file that is no saved game
 Could not import that file: That is not a Magnate of the Iron Road save file

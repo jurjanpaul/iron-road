@@ -2,6 +2,7 @@
   "name": "Magnate of the Iron Road",
   "short_name": "Iron Road",
   "description": "A Railroad Tycoon tribute",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

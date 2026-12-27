@@ -1,6 +1,9 @@
 // Dutch. The words for the game's own terms are those of docs/dutch-words.md, as JP decided them; the player is "je".
 export default {
-  page: { title: 'Magnaat van de IJzeren Weg (Magnate of the Iron Road)' },
+  page: {
+    title: 'Magnaat van de IJzeren Weg (Magnate of the Iron Road)', short: 'IJzeren Weg', description: 'Een eerbetoon aan Railroad Tycoon',
+    starting: 'Laden…', failed: 'Het spel kon niet worden geladen. Controleer je verbinding en laad de pagina opnieuw.',
+  },
   name: { full: 'Magnaat van de IJzeren Weg', first: 'Magnaat', of: 'van', last: 'de IJzeren Weg' },
   maps: {
     gb: { name: 'Groot-Brittannië', blurb: 'Het echte eiland, van Penzance tot Inverness' },
@@ -182,7 +185,7 @@ export default {
   },
   common: {
     close: 'Sluiten', cancel: 'Annuleren', closeBooks: 'Sluit de boeken', nothing: 'niets',
-    noCashInText: 'niet genoeg in kas',
+    noCashInText: 'niet genoeg in kas', language: 'Taal',
   },
   bar: {
     pause: 'Pauze', play: 'Speel', fast: 'Snel', zoomOut: 'Uitzoomen (−)', zoomIn: 'Inzoomen (+)',

@@ -4,7 +4,11 @@
 const aCar = (goods, say) => { const car = say(`goods.${goods}.car`); return `${/^[aeiou]/.test(car) ? 'an' : 'a'} ${car}`; };
 
 export default {
-  page: { title: 'Magnate of the Iron Road — a Railroad Tycoon tribute' },
+  // (short: under its icon on a phone's Home Screen; starting, failed: said by the loader of the packed build)
+  page: {
+    title: 'Magnate of the Iron Road — a Railroad Tycoon tribute', short: 'Iron Road', description: 'A Railroad Tycoon tribute',
+    starting: 'Loading…', failed: 'Could not load the game — please check your connection and reload.',
+  },
   // the game's name, and as it is set on the title screen: in three lines (their sizes: style.css .game-title)
   name: { full: 'Magnate of the Iron Road', first: 'Magnate', of: 'of', last: 'the Iron Road' },
   maps: {
@@ -193,7 +197,7 @@ export default {
   // words on many screens
   common: {
     close: 'Close', cancel: 'Cancel', closeBooks: 'Close the books', nothing: 'nothing',
-    noCashInText: 'not enough cash',
+    noCashInText: 'not enough cash', language: 'Language',
   },
   // the clock bar, the buttons and the tools
   bar: {

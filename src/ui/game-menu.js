@@ -4,8 +4,9 @@ import { saveGame } from '../save.js';
 import { STORE, savesHTML, wireSaves as wireSaveList } from '../saves-ui.js';
 import { $, esc, dialogNote, rememberView, masthead } from './common.js';
 import { say, sayHTML, sayDate } from '../lang/index.js';
+import { languagesHTML, wireLanguages } from '../page-language.js';
 
-export function createGameMenu({ game, scene, st: uiState, openModal, closeModal, onNewMap, onLoad }) {
+export function createGameMenu({ game, scene, st: uiState, openModal, closeModal, onNewMap, onLoad, onLanguage }) {
   // The game over (taken over, or thrown out by the stockholders): an extra edition that says so plainly.
   function gameOver(overNews) {
     const sheet = openModal(`${masthead(sayHTML('game.extra'), esc(game.scenario.gazette), esc(sayDate(overNews.date)))}<p class="over-line">${sayHTML('game.over')}</p><h2 class="headline">${esc(overNews.headline)}</h2><p class="dek">${sayHTML('game.overText', { reason: overNews.body })}</p>
@@ -24,7 +25,8 @@ export function createGameMenu({ game, scene, st: uiState, openModal, closeModal
         <button class="btn" data-save ${STORE ? '' : 'disabled'}>${sayHTML('game.save')}</button></div>
       <h3 class="saves-title">${sayHTML('game.savedGames')}</h3>
       <div class="saves-slot">${savesHTML()}</div>
-      <div class="fin-actions"><button class="btn ghost" data-new>${sayHTML('game.newGame')}</button><button class="btn ghost" data-close>${sayHTML('common.close')}</button></div>`, 'paper game-menu', { pause: true, help: 'saving' });
+      <div class="fin-actions"><button class="btn ghost" data-new>${sayHTML('game.newGame')}</button><button class="btn ghost" data-close>${sayHTML('common.close')}</button></div>
+      ${languagesHTML()}`, 'paper game-menu', { pause: true, help: 'saving' });
     $('#company', sheet).addEventListener('input', event => (game.company = event.target.value.trim() || game.company));
     sheet.querySelector('[data-save]').onclick = async () => {
       rememberView(game, scene, uiState);
@@ -35,6 +37,8 @@ export function createGameMenu({ game, scene, st: uiState, openModal, closeModal
     };
     sheet.querySelector('[data-new]').onclick = () => { closeModal(); onNewMap({ map: game.scenario.id }); };
     wireSaves(sheet);
+    // another language: said again all over the screen, this dialog too
+    wireLanguages(sheet, () => { onLanguage(); openGameMenu(); $('#modal .languages [aria-current]').focus(); });
   }
 
   // And after it, a banner on the map that says so too: the edition again, a new game, a saved one.

@@ -1,5 +1,9 @@
 {
  "page.title": "Magnate of the Iron Road — a Railroad Tycoon tribute",
+ "page.short": "Iron Road",
+ "page.description": "A Railroad Tycoon tribute",
+ "page.starting": "Loading…",
+ "page.failed": "Could not load the game — please check your connection and reload.",
  "name.full": "Magnate of the Iron Road",
  "name.first": "Magnate",
  "name.of": "of",
@@ -290,6 +294,7 @@
  "common.closeBooks": "Close the books",
  "common.nothing": "nothing",
  "common.noCashInText": "not enough cash",
+ "common.language": "Language",
  "bar.pause": "Pause",
  "bar.play": "Play",
  "bar.fast": "Fast",

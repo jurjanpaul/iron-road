@@ -2,7 +2,7 @@
 
 *A browser tribute to Sid Meier's Railroad Tycoon (1990).*
 
-**Play it at [iron-road.jurjan-paul.nl](https://iron-road.jurjan-paul.nl)** — this repository is the source that runs there.
+**Play it at [iron-road.jurjan-paul.nl](https://iron-road.jurjan-paul.nl)** — this repository is the source that runs there. In English and [in Dutch](https://iron-road.jurjan-paul.nl/?lang=nl).
 
 ![The title screen of Magnate of the Iron Road](docs/images/title.png)
 
@@ -40,6 +40,7 @@ Four scenarios, each starting in its own year and drawn from real geography that
 - **Building** — surveyed track with a live price and preview, stations you place and upgrade, no limit on stations or trains.
 - **Trains and cargo** — each map's own cargoes, linked into regional supply chains: coal and ore into steel into goods, cotton and wool into textiles, hops into beer, oil into petroleum; the Netherlands adds grain for jenever, dairy and peat.
 - **The business** — the stock market with its broker's fee and tender offers, bonds, dividends and stock splits, falling freight rates, the economic climate, rival railroads, rate wars and takeovers.
+- **In English and Dutch** — the whole game and its manual; switch at any time, also in the middle of a game.
 - **Anywhere** — it plays on desktop and phone, saves to the browser, and can be added to the iPhone Home Screen as a web app.
 - **A manual, built in** — an illustrated in-game Help, with search, stands in for the original's printed manual.
 
@@ -51,7 +52,7 @@ The live site at [iron-road.jurjan-paul.nl](https://iron-road.jurjan-paul.nl) is
 npm install
 npm test                 # unit tests
 npm run build            # bundles everything into dist/
-node test/run-e2e.mjs    # the full browser test suite (about 16 minutes)
+node test/run-e2e.mjs    # the full browser test suite (about half an hour)
 ```
 
 Serve `dist/` with any static file server and open it in a browser.

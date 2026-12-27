@@ -99,7 +99,10 @@ const browser = await launch();
   // a double tap on a station with Survey
   await page.evaluate(tile => { window.__game.ui.stopFollowing(); window.__game.scene.centerOn((tile.x + 0.5) * 32, (tile.y + 5) * 32, 1.2); }, line.to);
   await page.waitForTimeout(300);
-  await tapTile(page, line.to, { wait: 0 }); await tapTile(page, line.to, { wait: 0 });
+  // (beside another heavy test the two taps may come more than half a second apart, which is no double tap: again, then)
+  for (let i = 0; i < 10 && !(await page.locator('#modal .focus-view').count()); i++) {
+    await tapTile(page, line.to, { wait: 0 }); await tapTile(page, line.to, { wait: 500 });
+  }
   await page.waitForSelector('#modal .focus-view');
   assert.deepEqual(errors, []);
   await ctx.close();

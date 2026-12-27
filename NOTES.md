@@ -28,11 +28,17 @@ screen by screen. English changed on purpose: `npm run english` writes the files
 committing. Not covered: the Help's pages, a railroad's order to link two towns that fails, and a station ordered where
 there is no room (operate.js).
 
-**Languages** (src/lang; the plan has seven steps, 1 to 6 done: all the game's texts are in the catalogues, in English and
-Dutch, and the Help is there in both; but no player can choose Dutch yet, only the address). `say(name, facts)` gives a text as plain text, `sayHTML` as HTML with the facts escaped (but `{ html: '<a …' }`,
+**Languages** (src/lang; the seven steps of the plan are done: the game and its Help are in English and Dutch). The player
+chooses on the title screen or at the foot of the Game menu (src/page-language.js), and the address keeps the choice
+(`?lang=nl`; English: the plain address). In a game nothing is loaded or drawn anew: `sayAgain` (ui.js) says the furniture, the
+ticker, the panel and the names on the map again; all else is said whenever it is shown. A new text that stays on screen
+belongs in `sayAgain`; test/e2e/language-choice.mjs compares the screen after a change with a page opened in that
+language. The Home Screen starts in the language by a manifest of its own (`site.nl.webmanifest`, made by build.mjs); the
+packed build's loader says “Laden…” itself; search engines find the languages by the hreflang links in template.html.
+`say(name, facts)` gives a text as plain text, `sayHTML` as HTML with the facts escaped (but `{ html: '<a …' }`,
 for a link in a sentence); `refuse('noCash')` is the answer of a game function that cannot do something. A text is a
 string with {gaps}, or a function where grammar needs it (language.js), always a whole sentence. en.js is the base; what
-nl.js lacks is said in English. The language comes from the address (`?lang=nl`; main.js), never from the browser.
+nl.js lacks is said in English. The language comes from the address, never from the browser.
 `english` speaks English whatever the language (stations and industries are numbered apart by their English names, so a
 game goes the same way in every language; files of saves are named in it).
 Company names (suggested: names.js; rivals: rivals.js) follow the map, not the language spoken: English in Great Britain

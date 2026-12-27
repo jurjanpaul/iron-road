@@ -3,7 +3,7 @@
 // (with names, only those pictures); and, for the pictures of the Help in another language (help/nl/img):
 // node scripts/help-shots.mjs --lang=nl [names…]. Staged with the game's own functions (window.__game.api), as the tests do.
 import { writeFileSync } from 'node:fs';
-import { PAGE as ENGLISH, launch, startGame, closeModals } from '../test/browser.mjs';
+import { PAGE as ENGLISH, launch, startGame, closeModals, clickPast } from '../test/browser.mjs';
 import { HELP } from './help-bundle.mjs';
 
 const lang = process.argv.find(arg => arg.startsWith('--lang='))?.slice(7) ?? 'en', { dir } = HELP.find(({ tag }) => tag === lang);
@@ -105,7 +105,7 @@ await shot(p, 'ledger', { el: '#side .ledger', max: 400 });
 await shot(p, 'minimap', { el: '#minimap', max: 400 });
 await shot(p, 'tools', { el: '#tools', max: 400 });
 // a train in focus, followed
-await p.click('#trains-btn');
+await clickPast(p, '#trains-btn'); // (news may come meanwhile)
 await p.waitForSelector('#modal .trains-sheet');
 await shot(p, 'trains-list', { el: '#modal .sheet', max: 760 });
 await p.click(`#modal .train-list [data-train="${net.trains[0]}"]`);

@@ -31,6 +31,17 @@ test('the loader page: the game script gone, a fetch of the disguised file, the 
   assert.match(out, /<p>Loading…<\/p>/, 'with a boot message');
 });
 
+// (run as the page would run it, with a page as small as it needs)
+test('the loader speaks the language of the address, also when the game cannot be fetched', async () => {
+  const [, script] = loaderHtml('<div id="loading" hidden><p>Surveying the land…</p></div>\n<script type="module">GAME</script>\n</body>').match(/<script>([\s\S]*)<\/script>/);
+  for (const [search, loading, failed] of [['', /^Loading…$/, /^Could not load the game/], ['?lang=nl', /^Laden…$/, /^Het spel kon niet worden geladen/], ['?test&lang=NL-be', /^Laden…$/, /^Het spel/], ['?lang=de', /^Loading…$/, /^Could not/]]) {
+    const words = { textContent: 'Loading…' }, said = [];
+    const page = { getElementById: () => ({ querySelector: () => words }) };
+    await new Function('document', 'location', 'fetch', 'console', `return ${script.replace(/;$/, '')}`)(page, { search }, async () => { said.push(words.textContent); throw new Error('offline'); }, { error() {} });
+    assert.match(said[0], loading, search); assert.match(words.textContent, failed, search);
+  }
+});
+
 test('packStandalone: a loader page, the disguised WebP, the rest copied', () => {
   const dist = mkdtempSync(join(tmpdir(), 'dist-'));
   const out = mkdtempSync(join(tmpdir(), 'out-'));

@@ -90,7 +90,7 @@ export async function createScene(host, game, terrain, { antialias = true } = {}
   return {
     app, view, W, H,
     on(name, fn) { handlers[name] = fn; },
-    redrawTrack: track.redraw, redrawStations: places.redrawStations, frame, centerOn, floatText, growCity, openIndustry,
+    redrawTrack: track.redraw, redrawStations: places.redrawStations, renamePlaces: places.rename, frame, centerOn, floatText, growCity, openIndustry,
     redraws: () => ({ ...track.redraws(), stations: places.stationRedraws() }), // (for tests)
     sharpPieces: sharpLayer.pieces, // (for tests)
     townStats: towns.stats,

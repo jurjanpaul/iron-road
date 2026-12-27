@@ -24,7 +24,7 @@ const NAMES = () => {
   return [game.company, 'Trial & Error Railway', game.scenario?.gazette, ...game.world.cities.map(city => city.name), ...game.rivals.flatMap(rival => [rival.name, rival.president.name, ...rival.name.split(/\s|&/)]), ...game.scenario.locos.map(loco => loco.name)].filter(Boolean).sort((a, b) => b.length - a.length);
 };
 // (and what the tours themselves put on screen: news in finished words, a file's name; the lettering on a wagon; and the Help's chapters)
-const STAGED = /^(A headline|A body\.|Urgent|One|Two|Three|President thrown out!|In short · |magnate-[\w-]+\.sav|Trial|Trial & Error Railway|VIN|Installing on a phone or computer ›)$/;
+const STAGED = /^(A headline|A body\.|Urgent|One|Two|Three|President thrown out!|In short · |magnate-[\w-]+\.sav|Trial|Trial & Error Railway|VIN|English|Nederlands|Installing on a phone or computer ›)$/;
 // the lines with words left when what the pretend language has marked is gone (one text may hold another, and go over
 // several lines), and those names, figures, what a field holds and the lettering in the drawing
 function unmarked(lines, names) {

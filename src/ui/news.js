@@ -90,11 +90,14 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     if (back) $('#modal [data-back-news]').onclick = back;
   }
 
+  const ticks = new WeakMap(); // the lines of the ticker, and the news in each
+  const sayTick = tick => { const item = ticks.get(tick); tick.innerHTML = `<small>${esc(sayDate(item.date))}</small> ${headline(item)}`; };
+  const sayAgain = () => { for (const tick of $('#ticker').children) sayTick(tick); }; // (in another language)
   function addTicker(item) {
     const el = $('#ticker');
     const tick = document.createElement('div');
     tick.className = `tick ${item.kind}`;
-    tick.innerHTML = `<small>${esc(sayDate(item.date))}</small> ${headline(item)}`;
+    ticks.set(tick, item); sayTick(tick);
     if (item.kind === 'error') { tick.setAttribute('role', 'button'); tick.onclick = () => openError(item); } // (it stays longer)
     el.prepend(tick);
     while (el.children.length > 4) el.lastChild.remove();
@@ -159,5 +162,5 @@ export function createNews({ game, openModal, closeModal, toast, linkPlaces }, {
     else if (item.kind === 'warning') toast(item.headline, 'warn');
   }
 
-  return { process, flushHeld, openNewsLog };
+  return { process, flushHeld, openNewsLog, sayAgain };
 }

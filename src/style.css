@@ -342,6 +342,13 @@ button.imp:hover:not(:disabled) { border-color: var(--line); background: rgba(20
 .level i.on { background: var(--brass-hi); }
 .level span { margin-left: 6px; font-style: italic; color: var(--cream-dim); }
 
+/* the languages, by their own names: on the title screen at the top right, at the foot of the Game menu */
+.languages { display: flex; align-items: center; gap: 2px; font: 600 16px/1 var(--body); color: #8a744c; }
+.languages a { padding: 6px; color: #6a5634; text-decoration: underline; text-underline-offset: 3px; }
+.languages a[aria-current] { color: var(--ink); text-decoration: none; cursor: default; }
+.intro .languages { justify-content: flex-end; margin: -14px -6px 4px 0; }
+.game-menu .languages { justify-content: center; margin: -4px 0 8px; }
+@media (pointer: coarse) { .languages { font-size: 17px; } .languages a { padding: 13px 8px; } .intro .languages { margin: -16px -8px -2px 0; } }
 .intro-art { margin: 0 0 14px; line-height: 0; }
 .intro-art svg { width: 100%; height: auto; aspect-ratio: 560 / 269; display: block; }
 /* the map: a choice of one, as radio buttons */

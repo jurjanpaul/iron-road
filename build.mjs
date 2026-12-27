@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync } f
 import { execSync } from 'node:child_process';
 import { HELP, helpChapters, helpScript } from './scripts/help-bundle.mjs';
 import { BUNDLE } from './scripts/bundle-options.mjs';
+import { LANGUAGES } from './src/lang/index.js';
 import { packagesOf, licencesHTML, ownLicenceHTML } from './scripts/licences.mjs';
 
 // the commit it was built from (with "+changes" if there were changes not yet committed), for error reports
@@ -22,6 +23,12 @@ console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB`);
 // the icons and web app manifest, beside the page (icons/engine.svg is only their drawing)
 const icons = readdirSync('icons').filter(f => f !== 'engine.svg');
 for (const f of icons) cpSync(`icons/${f}`, `dist/${f}`);
+// (in another language, started from a phone's Home Screen: a manifest of its own, that opens the game in it)
+const manifest = JSON.parse(readFileSync('icons/site.webmanifest', 'utf8'));
+for (const { tag, language: { say } } of LANGUAGES.filter(({ tag }) => tag !== 'en')) {
+  const own = { name: say('name.full'), short_name: say('page.short'), description: say('page.description'), lang: tag, start_url: `./?lang=${tag}` };
+  writeFileSync(`dist/site.${tag}.webmanifest`, JSON.stringify({ ...manifest, ...own }, null, 2) + '\n');
+}
 cpSync('LICENSE', 'dist/LICENSE'); // (the game's own licence, beside it)
 console.log(`dist: ${icons.length} icon files`);
 

@@ -23,16 +23,16 @@ export function createPlaces({ game, layers }) {
         continue;
       }
       const color = station.owner ? rivalOf(game, station.owner)?.color ?? null : null;
-      const old = stationViews.get(station.id), sig = `${station.type}/${station.angle}/${station.improvements.join()}/${color}`;
+      const old = stationViews.get(station.id), sig = `${station.type}/${station.angle}/${station.improvements.join()}/${color}/${station.name}`;
       if (old?.sig === sig) continue; // unchanged: drawn already
       // destroy, not just remove, and with its drawing (context): only then is its memory, GPU too, freed
       if (old) old.body.destroy({ children: true, context: true });
       const body = drawStation(station, game.world, color);
       layers.stations.addChild(body);
       let label = old?.label;
-      if (!label || old.color !== color) { if (label) label.destroy({ children: true, context: true }); label = plaque(station.name, 13, color); layers.labels.addChild(label); }
+      if (!label || old.color !== color || old.name !== station.name) { if (label) label.destroy({ children: true, context: true }); label = plaque(station.name, 13, color); layers.labels.addChild(label); }
       label.position.set((station.x + 0.5) * S, (station.y + 1.45) * S);
-      stationViews.set(station.id, { body, label, color, sig, mark: old?.label === label ? old.mark : null }); // (a priority mark goes with its plaque)
+      stationViews.set(station.id, { body, label, color, name: station.name, sig, mark: old?.label === label ? old.mark : null }); // (a priority mark goes with its plaque)
       stationRedraws++;
     }
     raiseFocus();
@@ -120,6 +120,13 @@ export function createPlaces({ game, layers }) {
     raiseFocus();
   }
 
+  // the names, after the language changed (then setFocus again: a station's plaque is a new one)
+  function rename() {
+    cityLabels.forEach((label, id) => (label.text = game.world.cities[id].name));
+    for (const marker of markers) marker.name.text = marker.ind.name;
+    redrawStations();
+  }
+
   // an industry opened (oil, in 1859: see openIndustries): its badge where it is (it may have moved to a free square)
   function openIndustry(ind) {
     const marker = markers.find(marker => marker.ind === ind);
@@ -144,7 +151,7 @@ export function createPlaces({ game, layers }) {
   }
 
   return {
-    redrawStations, setFocus, openIndustry, growCity, step,
+    redrawStations, rename, setFocus, openIndustry, growCity, step,
     stationRedraws: () => stationRedraws, // (for tests)
     priorityMarks: () => Object.fromEntries([...stationViews].filter(([, view]) => view.mark).map(([id, view]) => [id, view.mark.letter])), // (for tests)
   };

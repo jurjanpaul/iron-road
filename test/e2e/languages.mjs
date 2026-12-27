@@ -78,9 +78,9 @@ await open('de');
 assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
 assert.ok((await texts()).includes('Great Britain, 1828'));
 
-// no word outside the catalogues (but a company's name, an engine's, and the lettering in the drawing)
+// no word outside the catalogues (but a company’s name, an engine’s, the languages’ own and the lettering in the drawing)
 await open('xx');
-const known = /^\[value\]|^FIRST CLASS$|^\[aria-label\] American, 4-4-0$/;
+const known = /^\[value\]|^FIRST CLASS$|^English$|^Nederlands$|^\[aria-label\] American, 4-4-0$/;
 const missed = (await texts()).filter(line => !known.test(line) && /\p{L}/u.test(line.replace(/⟦[^⟧]*⟧/g, '').replace(/^\[[\w-]+\]/, '')));
 assert.deepEqual(missed, [], 'words in no catalogue');
 await browser.close();
