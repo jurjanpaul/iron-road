@@ -648,13 +648,15 @@ a.place:hover { text-decoration-color: currentColor; }
   #help::before, #help::after { display: none; }
   .help-contents { display: inline-block; }
   .help-book { display: none; }
-  .help-body { grid-template-columns: 1fr; position: relative; }
+  .help-body { grid-template-columns: minmax(0, 1fr); position: relative; }
   /* the contents, when opened, are the page itself (in place of the chapter), so they start under the bar */
   .help-toc { position: static; max-height: none; overflow: visible; display: none; border-right: 0; font-size: 17px; }
   #help.toc-open .help-toc { display: block; }
   #help.toc-open .help-page { display: none; }
   .help-page { padding: 14px 16px 24px; font-size: 17px; }
   .help-page h1 { font-size: 27px; }
+  .help-page table { display: block; overflow-x: auto; } /* (one wider than the page scrolls by itself) */
+  .help-page th, .help-page td { padding-right: 9px; }
 }
 .help-page .pair { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .help-page .pair figure { margin: 6px 0 12px; flex: 0 1 auto; }
@@ -669,7 +671,6 @@ a.place:hover { text-decoration-color: currentColor; }
 #help .cargo-table img { width: 72px; height: auto; vertical-align: middle; }
 #help .cargo-table .works { display: inline-flex; align-items: center; gap: 4px; margin: 1px 8px 1px 0; white-space: nowrap; }
 #help .cargo-table .works img { width: 34px; border-radius: 3px; }
-@media (max-width: 700px) { #help .cargo-table { display: block; overflow-x: auto; } }
 #help .fare-classes td:nth-child(2) { white-space: nowrap; }
 
 /* the wagons of a train in the Buy and Refit dialogs: the train drawn, and every kind of wagon with − and + */

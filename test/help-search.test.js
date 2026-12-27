@@ -59,3 +59,24 @@ test('a snippet: short, escaped, starting near the first match, its words marked
   assert.deepEqual(search(''), []);
   assert.deepEqual(search('   '), []);
 });
+
+// ---------- in Dutch, which writes words as one that English writes as two ----------
+const dutch = createHelpSearch({ chapters: helpChapters('help/nl') }, { compounds: true }), idsNL = query => dutch(query).map(result => result.id);
+
+test('Dutch: the section that is about it first, also with a typo, or while typing', () => {
+  assert.equal(idsNL('tarievenoorlog')[0], 'rivals/rate-wars');
+  assert.equal(idsNL('tarivenoorlog')[0], 'rivals/rate-wars');
+  assert.equal(idsNL('tarieveno')[0], 'rivals/rate-wars');
+  assert.equal(idsNL('obligaties')[0], 'money/bonds');
+  assert.equal(idsNL('bochten')[0], 'track/curves');
+  assert.equal(idsNL('spoed')[0], 'cargo/priority');
+  assert.ok(idsNL('staat vast').includes('trouble/trains'));
+});
+
+test('Dutch: a word is found at the end of a longer one too, and the whole word marked', () => {
+  const shops = dutch('werkplaats');
+  assert.ok(shops.length > 5, `${shops.length} sections`);
+  assert.ok(shops.some(result => /<mark>locomotiefwerkplaats<\/mark>/i.test(result.snippet)), shops.map(result => result.snippet).join('\n'));
+  assert.ok(idsNL('oorlog').includes('rivals/rate-wars'));
+  assert.ok(!dutch('erk').some(result => /<mark>\w*werk<\/mark>/.test(result.snippet)), 'but not a mere few letters');
+});

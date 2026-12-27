@@ -1,28 +1,30 @@
 // The help: a book of chapters with a table of contents, opened over everything (the title screen, the game, a
 // dialog) by the ? buttons, at a chapter or a section ("trains" or "trains/buying"). Its text and pictures are not
-// part of the page: help/content.js and help/img beside it are loaded the first time it is opened (see
-// scripts/help-bundle.mjs). Links between chapters (href="#trains/route") stay in the help; Back goes back.
+// part of the page: help/content.js and help/img beside it (in another language than English, those in help/<its tag>)
+// are loaded the first time it is opened (see scripts/help-bundle.mjs). Links between chapters (href="#trains/route") stay in the help; Back goes back.
 // The field in the header searches it (help-search.js): results as you type, in the page's place; a result opens its
 // section with the words found marked there for a moment.
 import { esc } from '../format.js';
-import { say, sayHTML } from '../lang/index.js';
+import { say, sayHTML, spoken } from '../lang/index.js';
 import { createHelpSearch, markFound } from './help-search.js';
 
-const BASE = () => new URL('help/', document.baseURI).href;
-let loading = null; // the content, once asked for
+// where the book in the language spoken is
+const BASE = () => new URL(/^(en|xx)$/.test(spoken().tag) ? 'help/' : `help/${spoken().tag}/`, document.baseURI).href;
+const books = new Map(); // the content, once asked for, by where it came from
 let view = null; // the open help: { el, history, onClose, from (where the page was scrolled to before the results), found (words to mark on the next page) }
-let searchIn = null; // the search, made the first time it is needed
+const compounds = () => spoken().tag === 'nl'; // (Dutch writes words together: see help-search.js)
+const searches = new Map(); // the search in each book, made the first time it is needed
 
 function load() {
-  loading ??= new Promise((done, fail) => {
-    if (window.__ironHorseHelp) return done(window.__ironHorseHelp);
+  const base = BASE();
+  if (!books.has(base)) books.set(base, new Promise((done, fail) => {
     const script = document.createElement('script');
-    script.src = `${BASE()}content.js`;
-    script.onload = () => (window.__ironHorseHelp ? done(window.__ironHorseHelp) : fail(new Error('empty')));
-    script.onerror = () => { loading = null; script.remove(); fail(new Error('unreachable')); };
+    script.src = `${base}content.js`;
+    script.onload = () => { const book = window.__ironHorseHelp; script.remove(); if (book) done(book); else fail(new Error('empty')); };
+    script.onerror = () => { books.delete(base); script.remove(); fail(new Error('unreachable')); };
     document.head.append(script);
-  });
-  return loading;
+  }));
+  return books.get(base);
 }
 
 export const helpOpen = () => !!view;
@@ -111,11 +113,11 @@ async function search(query) {
   }
   const book = await load().catch(() => null);
   if (!book || view !== help || help.el.querySelector('.help-search input').value !== query) return; // (typed on meanwhile)
-  searchIn ??= createHelpSearch(book);
+  if (!searches.has(book)) searches.set(book, createHelpSearch(book, { compounds: compounds() }));
   toggleToc(false);
   if (!searching()) { help.from = help.el.scrollTop; help.el.classList.add('searching'); }
   help.el.querySelector('[data-help-back]').disabled = false; // (back to the page)
-  const results = searchIn(query);
+  const results = searches.get(book)(query);
   page.innerHTML = `<div class="search-results" aria-live="polite"><p class="count">${results.length
     ? sayHTML('help.found', { count: results.length }) : sayHTML('help.notFound', { query: query.trim() })}</p>
     ${results.map(result => `<a href="#${result.id}" data-terms="${esc(result.terms.join(' '))}"><span class="ch">${esc(result.chapter)}</span><b class="t">${esc(result.title)}</b><p>${result.snippet}</p></a>`).join('')}</div>`;
@@ -163,10 +165,10 @@ async function show(topic, push) {
   page.innerHTML = `${chapter.html}
     <nav class="help-pager">${prev ? `<a class="prev" href="#${prev.id}">‹ ${esc(prev.title)}</a>` : '<span></span>'}
       ${next ? `<a class="next" href="#${next.id}">${esc(next.title)} ›</a>` : ''}</nav>`;
-  for (const img of page.querySelectorAll('img[src^="img/"]')) { img.loading = 'lazy'; img.src = BASE() + img.getAttribute('src'); }
+  for (const img of page.querySelectorAll('img')) { img.loading = 'lazy'; img.src = new URL(img.getAttribute('src'), BASE()).href; } // (beside the book, not the page)
   for (const link of page.querySelectorAll('a[href^="http"]')) { link.target = '_blank'; link.rel = 'noopener'; }
   const target = sid && page.querySelector(`#help-${chapter.id}-${sid}`);
   if (target) target.scrollIntoView({ block: 'start' }); // (under the bar at the top: the headings' scroll margin)
   else help.el.scrollTop = 0; // (the book scrolls as a whole)
-  if (help.found) { markFound(page, chapter.id, sid, help.found); help.found = null; }
+  if (help.found) { markFound(page, chapter.id, sid, help.found, { compounds: compounds() }); help.found = null; }
 }

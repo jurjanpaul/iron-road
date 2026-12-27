@@ -1,0 +1,96 @@
+<h1>Spoor leggen</h1>
+
+<p class="lead">Van spoor is je hele spoorweg gemaakt: elke trein rijdt erop, en elk <a href="#stations">station</a> na het
+eerste moet eraan liggen. Bouwen gaat snel: zet een spoorcursor neer, wijs aan waar de lijn heen moet, en de landmeter vindt
+de weg.</p>
+<p>Eerst lees je over de spoorcursor en het tracé van de landmeter, dan over wat spoor kost en hoe het mag lopen: bochten,
+bruggen en wissels. Op een telefoon kun je een tracé onderweg sturen; de manier van het origineel, vakje voor vakje, kan
+hier ook, en je kunt spoor weer opbreken.</p>
+
+<h2 id="railhead">De spoorcursor</h2>
+<p>Kies <b>Spoor leggen</b> (<kbd>T</kbd>) en klik op een van je stations, of op een stuk van je spoor: daar komt de
+<b>spoorcursor</b>, waar nieuw spoor begint, met een ring eromheen. Elke lijn groeit vanuit je net, dus het eerste spoor
+begint altijd bij je <a href="#getting-started/first-station">eerste station</a>. Met <kbd>Esc</kbd>, de rechtermuisknop,
+<b>Spoorcursor weghalen</b> in het paneel of nog eens <b>Spoor leggen</b> laat je hem weer los.</p>
+<p>Op een aanraakscherm staat er een witte omlijning om het vakje waar je het laatst op tikte, met welk gereedschap dan ook.
+Ligt dat vakje op je spoor, dan begint een eerste tik ergens anders met Spoor leggen van daaruit: tik op je station, kies
+Spoor leggen, en tik dan op de plaats waar je heen wilt.</p>
+<figure class="small">
+  <img src="img/track-tool.webp" alt="Het paneel bij Spoor leggen: wat de landmeter doet, wat het getoonde tracé kost, de prijzen per terrein en de knop Spoorcursor weghalen">
+  <figcaption>Staat er een spoorcursor, dan toont het paneel wat het tracé in beeld kost.</figcaption>
+</figure>
+
+<h2 id="laying">Een tracé uitzetten en bouwen</h2>
+<figure>
+  <img src="img/track-preview.webp" alt="Een tracé van Leeds naar York, in geel getekend, met aan het eind de prijs">
+  <figcaption>Geel: een tracé dat je kunt betalen. De prijs staat aan het eind.</figcaption>
+</figure>
+<p>Ga ergens heen met de muis (of tik erop): de landmeter tekent een tracé van de spoorcursor daarheen en toont de prijs. Klik
+nog eens om het te bouwen; het eind wordt de nieuwe spoorcursor, zodat je verder kunt. De landmeter houdt tracés kort en
+bijna recht (treinen rijden er elke dag over, dus de lengte telt net zo goed als de prijs van de grond), volgt je eigen spoor
+waar dat helpt en takt er soepel van af.</p>
+<figure>
+  <img src="img/track-red.webp" alt="Hetzelfde tracé in rood: er is niet genoeg geld in kas om het te bouwen">
+  <figcaption>Rood: niet genoeg geld in kas. Zodra het geld er is, wordt het vanzelf geel.</figcaption>
+</figure>
+<figure>
+  <img src="img/track-built.webp" alt="De nieuwe lijn van Leeds naar York, met een brug over de rivier">
+  <figcaption>Gebouwd: de lijn naar York, met de brug over de Ouse.</figcaption>
+</figure>
+<div class="example"><b>Voorbeeld</b>Van Leeds naar York is het een vakje of twaalf over boerenland en over de rivier de
+Ouse: £&nbsp;73.600. Met maar £&nbsp;20.000 op de bank wordt het tracé rood; na een paar weken opbrengst is het weer geel en
+kun je bouwen.</div>
+
+<h2 id="costs">Wat spoor kost</h2>
+<table>
+  <tr><th>Terrein</th><th>Per vakje (een mijl)</th></tr>
+  <tr><td>Boerenland (open land)</td><td>4.000</td></tr>
+  <tr><td>Bos</td><td>6.000</td></tr>
+  <tr><td>Heuvels</td><td>12.000</td></tr>
+  <tr><td>Bergen</td><td>25.000</td></tr>
+  <tr><td>Een brug over een rivier</td><td>40.000</td></tr>
+  <tr><td>Door een plaats (recht van doorgang)</td><td>+2.000</td></tr>
+</table>
+<p>De prijzen zijn in de <a href="#maps">munt</a> van de kaart en volgen de <a href="#news/climate">conjunctuur</a>: tot een
+derde goedkoper bij paniek, een derde duurder bij hoogconjunctuur. Spoor kost ook elk jaar onderhoud (150 per vakje); dat zie
+je in het <a href="#money/annual-report">jaarverslag</a>. Heuvels en bergen maken treinen ook langzamer: zie
+<a href="#trains/speed">snelheid</a>.</p>
+
+<h2 id="curves">Bochten, bruggen en wissels</h2>
+<figure>
+  <img src="img/track-curves.webp" alt="Spoor door de Pennines tussen Manchester en Leeds, met flauwe bochten om de heuvels en een aftakking naar Sheffield">
+  <figcaption>Flauwe bochten door de Pennines, en een wissel waar de lijn naar Sheffield aftakt.</figcaption>
+</figure>
+<p>Spoor mag recht of schuin lopen, maar treinen nemen nooit een scherpe hoek: ze draaien hoogstens 45° per vakje, dus een
+rechte hoek vraagt twee bochten. Een aftakking sluit met een flauwe hoek op een lijn aan, dus treinen kunnen er alleen heen in
+de richting waarin die wijst. Waar een lijn een rivier kruist, is een brug nodig, en die is duur; de landmeter vermijdt
+bruggen als het kan. Lijnen mogen je eigen spoor kruisen, maar niet dat van een concurrent (behalve tot aan een station van
+een concurrent: daarmee begint een <a href="#rivals/rate-wars">tarievenoorlog</a>).</p>
+<p>Er zijn geen seinen en geen botsingen: op één lijn kunnen zoveel treinen rijden als je wilt.</p>
+
+<h2 id="steering">Een tracé sturen (aanraakscherm)</h2>
+<figure class="phone">
+  <img src="img/track-waypoints.webp" alt="Op een telefoon: een tracé vanaf Leeds dat naar het zuiden buigt door een ring, een tussenpunt, en dan naar York draait">
+  <figcaption>Een tracé dat door een tussenpunt (de ring) is gestuurd en wacht op een laatste tik om te worden gebouwd.</figcaption>
+</figure>
+<p>Op een aanraakscherm zet de eerste tik alleen een tracé uit. Elke tik op een ander vakje maakt van het vorige een
+<b>tussenpunt</b>: het tracé loopt erdoorheen, met een ring eromheen, zodat je een lijn om een berg heen kunt leiden of door
+een plaats onderweg. Tik nog eens op het laatste vakje om het hele tracé te bouwen.</p>
+<p>Niet tevreden over het eind van een lang tracé? Tik op een vakje van de gele lijn waar die nog goed is: het tracé wordt
+tot daar ingekort, precies zoals het was, en je kunt de rest opnieuw sturen. Tik op de spoorcursor om de tussenpunten te
+wissen.</p>
+<p>Met een muis bouwt een klik meteen; wil je zelf een lijn kiezen, bouw hem dan in korte stukken.</p>
+
+<h2 id="classic">Vakje voor vakje, zoals vroeger</h2>
+<p>Staat er een spoorcursor, dan leg je met de cijfers van het numerieke toetsenbord één vakje spoor tegelijk, in de richting
+van de toets: <kbd>8</kbd> naar het noorden, <kbd>9</kbd> naar het noordoosten, <kbd>6</kbd> naar het oosten, en zo verder rond
+(<kbd>5</kbd> doet niets). Voor bochten gelden dezelfde regels.</p>
+
+<h2 id="removing">Spoor opbreken</h2>
+<figure class="small">
+  <img src="img/remove-tool.webp" alt="Het paneel bij Spoor opbreken: klik op een stuk spoor om het op te breken; je krijgt er niets voor terug">
+</figure>
+<p>Met <b>Spoor opbreken</b> (<kbd>R</kbd>) breek je je spoor vakje voor vakje op (tik op een aanraakscherm twee keer). Je
+krijgt er geen geld voor terug, en stations kun je niet slopen. Een trein die zijn volgende stop niet meer kan bereiken, zegt
+dat (met een waarschuwing in de <a href="#news/ticker">nieuwsregels</a>, en <i>Kan … niet bereiken</i> in zijn paneel) en wacht tot de lijn weer
+heel is. Opgebroken spoor telt niet meer mee in de <a href="#money/book-value">boekwaarde</a> van de maatschappij.</p>

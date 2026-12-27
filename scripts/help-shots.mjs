@@ -1,10 +1,14 @@
 // Takes the help's screenshots: plays a few staged games in the built page (npm run build first) and writes
 // help/img/<name>.webp. Run again after the look of the game changes: node scripts/help-shots.mjs [names…]
-// (with names, only those pictures). Staged with the game's own functions (window.__game.api), as the tests do.
+// (with names, only those pictures); and, for the pictures of the Help in another language (help/nl/img):
+// node scripts/help-shots.mjs --lang=nl [names…]. Staged with the game's own functions (window.__game.api), as the tests do.
 import { writeFileSync } from 'node:fs';
-import { PAGE, launch, startGame, closeModals } from '../test/browser.mjs';
+import { PAGE as ENGLISH, launch, startGame, closeModals } from '../test/browser.mjs';
+import { HELP } from './help-bundle.mjs';
 
-const only = process.argv.slice(2);
+const lang = process.argv.find(arg => arg.startsWith('--lang='))?.slice(7) ?? 'en', { dir } = HELP.find(({ tag }) => tag === lang);
+const PAGE = lang === 'en' ? ENGLISH : `${ENGLISH}&lang=${lang}`;
+const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 const want = name => !only.length || only.includes(name);
 const b = await launch();
 const S = 32;
@@ -26,7 +30,7 @@ async function shot(p, name, { el, clip, max = 1100, q = 0.8 } = {}) {
     const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, c.width, c.height);
     return [c.toDataURL('image/webp', q).split(',')[1], c.width, c.height];
   }, [png.toString('base64'), max, q]);
-  writeFileSync(`help/img/${name}.webp`, Buffer.from(webp[0], 'base64'));
+  writeFileSync(`${dir}/img/${name}.webp`, Buffer.from(webp[0], 'base64'));
   console.log(`${name}.webp ${webp[1]}×${webp[2]} ${(Buffer.from(webp[0], 'base64').length / 1024).toFixed(0)} KB`);
 }
 // where a square is on screen, the map centred on a square, a click on a square
@@ -46,7 +50,7 @@ async function panel(p, name) {
   await p.waitForTimeout(300);
 }
 const run = (p, days) => p.evaluate(d => window.__game.advance(window.__game.game, d), days);
-const town = (p, name) => p.evaluate(n => { const c = window.__game.game.world.cities.find(c => c.name === n); return { x: c.x, y: c.y, id: c.id }; }, name);
+const town = (p, name) => p.evaluate(n => { const c = window.__game.game.world.cities.find(c => c.title.town === n); return { x: c.x, y: c.y, id: c.id }; }, name);
 const closeAll = p => closeModals(p, { max: 200, wait: 20 });
 
 // ---------- 1. the title screen ----------
@@ -61,7 +65,7 @@ await startGame(p, { map: 'gb', vary: 'help' });
 await closeAll(p);
 const net = await p.evaluate(() => {
   const { game, scene, api: m } = window.__game, w = game.world;
-  const city = n => w.cities.find(c => c.name === n);
+  const city = n => w.cities.find(c => c.title.town === n);
   const [liv, man, leeds, shef] = ['Liverpool', 'Manchester', 'Leeds', 'Sheffield'].map(city);
   // a station on the square, or the nearest one it can go on
   const station = c => {
@@ -125,7 +129,7 @@ await clickTile(p, net.mill.x, net.mill.y); // (in focus: named)
 await p.waitForTimeout(400);
 await shot(p, 'steel-mill', { clip: { x: 170, y: 140, width: 620, height: 460 }, max: 620 });
 // a chain: cotton landed at Liverpool for the mills of Lancashire, and a mill's panel
-const cottonMill = await p.evaluate(() => { const w = window.__game.game.world; const i = w.industries.find(i => i.name === 'Oldham Textile Mill') ?? w.industries.find(i => i.type === 'textilemill'); return { x: i.x, y: i.y }; });
+const cottonMill = await p.evaluate(() => { const w = window.__game.game.world; const i = w.industries.find(i => i.type === 'textilemill' && i.title.town === 'Oldham') ?? w.industries.find(i => i.type === 'textilemill'); return { x: i.x, y: i.y }; });
 const port = await p.evaluate(() => { const i = window.__game.game.world.industries.find(i => i.type === 'port'); return { x: i.x, y: i.y }; });
 await centre(p, Math.round((cottonMill.x + port.x) / 2), Math.round((cottonMill.y + port.y) / 2), 1.25);
 await clickTile(p, port.x, port.y); // (in focus: named)
@@ -201,18 +205,19 @@ await p.click('#modal [data-close]');
 await p.evaluate(() => { const { game } = window.__game; window.__game.advance(game, 360 - (game.day % 360) + 2); });
 for (let i = 0; i < 60; i++) { // the news that came: close until the year's report
   await p.waitForTimeout(150);
-  const t = await p.textContent('#modal').catch(() => '');
-  if (/Annual Report/.test(t)) break;
+  if (await p.locator('#modal .masthead .company').count()) break;
   if (await p.locator('#modal:not([hidden]) [data-close]').count()) await p.click('#modal [data-close]');
 }
 await shot(p, 'annual-report', { el: '#modal .sheet', max: 760 });
 await closeAll(p);
 await run(p, 360 * 3);
-for (let i = 0, got = false; i < 200; i++) { // the news that came meanwhile: one front page kept
-  await p.waitForTimeout(80);
-  if (!(await p.locator('#modal:not([hidden]) [data-close]').count())) break;
-  if (!got && /Est\./.test(await p.textContent('#modal .masthead').catch(() => ''))) { await shot(p, 'news', { el: '#modal .sheet', max: 760 }); got = true; }
-  await p.click('#modal [data-close]');
+await closeAll(p); // (the news that came meanwhile)
+if (want('news')) { // one front page, told again: a rival's arrival (the chapter on the news says which)
+  await p.evaluate(() => { const { news } = window.__game.game, item = news.find(each => each.text === 'rival.chartered' && /Western Valleys/.test(each.headline)); news.push(Object.assign(Object.create(Object.getPrototypeOf(item)), item)); });
+  await p.waitForSelector('#modal .headline');
+  await shot(p, 'news', { el: '#modal .sheet', max: 760 });
+  await p.evaluate(() => window.__game.game.news.pop());
+  await closeAll(p);
 }
 await p.click('#news-btn');
 await shot(p, 'news-list', { el: '#modal .sheet', max: 760 });
@@ -266,7 +271,7 @@ await startGame(p, { map: 'gb', vary: 'help' });
 await closeAll(p);
 const ph = await p.evaluate(() => {
   const { game, scene, api: m } = window.__game, w = game.world;
-  const [a, c] = ['Leeds', 'York'].map(n => w.cities.find(x => x.name === n));
+  const [a, c] = ['Leeds', 'York'].map(n => w.cities.find(x => x.title.town === n));
   m.placeStation(game, a.x, a.y);
   scene.redrawStations();
   return { a: { x: a.x, y: a.y }, c: { x: c.x, y: c.y } };

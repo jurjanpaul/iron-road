@@ -3,7 +3,7 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
-import { helpChapters, helpScript } from './scripts/help-bundle.mjs';
+import { HELP, helpChapters, helpScript } from './scripts/help-bundle.mjs';
 import { BUNDLE } from './scripts/bundle-options.mjs';
 import { packagesOf, licencesHTML, ownLicenceHTML } from './scripts/licences.mjs';
 
@@ -26,8 +26,11 @@ cpSync('LICENSE', 'dist/LICENSE'); // (the game's own licence, beside it)
 console.log(`dist: ${icons.length} icon files`);
 
 rmSync('dist/help', { recursive: true, force: true });
-mkdirSync('dist/help', { recursive: true });
-const chapters = helpChapters('help/chapters', { own: ownLicenceHTML(), licences: licencesHTML(packagesOf(res.metafile)) }); // (the credits list what went in)
-writeFileSync('dist/help/content.js', helpScript(chapters));
-cpSync('help/img', 'dist/help/img', { recursive: true });
-console.log(`dist/help: ${chapters.length} chapters, ${readdirSync('help/img').length} pictures`);
+const credits = { own: ownLicenceHTML(), licences: licencesHTML(packagesOf(res.metafile)) }; // (the credits list what went in)
+for (const { tag, dir, out } of HELP) {
+  const chapters = helpChapters(dir, credits);
+  mkdirSync(out, { recursive: true });
+  writeFileSync(`${out}/content.js`, helpScript(chapters));
+  cpSync(`${dir}/img`, `${out}/img`, { recursive: true });
+  console.log(`${out} (${tag}): ${chapters.length} chapters, ${readdirSync(`${dir}/img`).length} pictures`);
+}

@@ -1,0 +1,80 @@
+<h1>Stations</h1>
+
+<p class="lead">Een station verzamelt wat het land eromheen levert (reizigers en post uit plaatsen, kolen uit mijnen, vee van
+boerderijen) en ontvangt wat het afneemt. Waar je stations neerzet, en hoe ver ze reiken, bepaalt wat je
+<a href="#trains">treinen</a> kunnen vervoeren.</p>
+<p>Hieronder: een station bouwen en wat er in het gebied valt, het uitbreiden, het paneel lezen en de lading die op het
+perron wacht, de voorzieningen die het meer laten opbrengen, en hoe het zit met de stations van concurrenten.</p>
+
+<h2 id="building">Een station bouwen</h2>
+<figure>
+  <img src="img/station-site.webp" alt="Station boven een vakje aan de lijn naar York: de omlijning toont de 5 bij 5 vakjes die de halte zou bedienen">
+  <figcaption>Een plek aan de lijn naar York, en het gebied dat een halte daar zou bedienen.</figcaption>
+</figure>
+<p>Kies <b>Station</b> (<kbd>S</kbd>) en ga over de kaart. De omlijning toont welke vakjes een station daar zou bedienen, en
+het paneel somt op wat die elke maand zouden leveren en wat ze zouden afnemen:</p>
+<figure class="small">
+  <img src="img/station-tool.webp" alt="Het paneel bij Station: een nieuw station kost £ 25.000, en zou reizigers en post leveren en reizigers, post en vee afnemen">
+</figure>
+<p>Klik om te bouwen. Een nieuw station is altijd een <b>halte</b> (25.000). Je eerste station mag overal komen en krijgt
+gratis een <a href="#stations/improvements">locomotiefwerkplaats</a>; elk volgend station moet <b>aan je eigen spoor</b>
+liggen, minstens drie vakjes van elk ander station. Een station heet naar de dichtstbijzijnde plaats. Eenmaal gebouwd houdt
+het de richting waarin het is gebouwd, en slopen kan niet.</p>
+
+<h2 id="catchment">Wat een station bereikt</h2>
+<table>
+  <tr><th>Soort</th><th>Bestrijkt</th><th>Kost</th><th>Onderhoud per jaar</th></tr>
+  <tr><td>Halte</td><td>5×5 vakjes</td><td>25.000</td><td>2.000</td></tr>
+  <tr><td>Station</td><td>7×7 vakjes</td><td>50.000 in totaal</td><td>3.000</td></tr>
+  <tr><td>Groot station</td><td>9×9 vakjes</td><td>100.000 in totaal</td><td>4.000</td></tr>
+</table>
+<p>Alles in het gebied van een station telt mee: elk vakje van een plaats levert reizigers en post; elke kolenmijn en
+boerderij haar kolen of vee. Wat een station <b>afneemt</b>, hangt ook af van wat er in het gebied ligt: zie
+<a href="#cargo/supply-demand">wie wat wil hebben</a>. Een trein neemt alleen lading mee die een andere stop op zijn route
+afneemt, en lost die daar: kolen gaan naar een station met een staalfabriek in het gebied.</p>
+<figure>
+  <img src="img/station-map.webp" alt="Het station van Manchester in focus op de kaart, met een omlijning om het gebied rond de stad">
+  <figcaption>Het station van Manchester in focus: de omlijning is het gebied dat het bedient.</figcaption>
+</figure>
+
+<h2 id="upgrading">Uitbreiden</h2>
+<p>Klik met Verkennen op een station om het <a href="#screen/focus">in focus</a> te zetten. In het paneel staat een knop
+<b>Uitbreiden</b>: een halte wordt een station (nog eens 25.000) en een station een groot station (nog eens 50.000), en reikt
+dan telkens verder. Klik je met <b>Station</b> op een van je stations, dan openen dezelfde gegevens in een venster, om het
+daar uit te breiden of voorzieningen te kopen. Ook concurrenten breiden hun drukste haltes uit.</p>
+
+<h2 id="panel">Het paneel van een station</h2>
+<figure class="small">
+  <img src="img/station-panel.webp" alt="Het paneel van het station van Manchester: de soort, de knop Uitbreiden, wat het levert en afneemt, wat op het perron wacht, de treinen die er stoppen, wat het heeft verdiend, en de voorzieningen die te koop zijn">
+</figure>
+<p>Van boven naar beneden: de soort en wanneer het openging; de knop om uit te breiden; wat het <b>levert</b> (in
+wagonladingen per maand) en <b>afneemt</b>; wat er <b>op het perron wacht</b>; de <b>treinen die er stoppen</b>; wat het
+<b>tot nu toe heeft verdiend</b> (de helft van elke opbrengst van wat er is geladen en de helft van wat er is bezorgd); en de
+<a href="#stations/improvements">voorzieningen</a> die je kunt kopen.</p>
+
+<h2 id="waiting">Lading die op het perron wacht</h2>
+<p>Elke maand komt op het perron erbij wat het gebied levert, tot een maximum. Wat niet wordt opgehaald, zoekt langzaam een
+andere weg: elke maand gaat een deel van de wachtende reizigers, post en vracht verloren (reizigers hebben het minste geduld,
+kolen en staal het meeste; voedsel en druiven bederven het snelst van alles). Een <b>postkantoor</b>, <b>hotel</b>,
+<b>veehokken</b>, <b>goederenloods</b> of <b>koelhuis</b> voorkomt dat voor zijn eigen soort lading, en bij de laatste drie is
+er plaats voor twee keer zoveel. Regelmatig treinen laten rijden helpt het best.</p>
+
+<h2 id="improvements">Voorzieningen</h2>
+<table>
+  <tr><th>Voorziening</th><th>Kost</th><th>Wat het doet</th></tr>
+  <tr><td>Locomotiefwerkplaats</td><td>100.000</td><td>Hier worden nieuwe treinen gebouwd; treinen die hier stoppen krijgen onderhoud. Je eerste station krijgt er gratis een.</td></tr>
+  <tr><td>Onderhoudswerkplaats</td><td>25.000</td><td>Treinen die hier stoppen betalen een kwart van hun <a href="#trains/upkeep">onderhoud</a> en slijten minder snel.</td></tr>
+  <tr><td>Rangeerterrein</td><td>50.000</td><td>Treinen laden in de helft van de tijd.</td></tr>
+  <tr><td>Postkantoor</td><td>50.000</td><td>Post die hier wordt bezorgd brengt 25% meer op; post blijft liggen.</td></tr>
+  <tr><td>Stationsrestauratie</td><td>25.000 (2.000 per jaar)</td><td>Reizigers die hier aankomen betalen 10% meer.</td></tr>
+  <tr><td>Hotel</td><td>100.000 (5.000 per jaar)</td><td>Reizigers die hier aankomen betalen 25% meer; wie hier vertrekt, wacht geduldig.</td></tr>
+  <tr><td>Veehokken</td><td>25.000</td><td>Vee loopt niet weg, en er is plaats voor twee keer zoveel.</td></tr>
+  <tr><td>Goederenloods</td><td>25.000</td><td>Vracht blijft liggen (kolen, staal, goederen, textiel, papier, katoen, wol, hout, zout, chemicaliën, aardolie, petroleum, turf, graan, wijn, jenever, salpeter en kunstmest), en er is plaats voor twee keer zoveel.</td></tr>
+  <tr><td>Koelhuis</td><td>25.000</td><td>Voedsel, druiven en bier bederven niet, en er is plaats voor twee keer zoveel. Alleen op kaarten waar die voorkomen.</td></tr>
+</table>
+<div class="example"><b>Voorbeeld</b>Manchester stuurt post door het hele net. Met een postkantoor daar (50.000) brengt elke
+lading post die in Manchester wordt bezorgd een kwart meer op, en post die op een trein wacht, raakt niet meer zoek.</div>
+
+<h2 id="rivals">Stations van concurrenten</h2>
+<p>Stations van <a href="#rivals">concurrenten</a> hebben de kleur van hun maatschappij. Klik erop om te zien van wie ze zijn.
+Leg je spoor tot aan het station van een concurrent, dan begint er een <a href="#rivals/rate-wars">tarievenoorlog</a> om.</p>

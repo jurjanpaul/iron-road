@@ -14,7 +14,7 @@ export const AREAS = {
   // the languages
   'src/lang/language.js': ALL, 'src/lang/index.js': ALL, 'src/lang/en.js': ALL, 'src/lang/nl.js': ['languages', 'dutch', 'dutch-business'], 'src/escape.js': ALL, 'src/titles.js': ALL, 'src/old-saves.js': ['languages', 'save', 'autosave', 'save-file'], 'src/lang/places-nl.js': ['languages'],
   // dialogs and panels
-  'src/ui/help.js': ['help', 'help-search'], 'src/ui/help-search.js': ['help-search'], 'scripts/help-bundle.mjs': ['help'],
+  'src/ui/help.js': ['help', 'help-dutch', 'help-search'], 'src/ui/help-search.js': ['help-dutch', 'help-search'], 'scripts/help-bundle.mjs': ['help', 'help-dutch'],
   'src/ui/common.js': ['dialogs', 'title-phone', 'news', 'books', 'feedback'],
   'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback', 'panel-layout'],
   'src/ui/news.js': ['stop-press', 'news', 'places', 'dialogs', 'europe'],

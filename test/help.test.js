@@ -3,8 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { helpChapters } from '../scripts/help-bundle.mjs';
+import { helpChapters, HELP } from '../scripts/help-bundle.mjs';
+import { LANGUAGES } from '../src/lang/index.js';
+import { textsOf, chapterMark } from './lang/texts.js';
 
+// (the English book; those in the other languages match it: at the end)
 const chapters = helpChapters();
 const ids = new Set(chapters.map(chapter => chapter.id));
 const exists = topic => { const [chapterId, sectionId] = topic.split('/'); const ch = chapters.find(chapter => chapter.id === chapterId); return !!ch && (!sectionId || ch.sections.some(section => section.id === sectionId)); };
@@ -73,3 +76,36 @@ test('known issues: the one there is, and where to report any other', () => {
   assert.doesNotMatch(page, /still being built/);
   assert.match(page, /href="https:\/\/github\.com\/jurjanpaul\/iron-road\/issues"/);
 });
+
+// ---------- the other languages ----------
+test('a Help in every language the game speaks', () => assert.deepEqual(HELP.map(({ tag }) => tag), LANGUAGES.map(({ tag }) => tag)));
+
+// a chapter's marks: its tags, but for what is in words (a picture's description) and its size, in no order (a sentence
+// in another language has its links elsewhere)
+const marks = html => (html.match(/<[^>]+>/g) ?? []).map(tag => tag.replace(/ alt="[^"]*"| (?:width|height)="\d+"/g, '').replace('"../img/', '"img/').replace(/\s+/g, ' ')).toSorted();
+for (const { tag, dir } of HELP.filter(({ tag }) => tag !== 'en')) {
+  const book = helpChapters(dir);
+  test(`${tag}: the same chapters and sections, in the same order, each with the same links, pictures and tables`, () => {
+    assert.deepEqual(book.map(({ id, sections }) => [id, sections.map(section => section.id)]), chapters.map(({ id, sections }) => [id, sections.map(section => section.id)]));
+    book.forEach((chapter, k) => assert.deepEqual(marks(chapter.html), marks(chapters[k].html), chapter.id));
+  });
+  test(`${tag}: the pictures there are of the game in that language; the drawings, without words, are shared`, () => {
+    const own = readdirSync(`${dir}/img`), shared = readdirSync('help/img').filter(file => !own.includes(file));
+    assert.ok(own.length >= 40, `${own.length} of its own`);
+    assert.deepEqual(own.filter(file => !existsSync(`help/img/${file}`)), [], 'as in English');
+    for (const file of shared) assert.match(file, /^(wagon-|works-|app-icon)/, `${file}: with words in it?`);
+    for (const chapter of book) for (const [, path] of chapter.html.matchAll(/<img src="([^"]+)" width="\d+" height="\d+"/g)) assert.ok(existsSync(`${dir}/${path}`), path);
+  });
+  test(`${tag}: no chapter made from English that has changed since`, () => {
+    const from = JSON.parse(readFileSync(new URL(`./lang/${tag}-help-from.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(chapters.filter(({ id }) => from[id] !== chapterMark(id)).map(({ id }) => `help/${id}`), [], `look at these again in ${dir}/chapters, then: npm run translated -- <their names>`);
+  });
+  test(`${tag}: what the game says is quoted as it says it: a button named in bold in English is there by its own name`, () => {
+    const [english, own] = [textsOf(LANGUAGES[0].catalogue), textsOf(LANGUAGES.find(language => language.tag === tag).catalogue)], names = new Map();
+    for (const [key, text] of Object.entries(english)) if (typeof text === 'string' && /^\p{Lu}/u.test(text) && !key.startsWith('goods.')) names.set(text, [...(names.get(text) ?? []), own[key]]);
+    const bold = html => [...html.replace(/&amp;/g, '&').matchAll(/<b>([^<]+)<\/b>/g)].map(match => match[1].replace(/\s+/g, ' '));
+    // (but the chapter on installing: what it names are the buttons of browsers)
+    const missing = chapters.flatMap(({ id, html }, k) => { if (id === 'installing') return []; const there = bold(book[k].html).map(text => text.toLowerCase()); return bold(html).filter(text => names.has(text) && !names.get(text).some(name => there.includes(name.toLowerCase()))).map(text => `${id}: ${text} (${[...new Set(names.get(text))].join(' / ')})`); });
+    assert.deepEqual(missing, []);
+  });
+}
