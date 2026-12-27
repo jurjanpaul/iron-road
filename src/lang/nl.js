@@ -87,7 +87,7 @@ export default {
     annualReport: { headline: 'Jaarverslag over {year}', body: '' },
     newEngine: {
       headline: 'Nu te koop: de {engine}',
-      body: ({ wheels, mph, power, price }) => `${wheels === '2-car' ? 'Een tweedelig treinstel dat' : `Een ${wheels} die`} ${mph} mijl per uur haalt en ${power} wagons op snelheid trekt, verkrijgbaar bij elke locomotiefwerkplaats van je maatschappij voor ${price}.`,
+      body: ({ wheels, mph, power, price }) => `${wheels === '2-car' ? 'Een tweedelig treinstel dat' : `Een ${wheels} die`} ${mph} mijl per uur haalt en ${power} wagons op volle snelheid trekt, verkrijgbaar bij elke locomotiefwerkplaats van je maatschappij voor ${price}.`,
     },
     firstTrain: { headline: 'Eerste trein komt aan in {station}!', body: 'De menigte juicht als de {engine} komt binnenstomen. Opbrengst: {revenue}.' },
     trainStuck: { headline: '{train} kan {station} niet bereiken', body: 'Er is geen doorgaand spoor.' },
@@ -366,7 +366,7 @@ export default {
   },
   engine: {
     railcar: 'tweedelig',
-    figures: '{wheels} · {mph} mijl/u · trekt er {power} op snelheid',
+    figures: '{wheels} · {mph} mijl/u · trekt {power} wagons op volle snelheid',
     label: '{engine}, {wheels}',
     mph: '{mph} mijl/u',
   },
@@ -422,7 +422,7 @@ export default {
     since: 'Anno {year}', backIssues: 'Oude nummers', openReport: 'Open het hele verslag →', whatToDo: 'Wat kun je doen? →', none: 'Nog geen nieuws.',
     showMe: 'Laat zien', later: 'Later', busy: 'Terwijl je bezig was', stopPress: 'Ingelast bericht', paused: 'spel op pauze',
     advert: 'Advertentie', advertMaker: 'Nu verkrijgbaar: een locomotief van het nieuwste type', advertName: 'De {engine}',
-    advertFigures: '{wheels} · {mph} mijl per uur · trekt {power} wagons op snelheid', advertWhere: 'Bij elke locomotiefwerkplaats van je maatschappij.', seeAdvert: 'Bekijk de advertentie',
+    advertFigures: '{wheels} · {mph} mijl per uur · trekt {power} wagons op volle snelheid', advertWhere: 'Bij elke locomotiefwerkplaats van je maatschappij.', seeAdvert: 'Bekijk de advertentie',
   },
   report: {
     kicker: 'Raad van commissarissen', title: 'Jaarverslag {year}',

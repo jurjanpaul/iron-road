@@ -12,7 +12,7 @@ maand. Names: York Oost, York West, York Aansluiting, York Kruising, York Wijksp
 **Track and trains.** Railhead: spoorcursor · Survey (tool): verkennen · Lay Track: spoor leggen · Remove Track: spoor
 opbreken · To survey a route: een tracé uitzetten · Engine: locomotief · Car, wagon: wagon · Passenger car: rijtuig · Mail
 car: postwagon · Buy Train: trein kopen · Refit: trein wijzigen · Retire: buiten dienst stellen · Route, stop: route, stop ·
-Load: lading · Loading at: laadt in · En route to: onderweg naar · Pulls 4 at speed: trekt er 4 op snelheid · Upkeep:
+Load: lading · Loading at: laadt in · En route to: onderweg naar · Pulls 4 at speed: trekt 4 wagons op volle snelheid · Upkeep:
 onderhoud · Rolling stock: rollend materieel · No. 3 Planet: Nr. 3 Planet (engines keep their names) · Priority shipment:
 spoedzending.
 
