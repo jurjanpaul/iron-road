@@ -81,8 +81,8 @@ test('known issues: the one there is, and where to report any other', () => {
 test('a Help in every language the game speaks', () => assert.deepEqual(HELP.map(({ tag }) => tag), LANGUAGES.map(({ tag }) => tag)));
 
 // a chapter's marks: its tags, but for what is in words (a picture's description) and its size, in no order (a sentence
-// in another language has its links elsewhere)
-const marks = html => (html.match(/<[^>]+>/g) ?? []).map(tag => tag.replace(/ alt="[^"]*"| (?:width|height)="\d+"/g, '').replace('"../img/', '"img/').replace(/\s+/g, ' ')).toSorted();
+// in another language has its links elsewhere), nor its plain paragraphs (a long one may be cut in two)
+const marks = html => (html.match(/<[^>]+>/g) ?? []).filter(tag => !/^<\/?p>$/.test(tag)).map(tag => tag.replace(/ alt="[^"]*"| (?:width|height)="\d+"/g, '').replace('"../img/', '"img/').replace(/\s+/g, ' ')).toSorted();
 for (const { tag, dir } of HELP.filter(({ tag }) => tag !== 'en')) {
   const book = helpChapters(dir);
   test(`${tag}: the same chapters and sections, in the same order, each with the same links, pictures and tables`, () => {
@@ -109,3 +109,8 @@ for (const { tag, dir } of HELP.filter(({ tag }) => tag !== 'en')) {
     assert.deepEqual(missing, []);
   });
 }
+
+test('no sign that an iPhone would show as an emoji is typed by the style sheet', () => {
+  const typed = [...readFileSync('src/style.css', 'utf8').matchAll(/content: (["'])(.*?)\1/g)].map(([, , text]) => text).filter(text => /\p{Emoji}/u.test(text.replace(/[\d#*]/g, '')) && !/\\FE0E/.test(text));
+  assert.deepEqual(typed, []);
+});
