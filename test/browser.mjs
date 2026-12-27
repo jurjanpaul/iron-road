@@ -9,8 +9,10 @@ mkdirSync('shots', { recursive: true }); // where scripts put their screenshots
 export const PAGE = 'file://' + resolve(process.env.PAGE ?? 'dist/index.html') + '?test';
 
 // Headless Chrome with software WebGL; `args` adds flags for one script.
-export const launch = (args = []) =>
-  chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...args] });
+export const launch = (args = []) => start(['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...args]);
+const start = args => chromium.launch({ executablePath: '/usr/bin/google-chrome', args });
+// (and one with no graphics card, nor one imitated: no WebGL, no WebGPU)
+export const launchWithoutGpu = () => start(['--disable-gpu', '--disable-software-rasterizer', '--disable-3d-apis']);
 
 // Collects uncaught page errors (and, with { console: true }, console errors) into the returned array.
 export function collectErrors(page, { console: withConsole = false } = {}) {

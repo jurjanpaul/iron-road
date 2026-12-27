@@ -346,6 +346,9 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - Landscape resolution (`bakeScale`, `chunks.js`): phones get a 150 MB budget (mipmaps counted); bigger maps drawn at
   0.75–0.25 and sharpened where zoomed in (`sharpen.js`, at most 12 sharp pieces). Landscape pieces are uploaded and
   their canvases freed; after a lost GPU context they are painted again. No MSAA on phones.
+- Without a graphics card (robots' browsers) PixiJS falls back to the 2D canvas by itself; `landscape.js` then keeps the
+  canvases, as each frame is drawn from them. Never empty a canvas that is still a texture's source there.
+  test/e2e/no-gpu.mjs plays without WebGL and compares the map with one drawn with it.
 - Track in 16×16 blocks (`TRACK_BLOCK`), each redrawn only when it changes; stations only when type, angle,
   improvements or colour change (`scene.redraws()` for tests). Towns from an atlas of square pictures; a town grows
   to at most 20 squares (`CITY_MAX_TILES`).

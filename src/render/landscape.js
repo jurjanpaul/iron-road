@@ -1,11 +1,12 @@
 // The landscape on screen: its pieces (terrain.js), each uploaded to the GPU once and then not kept in memory, as
 // they never change (towns are drawn on top: towns.js). If the GPU loses them (a phone may, when the browser is in
-// the background), they are painted again, one piece at a time, and uploaded again.
-import { Sprite, Texture, CanvasSource } from 'pixi.js';
+// the background), they are painted again, one piece at a time, and uploaded again. Without a graphics card PixiJS draws
+// with the 2D canvas, each frame from the pictures themselves: then they are kept.
+import { Sprite, Texture, CanvasSource, RendererType } from 'pixi.js';
 import { S } from './units.js';
 
 export function createLandscape({ app, terrain, layer }) {
-  const textures = new Map();
+  const textures = new Map(), hasGpu = app.renderer.type !== RendererType.CANVAS;
   const sprites = terrain.chunks.map(chunk => {
     // not garbage collected by PixiJS: it could only upload it again from the picture, which is gone
     const source = new CanvasSource({ resource: chunk.canvas, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode: 'clamp-to-edge', autoGarbageCollect: false });
@@ -20,6 +21,7 @@ export function createLandscape({ app, terrain, layer }) {
 
   // upload a piece's picture now, then let its memory go
   function upload(chunk) {
+    if (!hasGpu) return;
     const source = textures.get(chunk).source;
     app.renderer.texture.initSource(source);
     chunk.canvas.width = chunk.canvas.height = 0;

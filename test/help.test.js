@@ -110,6 +110,10 @@ for (const { tag, dir } of HELP.filter(({ tag }) => tag !== 'en')) {
   });
 }
 
+test('the arrow of the next stop keeps its distance (the space right after a code only ends it)', () => {
+  assert.match(readFileSync('src/style.css', 'utf8'), /content: "▶\\FE0E {2}"/);
+});
+
 test('no sign that an iPhone would show as an emoji is typed by the style sheet', () => {
   const typed = [...readFileSync('src/style.css', 'utf8').matchAll(/content: (["'])(.*?)\1/g)].map(([, , text]) => text).filter(text => /\p{Emoji}/u.test(text.replace(/[\d#*]/g, '')) && !/\\FE0E/.test(text));
   assert.deepEqual(typed, []);
