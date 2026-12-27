@@ -34,7 +34,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
           <div class="engine-line"><button class="engine-pick" data-pick-engine data-opens-list>${esc(loco.name)}<span class="caret">▾</span></button><b class="price">${!existing || dialog.newEngine ? money(loco.price) : ''}</b></div>
           <div class="engine-figs">${figures(loco)}${existing && !dialog.newEngine ? ` · ${age()}` : ''}</div>
           ${dialog.pick?.kind === 'engine' ? engineBox() : ''}</section>
-        <section><h4>${sayHTML('buy.route', { most: MAX_STOPS })}</h4>
+        <section><h4>${sayHTML('buy.route')} <small>${sayHTML('buy.routeNote', { most: MAX_STOPS })}</small></h4>
           ${route.html(loco, { owned: existing ? ownedCars(existing) : null, heading: dialog.plan.indexOf(dialog.next) })}
           ${existing ? nextLine() : ''}
           ${builtAt()}
@@ -68,7 +68,7 @@ export function openTrainDialog({ game, openModal, closeModal, toast, select, se
     const short = cost > 0 && cost > game.cash;
     const ready = dialog.plan.length >= 2 && !planProblem(game, simplifyPlan(dialog.plan)) && (existing || shopFor()) && !short // (no wagons is fine: an engine alone)
       && (!existing || dialog.name.trim()); // (and a refitted train keeps a name)
-    return `<footer><span>${existing ? refitNote() : sayHTML('buy.price', { cost: money(cost), engine: money(loco.price), count: cars, each: money(CAR_PRICE) })}
+    return `<footer><span>${existing ? refitNote() : `${sayHTML('buy.price', { cost: money(cost) })} <small>${sayHTML('buy.priceNote', { engine: money(loco.price), count: cars, each: money(CAR_PRICE) })}</small>`}
           ${short ? `<small class="warn-note">${sayHTML('buy.short', { cash: money(game.cash) })}</small>` : ''}</span>
         <span class="footer-btns"><button class="btn ghost" data-close>${sayHTML('common.close')}</button><button class="btn" data-buy ${ready ? '' : 'disabled'}>${sayHTML(existing ? 'buy.apply' : 'buy.buy')}</button></span></footer>`;
   };

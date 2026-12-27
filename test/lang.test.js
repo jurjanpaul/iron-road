@@ -95,6 +95,10 @@ for (const { tag, catalogue } of LANGUAGES.filter(({ tag }) => tag !== 'en')) {
   });
 }
 
+test('a heading and the note beside it are two texts, each a sentence or a name by itself', () => {
+  for (const { tag, catalogue } of LANGUAGES) assert.deepEqual(Object.entries(textsOf(catalogue)).filter(([, text]) => /<small/.test(sourceOf(text))).map(([key]) => key), [], tag);
+});
+
 test('the towns with a Dutch name are each on a map, by the name the maps have', () => {
   const towns = new Set(['gb', 'us', 'eu', 'nl'].flatMap(map => { const { world } = createGame({ map, vary: 'names' }); return [...world.cities, ...world.industries].map(thing => thing.title.town); }));
   const sources = ['eu', 'nl', 'gb', 'us'].map(map => readFileSync(new URL(`../src/maps/${map}.js`, import.meta.url), 'utf8')).join('\n'); // (some only in some games)

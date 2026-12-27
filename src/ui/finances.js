@@ -58,8 +58,8 @@ export function openFinances({ game, openModal, renderLedger }, tab = 'company')
       <table class="report summary">
         <tr><td>${sayHTML('stocks.cashOf', { company: game.company })}</td><td>${money(game.cash)}</td></tr>
         <tr><td>${sayHTML('stocks.holdings')}</td><td>${money(holdingsValue(game, YOU))}</td></tr>
-        <tr><td>${sayHTML('stocks.bookValue')}</td><td>${money(bookValue(game))}</td></tr>
-        <tr><td>${sayHTML('stocks.marketValue', { shares: inFull(game.stock.shares) })}</td><td>${money(game.stock.price * game.stock.shares)}</td></tr>
+        <tr><td>${sayHTML('stocks.bookValue')} <small>${sayHTML('stocks.bookValueNote')}</small></td><td>${money(bookValue(game))}</td></tr>
+        <tr><td>${sayHTML('stocks.marketValue')} <small>${sayHTML('stocks.marketValueNote', { shares: inFull(game.stock.shares) })}</small></td><td>${money(game.stock.price * game.stock.shares)}</td></tr>
       </table>
       ${shareChartHTML(game, currency(), chartWidth())}
       ${threat.map(([holder, shares]) => `<p class="danger-note">${sayHTML('stocks.danger', { railroad: { html: companyLink(game, +holder, companyName(game, holder)) }, percent: pctOf(game.stock, shares), company: game.company })}</p>`).join('')}
@@ -80,7 +80,7 @@ export function openFinances({ game, openModal, renderLedger }, tab = 'company')
       <table class="report summary">
         <tr><td>${sayHTML('finances.climate')}</td><td>${sayHTML(`climates.${game.economy.state}`)}</td></tr>
         <tr><td>${sayHTML('finances.cash')}</td><td>${money(game.cash)}</td></tr>
-        <tr><td>${sayHTML('finances.bookValue')}</td><td>${money(bookValue(game))}</td></tr>
+        <tr><td>${sayHTML('finances.bookValue')} <small>${sayHTML('finances.bookValueNote')}</small></td><td>${money(bookValue(game))}</td></tr>
         <tr><td>${sayHTML('finances.revenue', { year: game.date.year })}</td><td>${money(game.ledger.revenue)}</td></tr>
         ${game.ledger.other ? `<tr><td>${sayHTML('finances.priority', { year: game.date.year })}</td><td>${money(game.ledger.other)}</td></tr>` : ''}
         ${last ? `<tr><td>${sayHTML('finances.profit', { year: last.year })}</td><td>${money(last.net)}</td></tr>` : ''}
@@ -100,8 +100,8 @@ export function openFinances({ game, openModal, renderLedger }, tab = 'company')
   const stockholdersRow = () => {
     const board = game.board;
     if (!board || board.prices.length < JUDGED_FROM) return '';
-    const about = board.mood < ANGRY ? 'stockholders' : safeFromBoard(game) ? 'stockholdersOutvoted' : 'stockholdersAngry';
-    return `<tr><td>${sayHTML(`finances.${about}`)}</td><td>${sayHTML(`moods.${board.mood}`)}</td></tr>`;
+    const about = board.mood < ANGRY ? 'stockholdersNote' : safeFromBoard(game) ? 'stockholdersOutvoted' : 'stockholdersAngry';
+    return `<tr><td>${sayHTML('finances.stockholders')} <small>${sayHTML(`finances.${about}`)}</small></td><td>${sayHTML(`moods.${board.mood}`)}</td></tr>`;
   };
   // bankruptcy is big and cannot be undone: first say what it means and ask again
   const bankruptHTML = () => {

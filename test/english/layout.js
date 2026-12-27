@@ -1,5 +1,5 @@
 // Runs in the page: the texts that do not fit where they stand, now: cut off (an ellipsis, a hidden overflow), sticking
-// out of their button, cell, dialog or panel, or beyond the screen; and a table's headings that a phone shows in its cells
+// out of their button, cell, dialog or panel, or beyond the screen; a table wider than its page; and a table's headings that a phone shows in its cells
 // (data-label) wider than the cell. Not the name in focus, which is meant to end in …, nor what is being dragged. (Self-contained: it is sent to the page as text.)
 export function misfits(selector) {
   const out = new Set(), HOLDERS = 'button, td, th, .chip, .imp, .pick-pop, .sheet, #side, .clock, #over-banner, #stop-press, #help';
@@ -20,6 +20,10 @@ export function misfits(selector) {
         if (style.overflowX !== 'visible' && at.scrollWidth > at.clientWidth + 1 && right > at.getBoundingClientRect().right + 1) { say('cut off'); break; }
         if (style.position === 'fixed') break;
       }
+    }
+    for (const table of root.querySelectorAll('table')) {
+      const page = table.parentElement.getBoundingClientRect(), style = getComputedStyle(table.parentElement);
+      if (table.checkVisibility() && table.getBoundingClientRect().right > page.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) + 1) out.add(`wider than its page: the table with ${table.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)}`);
     }
     for (const cell of root.querySelectorAll('td[data-label]')) {
       const style = getComputedStyle(cell, '::before');
