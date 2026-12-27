@@ -1701,6 +1701,9 @@ Since the bankruptcy, no new track until every bond is repaid and there is cash 
 Great Britain
 Game
 March 1829
+[aria-label] Language
+English
+Nederlands
 Company
 [value] Trial & Error Railway
 Save game
@@ -1709,14 +1712,13 @@ No saved games yet.
 Import a saved game…
 New game…
 Close
-[aria-label] Language
-English
-·
-Nederlands
 ## Game: saved
 Great Britain
 Game
 March 1829
+[aria-label] Language
+English
+Nederlands
 Company
 [value] Trial & Error Railway
 Save game
@@ -1731,10 +1733,6 @@ Delete
 Import a saved game…
 New game…
 Close
-[aria-label] Language
-English
-·
-Nederlands
 Saved: Trial & Error Railway, March 1829
 ## Game: a file that is no saved game
 Could not import that file: That is not a Magnate of the Iron Road save file

@@ -29,7 +29,7 @@ committing. Not covered: the Help's pages, a railroad's order to link two towns 
 there is no room (operate.js).
 
 **Languages** (src/lang; the seven steps of the plan are done: the game and its Help are in English and Dutch). The player
-chooses on the title screen or at the foot of the Game menu (src/page-language.js), and the address keeps the choice
+chooses at the top right of the title screen or the Game menu (src/page-language.js), and the address keeps the choice
 (`?lang=nl`; English: the plain address). In a game nothing is loaded or drawn anew: `sayAgain` (ui.js) says the furniture, the
 ticker, the panel and the names on the map again; all else is said whenever it is shown. A new text that stays on screen
 belongs in `sayAgain`; test/e2e/language-choice.mjs compares the screen after a change with a page opened in that

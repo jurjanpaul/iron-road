@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
-import { PAGE, launch, ready, collectErrors, clickTile } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, clickTile, startGame } from '../browser.mjs';
 import { readScreen } from '../english/recorder.js';
 
 const browser = await launch();
 const COMPUTER = { viewport: { width: 1200, height: 800 } }, PHONE = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
-const TO = tag => `#modal .languages a[hreflang="${tag}"]`;
+const TO = tag => `#modal .languages [data-language="${tag}"]`, chosen = page => page.$$eval('#modal .languages input', radios => radios.filter(radio => radio.checked).map(radio => radio.value));
 async function open(address = PAGE, device = COMPUTER) {
   const page = await (await browser.newContext({ ...device, locale: 'en-US', timezoneId: 'UTC' })).newPage();
   page.errors = collectErrors(page);
@@ -28,12 +28,11 @@ const itself = page => page.evaluate(() => ({
 // ---------- the title screen ----------
 for (const device of [COMPUTER, PHONE]) {
   const page = await open(PAGE, device), before = await read(page), was = await itself(page);
-  // in sight at once; the language spoken marked, the other one a link that can be followed too (a new tab, a search engine)
+  // in sight at once; a choice of one, as the maps are: radio buttons, the language spoken chosen
   const box = await page.locator(TO('nl')).boundingBox();
   assert.ok(box.y >= 0 && box.y + box.height < device.viewport.height / 3, 'at the top');
   if (device === PHONE) assert.ok(box.height >= 40 && box.width >= 40, `big enough to tap: ${box.width}×${box.height}`);
-  assert.equal(await page.getAttribute(TO('en'), 'aria-current'), 'true'); assert.equal(await page.getAttribute(TO('nl'), 'aria-current'), null);
-  assert.match(await page.getAttribute(TO('nl'), 'href'), /\?test=?&lang=nl$/); assert.doesNotMatch(await page.getAttribute(TO('en'), 'href'), /lang/);
+  assert.equal(await page.locator('#modal .languages input[type=radio][name=language]').count(), 2); assert.deepEqual(await chosen(page), ['en']);
   await page.waitForTimeout(500);
   await page.screenshot({ path: `shots/language-choice-title${device === PHONE ? '-phone' : ''}.png` });
 
@@ -41,7 +40,7 @@ for (const device of [COMPUTER, PHONE]) {
   await page.click('[data-map="nl"]'); await page.fill('#company', 'Zelf & Zoon');
   await page.click(TO('nl'));
   assert.ok(await page.isChecked('[data-map="nl"] input')); assert.equal(await page.inputValue('#company'), 'Zelf & Zoon');
-  assert.equal(await page.textContent('[data-begin]'), 'Begin'); assert.equal(await page.getAttribute(TO('nl'), 'aria-current'), 'true');
+  assert.equal(await page.textContent('[data-begin]'), 'Begin'); assert.deepEqual(await chosen(page), ['nl']);
   const now = await itself(page);
   assert.deepEqual(now, { search: now.search, lang: 'nl', title: 'Magnaat van de IJzeren Weg (Magnate of the Iron Road)', manifest: 'site.nl.webmanifest', short: 'IJzeren Weg' });
   assert.match(now.search, /^\?test=?&lang=nl$/);
@@ -61,6 +60,13 @@ for (const device of [COMPUTER, PHONE]) {
   assert.deepEqual({ ...await itself(page), search: 0 }, { ...was, search: 0 }); assert.doesNotMatch((await itself(page)).search, /lang/);
   assert.deepEqual([page.errors, dutch.errors], [[], []]);
   await page.context().close(); await dutch.context().close();
+}
+// by keyboard too: the arrows go from one to the other, and the choice keeps the focus
+{
+  const page = await open();
+  await page.focus('#modal .languages input:checked');
+  for (const tag of ['nl', 'en', 'nl']) { await page.keyboard.press('ArrowRight'); assert.deepEqual(await chosen(page), [tag]); assert.equal(await page.evaluate(() => document.activeElement.value), tag); }
+  await page.context().close();
 }
 // a name only suggested: another for Europe, where it follows the language; the others stay
 {
@@ -97,6 +103,23 @@ const state = page => page.evaluate(() => {
   const { game, scene } = window.__game, seen = new Set();
   return JSON.stringify({ game, view: { x: scene.view.x, y: scene.view.y, z: scene.view.z } }, (key, value) => { if (key === 'routeCache') return; if (value && typeof value === 'object') { if (seen.has(value)) return '…'; seen.add(value); } return value instanceof Set || value instanceof Map ? [...value] : value; });
 });
+// where it is in the Game dialog: at the top right, as on the title screen, on one line with the ? and the × and clear of them
+async function placed(page) {
+  const at = await page.evaluate(() => Object.fromEntries(Object.entries({ sheet: '#modal .sheet', choice: '#modal .languages', help: '#modal .help-x', head: '#modal .masthead h1' }).map(([name, selector]) => [name, document.querySelector(selector).getBoundingClientRect().toJSON()])));
+  assert.ok(at.choice.left >= at.sheet.left + 8 && at.choice.right <= at.help.left + 1 && at.choice.right > at.help.left - 20, `beside the ?: ${JSON.stringify(at)}`);
+  assert.ok(Math.abs((at.choice.top + at.choice.bottom - at.help.top - at.help.bottom) / 2) < 2 && at.choice.bottom <= at.head.top + 6, `on its line, over the heading: ${JSON.stringify(at)}`);
+}
+for (const width of [375, 320]) {
+  const small = await open(PAGE, { ...PHONE, viewport: { width, height: 667 } });
+  await startGame(small);
+  for (const tag of ['nl', 'en']) {
+    await small.evaluate(() => { if (document.getElementById('modal').hidden) document.getElementById('game-btn').click(); });
+    await small.waitForTimeout(450); await placed(small);
+    if (width === 375 && tag === 'en') await small.screenshot({ path: 'shots/language-choice-game-phone.png' });
+    await small.tap(TO(tag));
+  }
+  await small.context().close();
+}
 const page = await open(), dutch = await open(`${PAGE}&lang=nl`);
 await play(page); await play(dutch);
 assert.ok((await onMap(page)).includes('London')); assert.ok((await onMap(dutch)).includes('Londen'));
@@ -104,7 +127,7 @@ for (const p of [page, dutch]) { await clickTile(p, await p.evaluate(() => { con
 const canvas = await page.evaluateHandle(() => document.querySelector('#stage canvas')), before = await state(page);
 for (const p of [page, dutch]) { await p.click('#game-btn'); await p.waitForSelector(TO('nl')); }
 await page.fill('#modal #company', 'Eigen Naam'); await dutch.fill('#modal #company', 'Eigen Naam');
-await page.waitForTimeout(500); await page.screenshot({ path: 'shots/language-choice-game.png' });
+await page.waitForTimeout(500); await placed(page); await page.screenshot({ path: 'shots/language-choice-game.png' });
 await page.click(TO('nl'));
 await page.waitForTimeout(700); await page.screenshot({ path: 'shots/language-choice-game-nl.png' });
 assert.match((await itself(page)).search, /lang=nl/);
@@ -129,7 +152,7 @@ await page.click('#game-btn'); await page.click(TO('en')); await page.click('#mo
 assert.ok((await onMap(page)).includes('London') && !(await onMap(page)).includes('Londen')); assert.equal(await page.textContent('#game-btn'), 'Game');
 // a new game from there: the title screen in the language chosen last
 await page.click('#game-btn'); await page.click(TO('nl')); await page.click('#modal [data-new]'); await page.waitForSelector('.intro');
-assert.equal(await page.getAttribute(TO('nl'), 'aria-current'), 'true'); assert.match((await read(page)).join(' '), /Groot-Brittannië/);
+assert.deepEqual(await chosen(page), ['nl']); assert.match((await read(page)).join(' '), /Groot-Brittannië/);
 assert.deepEqual([page.errors, dutch.errors], [[], []]);
 await page.context().close(); await dutch.context().close();
 
@@ -154,11 +177,11 @@ for (const [name, frame] of [
   if (name === 'no address') await outer.evaluate(async site => { document.querySelector('iframe').srcdoc = (await (await fetch(site)).text()).replace('<head>', `<head><base href="${site}">`); }, site);
   const inner = outer.frameLocator('iframe');
   await inner.locator('[data-begin]').waitFor();
-  await inner.locator('.languages a[hreflang="nl"]').click();
+  await inner.locator('.languages [data-language="nl"]').click();
   assert.match(await inner.locator('.game-title').getAttribute('aria-label'), /Magnaat/, name);
   await inner.locator('.title-help').click();
   assert.match(await inner.locator('#help h1').textContent(), /Magnaat/, `${name}: the Help too`); await inner.locator('[data-help-close]').click();
-  await inner.locator('.languages a[hreflang="en"]').click();
+  await inner.locator('.languages [data-language="en"]').click();
   assert.match(await inner.locator('.game-title').getAttribute('aria-label'), /Magnate/, name);
   assert.deepEqual(errors, [], name);
   await outer.close();

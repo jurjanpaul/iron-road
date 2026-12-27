@@ -1,7 +1,6 @@
 ## the title screen
 [aria-label] Language
 English
-·
 Nederlands
 [aria-label] Opening day on the line: a railroad magnate in a top hat laughs at us, a carnation in his buttonhole, one hand on his lapel and the other holding up two fat bundles of bank notes, in front of his steam train, flags on its engine and smoke rising from its chimney; townspeople cheer at the fence with their dog, in a valley in the morning with a town on one hill and a windmill on the other
 FIRST CLASS

@@ -898,6 +898,9 @@ The help could not be loaded. It is kept beside the game and needs the connectio
 Great Britain
 Game
 January 1828
+[aria-label] Language
+English
+Nederlands
 Company
 [value] Trial & Error Railway
 (off) Save game
@@ -905,14 +908,9 @@ Saved games
 Saving isn’t available in this browser.
 New game…
 Close
-[aria-label] Language
-English
-·
-Nederlands
 ## the title screen, on a phone
 [aria-label] Language
 English
-·
 Nederlands
 [aria-label] Opening day on the line: a railroad magnate in a top hat laughs at us, a carnation in his buttonhole, one hand on his lapel and the other holding up two fat bundles of bank notes, in front of his steam train, flags on its engine and smoke rising from its chimney; townspeople cheer at the fence with their dog, in a valley in the morning with a town on one hill and a windmill on the other
 FIRST CLASS

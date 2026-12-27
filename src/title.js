@@ -59,7 +59,7 @@ export function showTitle({ map = 'gb', company, onBegin, onLoad }) {
       if (!choice.company) company.value = suggested[choice.map];
     }));
     // another language: the same screen again, the choices kept (but for a suggested name that follows the language)
-    wireLanguages(sheet, () => { suggested.eu = suggestCompany('eu'); render(); modal.querySelector('.languages [aria-current]').focus(); });
+    wireLanguages(sheet, () => { suggested.eu = suggestCompany('eu'); render(); });
     sheet.querySelector('[data-help-here]').onclick = () => openHelp('introduction');
     sheet.querySelector('[data-begin]').onclick = () => {
       close();
