@@ -1,6 +1,6 @@
 // Stations: placing, naming, upgrading and improving them; what waits there and what it pays when delivered; who
 // may call; what each has earned (mainStation); what mills make of what is delivered (coal into steel...).
-import { catchment, revenueFor, INDUSTRY, isMill, yieldsOf, usesOf } from './economy.js';
+import { catchment, fareIn, INDUSTRY, isMill, yieldsOf, usesOf } from './economy.js';
 import { hasTrack } from './track.js';
 import { stationAngle } from './trackshape.js';
 import { isWater, NO_OWNER, YOU } from './world.js';
@@ -71,7 +71,7 @@ export function deliveryRevenue(game, station, load) {
   const from = game.stations[load.from];
   const dist = distance(from, station);
   const bonus = station.improvements.reduce((sum, id) => sum + (IMPROVEMENTS[id].bonus?.[load.type] ?? 0), 0);
-  return Math.round((revenueFor(load.type, dist, game.day - load.loadedDay, game.date.year + game.date.month / 12, game.startYear) * (1 + bonus)) / 10) * 10;
+  return Math.round((fareIn(game, load.type, dist, game.day - load.loadedDay) * (1 + bonus)) / 10) * 10;
 }
 
 // Credit the towns and industries around a station for traffic, so they can grow.

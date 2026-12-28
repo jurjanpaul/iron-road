@@ -69,7 +69,8 @@ test('a European game is paid 1900 rates in 1900, not 1830 rates fallen for seve
     game.day = 10;
     return deliveryRevenue(game, game.stations[1], { type: 'mail', from: 0, loadedDay: 0 });
   };
-  assert.equal(pay('eu'), pay('us'));
+  // (at Europe's own fare level: seven tenths, as its first engines carry so much more than those of 1830)
+  assert.ok(Math.abs(pay('eu') / pay('us') - SCENARIOS.eu.fares) < 0.01, `${pay('eu')} in Europe, ${pay('us')} in America`);
 });
 
 test('a saved European game comes back in its own era', async () => {
@@ -109,9 +110,11 @@ test('elsewhere speed stays in proportion to mph', () => {
   assert.equal(flat('gb', 'stirling'), 55 / 25);
 });
 
-test("Europe's calendar runs at a third of the pace, so its trains can be watched", () => {
-  assert.deepEqual([0, 1, 2].map(speed => daysPerSecond(SCENARIOS.us, speed)), [0, 3, 7]);
-  assert.deepEqual([0, 1, 2].map(speed => daysPerSecond(SCENARIOS.gb, speed)), [0, 3, 7]);
+test('the calendar: two days a second at Play (a year in three minutes), seven at Fast', () => {
+  for (const map of ['us', 'gb', 'nl']) assert.deepEqual([0, 1, 2].map(speed => daysPerSecond(SCENARIOS[map], speed)), [0, 2, 7], map);
+});
+
+test("Europe's calendar runs at its own, slower pace, so its trains can be watched", () => {
   assert.deepEqual([0, 1, 2].map(speed => Math.round(daysPerSecond(SCENARIOS.eu, speed) * 1000) / 1000), [0, 1, 2.333]);
   // on screen at Play: an S 3 about half a square a second at most, a TGV under 2
   assert.ok(flat('eu', 's3') * daysPerSecond(SCENARIOS.eu, 1) < 1.2);

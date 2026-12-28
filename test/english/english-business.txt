@@ -7,9 +7,9 @@ Upgrade to Station · £25,000
 reaches 7×7
 Supplies (carloads / month)
 Passengers
-5.9
+2.0
 Mail
-3.2
+1.1
 Accepts
 Cotton
 Wool
@@ -23,7 +23,7 @@ Waiting on the platform
 Passengers
 2
 Mail
-2
+1
 Trains calling
 None — buy a train to serve this station.
 Earned so far
@@ -66,9 +66,9 @@ Not enough cash
 reaches 7×7
 Supplies (carloads / month)
 Passengers
-5.9
+2.0
 Mail
-3.2
+1.1
 Accepts
 Cotton
 Wool
@@ -82,7 +82,7 @@ Waiting on the platform
 Passengers
 2
 Mail
-2
+1
 Trains calling
 None — buy a train to serve this station.
 Earned so far
@@ -139,9 +139,9 @@ Supplies (carloads / month)
 Coal
 2.5
 Passengers
-9.2
+2.9
 Mail
-5.0
+1.6
 Textiles
 4.0
 Accepts
@@ -157,7 +157,7 @@ Waiting on the platform
 Passengers
 2
 Mail
-2
+1
 Trains calling
 None — buy a train to serve this station.
 Earned so far
@@ -201,9 +201,9 @@ Supplies (carloads / month)
 Coal
 5.0
 Passengers
-9.9
+3.5
 Mail
-5.4
+1.9
 Salt
 2.5
 Textiles
@@ -221,7 +221,7 @@ Waiting on the platform
 Passengers
 2
 Mail
-2
+1
 Trains calling
 None — buy a train to serve this station.
 Earned so far
@@ -263,9 +263,9 @@ Supplies (carloads / month)
 Coal
 5.0
 Passengers
-9.9
+3.5
 Mail
-5.4
+1.9
 Salt
 2.5
 Textiles
@@ -327,9 +327,9 @@ Supplies (carloads / month)
 Salt
 0.5
 Passengers
-6.6
+2.2
 Mail
-3.6
+1.2
 Livestock
 2.0
 Chemicals
@@ -535,9 +535,9 @@ Upgrade to Station · £25,000
 reaches 7×7
 Supplies (carloads / month)
 Passengers
-7.3
+2.4
 Mail
-4.0
+1.3
 Accepts
 Cotton
 Wool
@@ -551,7 +551,7 @@ Waiting on the platform
 Passengers
 2
 Mail
-2
+1
 Trains calling
 None — buy a train to serve this station.
 Earned so far
@@ -629,7 +629,7 @@ Est. 1828
 The Railway Times
 January 1828
 Priority shipment: Mail for Leeds
-A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £100,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £10,000; the fee falls every month, and at £5,000 the shipment is cancelled.
 Show me
 Close
 ## a priority shipment waiting
@@ -638,14 +638,14 @@ Terminal
 Manchester
 Terminal · opened January 1828
 Priority shipment waiting
-Mail for Leeds · £100,000 if delivered now. Any train with a mail car calling here picks it up.
+Mail for Leeds · £10,000 if delivered now. Any train with a mail car calling here picks it up.
 Supplies (carloads / month)
 Coal
 5.0
 Passengers
-9.9
+3.5
 Mail
-5.4
+1.9
 Salt
 2.5
 Textiles
@@ -704,12 +704,12 @@ Depot · opened January 1828
 Upgrade to Station · £25,000
 reaches 7×7
 Priority shipment wanted here
-Mail from Manchester · £100,000 if delivered now
+Mail from Manchester · £10,000 if delivered now
 Supplies (carloads / month)
 Passengers
-7.3
+2.4
 Mail
-4.0
+1.3
 Accepts
 Cotton
 Wool
@@ -723,7 +723,7 @@ Waiting on the platform
 Passengers
 2
 Mail
-2
+1
 Trains calling
 None — buy a train to serve this station.
 Earned so far
@@ -783,7 +783,7 @@ Change route & cars
 0 yrs
 Upkeep in red: last year this train cost more to keep than it earned.
 Priority shipment
-Mail from Manchester to Leeds: £100,000 if delivered now · on board No. 1 Locomotion No. 1
+Mail from Manchester to Leeds: £10,000 if delivered now · on board No. 1 Locomotion No. 1
 Close
 ## a train with the priority shipment
 [title] Show details
@@ -793,7 +793,7 @@ Liverpool → Manchester
 0-4-0 Locomotion No. 1 · 15 mph
 Change route & cars
 Carrying the priority shipment
-Mail for Leeds · £100,000 if delivered now
+Mail for Leeds · £10,000 if delivered now
 Route
 Liverpool
 Manchester
@@ -1010,9 +1010,9 @@ Depot of
 Northern Counties Union · opened January 1828
 Supplies (carloads / month)
 Passengers
-4.0
+1.5
 Mail
-2.2
+0.8
 Accepts
 Passengers
 Mail
@@ -1033,9 +1033,9 @@ Trial & Error Railway 12
 Each month, station size, improvements and loads handled at each side’s station score points; the challenger’s trains may call here and their loads count too. If the challenger wins, this station passes to it. The loser’s line into this station is torn up.
 Supplies (carloads / month)
 Passengers
-4.0
+1.5
 Mail
-2.2
+0.8
 Accepts
 Passengers
 Mail
@@ -1052,9 +1052,9 @@ Depot of
 Northern Counties Union · opened January 1828
 Supplies (carloads / month)
 Passengers
-4.0
+1.5
 Mail
-2.2
+0.8
 Accepts
 Passengers
 Mail
@@ -1074,10 +1074,10 @@ Stock market
 Trial & Error Railway’s cash
 £3,000,000
 Stock it holds in other railroads, if sold now
-£687,821
+£688,092
 Book value
 what it owns less what it owes
-£3,494,221
+£3,494,492
 Market value
 all 100,000 shares at today’s price
 £2,563,746
@@ -1097,7 +1097,7 @@ Western
 February 1828
 Trial & Error Railway £2,566,171
 Northern Counties Union £1,075,101
-Western Valleys Railway £1,017,567
+Western Valleys Railway £1,022,668
 Northern Counties Union holds 30% of Trial & Error Railway. Above 50% it takes you over.
 Railroad
 Share
@@ -1111,16 +1111,16 @@ Northern Counties Union
 President: Sir Edmund Marlow
 you 20% · treasury 30% · Western Valleys Railway 50% · public 0%
 £11▼
-(off) Buy £118,009
-Sell £96,553
-Tender for its treasury’s 30% · £643,685
-Tender for Western Valleys Railway’s 50% · £1,072,809
+(off) Buy £118,116
+Sell £96,641
+Tender for its treasury’s 30% · £644,271
+Tender for Western Valleys Railway’s 50% · £1,073,785
 Western Valleys Railway
 President: Thaddeus Grey
 you 60% · Northern Counties Union 10% · public 30%
 £10▲
-Buy £112,201
-Sell £91,801
+Buy £112,224
+Sell £91,819
 Operate
 Take over
 Your railroad buys and sells stock with its own cash, in blocks of 10,000, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.
@@ -1131,13 +1131,13 @@ Operate
 March 1828
 You control Western Valleys Railway. It acts only on your orders: it builds when told to and issues no new bonds.
 Its cash
-£2,842,456
+£2,842,602
 Its bonds
 £1,000,000
 Its stations
 2
 Its profit, last 12 months
-−£6,344
+−£6,198
 Treasury
 Take £100,000
 Take £250,000
@@ -1161,13 +1161,13 @@ Operate
 March 1828
 You control Western Valleys Railway. It acts only on your orders: it builds when told to and issues no new bonds.
 Its cash
-£2,842,456
+£2,842,602
 Its bonds
 £1,000,000
 Its stations
 2
 Its profit, last 12 months
-−£6,344
+−£6,198
 Treasury
 Take £100,000
 Take £250,000
@@ -1236,7 +1236,7 @@ Its stations
 Its track
 45 squares
 Stock it holds in other railroads: 50% of Northern Counties Union, if sold now
-£445,658
+£446,062
 Its trains ran unseen and do not come with it: run your own on its lines. Its rate wars with you end; those with other railroads become yours. The rest of its stock stays with its holders.
 Take over Western Valleys Railway
 Cancel
@@ -1250,10 +1250,10 @@ Stock market
 Trial & Error Railway’s cash
 £3,000,000
 Stock it holds in other railroads, if sold now
-£498,577
+£498,676
 Book value
 what it owns less what it owes
-£3,304,977
+£3,305,076
 Market value
 all 100,000 shares at today’s price
 £2,563,746
@@ -1273,7 +1273,7 @@ Western
 February 1828
 Trial & Error Railway £2,566,171
 Northern Counties Union £1,075,101
-Western Valleys Railway £1,017,567
+Western Valleys Railway £1,022,668
 Railroad
 Share
 Trial & Error Railway
@@ -1288,14 +1288,14 @@ Northern Counties Union
 President: Sir Edmund Marlow
 treasury 30% · public 70%
 £11▼
-Buy £118,009
-(off) Sell £96,553
+Buy £118,116
+(off) Sell £96,641
 Western Valleys Railway
 President: Thaddeus Grey
 you 60% · public 40%
 £10▲
-Buy £112,201
-Sell £91,801
+Buy £112,224
+Sell £91,819
 Operate
 Take over
 Your railroad buys and sells stock with its own cash, in blocks of 10,000, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.
@@ -1343,7 +1343,7 @@ Western †
 February 1828
 Trial & Error Railway £2,566,171
 Northern Counties Union £1,075,101
-Western Valleys Railway £1,017,567
+Western Valleys Railway £1,022,668
 Railroad
 Share
 Trial & Error Railway
@@ -1357,8 +1357,8 @@ Northern Counties Union
 President: Sir Edmund Marlow
 treasury 30% · public 70%
 £11▼
-Buy £118,009
-(off) Sell £96,553
+Buy £118,116
+(off) Sell £96,641
 Your railroad buys and sells stock with its own cash, in blocks of 10,000, through a broker who buys 10% above the quoted price and sells 10% below it: its own (treasury stock) or other railroads’. Prices follow each railroad’s book value and profits, and the economic climate. Once the public holds none of a railroad’s stock, the rest can only be had by a tender offer: all of one holder’s shares at twice the market price. Hold over half of a rival to operate it at arm’s length or to take it over; if a rival gets over half of yours, it takes you over.
 Close the books
 ## the stock market, one dissolved
@@ -1393,7 +1393,7 @@ Western †
 February 1828
 Trial & Error Railway £2,566,171
 Northern Counties Union £1,075,101
-Western Valleys Railway £1,017,567
+Western Valleys Railway £1,022,668
 Railroad
 Share
 Trial & Error Railway
@@ -1439,7 +1439,7 @@ Annual Report for 1828
 Open the full report →
 October 1828
 Priority shipment: Passengers for Cardiff Crossing
-A consignment of passengers waits at Leeds, to be rushed to Cardiff Crossing. Any train of yours with a passenger car that calls at Leeds picks it up. Delivered now it pays £317,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+A consignment of passengers waits at Leeds, to be rushed to Cardiff Crossing. Any train of yours with a passenger car that calls at Leeds picks it up. Delivered now it pays £50,000; the fee falls every month, and at £5,000 the shipment is cancelled.
 March 1828
 Northern Counties Union dissolved
 After years of a falling share price, Sir Edmund Marlow’s railroad has folded. Its track and stations are gone, and its stock is worthless.
@@ -1456,7 +1456,7 @@ Rate war in Bristol!
 Trial & Error Railway has built into Northern Counties Union’s Bristol. In a year the better-served railroad takes it; the loser’s track around it is torn up.
 January 1828
 Priority shipment: Mail for Leeds
-A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £100,000; the fee falls every month, and at £20,000 the shipment is cancelled.
+A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £10,000; the fee falls every month, and at £5,000 the shipment is cancelled.
 Close
 ## an annual report, from the back issues
 Board of Directors

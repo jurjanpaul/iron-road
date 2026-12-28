@@ -2,7 +2,8 @@
 // another. Any train of yours with a car for that cargo that calls there picks it up (every one, not just the first),
 // and leaves it at each station it calls at on the way ("stocks" it), where other such trains pick it up too. The
 // first train to bring it to the destination is paid the fee of that moment, as other income. The fee falls month by
-// month; at 20,000 the shipment is cancelled.
+// month; at 5,000 the shipment is cancelled. The fee is by the square (1,000 a square, between 10,000 and 50,000):
+// worth a detour, not a fortune.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld } from '../src/world.js';
@@ -43,14 +44,28 @@ test('the further it goes, the bigger the fee', () => {
   assert.ok(far > near, `${far} > ${near}`);
 });
 
-test('the fee falls every month, and at 20,000 the shipment is cancelled', () => {
+test('the fee is by the square, the same on every map: 1,000 a square, at least 10,000 and at most 50,000', () => {
+  const game = line(); // stations at x = 3, 33 and 64
+  assert.deepEqual([MIN_START_FEE, MAX_START_FEE], [10000, 50000]);
+  assert.equal(offerPriority(game, { cargo: 'mail', from: 0, to: 1 }).fee, 30000, '30 squares');
+  game.priority = null;
+  assert.equal(offerPriority(game, { cargo: 'mail', from: 0, to: 2 }).fee, 50000, '61 squares: the most');
+  game.priority = null;
+  game.stations[1].x = 8; // (5 squares from the first)
+  assert.equal(offerPriority(game, { cargo: 'mail', from: 0, to: 1 }).fee, 10000, 'the least');
+  game.stations[1].x = 33; game.priority = null;
+  // the map's scale (kilometres a square) does not come into it
+  for (const region of ['nl', 'us']) { game.world.region = region; assert.equal(offerPriority(game, { cargo: 'mail', from: 0, to: 1 }).fee, 30000, region); game.priority = null; }
+});
+
+test('the fee falls every month, and at 5,000 the shipment is cancelled', () => {
   const game = line();
   const priority = offerPriority(game, { cargo: 'mail', from: 0, to: 2 });
   const start = priority.fee;
   advance(game, 30);
   assert.equal(Math.round(game.priority.fee), Math.round(start * (1 - PRIORITY_DECLINE)), 'a month on: less');
-  assert.equal(PRIORITY_MIN_FEE, 20000);
-  game.priority.fee = 20500;
+  assert.equal(PRIORITY_MIN_FEE, 5000);
+  game.priority.fee = 5100;
   advance(game, 30);
   assert.equal(game.priority, null, 'cancelled');
   assert.ok(game.news.some(item => /cancelled/.test(item.headline)));

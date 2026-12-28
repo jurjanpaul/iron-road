@@ -51,13 +51,15 @@ export const LOCOS_EU = [
 ];
 
 // (their names and descriptions: src/lang, maps)
+// fares: the map's own fare level (economy.js revenueFor). The Dutch and European maps begin with engines that carry
+// far more in a year than the first American and British ones, so a load pays seven tenths there.
 export const SCENARIOS = {
   us: { id: 'us', currency: '$', gazette: 'The Railway Gazette', locos: LOCOS, startYear: 1830 },
   gb: { id: 'gb', currency: '£', gazette: 'The Railway Times', locos: LOCOS_GB, startYear: 1828 }, // (as in the original),
   eu: { id: 'eu', currency: '£', gazette: 'The Continental Railway Journal', locos: LOCOS_EU, startYear: 1900,
-    clock: 1 / 3, mphFrom: 56, trainPace: 0.5 }, // a calendar at a third of the pace, and speeds compressed (see trainSpeed)
+    speeds: [0, 1, 7 / 3], mphFrom: 56, trainPace: 0.5, fares: 0.7 }, // a slower calendar (a day a second at Play), and speeds compressed (see trainSpeed)
   // (the first Dutch engines, De Arend and Snelheid of 1839, were British-built Patentees: the British roster, from the Planet on)
-  nl: { id: 'nl', currency: 'ƒ', gazette: 'De Spoorweg-Courant', locos: LOCOS_GB.filter(loco => loco.id !== 'locomotion'), startYear: 1839 },
+  nl: { id: 'nl', currency: 'ƒ', gazette: 'De Spoorweg-Courant', locos: LOCOS_GB.filter(loco => loco.id !== 'locomotion'), startYear: 1839, fares: 0.7 },
 };
 
 export const CAR_PRICE = 5000; // each car, as in the original
@@ -91,11 +93,11 @@ export const gradeFactor = terrain => GRADE_FACTOR[terrain] ?? 1;
 
 export const DEFAULT_COMPANY = { us: 'Atlantic & Western Railroad', gb: 'Albion & Northern Railway' };
 
-// Game days per real second at each speed (pause, play, fast); Europe's calendar runs at its own pace
-// (scenario.clock), so its trains can be watched.
-const SPEEDS = [0, 3, 7];
+// Game days per real second at each speed (pause, play, fast): at Play a year takes three minutes, at Fast under
+// one. Europe's calendar runs at its own, slower pace (scenario.speeds), so its trains can be watched.
+const SPEEDS = [0, 2, 7];
 export const GAME_SPEEDS = SPEEDS.length;
-export const daysPerSecond = (scenario, i) => SPEEDS[i] * (scenario?.clock ?? 1);
+export const daysPerSecond = (scenario, i) => (scenario?.speeds ?? SPEEDS)[i];
 
 // The stock market: stock is traded in blocks; as in the original, the broker buys 10% above the quoted price and
 // sells 10% below it.

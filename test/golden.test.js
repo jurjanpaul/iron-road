@@ -9,8 +9,10 @@ import { findBuildPath } from '../src/track.js';
 import { sayDate } from '../src/lang/index.js';
 
 const EXPECTED = {
-  'snap-a': 'ab706071b1c42d75', // the generated test map (a diagonal step timed at exactly √2; a lost rate war leaves the loser only its shortest ways there; an annual report's news names its year, a city's growth and a delivery are front-page news; each stock's highest price in the year kept, for splits; its train put at a station, out of sight, on losing its route)
-  'snap-b': 'c4aba70a81827feb', // Great Britain (news of “a passenger car”, no longer “a passengers car”; diagonals timed at exactly √2; rivals' trains timed over hills; lost rate wars cleared to the shortest ways; news flagged year and front; each stock's highest price in the year kept; from 1828, with Locomotion No. 1; a rival dissolved in 1835 forfeits its three rate wars)
+  // (the balance of December 2026: tapering fares at a lower level, towns that bring traffic whatever their extent, rivals
+  // carrying more of less, priority fees by the square, stockholders who forgive a slip of less than a tenth)
+  'snap-a': '1f15668d2038955a', // the generated test map
+  'snap-b': '112af49c62dc711b', // Great Britain
 };
 
 function tenYears(seed, map) {

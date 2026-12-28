@@ -116,6 +116,32 @@ test('stockholders: a year up after worse ones leaves them as they are', () => {
   assert.equal(game.board.mood, 2);
 });
 
+test('stockholders: a share price that slips by less than a tenth is no bad year', () => {
+  const game = fresh();
+  game.board = { mood: 1, prices: [10, 10, 10] };
+  game.stock.price = 9.5; // down a twentieth: the market's ups and downs
+  judgeStockholders(game);
+  assert.equal(game.board.mood, 1, 'no angrier (and no calmer: the five years are no gain)');
+  game.stock.price = 9.1; // and again, by less than a tenth
+  judgeStockholders(game);
+  assert.equal(game.board.mood, 1);
+  assert.equal(game.over, null);
+  // after good years such a slip is forgiven like any year that was not bad
+  const doingWell = fresh();
+  doingWell.board = { mood: 1, prices: [5, 8, 10] };
+  doingWell.stock.price = 9.5;
+  judgeStockholders(doingWell);
+  assert.equal(doingWell.board.mood, 0);
+});
+
+test('stockholders: a fall of a tenth or more is a bad year', () => {
+  const game = fresh();
+  game.board = { mood: 1, prices: [9, 10, 10] };
+  game.stock.price = 8.9;
+  judgeStockholders(game);
+  assert.equal(game.board.mood, 2);
+});
+
 test('stockholders: each bad year angers them more; then they throw the president out', () => {
   const game = fresh();
   game.board = { mood: 0, prices: [5, 5, 5] };

@@ -19,6 +19,8 @@ node test/run-e2e.mjs --changed      # those covering the files changed since th
                                      # a change at the heart of the game, style.css included, runs them all)
 npm run english                      # the English changed on purpose: write its golden files anew
 npm run translated -- <name>         # a translation looked at again after its English changed (help/<id>: a chapter)
+npm run balance                      # robot players play a round and it is summed up (Balance, below)
+npm run balance:variant -- <name> key=value ...   # a copy of src with other numbers, for the robots to play
 node scripts/help-shots.mjs [names]  # retake the Help's pictures (after a build; --lang=nl for the Dutch ones)
 node test/visual/<name>.mjs          # screenshot scripts: PNGs in shots/ to look at
 ```
@@ -252,11 +254,12 @@ language.
 - **Running costs** (`game.js`, `climate.js`, `economy.js`): cars 5,000; maintenance = engine + 500 a car + wear
   (a quarter after a shop visit); station upkeep by size plus hotels and restaurants; 12% on negative cash at the
   year end; freight rates fall over the decades (the original's divisor); `RATE_SCALE` so a good train pays for
-  itself in one to three years (`test/balance.test.js`).
+  itself in one to three years (`test/balance.test.js`). What a load pays and what there is to carry: Balance, below.
 - **Priority shipments** (`priority.js`, `game.priority = { cargo, from, to, fee, stocked, since }`, `train.priority`):
   as the original's manual: any train of yours with the car picks it up where it waits (every one), stocks each
   station it calls at, the first to the destination is paid the fee as other income (`ledger.other`, in the annual
-  report and Finances). Undocumented, chosen: 1,000 a km (100k–500k), −5% a month, cancelled at 20,000, offered with
+  report and Finances). Undocumented, chosen: 1,000 a square (10k–50k: by the square, so the same on every map, and about as much as a few
+  dozen ordinary loads), −5% a month, cancelled at 5,000, offered with
   odds 1/12 a month when none waits (between two of your stations, the destination among the farther half). Its own
   luck (`game.priorityLuck`, a snapshot of the business luck, and the month), so rivals and markets play out as before.
   (JP: accepted for now, but a leaking abstraction: the game needs no such determinism; it only spares rebuilding
@@ -272,7 +275,9 @@ language.
   100,000 public shares; no track for you (`trackBanned`) until cash > 0 and no bonds.
 - **Stockholders** (`board.js`, `game.board = { mood, prices }`): judged each year end from the third, after the
   report. Price up and the 5-year average return positive: a step calmer; up but still a loss over five years: no
-  change; down: a step angrier (Pleased, Uneasy, Unhappy, Angry). Angry: a warning in the news; another year down and
+  change; down by a tenth or more: a step angrier (Pleased, Uneasy, Unhappy, Angry); a slip of less than a tenth
+  (`BAD_YEAR`) counts as a year up: the climate alone moves prices that much, and it threw out robots (and people) with
+  millions in the bank. Angry: a warning in the news; another year down and
   you are thrown out (`game.over`), unless your treasury holds half your stock. The original judged every two years and
   doesn't document the rule; this is a reading of its manual. A passive player is out after 6–9 years.
 - **Errors** (`ui/errors.js`): each frame's parts run guarded (`errors.guard('game step' | 'drawing' | 'screen', …)`),
@@ -320,7 +325,7 @@ language.
     take it over (its cash, bonds, stations and track become yours).
 - **Maps and eras:** eastern United States 1830, Great Britain 1828 (with Locomotion No. 1), Europe 1900, the
   Netherlands 1839; town sizes and open sites vary a little each game (`worldSpec = { map, vary }`; the land never
-  changes; without `vary` always the same). Europe runs its calendar at a third and its trains at half pace.
+  changes; without `vary` always the same). Europe runs its calendar slower (`speeds`: a day a second at Play, the others two; 7/3 at Fast, the others seven) and its trains at half pace.
 - **Each map its own economy** (`ECONOMIES` in economy.js: cars, industries, what towns buy; `small` for the test
   map): producers, mills (`takes` → `makes`, local input first, deliveries converted, growth credit split over the
   area's mills of a kind), suppliers placed beside mills (`besideMills`), fertiliser grows farms, US oil from 1859
@@ -381,6 +386,45 @@ language.
   (drawn in the row of the stop before; for the first stop halfway down the arrow back, made `STEM` longer). The
   triangle's flat point is the line's 3px, placed from the line's own left, so they meet pixel for pixel (a 14px
   triangle centred on its own did not: they snapped to pixels differently).
+
+## Balance (what a load pays, what there is to carry, how fast the clock runs)
+
+Set in December 2026 by measuring, not by feel: robot players of several skills (`scripts/balance/robots.mjs`: passive,
+clumsy, novice, beginner, average, expert; each a policy of when and where to build, how many trains, bonds, upgrades)
+played some 800 honest games on all four maps through the game's own modules, first with the numbers as they were and
+then with about twenty other sets (copies of `src` with other numbers: `scripts/balance/variant.mjs`).
+
+- **What was wrong:** good lines returned 60–130% a year, so money was never what a player was short of: the average
+  robot netted over a million in its first Dutch year and had the whole map in five; one purchase every 2–9 seconds at
+  Play. A plain cut in fares does not mend it: the average robot stays rich while beginners are thrown out (their
+  short lines between small towns earned a fifth of a good line's return). A priority shipment paid as much as 35–170
+  ordinary loads, and by the kilometre, so the Dutch map always paid the least and America and Europe often the most.
+- **The rules now** (`economy.js`, `rules.js`, `priority.js`, `rival-network.js`, `board.js`):
+  - fares: `RATE_SCALE` 0.175 (was 0.3), and they **taper** (`fareDistance`): the first ten squares pay 60% more a
+    square than the rest. This lifts the short lines a beginner builds; a hop inside one city still pays in proportion
+    to its length (a plain fixed part made such shuttles the best line of all: tried, and dropped);
+  - supply: each town 0.4 loads of passengers and 0.22 of mail a month whatever its extent (`TOWN_SUPPLY`), plus 0.15
+    and 0.08 a square (`CITY_SUPPLY`, was 0.55 and 0.3): a village as before, a town 2.4 times less, a city 3 times.
+    One or two trains carry what a line has, so more and faster trains no longer multiply the income;
+  - `scenario.fares`: 0.7 on the Dutch and European maps, whose first engines carry far more in a year;
+  - `RIVAL_CARRY` 0.7 (was 0.25, of a supply that was 2–3 times as big): what `test/balance.test.js` asks, a rival
+    earning about what you would on its network. More (1.0 was tried) takes 5–9 stations from a beginner in rate wars;
+  - stockholders: only a fall of a tenth or more is a bad year;
+  - priority shipments: 1,000 a square, 10,000–50,000, cancelled at 5,000;
+  - the clock: two days a second at Play (was three; a year in three minutes), seven at Fast; Europe as it was. Slowing
+    the *trains* instead (to 60%) cost 35–60% of the income and sank beginners: the clock changes nothing in the economy.
+- **What it gives** (median net profit, year 5 / 10 / 20, 4 games each; before: beginner 0.7–1.9M in year 5, average
+  1.5–11M, expert 2.7–24M): beginner 80–210k / 180–420k / 250–670k; average 310–820k / 0.9–2.1M / 1.5–4.0M; expert
+  0.4–1.8M / 2.5–2.8M / 2–12M. The average robot has 5M in cash around year 15–17 (was 5–10). A purchase every 15–20
+  seconds at first for a beginner, later about one a minute.
+- **Still open:** rivals are weak beside a player who builds (12–41% of your value in year 10), yet fold and are
+  replaced more often than before; a player who never replaces an engine is thrown out between years 11 and 29 (wear);
+  the Dutch and European maps are still the richest for skilled play in the first five years; on the American and
+  British maps the first better engine (1838, 1834) doubles or trebles profits within two years.
+- **Weighing a change:** `npm run balance:variant -- dearer rate=0.15`, then
+  `npm run balance -- --out=dearer --src=balance-out/variants/dearer/src`, and compare with `npm run balance` (the
+  game as it is). Results in `balance-out/` (not in git). About three minutes a round for two maps. Robots cannot judge
+  feel: play it too. `test/balance-robots.test.js` keeps the robots able to play as the game changes.
 
 ## Drawing and memory (phones)
 

@@ -6,7 +6,7 @@ import { stationUpkeep, canPlaceStation } from './stations.js';
 import { TRACK_UPKEEP } from './rules.js';
 import { stationsOf, openStations } from './company.js';
 import { findBuildPath, trainPathTime } from './track.js';
-import { revenueFor } from './economy.js';
+import { fareIn } from './economy.js';
 import { climate } from './climate.js';
 import { distance } from './grid.js';
 
@@ -30,7 +30,7 @@ export function siteIn(game, city, owner) {
 // A rival's unseen trains are modelled, not run: each month it carries a share of what its towns
 // supply to the nearest of its stations that accepts it, and pays for trains, stations, track and bonds.
 // Calibrated so a rival earns about what you would with one ordinary train per station on its network.
-const RIVAL_CARRY = 0.25;   // share of supply its trains carry
+const RIVAL_CARRY = 0.7;    // share of supply its trains carry
 const RIVAL_RUN = 3;        // running cost per load per square carried
 const RIVAL_TRAIN = 3000;   // yearly maintenance of the trains serving one station
 // How long its trains take between a rival's stations over its own track, in squares on the flat (the fastest ways:
@@ -72,7 +72,7 @@ function modelMonth(game, rival, dist) {
         if (dest === station || !dest.demand.has(type)) continue;
         const time = dist(station, dest), straight = distance(dest, station);
         if (time === Infinity || straight < 3) continue;
-        const fare = revenueFor(type, straight, time * 3, game.date.year + game.date.month / 12, game.startYear);
+        const fare = fareIn(game, type, straight, time * 3);
         if (fare - time * RIVAL_RUN > net) { best = dest; route = time; pay = fare; net = fare - time * RIVAL_RUN; }
       }
       if (!best) continue;

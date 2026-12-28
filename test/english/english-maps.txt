@@ -110,9 +110,9 @@ Upgrade to Station · $25,000
 reaches 7×7
 Supplies (carloads / month)
 Passengers
-5.3
+1.8
 Mail
-2.9
+1.0
 Food
 2.0
 Accepts
@@ -127,9 +127,9 @@ Steel
 Livestock
 Waiting on the platform
 Passengers
-6
+3
 Mail
-4
+1
 Food
 3
 Trains calling
@@ -389,9 +389,9 @@ Cotton
 Nitrate
 2.0
 Passengers
-5.9
+2.0
 Mail
-3.2
+1.1
 Jenever
 2.0
 Accepts
@@ -411,9 +411,9 @@ Cotton
 Nitrate
 3
 Passengers
-7
+3
 Mail
-4
+2
 Jenever
 3
 Trains calling
@@ -709,9 +709,9 @@ Upgrade to Station · £25,000
 reaches 7×7
 Supplies (carloads / month)
 Passengers
-4.6
+1.7
 Mail
-2.5
+0.9
 Beer
 2.0
 Accepts
@@ -728,9 +728,9 @@ Nitrate
 Fertiliser
 Waiting on the platform
 Passengers
-6
+2
 Mail
-4
+1
 Beer
 3
 Trains calling

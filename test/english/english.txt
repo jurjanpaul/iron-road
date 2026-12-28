@@ -156,9 +156,9 @@ Would supply / month
 Salt
 0.5
 Passengers
-6.6
+2.2
 Mail
-3.6
+1.2
 Livestock
 2.0
 Chemicals
@@ -220,9 +220,9 @@ Every station opens as a Depot collecting from a 5×5 area; upgrade it to a Stat
 Not enough cash: a Depot costs £25,000, you have £100
 Would supply / month
 Passengers
-5.9
+2.0
 Mail
-3.2
+1.1
 Would accept
 Cotton
 Wool
@@ -245,9 +245,9 @@ Upgrade to Station · £25,000
 reaches 7×7
 Supplies (carloads / month)
 Passengers
-5.9
+2.0
 Mail
-3.2
+1.1
 Accepts
 Cotton
 Wool
@@ -261,7 +261,7 @@ Waiting on the platform
 Passengers
 2
 Mail
-2
+1
 Trains calling
 None — buy a train to serve this station.
 Earned so far
@@ -816,21 +816,21 @@ En route to Leeds
 [title] Mail (loaded)
 [title] Passengers (loaded)
 [title] Passengers (loaded)
-[title] Mail (loaded)
 [title] Mail
 [title] Mail
 [title] Mail
-Load 4 of 7 wagons full · 57%
+[title] Mail
+Load 3 of 7 wagons full · 43%
 Mail
-2/5 · 40%
+1/5 · 20%
 Passengers
 2/2 · 100%
 This year
-£2,050
+£1,910
 Lifetime
-£2,050
+£1,910
 Last trip
-£2,050
+£1,910
 Maintenance a year
 −£6,500
 Last year, after maintenance
@@ -1062,7 +1062,7 @@ No. 1 Locomotion No. 1
 [aria-label] Mail, empty
 [aria-label] Mail, empty
 [aria-label] Mail, empty
-[aria-label] Mail, loaded
+[aria-label] Mail, empty
 [aria-label] Passengers, loaded
 [aria-label] Passengers, loaded
 [aria-label] Mail, loaded
@@ -1071,7 +1071,7 @@ Liverpool → Manchester → Leeds
 Cannot reach Leeds
 Change route & cars
 [data-label] This year
-£2,050
+£1,910
 [data-label] Upkeep a year
 −£6,500
 [data-label] Age
@@ -1135,21 +1135,21 @@ Loading at Manchester
 [title] Mail (loaded)
 [title] Passengers (loaded)
 [title] Passengers (loaded)
-[title] Mail (loaded)
 [title] Mail
 [title] Mail
 [title] Mail
-Load 4 of 7 wagons full · 57%
+[title] Mail
+Load 3 of 7 wagons full · 43%
 Mail
-2/5 · 40%
+1/5 · 20%
 Passengers
 2/2 · 100%
 This year
-£2,050
+£1,910
 Lifetime
-£2,050
+£1,910
 Last trip
-£2,050
+£1,910
 Maintenance a year
 −£6,500
 Last year, after maintenance

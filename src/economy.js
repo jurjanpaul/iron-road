@@ -34,8 +34,10 @@ for (const [kind, cargo] of Object.entries(CARGO)) Object.defineProperty(cargo, 
 export const LEVEL_OUTPUT = [0, 1, 1.6, 2.2, 2.8];
 export const CARGO_TYPES = Object.keys(CARGO);
 
-// Monthly supply (in carloads) contributed by one tile.
-const CITY_SUPPLY = { passengers: 0.55, mail: 0.3 };
+// Monthly supply (in carloads): what a town brings whatever its extent (once for each town in a station's area), and
+// what each of its squares adds. So a village is worth a station, and a city is worth a few villages, not a dozen.
+const TOWN_SUPPLY = { passengers: 0.4, mail: 0.22 };
+const CITY_SUPPLY = { passengers: 0.15, mail: 0.08 };
 // What each industry is. A producer yields cargo every month (carloads, at its first level); some also grow on a cargo
 // delivered to them (`grows`: farms on fertiliser, see convertDelivery). A mill takes cargo and makes another of it, as
 // steel mills turn coal into steel; mills are listed after their suppliers, so a chain works within one area (salt into
@@ -118,6 +120,7 @@ export function catchment(world, cx, cy, radius) {
     const cityId = world.cityAt[i];
     if (cityId >= 0) {
       const city = world.cities[cityId];
+      if (!cities.has(cityId)) for (const [kind, amount] of Object.entries(TOWN_SUPPLY)) add(kind, amount);
       cities.add(cityId);
       for (const [kind, amount] of Object.entries(CITY_SUPPLY)) add(kind, amount * (0.6 + 0.2 * city.size));
       demand.add('passengers'); demand.add('mail');
@@ -156,13 +159,24 @@ export const millCapacity = converterCapacity;
 // Freight rates fall as the decades pass from the map's first year, as in the original (whose divisor is
 // YEAR − (1170 + FIRST/3)): from 1830, half the rates by 1880 and a third by 1930; from 1900, more slowly.
 const START_YEAR = 1830;
-// With running costs as in the original, a good train should pay for itself in a year or two, not months.
-const RATE_SCALE = 0.3;
+// The level of all fares. With running costs as in the original, a good line should pay for itself in a few years,
+// not in months: money has to be the thing a railroad is short of. (Found by letting robot players of several skills
+// play hundreds of games on every map: scripts/balance, and NOTES.md, Balance.)
+const RATE_SCALE = 0.175;
 export const rateFactor = (year, first = START_YEAR) => { const base = 1170 + first / 3; return (first - base) / (year - base); };
 
-// Pays by distance; prompt delivery earns a premium, slow delivery decays to 20%.
-export function revenueFor(cargo, distTiles, transitDays, year = START_YEAR, first = START_YEAR) {
+// Fares taper, as railway rates do: the first ten squares of a journey pay 60% more a square than the rest. So the
+// short lines a new railroad can afford are worth building, and long hauls pay well but not in proportion.
+const TAPER = { squares: 10, extra: 0.6 };
+export const fareDistance = squares => squares + TAPER.extra * Math.min(squares, TAPER.squares);
+
+// Pays by distance (tapering); prompt delivery earns a premium, slow delivery decays to 20%. `level`: the map's own
+// fare level (scenario.fares: maps that begin with better engines pay less).
+export function revenueFor(cargo, distTiles, transitDays, year = START_YEAR, first = START_YEAR, level = 1) {
   const expected = Math.max(1, distTiles * 1.5);
   const factor = Math.max(0.2, 1.5 - 0.5 * (transitDays / expected));
-  return Math.round((CARGO[cargo].perTile * RATE_SCALE * distTiles * factor * rateFactor(year, first)) / 10) * 10;
+  return Math.round((CARGO[cargo].perTile * RATE_SCALE * level * fareDistance(distTiles) * factor * rateFactor(year, first)) / 10) * 10;
 }
+// What a load of `cargo` pays in this game now, carried `squares` (as the crow flies) in `days`.
+export const fareIn = (game, cargo, squares, days) =>
+  revenueFor(cargo, squares, days, game.date.year + game.date.month / 12, game.startYear, game.scenario?.fares ?? 1);

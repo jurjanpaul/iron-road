@@ -15,8 +15,9 @@ cargo, and the <a href="#cargo/background">historical background</a> at the end 
 each map’s trade.</p>
 
 <h2 id="supply-demand">Who supplies and who wants what</h2>
-<p>A station’s <a href="#stations/catchment">area</a> decides it. Every town square in it supplies passengers and mail
-(more in bigger towns) and makes the station accept them. A <b>town</b> (bigger than a village) or <b>city</b> also buys the region’s
+<p>A station’s <a href="#stations/catchment">area</a> decides it. Every town in it supplies passengers and mail, however small it is, and each of its squares adds some
+(more in bigger towns); so a village is worth a station, and a city is worth a few villages rather than a dozen. A town
+in its area also makes the station accept them. A <b>town</b> (bigger than a village) or <b>city</b> also buys the region’s
 everyday wares: food, drink, cloth, livestock or fuel; only a city buys goods (and, in America, paper and petroleum).
 A farm, mine, forest, port or the like supplies its cargo; a mill makes the station accept what it takes.</p>
 <p>The panel of a station shows what it supplies and accepts, and the Station tool shows it for a site before you
@@ -152,13 +153,16 @@ growth of each.</p>
   <li><b>The cargo’s class</b>. Its pay, in the tables above and below, is what a load earns per square compared
     with passengers (100): a load of mail earns 130 where passengers earn 100 and coal 65.</li>
   <li><b>The distance</b> between the station where it was loaded and where it was delivered, as the crow flies.
-    Longer hauls pay more.</li>
+    Longer hauls pay more, but fares taper: the first ten squares of a journey pay 60% more a square than the rest.
+    Twice as far is never twice the fare.</li>
   <li><b>The time on the way</b>: delivered promptly, a load pays up to half as much again; dawdling, its fare falls,
     down to a fifth. A fast engine on a direct line pays.</li>
   <li><b>Improvements</b> at the station it arrives at: a Post Office (mail), Restaurant or Hotel (passengers); see
     <a href="#stations/improvements">improvements</a>.</li>
   <li><b>The year</b>: rates fall as the decades pass, as railways become commonplace (to about half within fifty years
     of the start). Keep building and buying better engines to keep up.</li>
+  <li><b>The map</b>: in the Netherlands and Europe, which begin with engines that carry far more in a year, a load
+    pays seven tenths of what it pays in Great Britain and the United States.</li>
 </ul>
 <table class="fare-classes">
   <tr><th>Class</th><th>Pays</th><th>Cargo</th></tr>
@@ -181,15 +185,15 @@ its destination; the station’s view, the train’s and the Trains list show wh
   <li>A train carrying it leaves it at each station it calls at on the way (marked P too), where other trains with
     such a car pick it up as well: a shipment can be handed on from line to line.</li>
   <li>The first train to bring it to its destination earns the fee, as other income in the annual report.</li>
-  <li>The fee falls a little every month; at 20,000 the shipment is cancelled.</li>
+  <li>The fee falls a little every month; at 5,000 the shipment is cancelled.</li>
 </ul>
-<p>The fee is about 1,000 a kilometre between the two stations, between 100,000 and 500,000: often worth sending a
-train out of its way, adding a car, or even laying a line to the destination.</p>
+<p>The fee is 1,000 a square between the two stations, at least 10,000 and at most 50,000: as much as a few dozen
+ordinary loads, so often worth adding a car to a train that passes both stations, or sending one out of its way.</p>
 
 <h2 id="towns">Towns grow</h2>
 <figure>
   <img src="img/town.webp" alt="Leeds close up: houses along its streets, with the railway passing">
-  <figcaption>Leeds: every town square supplies passengers and mail.</figcaption>
+  <figcaption>Leeds: every town supplies passengers and mail, and each of its squares adds some.</figcaption>
 </figure>
 <p>Towns grow with the passengers and mail your trains carry from and to them: a village becomes a town, a town a city,
 and with each step it covers more squares, supplies more and buys more (everyday wares at a town, goods at a city). A

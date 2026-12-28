@@ -163,6 +163,13 @@ const SCENES = {
   'control of the railroad you fight'(listener) { const { game, rival, maas, sittard } = warOverMaastricht(); holding(game, rival, 0.6); year(game, 1); listener.said(game, 'track', layTrack(game, findBuildPath(game.world, sittard, maas, YOU))); return game; },
   'taking over the railroad you fight'(listener) { const { game, rival } = warOverMaastricht(); listener.said(game, 'takeover', takeOver(game, rival.id)); holding(game, rival, 0.6); takeOver(game, rival.id); listener.said(game, 'takeover', takeOver(game, 99)); return game; },
   'the railroad you fight dissolved'() { const { game, rival } = warOverMaastricht(); dissolveRival(game, rival); return game; },
+  'a railroad that fights you for a station dissolved'() {
+    const { game, rival, maas, city } = warOverMaastricht({ yours: false });
+    const sittard = stationNear(game, city('Sittard'), YOU);
+    layTrack(game, findBuildPath(game.world, maas, sittard, rival.id), rival.id); // (its track into your station: a rate war)
+    dissolveRival(game, rival);
+    return game;
+  },
   'a rival loses its last station'() { const { game, war, rival, maas } = warOverMaastricht(); for (const station of game.stations) if (station.owner === rival.id && station !== maas) station.owner = -9; war.score = [1e6, 0]; war.months = 11; year(game, 1); return game; },
   'you lose your last station'() {
     const { game, rival, maas, city } = warOverMaastricht({ yours: false });
@@ -196,7 +203,7 @@ const SCENES = {
     const game = quiet({ map: 'nl' }), having = owner => game.stations.filter(station => station.owner === owner).length; game.cash = 1e7;
     line(game, 'Groningen', 'Assen');
     year(game, 70);
-    const [rival] = game.rivals.toSorted((a, b) => having(b.id) - having(a.id)), order = what => listener.said(game, 'operate', operate(game, rival.id, what));
+    const [rival] = game.rivals.filter(railroad => railroad.active).toSorted((a, b) => having(b.id) - having(a.id)), order = what => listener.said(game, 'operate', operate(game, rival.id, what));
     order({ take: 100000 }); listener.said(game, 'operate', operate(game, 99, {}));
     holding(game, rival, 0.6);
     const towns = game.world.cities, served = towns.filter(town => game.stations.some(station => station.owner === rival.id && servesTown(game, station, town.id)));
@@ -205,7 +212,15 @@ const SCENES = {
     rival.bonds = 0; order({ buyBack: true }); rival.bonds = 500000;
     const { cash } = rival; rival.cash = 1000;
     order({ buyBack: true }); order({ take: 100000 }); for (const to of others) order({ build: { from: home.id, to } });
+    // a station of its own far from its lines, to be linked (which it cannot pay for), and a town across the water
+    const reached = town => game.stations.some(station => !station.gone && servesTown(game, station, town.id)), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    rival.cash = 1e6;
+    const site = town => { try { return firstStation(game, town, rival.id); } catch { return null; } }; // (no room near some towns)
+    const apart = towns.filter(town => !reached(town) && far(town, home) > 12 && far(town, home) < 30).toSorted((a, b) => far(a, home) - far(b, home)).find(site);
+    rival.cash = 0;
+    order({ build: { from: home.id, to: apart.id } });
     rival.cash = cash + 1e8;
+    order({ build: { from: home.id, to: towns.find(town => town.name === 'Vlissingen').id } });
     for (const from of [home, towns.find(town => town.name === 'Groningen')]) for (const to of [...others, ...served.map(town => town.id), towns.find(town => town.name === 'Assen').id]) order({ build: { from: from.id, to } });
     for (let k = 0; k < 6; k++) order({ build: { from: any(served, k).id, to: towns[(k * 37) % towns.length].id } });
     rival.cash = 0; for (const from of served) for (const to of served) if (from !== to) order({ build: { from: from.id, to: to.id } });
@@ -219,7 +234,11 @@ const SCENES = {
     return game;
   },
   'a stock split'() { const game = quiet(); game.stock.peak = 140; game.stock.price = 140; year(game, 12); return game; },
-  'every engine, and every climate'() { const game = quiet(); game.cash = 1e9; newYears(game, 95); return game; },
+  'every engine, and every climate'() {
+    const game = quiet(); game.cash = 1e9; newYears(game, 95);
+    for (let month = 0; month < 900 && game.economy.state !== 'boom'; month++) advance(game, 30); // (should no boom have come in those Decembers)
+    return game;
+  },
   'oil is struck'() { const game = quiet({ map: 'us' }); newYears(game, 32); return game; },
   'priority shipments: every cargo, delivered, late, lost'() {
     const game = quiet({ map: 'nl' }); game.cash = 1e8;

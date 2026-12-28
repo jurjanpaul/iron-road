@@ -2,20 +2,21 @@
 // another of yours. Any train of yours with a car for that cargo that calls where it waits picks it up (every one, not
 // just the first), and leaves it at each station it calls at on the way ("stocks" it), where other such trains pick it
 // up too. The first to bring it to its destination is paid the fee of that moment, as other income. The fee falls
-// month by month; at 20,000 the shipment is cancelled.
-// (The original's manual doesn't give the fee or how fast it falls: about 1,000 a kilometre, between 100,000 and
-// 500,000, falling 5% a month; offered on average about once a year.)
+// month by month; at 5,000 the shipment is cancelled.
+// (The original's manual doesn't give the fee or how fast it falls: 1,000 a square, between 10,000 and 50,000, falling
+// 5% a month; offered on average about once a year. By the square, so that it is worth the same on every map, and
+// about as much as a few dozen ordinary loads over that distance: worth a detour, not a fortune.)
 import { tell, stationsOf, inMoney } from './company.js';
 import { titleOf } from './titles.js';
 import { economyOf } from './economy.js';
-import { milesBetween } from './miles.js';
 import { tileRng } from './rng.js';
+import { distance } from './grid.js';
 import { YOU } from './world.js';
 
-export const PRIORITY_MIN_FEE = 20000;
+export const PRIORITY_MIN_FEE = 5000;
 export const PRIORITY_DECLINE = 0.05; // a month
-export const MIN_START_FEE = 100000, MAX_START_FEE = 500000;
-const PER_KM = 1000, ODDS = 1 / 12; // (each month without one)
+export const MIN_START_FEE = 10000, MAX_START_FEE = 50000;
+const PER_SQUARE = 1000, ODDS = 1 / 12; // (each month without one)
 
 export const priorityFee = game => (game.priority ? Math.round(game.priority.fee) : 0);
 const carTypes = train => train.wagons.map(wagon => wagon.type);
@@ -31,13 +32,12 @@ export function offerPriority(game, spec = null) {
     const rand = luck(game, 2), cars = economyOf(game.world).cars, pick = list => list[Math.floor(rand() * list.length) % list.length];
     const from = pick(mine);
     // the destination: one of the farther half of your other stations
-    const others = mine.filter(station => station !== from).sort((a, b) => milesBetween(game.world, from, b) - milesBetween(game.world, from, a));
+    const others = mine.filter(station => station !== from).sort((a, b) => distance(from, b) - distance(from, a));
     const to = pick(others.slice(0, Math.max(1, Math.ceil(others.length / 2))));
     spec = { cargo: pick(cars), from: from.id, to: to.id };
   }
   const fromStation = game.stations[spec.from], toStation = game.stations[spec.to];
-  const km = milesBetween(game.world, fromStation, toStation) * 1.609;
-  const fee = Math.min(MAX_START_FEE, Math.max(MIN_START_FEE, Math.round((km * PER_KM) / 1000) * 1000));
+  const fee = Math.min(MAX_START_FEE, Math.max(MIN_START_FEE, Math.round((distance(fromStation, toStation) * PER_SQUARE) / 1000) * 1000));
   game.priority = { cargo: spec.cargo, from: spec.from, to: spec.to, fee, stocked: [spec.from], since: game.day };
   tell(game, 'priority.offered', { goods: spec.cargo, from: titleOf(fromStation), to: titleOf(toStation), fee: inMoney(game, fee), least: inMoney(game, PRIORITY_MIN_FEE) },
     'priority', { urgent: true, show: { station: spec.from } });
