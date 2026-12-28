@@ -6,7 +6,7 @@ import { addStop } from '../browser.mjs';
 import { tour, STAGEHANDS } from '../english/tour.js';
 
 const t = await tour('english');
-const { read, panel, toasts, tile, point, station, stage, cash, click, key, close, closeAll, run, town, note } = t;
+const { read, panel, toasts, tile, point, stage, cash, click, key, close, closeAll, run, town, note } = t;
 
 // ---------- the title screen ----------
 await t.open({ before: STAGEHANDS });

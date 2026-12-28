@@ -221,7 +221,7 @@ const SCENES = {
   'a stock split'() { const game = quiet(); game.stock.peak = 140; game.stock.price = 140; year(game, 12); return game; },
   'every engine, and every climate'() { const game = quiet(); game.cash = 1e9; newYears(game, 95); return game; },
   'oil is struck'() { const game = quiet({ map: 'us' }); newYears(game, 32); return game; },
-  'priority shipments: every cargo, delivered, late, lost'(listener) {
+  'priority shipments: every cargo, delivered, late, lost'() {
     const game = quiet({ map: 'nl' }); game.cash = 1e8;
     const { from, to } = line(game, 'Haarlem', 'Leiden');
     for (const cargo of Object.keys(CARGO)) api.offerPriority(game, { cargo, from: from.id, to: to.id });

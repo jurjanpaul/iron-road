@@ -1,8 +1,10 @@
-// The code stays tidy: no file imports a name it never uses, and no source file exports what nothing uses.
+// The code stays tidy: every name used is defined somewhere, none is defined for nothing, and no source file exports what
+// nothing uses.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
+import { ESLint } from 'eslint';
 
 const walk = dir => readdirSync(dir).flatMap(name => { const path = join(dir, name); return statSync(path).isDirectory() ? walk(path) : /\.m?js$/.test(path) ? [path] : []; });
 const source = walk('src').filter(file => !file.endsWith('maps/outlines.js')); // (generated)
@@ -11,14 +13,10 @@ const text = Object.fromEntries(files.map(file => [file, readFileSync(file, 'utf
 const word = name => new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`, 'g');
 const count = (content, name) => (content.match(word(name)) ?? []).length;
 
-test('no unused imports', () => {
-  const unused = [];
-  for (const file of files) for (const match of text[file].matchAll(/^import \{([^}]+)\} from/gm))
-    for (const part of match[1].split(',')) {
-      const name = part.trim().split(/\s+as\s+/).pop();
-      if (name && count(text[file], name) <= 1) unused.push(`${file}: ${name}`);
-    }
-  assert.deepEqual(unused, []);
+test('no name that is nowhere defined, and none that is never used (eslint.config.mjs)', async () => {
+  const results = await new ESLint().lintFiles(['src', 'test', 'scripts', '*.mjs']);
+  assert.ok(results.length > 300, `all the code looked at (${results.length} files)`);
+  assert.deepEqual(results.flatMap(({ filePath, messages }) => messages.map(({ line, message }) => `${relative('.', filePath)}:${line}: ${message}`)), []);
 });
 
 test('no exports that nothing uses', () => {

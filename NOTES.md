@@ -9,7 +9,8 @@ artifact (`dist/index.html` + `dist/help/`). Named Magnate of the Iron Road sinc
 
 ```sh
 npm install
-npm test             # unit tests (node:test), a few minutes; includes test/tidy.test.js (no unused imports or exports)
+npm test             # unit tests (node:test), a few minutes; includes test/tidy.test.js (ESLint, for names only:
+                     # none undefined, none unused; eslint.config.mjs lists what a browser gives by itself)
 npm run build        # bundles everything into dist/index.html, the help into dist/help/
 npm run pack         # the build, and the self-hosted one from it (dist-standalone/)
 node test/run-e2e.mjs                # every browser test (over half an hour: run it in the background)
