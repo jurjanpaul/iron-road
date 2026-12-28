@@ -18,6 +18,17 @@ function niceMax(value) {
   return nice * 4;
 }
 
+// The names at the line ends ({ x, y, name }), apart: each nudged down from under those above it that it would touch, but
+// none below the axis (`floor`): there they are nudged up. One whose line ended elsewhere stays there.
+const NAME_HEIGHT = 13, LETTER = 5.5; // (about: a name's height, and the width of a letter)
+export function namesApart(ends, floor) {
+  const names = ends.map(end => ({ ...end, right: end.x + (end.name.length + 3) * LETTER })).sort((a, b) => a.y - b.y); // (+ 3: its dot, and a † after it)
+  const touch = (a, b) => a !== b && a.x < b.right && b.x < a.right;
+  names.forEach((name, i) => { for (const above of names.slice(0, i)) if (touch(name, above)) name.y = Math.max(name.y, above.y + NAME_HEIGHT); });
+  for (const [i, name] of [...names.entries()].reverse()) name.y = Math.min(name.y, floor, ...names.slice(i + 1).filter(below => touch(name, below)).map(below => below.y - NAME_HEIGHT));
+  return names;
+}
+
 // width: the room it has, in CSS pixels, so its text is drawn at full size on any screen
 export function shareChartHTML(game, currency = '$', width = 520) {
   const series = marketHistory(game).map(line => {
@@ -38,16 +49,15 @@ export function shareChartHTML(game, currency = '$', width = 520) {
   const ticks = [];
   for (let yy = Math.ceil(year(start) / every) * every; yy * 12 <= end; yy += every) if (yy * 12 >= start) ticks.push(yy * 12);
   const path = line => line.values.map((value, i) => `${i ? 'L' : 'M'}${x(line.from + i).toFixed(1)} ${y(value).toFixed(1)}`).join('');
-  // names at the line ends, nudged apart so they never overlap
-  const ends = series.map(line => ({ line, y: y(line.values.at(-1)), x: x(line.from + line.values.length - 1) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 13);
+  // a name at each line's end
   const firstWord = name => name.split(/\s|&/)[0];
+  const ends = namesApart(series.map(line => ({ line, name: firstWord(line.name), y: y(line.values.at(-1)), x: x(line.from + line.values.length - 1) })), y(0));
   const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${sayHTML('chart.label', { year: year(start) })}">
     ${grid.map(value => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(value)}" y2="${y(value)}"/><text class="axis" x="${L - 6}" y="${y(value) + 4}" text-anchor="end">${esc(short(value))}</text>`).join('')}
     <line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>
     ${ticks.map(month => `<text class="axis" x="${x(month)}" y="${H - 8}" text-anchor="middle">${year(month)}</text>`).join('')}
     ${series.map(line => `<path class="series" d="${path(line)}" stroke="${line.color}"/>`).join('')}
-    ${ends.map(end => `<circle cx="${end.x}" cy="${y(end.line.values.at(-1))}" r="3" fill="${end.line.color}" stroke="#f4ecd7" stroke-width="1.5"/><text class="end" x="${end.x + 6}" y="${end.y + 4}">${esc(firstWord(end.line.name))}${end.line.active ? '' : ' †'}</text>`).join('')}
+    ${ends.map(end => `<circle cx="${end.x}" cy="${y(end.line.values.at(-1))}" r="3" fill="${end.line.color}" stroke="#f4ecd7" stroke-width="1.5"/><text class="end" x="${end.x + 6}" y="${end.y + 4}">${esc(end.name)}${end.line.active ? '' : ' †'}</text>`).join('')}
     <line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/>
     <g class="dots"></g>
     <rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>
