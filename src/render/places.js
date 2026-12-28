@@ -5,6 +5,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { rivalOf } from '../game.js';
 import { drawStation, drawBadge } from './buildings.js';
 import { FONT_HEAD, FONT_BODY, plaque } from './text.js';
+import { roomForNames } from './label-room.js';
 import { S } from './units.js';
 import { CARGO } from '../economy.js';
 import { tileIndexOf } from '../grid.js';
@@ -53,10 +54,29 @@ export function createPlaces({ game, layers }) {
       resolution: 3,
     });
     label.anchor.set(0.5, 1);
-    label.position.set((city.x + 0.5) * S, (city.y - 0.35) * S);
+    label.x = (city.x + 0.5) * S; // (its height: nameTowns)
     layers.labels.addChild(label);
     return label;
   });
+
+  // The names of towns close together would run through each other: the one in focus is shown, then the larger town's,
+  // then the first in the map's list (its main towns come first); far out, the others only when there is room for them,
+  // and close by (at their smallest on the map) all, if need be a line higher.
+  const NAME_FOOT = -0.35, SMALLEST_NAME = 0.9;
+  let namedAt = null; // (the zoom it was worked out for; null: something changed)
+  function nameTowns(zoom) {
+    if (zoom === namedAt) return;
+    namedAt = zoom;
+    const scale = Math.max(SMALLEST_NAME, Math.min(2.6, 0.95 / zoom)), { cities } = game.world, inFocus = id => +(focused?.obj === cityLabels[id]);
+    cityLabels.forEach(label => label.scale.set(scale));
+    const ranked = cities.map((_, id) => id).sort((a, b) => inFocus(b) - inFocus(a) || cities[b].size - cities[a].size || a - b);
+    const names = ranked.map(id => ({ x: cityLabels[id].x, y: (cities[id].y + NAME_FOOT) * S, width: cityLabels[id].width, size: CITY_FONT[cities[id].size] * scale }));
+    roomForNames(names, { stack: scale === SMALLEST_NAME }).forEach((up, k) => {
+      const label = cityLabels[ranked[k]];
+      label.visible = up !== null;
+      label.y = names[k].y - (up ?? 0);
+    });
+  }
 
   // ---------- industry markers: a badge each, and its name while it is in focus ----------
   const markers = game.world.industries.map(ind => {
@@ -117,14 +137,14 @@ export function createPlaces({ game, layers }) {
       else if (world.cityAt[i] >= 0) obj = cityLabels[world.cityAt[i]];
     }
     if (obj) { focused = { obj, home: obj.parent }; focusLayer.addChild(obj); }
-    raiseFocus();
+    raiseFocus(); namedAt = null;
   }
 
   // the names, after the language changed (then setFocus again: a station's plaque is a new one)
   function rename() {
     cityLabels.forEach((label, id) => (label.text = game.world.cities[id].name));
     for (const marker of markers) marker.name.text = marker.ind.name;
-    redrawStations();
+    redrawStations(); namedAt = null;
   }
 
   // an industry opened (oil, in 1859: see openIndustries): its badge where it is (it may have moved to a free square)
@@ -133,12 +153,11 @@ export function createPlaces({ game, layers }) {
     if (marker) marker.container.position.set((ind.x + 0.5) * S, (ind.y - 0.15) * S);
   }
   // a town grown: its name as big as it now is
-  const growCity = cityId => { cityLabels[cityId].style.fontSize = CITY_FONT[game.world.cities[cityId].size]; };
+  const growCity = cityId => { cityLabels[cityId].style.fontSize = CITY_FONT[game.world.cities[cityId].size]; namedAt = null; };
 
-  // each frame: labels stay legible when zoomed out
+  // each frame: labels stay legible when zoomed out, and clear of each other
   function step(zoom) {
-    const labelScale = Math.max(0.9, Math.min(2.6, 0.95 / zoom));
-    cityLabels.forEach(label => label.scale.set(labelScale));
+    nameTowns(zoom);
     const markerScale = Math.max(0.75, Math.min(2.2, 0.8 / zoom));
     for (const marker of markers) {
       if (marker.level !== marker.ind.level) { marker.level = marker.ind.level; drawBadge(marker.badge, marker.ind); }

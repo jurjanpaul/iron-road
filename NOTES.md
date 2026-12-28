@@ -384,6 +384,9 @@ language.
 
 ## Drawing and memory (phones)
 
+- Town names (`nameTowns` in places.js, `label-room.js`): where two would run through each other, far out only the first
+  is shown (the one in focus, the larger town, the first in the map's list); at close range all are, if need be a line
+  higher. Worked out again only when the zoom, a town's size, the focus or the language changes.
 - Landscape resolution (`bakeScale`, `chunks.js`): phones get a 150 MB budget (mipmaps counted); bigger maps drawn at
   0.75–0.25 and sharpened where zoomed in (`sharpen.js`, at most 12 sharp pieces). Landscape pieces are uploaded and
   their canvases freed; after a lost GPU context they are painted again. No MSAA on phones.
