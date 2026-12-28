@@ -1,8 +1,8 @@
 // Phone-sized smoke test with touch: tap-to-preview, tap-again-to-confirm.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors, tileOnScreen } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, tileOnScreen, PHONE } from '../browser.mjs';
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const ctx = await browser.newContext(PHONE);
 const page = await ctx.newPage();
 const errors = collectErrors(page);
 await page.goto(PAGE);

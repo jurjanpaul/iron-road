@@ -1,7 +1,7 @@
 // With the Station tool, a click (or tap) on one of your own stations opens its view in a dialog, the same as in the
 // panel, to upgrade it or add improvements there; the dialog keeps up. A rival's station: still a warning.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, clickTile, tapTile } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, clickTile, tapTile, PHONE } from '../browser.mjs';
 
 const browser = await launch();
 {
@@ -38,7 +38,7 @@ const browser = await launch();
   await page.screenshot({ path: 'shots/station-dialog-3-close.png' });
   await page.click('#modal .sheet-body > .fin-actions [data-close]');
   await page.waitForSelector('#modal .focus-view', { state: 'detached', timeout: 3000 });
-  assert.equal(await page.evaluate(() => document.body.dataset.tool), 'depot', 'the Station tool still in hand');
+  assert.equal(await page.evaluate(() => document.body.dataset.inHand), 'depot', 'the Station tool still in hand');
 
   // a rival's station: a warning, no dialog
   const rival = await page.evaluate(() => {
@@ -54,7 +54,7 @@ const browser = await launch();
   assert.deepEqual(errors, []);
 }
 {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const ctx = await browser.newContext(PHONE);
   const page = await ctx.newPage(), errors = collectErrors(page);
   await page.goto(PAGE); await startGame(page);
   const line = await buildLine(page, { zoom: 1.2 });

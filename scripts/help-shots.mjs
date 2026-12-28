@@ -3,7 +3,7 @@
 // (with names, only those pictures); and, for the pictures of the Help in another language (help/nl/img):
 // node scripts/help-shots.mjs --lang=nl [names…]. Staged with the game's own functions (window.__game.api), as the tests do.
 import { writeFileSync } from 'node:fs';
-import { PAGE as ENGLISH, launch, startGame, closeModals, clickPast } from '../test/browser.mjs';
+import { PAGE as ENGLISH, launch, startGame, closeModals, clickPast, PHONE, centreOnTile, tileOnScreen, clickTile, tapTile } from '../test/browser.mjs';
 import { HELP } from './help-bundle.mjs';
 
 const lang = process.argv.find(arg => arg.startsWith('--lang='))?.slice(7) ?? 'en', { dir } = HELP.find(({ tag }) => tag === lang);
@@ -11,7 +11,6 @@ const PAGE = lang === 'en' ? ENGLISH : `${ENGLISH}&lang=${lang}`;
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 const want = name => !only.length || only.includes(name);
 const b = await launch();
-const S = 32;
 
 // a picture of the page (or of `el`, or a `clip`), as WebP, at most `max` pixels wide
 async function shot(p, name, { el, clip, max = 1100, q = 0.8 } = {}) {
@@ -33,11 +32,11 @@ async function shot(p, name, { el, clip, max = 1100, q = 0.8 } = {}) {
   writeFileSync(`${dir}/img/${name}.webp`, Buffer.from(webp[0], 'base64'));
   console.log(`${name}.webp ${webp[1]}×${webp[2]} ${(Buffer.from(webp[0], 'base64').length / 1024).toFixed(0)} KB`);
 }
-// where a square is on screen, the map centred on a square, a click on a square
-const at = (p, x, y) => p.evaluate(([x, y]) => { const { scene } = window.__game, v = scene.viewport(); return { x: ((x + 0.5) * 32 - v.x) * scene.view.z, y: ((y + 0.5) * 32 - v.y) * scene.view.z }; }, [x, y]);
-const centre = async (p, x, y, z) => { await p.evaluate(([x, y, z]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, z), [x, y, z]); await p.waitForTimeout(700); };
-const hoverTile = async (p, x, y) => { const s = await at(p, x, y); await p.mouse.move(s.x, s.y); await p.waitForTimeout(300); };
-const clickTile = async (p, x, y) => { const s = await at(p, x, y); await p.mouse.click(s.x, s.y); await p.waitForTimeout(300); };
+// the map centred on a square, the mouse over one, a click on one; each given a moment to show
+const centre = async (p, tile, zoom) => { await centreOnTile(p, tile, zoom); await p.waitForTimeout(700); };
+const between = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const hoverTile = async (p, tile) => { const point = await tileOnScreen(p, tile); await p.mouse.move(point.x, point.y); await p.waitForTimeout(300); };
+const click = (p, tile) => clickTile(p, tile, { wait: 300 });
 // the side panel's view of what is in focus, whole (the window made tall for it a moment)
 async function panel(p, name) {
   if (!want(name)) return;
@@ -97,7 +96,7 @@ const net = await p.evaluate(() => {
 await run(p, 75);
 await closeAll(p);
 // the whole screen, the network in view
-await centre(p, (net.liv.x + net.leeds.x) / 2, (net.liv.y + net.shef.y) / 2, 0.9);
+await centre(p, { x: (net.liv.x + net.leeds.x) / 2, y: (net.liv.y + net.shef.y) / 2 }, 0.9);
 await shot(p, 'overview', { max: 1280, q: 0.78 });
 await shot(p, 'ticker', { clip: { x: 0, y: 630, width: 420, height: 170 }, max: 420 });
 await shot(p, 'top-bar', { el: '.hud.clock', max: 700 });
@@ -118,64 +117,64 @@ await shot(p, 'refit', { el: '#modal .sheet', max: 760 });
 await p.click('#modal [data-close]');
 // a station in focus
 await p.keyboard.press('i');
-await centre(p, net.man.x, net.man.y, 1.6);
-await clickTile(p, net.man.x, net.man.y);
+await centre(p, net.man, 1.6);
+await click(p, net.man);
 await p.waitForTimeout(500);
 await panel(p, 'station-panel');
 await shot(p, 'station-map', { clip: { x: 160, y: 120, width: 640, height: 480 }, max: 640 });
 // industries: the ironworks, and a chain
-await centre(p, net.mill.x, net.mill.y, 1.8);
-await clickTile(p, net.mill.x, net.mill.y); // (in focus: named)
+await centre(p, net.mill, 1.8);
+await click(p, net.mill); // (in focus: named)
 await p.waitForTimeout(400);
 await shot(p, 'steel-mill', { clip: { x: 170, y: 140, width: 620, height: 460 }, max: 620 });
 // a chain: cotton landed at Liverpool for the mills of Lancashire, and a mill's panel
 const cottonMill = await p.evaluate(() => { const w = window.__game.game.world; const i = w.industries.find(i => i.type === 'textilemill' && i.title.town === 'Oldham') ?? w.industries.find(i => i.type === 'textilemill'); return { x: i.x, y: i.y }; });
 const port = await p.evaluate(() => { const i = window.__game.game.world.industries.find(i => i.type === 'port'); return { x: i.x, y: i.y }; });
-await centre(p, Math.round((cottonMill.x + port.x) / 2), Math.round((cottonMill.y + port.y) / 2), 1.25);
-await clickTile(p, port.x, port.y); // (in focus: named)
+await centre(p, { x: Math.round((cottonMill.x + port.x) / 2), y: Math.round((cottonMill.y + port.y) / 2) }, 1.25);
+await click(p, port); // (in focus: named)
 await p.waitForTimeout(400);
 await shot(p, 'cotton', { clip: { x: 120, y: 110, width: 700, height: 520 }, max: 620 });
 await p.keyboard.press('i');
-await centre(p, cottonMill.x, cottonMill.y, 1.6);
-await clickTile(p, cottonMill.x, cottonMill.y);
+await centre(p, cottonMill, 1.6);
+await click(p, cottonMill);
 await panel(p, 'mill-panel');
 // a town close up
-await centre(p, net.leeds.x, net.leeds.y, 2.2);
+await centre(p, net.leeds, 2.2);
 await shot(p, 'town', { clip: { x: 170, y: 140, width: 620, height: 460 }, max: 620 });
 
 // building: a new station's site, a surveyed route (yellow; red when too dear), the track tool's panel
 const york = await town(p, 'York');
 await p.keyboard.press('t');
-await centre(p, (net.leeds.x + york.x) / 2, (net.leeds.y + york.y) / 2, 1.1);
-await clickTile(p, net.leeds.x, net.leeds.y);
-await hoverTile(p, york.x, york.y);
+await centre(p, between(net.leeds, york), 1.1);
+await click(p, net.leeds);
+await hoverTile(p, york);
 await shot(p, 'track-preview', { clip: { x: 120, y: 100, width: 760, height: 560 }, max: 760 });
 await panel(p, 'track-tool');
 const cash = await p.evaluate(() => window.__game.game.cash);
 await p.evaluate(() => (window.__game.game.cash = 20000));
-await hoverTile(p, york.x + 1, york.y);
+await hoverTile(p, { x: york.x + 1, y: york.y });
 await p.waitForTimeout(400);
 await shot(p, 'track-red', { clip: { x: 120, y: 100, width: 760, height: 560 }, max: 760 });
 await p.evaluate(c => (window.__game.game.cash = c), cash);
 await p.waitForTimeout(400);
-await clickTile(p, york.x, york.y); // built
+await click(p, york); // built
 await p.keyboard.press('Escape');
-await centre(p, (net.leeds.x + york.x) / 2, (net.leeds.y + york.y) / 2, 1.6);
+await centre(p, between(net.leeds, york), 1.6);
 await shot(p, 'track-built', { clip: { x: 160, y: 120, width: 640, height: 480 }, max: 640 });
 // a station's site at the end of the new line: its area, and what it would supply and accept
 await p.keyboard.press('s');
-await centre(p, york.x, york.y, 1.4);
+await centre(p, york, 1.4);
 const onLine = await p.evaluate(([x, y]) => { const w = window.__game.game.world; let best; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const i = (y + dy) * w.w + x + dx; if (w.trackOwner[i] === 0 && !w.river[i] && (!best || Math.abs(dx) + Math.abs(dy) < best.d)) best = { x: x + dx, y: y + dy, d: Math.abs(dx) + Math.abs(dy) }; } return best; }, [york.x, york.y]);
-await hoverTile(p, onLine.x, onLine.y);
+await hoverTile(p, onLine);
 await shot(p, 'station-site', { clip: { x: 170, y: 120, width: 640, height: 480 }, max: 640 });
 await panel(p, 'station-tool');
 await p.keyboard.press('Escape');
 // the Pennine crossing: curves and bridges
-await centre(p, (net.man.x + net.leeds.x) / 2, (net.man.y + net.leeds.y) / 2, 1.5);
+await centre(p, between(net.man, net.leeds), 1.5);
 await shot(p, 'track-curves', { clip: { x: 160, y: 120, width: 640, height: 480 }, max: 640 });
 // removing track
 await p.keyboard.press('r');
-await hoverTile(p, Math.round((net.leeds.x + york.x) / 2), Math.round((net.leeds.y + york.y) / 2));
+await hoverTile(p, { x: Math.round((net.leeds.x + york.x) / 2), y: Math.round((net.leeds.y + york.y) / 2) });
 await panel(p, 'remove-tool');
 await p.keyboard.press('Escape');
 await p.keyboard.press('i');
@@ -229,8 +228,8 @@ await p.click('#modal [data-close]');
 // a rival's line on the map, and its station in focus
 const riv = await p.evaluate(() => { const { game } = window.__game, s = game.stations.find(s => s.owner !== 0); return s && { x: s.x, y: s.y }; });
 if (riv) {
-  await centre(p, riv.x, riv.y, 1.3);
-  await clickTile(p, riv.x, riv.y);
+  await centre(p, riv, 1.3);
+  await click(p, riv);
   await shot(p, 'rival-map', { clip: { x: 160, y: 120, width: 640, height: 480 }, max: 640 });
   await panel(p, 'rival-panel');
 }
@@ -265,7 +264,7 @@ for (const [map, name] of [['gb', 'map-gb'], ['us', 'map-us'], ['eu', 'map-eu'],
 }
 
 // ---------- 4. on a phone: the panel below, steering track with the finger ----------
-p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+p = await b.newPage(PHONE);
 await p.goto(PAGE);
 await startGame(p, { map: 'gb', vary: 'help' });
 await closeAll(p);
@@ -276,13 +275,10 @@ const ph = await p.evaluate(() => {
   scene.redrawStations();
   return { a: { x: a.x, y: a.y }, c: { x: c.x, y: c.y } };
 });
-await centre(p, (ph.a.x + ph.c.x) / 2, (ph.a.y + ph.c.y) / 2 + 2, 1.0);
+await centre(p, { x: (ph.a.x + ph.c.x) / 2, y: (ph.a.y + ph.c.y) / 2 + 2 }, 1.0);
 await shot(p, 'phone', { max: 390, q: 0.8 });
 await p.evaluate(() => document.querySelector('#tools [data-tool="track"]')?.click());
-const tap = async (x, y) => { const s = await at(p, x, y); await p.touchscreen.tap(s.x, s.y); await p.waitForTimeout(350); };
-await tap(ph.a.x, ph.a.y);
-await tap(ph.a.x + 3, ph.a.y + 5);
-await tap(ph.c.x, ph.c.y);
+for (const tile of [ph.a, { x: ph.a.x + 3, y: ph.a.y + 5 }, ph.c]) await tapTile(p, tile, { wait: 350 });
 await shot(p, 'track-waypoints', { max: 390, q: 0.8 });
 await p.close();
 await b.close();

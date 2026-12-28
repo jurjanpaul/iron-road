@@ -1,6 +1,6 @@
 // Every screen of the game says the same as ever, in English (3: the other maps, with their goods, engines,
 // industries and money; a browser that keeps nothing; a phone, by touch). See english.mjs.
-import { addStop, tileOnScreen } from '../browser.mjs';
+import { addStop, tileOnScreen, PHONE } from '../browser.mjs';
 import { tour, STAGEHANDS } from '../english/tour.js';
 
 const t = await tour('english-maps');
@@ -36,7 +36,7 @@ await key('g'); await read('Game, in a browser that keeps nothing'); await close
 t.errors.length = 0; // (the Help's file, refused)
 
 // ---------- on a phone: by touch ----------
-await t.open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+await t.open(PHONE);
 await read('the title screen, on a phone');
 await t.start({ map: 'gb' });
 await read('on a phone', 'body');

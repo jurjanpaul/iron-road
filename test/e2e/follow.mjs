@@ -2,10 +2,10 @@
 // tapped; tapping the focus box (top left) follows it again. In the Trains pop-up the drawing of a train does what
 // its name does.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, PHONE } from '../browser.mjs';
 
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const ctx = await browser.newContext(PHONE);
 const page = await ctx.newPage();
 const errors = collectErrors(page);
 await page.goto(PAGE);

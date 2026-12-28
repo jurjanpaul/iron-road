@@ -5,10 +5,10 @@
 // A wagon tapped shows its name with a × that takes it off; a tap elsewhere hides it. At the end of the line Add stop ▾
 // (a ghost button as large as the station names, by an open dot), then "back to" the first stop.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, addStop, planOnPage, buildStations } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, addStop, planOnPage, buildStations, PHONE } from '../browser.mjs';
 
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+const ctx = await browser.newContext(PHONE);
 const page = await ctx.newPage();
 const errors = collectErrors(page);
 await page.goto(PAGE);

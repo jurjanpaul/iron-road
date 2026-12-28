@@ -2,7 +2,7 @@
 // And whatever is in focus (an industry, a town, a station) has its badge and name over all the others. An industry's
 // name shows only while it is in focus (crowded towns stacked them unreadably); its panel says what kind it is.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, clickTile } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, clickTile, centreOnTile } from '../browser.mjs';
 
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -58,7 +58,7 @@ assert.match(sub, /^(Mill · .+ → .+|Industry · .+)$/, `says what kind of ind
 let now = await top();
 assert.deepEqual(now.shown, [ind.name], 'the industry in focus is on top');
 assert.equal(now.markers, order.industries - 1);
-await page.evaluate(tile => window.__game.scene.centerOn((tile.x + 0.5) * 32, (tile.y + 0.5) * 32, 1.5), town);
+await centreOnTile(page, town, 1.5);
 await page.waitForTimeout(300);
 await clickTile(page, town);
 now = await top();

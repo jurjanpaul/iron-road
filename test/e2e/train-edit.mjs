@@ -1,9 +1,9 @@
 // The train edit dialog: a train can be renamed there, and retired from there (no longer from the train's panel).
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain, aPhone } from '../browser.mjs';
 
 const browser = await launch();
-for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+for (const device of [{ viewport: { width: 1280, height: 900 } }, aPhone({ scale: 1 })]) {
   const page = await browser.newPage(device);
   const errors = collectErrors(page);
   await page.goto(PAGE);

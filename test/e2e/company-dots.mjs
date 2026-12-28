@@ -1,9 +1,9 @@
 // A railroad's colour dot sits just before its name, on the name's first line, also when the name wraps on a phone.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, tapTile } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, tapTile, SMALL_PHONE, centreOnTile } from '../browser.mjs';
 
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const ctx = await browser.newContext(SMALL_PHONE);
 const page = await ctx.newPage();
 const errors = collectErrors(page);
 await page.goto(PAGE);
@@ -54,7 +54,7 @@ const panel = await page.evaluate(() => {
   const station = window.__game.game.stations.at(-1);
   return { x: station.x, y: station.y };
 });
-await page.evaluate(({ x, y }) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.5), panel);
+await centreOnTile(page, panel, 1.5);
 await page.waitForTimeout(300);
 await tapTile(page, panel, { wait: 0 });
 await page.waitForSelector('#context .co');

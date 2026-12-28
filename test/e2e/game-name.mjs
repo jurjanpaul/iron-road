@@ -2,7 +2,7 @@
 // rules, the Iron Road; fitting even a narrow phone),
 // in the browser tab and in the box at the top left. In Dutch: Magnaat van de IJzeren Weg, set the same way.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, aPhone } from '../browser.mjs';
 
 
 // where the title's letters, rules and engine are drawn, in CSS px, read from screenshots of the sheet (steam hidden;
@@ -47,7 +47,7 @@ const NAMES = {
   en: { tab: 'Magnate of the Iron Road — a Railroad Tycoon tribute', name: 'Magnate of the Iron Road', lines: ['Magnate', 'of', 'the Iron Road'], last: 0.7307 },
   nl: { tab: 'Magnaat van de IJzeren Weg (Magnate of the Iron Road)', name: 'Magnaat van de IJzeren Weg', lines: ['Magnaat', 'van', 'de IJzeren Weg'], last: 0.687 },
 };
-for (const [lang, { tab, name, lines, last }] of Object.entries(NAMES)) for (const vp of [{ viewport: { width: 1280, height: 900 } }, { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }]) {
+for (const [lang, { tab, name, lines, last }] of Object.entries(NAMES)) for (const vp of [{ viewport: { width: 1280, height: 900 } }, aPhone({ width: 320, height: 640, scale: 1 })]) {
   const ctx = await browser.newContext(vp); const page = await ctx.newPage();
   const errors = collectErrors(page);
   await page.goto(`${PAGE}&lang=${lang}`);

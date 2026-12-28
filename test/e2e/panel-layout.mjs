@@ -3,10 +3,10 @@
 // folded panel still shows the tab. And the button rules: brass for ordinary actions, the chosen tool outlined (not
 // gold), a red yes for what can't be undone.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain, aPhone } from '../browser.mjs';
 
 const browser = await launch();
-for (const device of [{ viewport: { width: 1280, height: 800 } }, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+for (const device of [{ viewport: { width: 1280, height: 800 } }, aPhone({ scale: 1 })]) {
   const phone = !!device.isMobile, page = await browser.newPage(device), errors = collectErrors(page);
   await page.goto(PAGE); await startGame(page);
   const line = await buildLine(page); await closeModals(page);

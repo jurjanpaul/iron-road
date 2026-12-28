@@ -2,7 +2,7 @@
 // dialog opens below it; fast, zoom, Game and ? rest meanwhile. Not over the title screen. On a phone, by touch,
 // and in a wide window.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, closeModals, collectErrors, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, closeModals, collectErrors, buildLine, PHONE } from '../browser.mjs';
 
 const browser = await launch();
 // what a tap or click at the middle of `sel` would reach
@@ -12,7 +12,7 @@ const reaches = (page, sel) => page.evaluate(selector => {
 }, sel);
 const speed = page => page.evaluate(() => +document.querySelector('#speed button.on').dataset.speed);
 
-for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }], ['wide', { viewport: { width: 1280, height: 800 } }]]) {
+for (const [name, opts] of [['phone', PHONE], ['wide', { viewport: { width: 1280, height: 800 } }]]) {
   const ctx = await browser.newContext(opts), page = await ctx.newPage(), errors = collectErrors(page);
   await page.goto(PAGE);
   // the title screen: no clock bar over it

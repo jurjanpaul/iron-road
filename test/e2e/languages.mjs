@@ -3,11 +3,11 @@
 // outside the marks ⟦ ⟧, so none is missing from the catalogues.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PAGE, launch, collectErrors, ready } from '../browser.mjs';
+import { PAGE, launch, collectErrors, ready, SMALL_PHONE as PHONE } from '../browser.mjs';
 import { readScreen } from '../english/recorder.js';
 
 const browser = await launch();
-const COMPUTER = { viewport: { width: 1200, height: 900 } }, PHONE = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const COMPUTER = { viewport: { width: 1200, height: 900 } };
 let page, errors;
 async function open(lang, device = COMPUTER) {
   page = await (await browser.newContext({ ...device, locale: 'en-US', timezoneId: 'UTC' })).newPage();

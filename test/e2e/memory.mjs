@@ -1,6 +1,6 @@
 // Memory stays flat however often the map is redrawn: old drawings are destroyed, not just removed.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, closeModals } from '../browser.mjs';
+import { PAGE, launch, startGame, closeModals, aPhone } from '../browser.mjs';
 const browser = await launch(['--js-flags=--expose-gc']);
 const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
 await page.goto(PAGE);
@@ -92,7 +92,7 @@ assert.ok(th1 - th0 < 8e6, 'the heap stays put while trains run');
 
 // a phone: the landscape counted with its smaller copies (the US drawn at 0.75), and no smoothing of edges (MSAA),
 // which keeps a second, four-times-larger copy of the screen
-const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+const phone = await browser.newPage(aPhone({ scale: 3 }));
 await phone.goto(PAGE);
 await startGame(phone, { map: 'us' });
 const how = await phone.evaluate(() => ({ k: window.__game.terrain.k, aa: window.__game.scene.app.renderer.gl.getContextAttributes().antialias }));

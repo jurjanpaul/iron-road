@@ -3,7 +3,7 @@
 // pictures, figures and prices), over the dialog as the station list; picking one redraws the trains with it. In a refit
 // the list's first item is "Keep the old engine".
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute, aPhone } from '../browser.mjs';
 
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -69,7 +69,7 @@ assert.doesNotMatch(await page.textContent('.buy footer'), /a new /);
 
 // on a phone: the list hangs from the engine's line (there is room under it), across the screen
 {
-  const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const ph = await browser.newContext(aPhone({ scale: 1 }));
   const phonePage = await ph.newPage();
   const errs = collectErrors(phonePage);
   await phonePage.goto(PAGE);

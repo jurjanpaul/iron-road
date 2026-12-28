@@ -1,10 +1,10 @@
 // At any zoom the map can be scrolled until each of its edges reaches the middle of the screen,
 // so nothing at the edge stays hidden under the top bar or the bottom panel.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame } from '../browser.mjs';
+import { PAGE, launch, startGame, aPhone } from '../browser.mjs';
 const browser = await launch();
 for (const [vp, mobile] of [[{ width: 1440, height: 900 }, false], [{ width: 375, height: 667 }, true]]) {
-  const page = await browser.newPage({ viewport: vp, isMobile: mobile, hasTouch: mobile });
+  const page = await browser.newPage(mobile ? aPhone({ ...vp, scale: 1 }) : { viewport: vp });
   await page.goto(PAGE);
   await startGame(page, { pause: false });
   for (const zoom of ['min', 1.2]) {

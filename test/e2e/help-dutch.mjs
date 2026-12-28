@@ -2,10 +2,10 @@
 // (its own, from help/nl/), nothing wider than the page and no English left in the frame around it; a dialog's ? opens
 // its own chapter; and the search finds Dutch words, also at the end of a longer one.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, SMALL_PHONE } from '../browser.mjs';
 
 const browser = await launch();
-for (const [name, device] of [['computer', { viewport: { width: 1280, height: 800 } }], ['phone', { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }]]) {
+for (const [name, device] of [['computer', { viewport: { width: 1280, height: 800 } }], ['phone', SMALL_PHONE]]) {
   const page = await (await browser.newContext(device)).newPage(), errors = collectErrors(page), fetched = [];
   page.on('response', response => { if (/\/help\//.test(response.url())) fetched.push(`${response.status()} ${new URL(response.url()).pathname.replace(/^.*?\/help\//, 'help/')}`); });
   await page.goto(`${PAGE}&lang=nl`);

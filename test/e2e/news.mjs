@@ -1,10 +1,10 @@
 // The news log: every headline so far, newest first, opened by tapping the date or from the panel.
 import { misfits } from '../english/layout.js';
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, closeModals, collectErrors } from '../browser.mjs';
+import { PAGE, launch, startGame, closeModals, collectErrors, aPhone } from '../browser.mjs';
 const browser = await launch();
 for (const [vp, mobile] of [[{ width: 1440, height: 900 }, false], [{ width: 375, height: 667 }, true]]) {
-  const page = await browser.newPage({ viewport: vp, isMobile: mobile, hasTouch: mobile });
+  const page = await browser.newPage(mobile ? aPhone({ ...vp, scale: 1 }) : { viewport: vp });
   const errors = collectErrors(page);
   await page.goto(PAGE);
   await startGame(page);

@@ -2,10 +2,10 @@
 // each, no old news in the ticker, no message, the panel folded and scrolled to the top, the Survey tool, the normal
 // speed, no game-over banner) and nothing of it keeps working behind the scenes (the phone panel's height).
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, tapPast } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, tapPast, PHONE } from '../browser.mjs';
 
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const ctx = await browser.newContext(PHONE);
 const page = await ctx.newPage(), errors = collectErrors(page);
 await page.goto(PAGE); await startGame(page);
 await buildLine(page);
@@ -17,7 +17,7 @@ const fresh = () => page.evaluate(() => ({
   drawer: document.body.classList.contains('drawer-open'),
   sheet: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet-h')),
   scroll: document.querySelector('#side .scroll').scrollTop,
-  tool: document.body.dataset.tool,
+  tool: document.body.dataset.inHand,
   banner: !document.getElementById('over-banner').hidden,
 }));
 

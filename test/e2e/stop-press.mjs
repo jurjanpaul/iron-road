@@ -3,10 +3,10 @@
 // there, Later lets the game run on. Other news waits until the dialog is closed: then one Gazette page, "While you were
 // busy" (or the one item as before). A new engine is advertised.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, aPhone } from '../browser.mjs';
 
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const ctx = await browser.newContext(aPhone({ scale: 1 }));
 const page = await ctx.newPage();
 const errors = collectErrors(page);
 await page.goto(PAGE);

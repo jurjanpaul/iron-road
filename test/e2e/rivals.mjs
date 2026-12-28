@@ -1,6 +1,6 @@
 // Rivals, rate wars, the stock market and takeovers, through the UI.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, closeModals, collectErrors, buildLine, tileOnScreen, setRoute, addWagon } from '../browser.mjs';
+import { PAGE, launch, startGame, closeModals, collectErrors, buildLine, tileOnScreen, setRoute, addWagon, centreOnTile } from '../browser.mjs';
 
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -146,7 +146,7 @@ assert.deepEqual([war[0].stations[1], war[0].owners[0], war[0].owners[1]], [targ
 await page.waitForTimeout(300);
 await dismiss();
 await page.keyboard.press('i');
-await page.evaluate(([x, y]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.5), [target.to.x, target.to.y]);
+await centreOnTile(page, target.to, 1.5);
 await page.waitForTimeout(300);
 await click(target.to);
 assert.match(await page.textContent('#context'), /Rate war for/);
@@ -182,7 +182,7 @@ assert.equal(end.wars, 0, `the war over that station is over (${end.all})`);
 assert.notEqual(end.owner, 0, 'they kept their station');
 assert.equal(end.linkedToUs, false, 'our line into it is gone');
 await dismiss();
-await page.evaluate(([x, y]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.2), [target.to.x, target.to.y]);
+await centreOnTile(page, target.to, 1.2);
 await page.waitForTimeout(500);
 await page.screenshot({ path: 'shots/rival-05-war-lost.png' });
 

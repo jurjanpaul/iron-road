@@ -1,7 +1,7 @@
 // Your first station can go anywhere, also when a rival has built stations before you (it used to be refused once
 // any railroad had a station: "Stations must be built on your track").
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, tileOnScreen } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, tileOnScreen, centreOnTile } from '../browser.mjs';
 
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -24,7 +24,7 @@ assert.ok(town.rivals >= 1, 'a rival has a station');
 // the panel says the first station can go anywhere
 await page.click('#tools [data-tool="depot"]');
 await page.waitForTimeout(200);
-await page.evaluate(([x, y]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.2), [town.x, town.y]);
+await centreOnTile(page, town, 1.2);
 const pt = await tileOnScreen(page, town);
 await page.waitForTimeout(300);
 await page.mouse.move(pt.x, pt.y);

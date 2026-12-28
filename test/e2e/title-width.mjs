@@ -1,11 +1,11 @@
 // The start dialog: 800 pixels wide on a computer, and as wide as there is room for on a tablet or a phone. The page
 // behind it the game's dark.
 import assert from 'node:assert/strict';
-import { PAGE, launch, collectErrors } from '../browser.mjs';
+import { PAGE, launch, collectErrors, aPhone } from '../browser.mjs';
 
 const browser = await launch();
 for (const [w, h, want, touch] of [[1440, 900, 800, false], [1024, 768, 800, true], [768, 1024, null, true], [390, 844, null, true]]) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
+  const ctx = await browser.newContext(touch ? aPhone({ width: w, height: h, scale: 1 }) : { viewport: { width: w, height: h } });
   const page = await ctx.newPage(), errors = collectErrors(page);
   await page.goto(PAGE);
   await page.waitForSelector('.intro', { timeout: 90000 });

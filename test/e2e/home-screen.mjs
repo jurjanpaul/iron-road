@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PAGE, launch, collectErrors } from '../browser.mjs';
+import { PAGE, launch, collectErrors, SMALL_PHONE } from '../browser.mjs';
 
 const browser = await launch();
 const dir = mkdtempSync(join(tmpdir(), 'frame-'));
@@ -12,7 +12,7 @@ const host = join(dir, 'host.html');
 writeFileSync(host, `<!doctype html><meta name="viewport" content="width=device-width"><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe src="${PAGE}"></iframe>`);
 
 async function folded({ framed, standalone }) {
-  const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const ctx = await browser.newContext(SMALL_PHONE);
   if (standalone) await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true }));
   const page = await ctx.newPage(), errors = collectErrors(page);
   await page.goto(framed ? 'file://' + host : PAGE);

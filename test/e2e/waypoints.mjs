@@ -3,10 +3,10 @@
 // back to it: the later waypoints and the last square are dropped. So does a tap on any square of the route shown,
 // which keeps the route up to there exactly as it was. With a mouse, every click still builds at once.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, tapTile } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, tapTile, PHONE } from '../browser.mjs';
 
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const ctx = await browser.newContext(PHONE);
 const page = await ctx.newPage();
 const errors = collectErrors(page);
 await page.goto(PAGE);

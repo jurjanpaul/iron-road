@@ -3,7 +3,7 @@
 // (so: tap your station with Survey, choose Lay Track, tap a town). Choosing Lay Track again forgets the starting
 // point, but not the outline. With a mouse, nothing changes: the first click must be on your track.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, tapTile, clickTile } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, tapTile, clickTile, PHONE } from '../browser.mjs';
 
 // a station in open country, the camera on it
 const setUp = (page, phone = false) => page.evaluate(phone => {
@@ -23,7 +23,7 @@ const at = tile => tile && { x: tile.x, y: tile.y };
 
 const browser = await launch();
 {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const ctx = await browser.newContext(PHONE);
   const page = await ctx.newPage(), errors = collectErrors(page);
   await page.goto(PAGE); await startGame(page); await closeModals(page);
   const home = await setUp(page, true);

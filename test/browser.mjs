@@ -14,6 +14,10 @@ const start = args => chromium.launch({ executablePath: '/usr/bin/google-chrome'
 // (and one with no graphics card, nor one imitated: no WebGL, no WebGPU)
 export const launchWithoutGpu = () => start(['--disable-gpu', '--disable-software-rasterizer', '--disable-3d-apis']);
 
+// The phones the tests hold: an ordinary one and a small one, or one of another size or sharpness.
+export const aPhone = ({ width = 390, height = 844, scale = 2 } = {}) => ({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
+export const PHONE = aPhone(), SMALL_PHONE = aPhone({ width: 375, height: 667 });
+
 // Collects uncaught page errors (and, with { console: true }, console errors) into the returned array.
 export function collectErrors(page, { console: withConsole = false } = {}) {
   const errors = [];
@@ -150,6 +154,8 @@ export const tileOnScreen = (page, { x, y }, { corner = false } = {}) => page.ev
   const { scene } = window.__game, view = scene.viewport(), rect = scene.app.canvas.getBoundingClientRect(), TILE = 32;
   return { x: rect.left + ((x + offset) * TILE - view.x) * scene.view.z, y: rect.top + ((y + offset) * TILE - view.y) * scene.view.z };
 }, [x, y, corner ? 0 : 0.5]);
+// The map scrolled until a square is in the middle of the screen (and zoomed).
+export const centreOnTile = (page, { x, y }, zoom) => page.evaluate(([x, y, zoom]) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, zoom), [x, y, zoom]);
 // A click on a map square (the mouse moved there first, as a player's would be); a tap on one, by touch.
 export async function clickTile(page, tile, { wait = 150 } = {}) {
   const point = await tileOnScreen(page, tile);

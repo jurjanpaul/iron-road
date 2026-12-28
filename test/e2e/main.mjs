@@ -1,6 +1,6 @@
 // End-to-end: drive the built page through real clicks and key presses, take screenshots.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors, clickTile as clickOn, tileOnScreen, setRoute, addWagon, closeModals, clickPast } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, clickTile as clickOn, tileOnScreen, setRoute, addWagon, closeModals, clickPast, centreOnTile } from '../browser.mjs';
 
 const browser = await launch(['--ignore-gpu-blocklist']);
 const width = +(process.env.W ?? 1440), height = +(process.env.H ?? 900);
@@ -45,7 +45,7 @@ const clickTile = tile => clickOn(page, tile);
 
 await page.keyboard.press('s');
 await clickTile(pair.from);
-let st = await page.evaluate(() => ({ count: window.__game.game.stations.length, tool: document.body.dataset.tool }));
+let st = await page.evaluate(() => ({ count: window.__game.game.stations.length, tool: document.body.dataset.inHand }));
 assert.equal(st.count, 1, 'first station built by click');
 assert.equal(st.tool, 'track', 'switches to track laying');
 
@@ -58,7 +58,7 @@ await page.keyboard.press('s');
 await clickTile(pair.to);
 st = await page.evaluate(() => window.__game.game.stations.map(station => station.name));
 assert.equal(st.length, 2, `second station on the line: ${st}`);
-assert.equal(await page.evaluate(() => document.body.dataset.tool), 'inspect', 'after a later station: back to Survey');
+assert.equal(await page.evaluate(() => document.body.dataset.inHand), 'inspect', 'after a later station: back to Survey');
 assert.deepEqual(await page.evaluate(() => [document.getElementById('focus-kind').textContent, document.getElementById('focus-name').textContent]), ['Depot', st[1]], 'with the new station in focus');
 
 // back to the first station: the route follows the line already there, so nothing is built
@@ -143,7 +143,7 @@ await dismiss();
 await safeClick('#speed [data-speed="0"]');
 await page.keyboard.press('i');
 await page.mouse.click(300, 600); // any click on the map stops following the train
-await page.evaluate(({ x, y }) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 2), pair.from);
+await centreOnTile(page, pair.from, 2);
 await clickTile(pair.from);
 await safeClick('[data-imp="postoffice"]');
 await safeClick('[data-imp="yard"]');
@@ -207,7 +207,7 @@ assert.ok(after > grown.before, `town grew ${grown.before} → ${after}`);
 assert.ok(await page.locator('#ticker .tick').count() > 0, 'news shown');
 await page.waitForTimeout(6000);
 assert.equal(await page.locator('#ticker .tick').count(), 0, 'messages are gone after 5 seconds');
-await page.evaluate(({ x, y }) => window.__game.scene.centerOn((x + 0.5) * 32, (y + 0.5) * 32, 1.3), pair.from);
+await centreOnTile(page, pair.from, 1.3);
 await page.waitForTimeout(400);
 await page.screenshot({ path: 'shots/14-grown.png' });
 

@@ -6,11 +6,11 @@
 // while it is open, the dialog behind it doesn't scroll, whatever is touched. (Safari on an iPhone
 // passes a swipe on the panel on to the dialog behind it, Chrome here doesn't: so the dialog itself must not scroll.)
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, SMALL_PHONE } from '../browser.mjs';
 
 const CUT = 47;
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const ctx = await browser.newContext(SMALL_PHONE);
 await ctx.addInitScript(cut => { // (the visible part, as the browser reports it: CUT px less than the page; less still
   // with the keyboard up: window.__keyboard px, as on an iPhone, where the keyboard covers the page without shortening it)
   const vv = new EventTarget();

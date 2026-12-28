@@ -2,7 +2,7 @@
 // resolution and stretched to size; on a computer it stays sharp. (A phone that runs out of memory simply
 // reloads the page; this checks what the game asks of it.)
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, PHONE, aPhone } from '../browser.mjs';
 
 const browser = await launch();
 const sizes = async page => page.evaluate(() => {
@@ -12,7 +12,7 @@ const sizes = async page => page.evaluate(() => {
 });
 
 // a phone
-const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const phone = await browser.newPage(PHONE);
 const errors = collectErrors(phone);
 await phone.goto(PAGE);
 await startGame(phone, { map: 'eu' });
@@ -56,7 +56,7 @@ for (const name of ['Berlin', 'Vienna', 'Rome', 'Madrid', 'London', 'Warsaw', 'M
 assert.deepEqual(errors, []);
 
 // the US map on a phone, which fits: sharp as before
-const us = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const us = await browser.newPage(aPhone({ scale: 1 }));
 await us.goto(PAGE);
 await startGame(us, { map: 'us' });
 assert.equal((await sizes(us)).k, 0.75, 'the US map, counted with the smaller copies kept for zooming out, is drawn at 0.75 on a phone');

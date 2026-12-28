@@ -3,10 +3,10 @@
 // words found marked there for a moment; Back returns to the page before, the search kept; the field again shows the
 // results; Enter opens the first; Escape (or emptying the field) leaves the search, a second Escape the help.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, PHONE } from '../browser.mjs';
 
 const browser = await launch();
-for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }], ['wide', { viewport: { width: 1280, height: 800 } }]]) {
+for (const [name, opts] of [['phone', PHONE], ['wide', { viewport: { width: 1280, height: 800 } }]]) {
   const ctx = await browser.newContext(opts), page = await ctx.newPage(), errors = collectErrors(page);
   await page.goto(PAGE);
   await startGame(page);

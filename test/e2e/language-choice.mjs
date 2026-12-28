@@ -4,11 +4,11 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
-import { PAGE, launch, ready, collectErrors, clickTile, startGame } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, clickTile, startGame, SMALL_PHONE as PHONE } from '../browser.mjs';
 import { readScreen } from '../english/recorder.js';
 
 const browser = await launch();
-const COMPUTER = { viewport: { width: 1200, height: 800 } }, PHONE = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const COMPUTER = { viewport: { width: 1200, height: 800 } };
 const TO = tag => `#modal .languages [data-language="${tag}"]`, chosen = page => page.$$eval('#modal .languages input', radios => radios.filter(radio => radio.checked).map(radio => radio.value));
 async function open(address = PAGE, device = COMPUTER) {
   const page = await (await browser.newContext({ ...device, locale: 'en-US', timezoneId: 'UTC' })).newPage();

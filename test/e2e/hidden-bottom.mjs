@@ -1,10 +1,10 @@
 // Phone: when the page reaches further down than the screen shows (as in an app that frames it), the panel folds to
 // just below the tab and the cash on the part that is visible, measured as the game runs, and follows changes.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, PHONE } from '../browser.mjs';
 
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const ctx = await browser.newContext(PHONE);
 // the visible part, as the browser reports it: 24px less than the page
 await ctx.addInitScript(() => {
   const vv = new EventTarget();

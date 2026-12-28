@@ -1,10 +1,10 @@
 // A phone turned to landscape and back: the map takes the size of its place again even when the browser's resize came
 // before its layout had settled (as on an iPhone), and a train being followed is back in the middle.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, buildLine, closeModals, pickTrain, PHONE } from '../browser.mjs';
 
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const ctx = await browser.newContext(PHONE);
 const page = await ctx.newPage(), errors = collectErrors(page);
 await page.goto(PAGE);
 await startGame(page);

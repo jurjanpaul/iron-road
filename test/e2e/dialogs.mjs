@@ -1,9 +1,9 @@
 // Every pop-up dialog can be closed both ways: the × at its top right, and a text button at its bottom.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute, PRESS } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, pickTrain, setRoute, PRESS, SMALL_PHONE } from '../browser.mjs';
 
 const browser = await launch();
-for (const device of [{ viewport: { width: 1280, height: 900 } }, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]) {
+for (const device of [{ viewport: { width: 1280, height: 900 } }, SMALL_PHONE]) {
 const page = await (await browser.newContext(device)).newPage();
 const errors = collectErrors(page, { console: true });
 await page.goto(PAGE);

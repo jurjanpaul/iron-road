@@ -150,7 +150,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     uiState.tool = tool;
     tools.reset({ keepRailhead: tool === 'track' && !again });
     document.querySelectorAll('.tool').forEach(button => button.classList.toggle('on', button.dataset.tool === tool));
-    document.body.dataset.tool = tool;
+    document.body.dataset.inHand = tool; // (not data-tool, which is a button's)
     uiState.dirty = true;
   }
 

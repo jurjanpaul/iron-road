@@ -1,10 +1,10 @@
 // Phone layout: nothing selectable, a draggable bottom panel whose collapsed state shows the whole toolbar,
 // and only pause / play / fast.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, PHONE, SMALL_PHONE } from '../browser.mjs';
 const browser = await launch();
-for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }]) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+for (const device of [SMALL_PHONE, PHONE]) {
+  const ctx = await browser.newContext(device);
   const page = await ctx.newPage();
   const errors = collectErrors(page);
   await page.goto(PAGE);

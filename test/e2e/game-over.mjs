@@ -44,7 +44,7 @@ assert.match(await page.textContent('#over-banner'), new RegExp(rival.name.split
 await page.screenshot({ path: 'shots/game-over-3-banner.png' });
 // the tools put away
 await page.click('.tool[data-tool="track"]');
-assert.equal(await page.evaluate(() => document.body.dataset.tool), 'inspect', 'no building');
+assert.equal(await page.evaluate(() => document.body.dataset.inHand), 'inspect', 'no building');
 assert.match(await page.textContent('#toast'), /game is over/i);
 // the banner opens the edition again, and offers a new game and the saved ones
 await page.click('#over-banner [data-edition]');

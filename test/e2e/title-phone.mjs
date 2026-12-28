@@ -1,9 +1,9 @@
 // The title screen on a small phone: everything can be scrolled to, down to Begin and the saved games.
 import assert from 'node:assert/strict';
-import { PAGE, launch, ready, collectErrors } from '../browser.mjs';
+import { PAGE, launch, ready, collectErrors, aPhone } from '../browser.mjs';
 
 const browser = await launch();
-const ctx = await browser.newContext({ viewport: { width: 375, height: 600 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const ctx = await browser.newContext(aPhone({ width: 375, height: 600 }));
 const page = await ctx.newPage();
 const errors = collectErrors(page);
 await page.goto(PAGE);

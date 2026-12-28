@@ -2,7 +2,7 @@
 // type and name; the whole tab answers) that opens the panel's view of it in a dialog, kept up to date; for a train it also follows it. While a train is followed
 // its engine stays in sight: in the part of the map not covered by the top bar or, on a phone, the panel.
 import assert from 'node:assert/strict';
-import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, clickTile, tapTile, tileOnScreen, pickTrain } from '../browser.mjs';
+import { PAGE, launch, startGame, collectErrors, closeModals, buildLine, clickTile, tapTile, tileOnScreen, pickTrain, PHONE, centreOnTile } from '../browser.mjs';
 
 const outlined = page => page.$eval('#focus', element => parseFloat(getComputedStyle(element, '::before').borderTopWidth) > 0);
 // where the following train's engine is on the screen, and the part of the map in sight
@@ -50,7 +50,7 @@ const browser = await launch();
 
   // with Survey: a double click on the map does the same; a single click, or two far apart, only brings it into focus
   await page.click('.tool[data-tool="inspect"]');
-  await page.evaluate(tile => window.__game.scene.centerOn((tile.x + 0.5) * 32, (tile.y + 0.5) * 32, 1.2), line.from);
+  await centreOnTile(page, line.from, 1.2);
   await page.waitForTimeout(200);
   await clickTile(page, line.from);
   await page.waitForTimeout(700);
@@ -80,7 +80,7 @@ const browser = await launch();
 }
 {
   // a phone: the panel opened across the bottom, the followed engine above it
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const ctx = await browser.newContext(PHONE);
   const page = await ctx.newPage(), errors = collectErrors(page);
   await page.goto(PAGE); await startGame(page);
   const line = await buildLine(page, { zoom: 1.2 });
