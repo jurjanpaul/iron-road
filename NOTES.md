@@ -11,68 +11,74 @@ artifact (`dist/index.html` + `dist/help/`). Named Magnate of the Iron Road sinc
 npm install
 npm test             # unit tests (node:test), a few minutes; includes test/tidy.test.js (no unused imports or exports)
 npm run build        # bundles everything into dist/index.html, the help into dist/help/
-node test/run-e2e.mjs                # every browser test (about 16 minutes: run it in the background)
+npm run pack         # the build, and the self-hosted one from it (dist-standalone/)
+node test/run-e2e.mjs                # every browser test (over half an hour: run it in the background)
 node test/run-e2e.mjs save news      # only these
 node test/run-e2e.mjs --changed      # those covering the files changed since the last commit (test/e2e-areas.mjs;
                                      # a change at the heart of the game, style.css included, runs them all)
+npm run english                      # the English changed on purpose: write its golden files anew
+npm run translated -- <name>         # a translation looked at again after its English changed (help/<id>: a chapter)
 node scripts/help-shots.mjs [names]  # retake the Help's pictures (after a build; --lang=nl for the Dutch ones)
 node test/visual/<name>.mjs          # screenshot scripts: PNGs in shots/ to look at
 ```
 
-**The English, kept word for word** (test/english): while the texts move to a catalogue for more languages, what the
-game says must not change. `test/english.test.js` plays the simulation (four clumsy games, and scenes staged for what
-chance seldom brings: test/english/simulation.js) and compares one example of each kind of news, refusal and name with
-simulation.txt; the tours `english`, `english-business` and `english-maps` (test/e2e, sharing test/english/tour.js)
-read some 250 screens, dialogs, hints and short messages and compare them with english*.txt. A difference is told
-screen by screen. English changed on purpose: `npm run english` writes the files anew; read their diff before
-committing. Not covered: the Help's pages, a railroad's order to link two towns that fails, and a station ordered where
-there is no room (operate.js).
-
-**Languages** (src/lang; the seven steps of the plan are done: the game and its Help are in English and Dutch). The player
-chooses at the top right of the title screen or the Game menu (src/page-language.js), and the address keeps the choice
-(`?lang=nl`; English: the plain address). In a game nothing is loaded or drawn anew: `sayAgain` (ui.js) says the furniture, the
-ticker, the panel and the names on the map again; all else is said whenever it is shown. A new text that stays on screen
-belongs in `sayAgain`; test/e2e/language-choice.mjs compares the screen after a change with a page opened in that
-language. The Home Screen starts in the language by a manifest of its own (`site.nl.webmanifest`, made by build.mjs); the
-packed build's loader says “Laden…” itself; search engines find the languages by the hreflang links in template.html.
-`say(name, facts)` gives a text as plain text, `sayHTML` as HTML with the facts escaped (but `{ html: '<a …' }`,
-for a link in a sentence); `refuse('noCash')` is the answer of a game function that cannot do something. A text is a
-string with {gaps}, or a function where grammar needs it (language.js), always a whole sentence. en.js is the base; what
-nl.js lacks is said in English. The language comes from the address, never from the browser.
-`english` speaks English whatever the language (stations and industries are numbered apart by their English names, so a
-game goes the same way in every language; files of saves are named in it).
-Company names (suggested: names.js; rivals: rivals.js) follow the map, not the language spoken: English in Great Britain
-and the United States, Dutch in the Netherlands; only in Europe are they in the language spoken, when the company is
-founded. They are kept as text and never change.
-**Saves hold no language** (src/titles.js, save format 16): a town, station, industry or train keeps a `title` ({ station:
-'York', form: 'east' }) and its `name` is a getter that says it (`called`: a name typed by the player); news is told by
-`tell(game, 'rateWar.stationKept', facts, …)`, kept as the text's name and its facts, its `headline` and `body` getters;
-dates are { month, year } (`sayDate`). Plain objects get these getters by their prototype (`named`, `newsItem`…; after
-loading, `nameAll`), so a clone or spread of one has no name. Saves of format 15 are converted on loading (old-saves.js):
-names and dates become titles, old news keeps its English words. test/old-saves.test.js does it to real ones (test/saves). test/lang.test.js: the
-catalogues match, and test/lang/nl-from.json notes which English each Dutch text was made from: after changing an English
-text, look at the Dutch and run `npm run translated -- <name>`. `?test&lang=xx` puts every catalogue text between ⟦ ⟧, to
-find words that are in none. The tours of the English are run in two more languages (TOUR_LANG, test/english/tour.js):
-`words` and `words-business` in that pretend one (no word on any screen outside the catalogues), `dutch` and
-`dutch-business` in Dutch, on a computer and a small phone (every text in its place: test/english/layout.js); with
-TOUR_SHOTS=<folder> they take a picture of every screen, and shots/english*.nl.txt is all the Dutch there is to read. The Dutch for the game's terms: docs/dutch-words.md.
-**The Help is a book per language**, written out in full: `help/nl/chapters` beside `help/chapters`, with the same
-chapters, sections, links, pictures and tables (test/help.test.js; the books are listed in scripts/help-bundle.mjs), built to
-`dist/help/nl/` and fetched only when that language is spoken. Its pictures are its own (`node scripts/help-shots.mjs
---lang=nl`), but those without words (wagons, works, the icon) come from the English book. Bold names of buttons must be
-as in the catalogue. After changing an English chapter, change the Dutch one too and run `npm run translated -- help/<id>`
-(test/lang/nl-help-from.json). The search finds a Dutch word at the end of a longer one too (`compounds`: oorlog in
-tarievenoorlog). test/e2e/help-dutch.mjs opens every chapter on a computer and a phone.
-
-Browser tests need Chrome at `/usr/bin/google-chrome` (headless, SwiftShader WebGL); setup in `test/browser.mjs`.
-They open the game with `?test` (`PAGE` in browser.mjs), which alone gives them `window.__game` and `window.__boot`
-(src/main.js; players get neither: test/e2e/no-tinkering.mjs). They start games directly (`window.__boot`, past the
-title) on a small generated map (100×70) unless about a real map; two at a time, slowest first (`test/.e2e-times.json`). Europe can take over 90 s to load beside another test.
+**Browser tests** need Chrome at `/usr/bin/google-chrome` (headless, SwiftShader WebGL). What they share is in
+`test/browser.mjs`: starting a game, the phones (`PHONE`, `SMALL_PHONE`, `aPhone`), clicking, tapping and centring on
+a map square, closing dialogs, the train dialog. They open the game with `?test` (`PAGE`), which alone gives them
+`window.__game` and `window.__boot` (src/main.js; players get neither: test/e2e/no-tinkering.mjs). They start games
+directly (past the title) on a small generated map (100×70) unless about a real map; two at a time, slowest first
+(`test/.e2e-times.json`). Europe can take over 90 s to load beside another test. Don't rebuild `dist` while they run.
 
 **Before publishing:** unit tests, the full browser suite, the Help pictures, `npm run build`, commit (with the
-attribution lines), then `publish_files` of the changed dist files in patch mode.
-**Ignore** the publishing tool's warning that the page offers a file download: it is PixiJS's own
-`extract.download` (screenshots), bundled but never called. The game has no file download.
+attribution lines), then `publish_files` of the changed dist files in patch mode; and `npm run pack`, zipped, for the
+site (JP uploads it himself; the zip is never committed).
+**Ignore** the publishing tool's warning that the page offers a file download: besides exporting a saved game, it is
+PixiJS's own `extract.download` (screenshots), bundled but never called.
+
+## Languages (src/lang)
+
+The game and its Help are in English and Dutch. The player chooses at the top right of the title screen or the Game
+menu (src/page-language.js); the address keeps the choice (`?lang=nl`; English: the plain address), never the browser's
+language.
+
+- **Another language** is a catalogue beside en.js, an entry in `LANGUAGES` (index.js: its name, and what sets it apart:
+  the towns' own names, the space in an amount, whether words are written together) and a Help (`help/<tag>`). Its
+  manifest for the Home Screen, its Help in `dist`, the links for search engines and the packed build's “Loading…” follow
+  from that. Names of companies in Europe can be in it too (names.js, rivals.js).
+- **Texts:** `say(name, facts)` gives plain text, `sayHTML` HTML with the facts escaped (but `{ html: '<a …' }`, for a
+  link in a sentence); `refuse('noCash')` is the answer of a game function that cannot do something. A text is a string
+  with {gaps}, or a function where grammar needs it (language.js), always a whole sentence. What nl.js lacks is said in
+  English. The Dutch for the game's terms: docs/dutch-words.md.
+- **Changing the language in a game** loads and draws nothing anew: `sayAgain` (ui.js) says the furniture, the ticker, the
+  panel and the names on the map again; all else is said whenever it is shown. A new text that stays on screen belongs in
+  `sayAgain`; test/e2e/language-choice.mjs compares the screen after a change with a page opened in that language.
+- **Company names** follow the map, not the language spoken: English in Great Britain and the United States, Dutch in the
+  Netherlands; only in Europe are they in the language spoken, when the company is founded. They are kept as text and
+  never change.
+- **Saves hold no language** (src/titles.js, save format 16): a town, station, industry or train keeps a `title`
+  ({ station: 'York', form: 'east' }) and its `name` is a getter that says it (`called`: a name typed by the player); news
+  is told by `tell(game, 'rateWar.stationKept', facts, …)`, kept as the text's name and its facts, its `headline` and
+  `body` getters; dates are { month, year } (`sayDate`). Plain objects get these getters by their prototype (`named`,
+  `newsItem`…; after loading, `nameAll`), so a clone or spread of one has no name. Saves of format 15 are converted on
+  loading (old-saves.js; old news keeps its English words): test/old-saves.test.js, with real ones (test/saves).
+  `english` speaks English whatever the language: stations and industries are numbered apart by their English names, so
+  a game goes the same way in every language, and files of saves are named in it.
+- **The Help is a book per language**, written out in full, with the same chapters, sections, links, pictures and tables
+  (test/help.test.js), fetched only when that language is spoken. Its pictures are its own, but those without words
+  (wagons, works, the icon) come from the English book. Bold names of buttons must be as in the catalogue. After changing
+  an English chapter, change the Dutch one too. test/e2e/help-dutch.mjs opens every chapter on a computer and a phone.
+- **The English is kept word for word** (test/english): `test/english.test.js` plays the simulation (four clumsy games, and
+  scenes staged for what chance seldom brings: simulation.js) and compares one example of each kind of news, refusal and
+  name with simulation.txt; the tours `english`, `english-business` and `english-maps` (test/e2e, sharing tour.js) read
+  some 250 screens, dialogs, hints and short messages and compare them with english*.txt. English changed on purpose:
+  `npm run english`, and read the difference before committing. Not covered: the Help's pages, a railroad's order to link
+  two towns that fails, and a station ordered where there is no room (operate.js).
+- **The translation:** test/lang.test.js checks that the catalogues match; test/lang/nl-from.json (and nl-help-from.json)
+  note which English each Dutch text was made from, so after changing an English one, look at the Dutch and run
+  `npm run translated`. The same tours run in Dutch (`dutch`, `dutch-business`: every text in its place, on a computer and a
+  small phone: layout.js) and in a pretend language, `?test&lang=xx`, that puts every catalogue text between ⟦ ⟧ (`words`,
+  `words-business`: no word on any screen outside the catalogues). With TOUR_SHOTS=<folder> they take a picture of every
+  screen; shots/english*.nl.txt is all the Dutch there is to read.
 
 ## How JP wants to work
 
@@ -105,7 +111,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
     network as modelled: towns served and sites, distances over its track, the unseen trains' traffic and earnings,
     links that pay), `ratewars.js`, `operate.js` (railroads you control), `stocks.js` (shares, tender offers,
     splits, the treasury limit, share history), `takeover.js` (taking over a rival you hold a majority of).
-  - `save.js`: saves (localStorage only).
+  - `save.js`: saves, in the browser's localStorage and as .sav files (Export, Import); `old-saves.js`.
   - Still one cycle, and meant: laying track can start a rate war (construction → ratewars), a war can leave a rival
     with nothing (ratewars → rivals: dissolved), and rivals build (rivals → construction).
 - Maps: `src/maps/real.js` builds real maps from a description; `gb.js` (6 km squares), `us.js` (11 km), `eu.js`
@@ -128,7 +134,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   letters in order in a train's or a station's name), `game-menu.js`, `finances.js`, `train-dialog.js` (with
   `route-plan.js`, `route-drag.js` and `pick-list.js`: the lists over it; `station-list.js`, the list of stations,
   shared with the Trains filter), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`,
-  `common.js` (with `masthead`, every dialog's newspaper head). `src/title.js` and `src/saves-ui.js`: the title screen (the map is generated only after Begin).
+  `common.js` (with `masthead`, every dialog's newspaper head). `src/title.js`, `src/saves-ui.js` and `src/intro-art.js` (its drawing): the title screen (the map is generated only after Begin).
 - Help search (`ui/help-search.js`, MiniSearch): each section (a chapter's opening, each <h2>) a document, the
   title boosted; every word must match (AND), the last as a prefix; fuzzy only when nothing matches as typed (so
   "shop" never finds "stop"); a multi-word query's phrase triples a section's score. Results replace the page
@@ -167,21 +173,20 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - PixiJS's text-measurement cache (the tiny-lru package) is replaced by our own `src/lru.js` through an esbuild alias
   in build.mjs (only lru(max), has, get, set are used); the bundle carries no third-party licence comment.
 - Wagons per stop, as in the original: a route stop is `{ station, wagons }` (wagons: the types the train leaves it
-  with; every stop names them since save format 13, a new stop starting as a copy of the one before: `planOf`). On arrival, after delivering, a stop's wagons go on
+  with; every stop names them, a new stop starting as a copy of the one before: `planOf`). On arrival, after delivering, a stop's wagons go on
   (`changeCars`: loads in cars of a kind kept stay, the rest go back on the platform). A train owns
   `ownedCars` = `carsNeeded(route)`: of each kind the most any one set has, added up (`wagonsNeeded`: by kind;
   two mail at one stop and two coal at another is four), or more while it still runs with more; a buy or refit pays only for an increase
   (book value and upkeep count owned cars). A station lost in a rate war: `routeWithout` gives its wagons to the next
-  stop. Save format 12 (migration 11): the first stop gets the train's wagons (or its pending `newCars`, also put on
-  its next stop). The control: `src/ui/route-plan.js`, drawn as a route line (no boxes): a gold line down the left through
+  stop. The control: `src/ui/route-plan.js`, drawn as a route line (no boxes): a gold line down the left through
   each stop's numbered dot (drag the dot, or the ≡ handle at the end of its line, to move the stop; the line is drawn in pieces between dots, so no dot needs a
   background over the dialog's gradient); the station's name as large text (a long one wraps, its ▾ kept with the last word), × and the handle at the right end of its first line; the speed is the train's: tap (or point at) the engine in the drawing for its name and the speed; the train
   under it, its engine at the right (all stops' engines in one column: a shorter train starts after `room`), and under
-  the engine Add wagon ▾ (a small ghost button, `addWagon`; none when full; the trains keep their scale). A wagon tapped (`d.tapped`) shows its name with a × to take it off; a tap
+  the engine Add wagon ▾ (a small ghost button, `addWagon`; none when full; the trains keep their scale). A wagon tapped (`dialog.tapped`) shows its name with a × to take it off; a tap
   elsewhere hides it. At the end of the line Add stop ▾ (a ghost button as large as the station names,
   by an open dot), then "back to" the first stop (its arrow an SVG: ↩ is an emoji
   on an iPhone). Undo for a removed stop. The engine (`train-dialog.js`) is one line the same way: its name opens
-  a list of engines (`d.pick.kind === 'engine'`, a `.pick-pop` like the others, hanging under the engine's line on a phone too: `data-under`); in a refit "Keep the old engine"
+  a list of engines (`dialog.pick.kind === 'engine'`, a `.pick-pop` like the others, hanging under the engine's line on a phone too: `data-under`); in a refit "Keep the old engine"
   first. The dialog is one column (680px wide). Its lists float over the dialog (fixed; on a phone a panel from
   the bottom; wider, `placeList` in `pick-list.js` puts them beside their button), so they never change the dialog's length: an in-place
   list made it scroll when it closed. On a phone the panel ends at the bottom of what the screen shows (the
@@ -206,7 +211,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - Refit of a train in service (`refitTrain`, `reroute`, `changeCars` in `src/trains.js`), as in the original: a new
   engine at once; new cars at the stop that names them (at once if the train stands there); a new route takes over from where the train is (`train.at`: a
   station the new route left out, which it leaves from). `changeRoute` is the only way a route changes (refits, rate
-  wars); `repath` finds a train a way on when track under it is torn up (on torn-up track: from the nearest stop).
+  wars); track torn up under a train: see Never reversing, below.
 - The title (`src/game-title.js`, style.css `.game-title`): Magnate / bold italic "of" between rules / "the Iron
   Road", the engine on the right-hand rule. Its alignments (the cowcatcher at the d of Road, the wheels on the lower
   line, the gaps) are checked on screenshot pixels in `test/e2e/game-name.mjs`: text boxes and canvas text measures
@@ -223,7 +228,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 ## Rules and design decisions
 
 - **Look:** as good-looking as possible and respectful of the original, not EGA-retro.
-- **Saves:** only the browser's localStorage, never cloud or account storage. Inside the Claude app on an iPhone a
+- **Saves:** only the browser's localStorage and files the player keeps (.sav), never cloud or account storage. Inside the Claude app on an iPhone a
   saved game's data can come back empty (the app's storage, not ours): such saves are not listed (`listSaves`).
 - **Track and trains:** no signals, no collisions; diagonals allowed, no sharp corners. Suggested routes
   (`findBuildPath`) weigh length, bends and crossings, run nearly straight, and reuse your own track with smooth
@@ -231,7 +236,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   may come again but not twice in a row nor last when first (`routeProblem`); a plan with such repeats (the dialog
   allows them while a route is built) is saved simplified (`simplifyPlan`: each run of one station one stop, with
   the wagons of its last in calling order; the end matching the start: the start's). Touch steering: taps add waypoints
-  (`routeVia`), tapping the route cuts it back (`st.fixed`), tapping the end builds.
+  (`routeVia`), tapping the route cuts it back (`uiState.fixed`), tapping the end builds.
 - **Stations:** start as depots and are upgraded; never turn once built (except a first one on bare ground, once).
   Engine shops: the first station's free; a new train is built at the shop nearest along the track to its first stop.
   `stationProblem` is the one rule for where a station may go (`canPlaceStation` for rivals).
@@ -239,12 +244,12 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   (a quarter after a shop visit); station upkeep by size plus hotels and restaurants; 12% on negative cash at the
   year end; freight rates fall over the decades (the original's divisor); `RATE_SCALE` so a good train pays for
   itself in one to three years (`test/balance.test.js`).
-- **Priority shipments** (`priority.js`, `g.priority = { cargo, from, to, fee, stocked, since }`, `train.priority`):
+- **Priority shipments** (`priority.js`, `game.priority = { cargo, from, to, fee, stocked, since }`, `train.priority`):
   as the original's manual: any train of yours with the car picks it up where it waits (every one), stocks each
   station it calls at, the first to the destination is paid the fee as other income (`ledger.other`, in the annual
   report and Finances). Undocumented, chosen: 1,000 a km (100k–500k), −5% a month, cancelled at 20,000, offered with
   odds 1/12 a month when none waits (between two of your stations, the destination among the farther half). Its own
-  luck (`g.priorityLuck`, a snapshot of the business luck, and the month), so rivals and markets play out as before.
+  luck (`game.priorityLuck`, a snapshot of the business luck, and the month), so rivals and markets play out as before.
   (JP: accepted for now, but a leaking abstraction: the game needs no such determinism; it only spares rebuilding
   the test fixtures. When those are rebuilt anyway, go back to one sequence.)
   Map: P/D badges on the station plaques (`markPriority` in render/places.js).
@@ -256,10 +261,10 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 - **Bankruptcy** (`bankruptcyPlan`, `declareBankruptcy`; the confirmation shows the plan): cash repays bonds, dearest
   first, while it can; half the rest are cancelled (rounded down); treasury stock and rivals' holdings cancelled,
   100,000 public shares; no track for you (`trackBanned`) until cash > 0 and no bonds.
-- **Stockholders** (`board.js`, `g.board = { mood, prices }`): judged each year end from the third, after the
+- **Stockholders** (`board.js`, `game.board = { mood, prices }`): judged each year end from the third, after the
   report. Price up and the 5-year average return positive: a step calmer; up but still a loss over five years: no
   change; down: a step angrier (Pleased, Uneasy, Unhappy, Angry). Angry: a warning in the news; another year down and
-  you are thrown out (`g.over`), unless your treasury holds half your stock. The original judged every two years and
+  you are thrown out (`game.over`), unless your treasury holds half your stock. The original judged every two years and
   doesn't document the rule; this is a reading of its manual. A passive player is out after 6–9 years.
 - **Errors** (`ui/errors.js`): each frame's parts run guarded (`errors.guard('game step' | 'drawing' | 'screen', …)`),
   and the page's own error events are caught too: an error never stops the frame loop (it once froze the game for
@@ -276,13 +281,13 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   buttons out and says why. Your stock that a rival you take over held fills your treasury up to the limit; the
   rest goes back to the public.
 - **A town buying shares** (`town-offers.js`; the dialog `ui/town-offer.js`, from map-tools after you build a station):
-  your first station serving a town gives the biggest such town its one chance (`g.townsAsked`), from the second
+  your first station serving a town gives the biggest such town its one chance (`game.townsAsked`), from the second
   annual report on (`OFFERS_FROM`): `OFFER_CHANCE` by
   size, and only if 10,000 × the price fits its `TOWN_BUDGET`. Accepting adds 10,000 shares to the public and the money
   to your cash. Tests decide the chance with `window.__townOfferRoll`.
 - **Being taken over** (stocks.js `warnOfRaiders`, `threatened`): a rival holding a quarter of your shares is news,
-  again at 40% ('threat' gazettes; `g.stock.warned` remembers, reset when it sells below a quarter); meanwhile a red dot
-  on the Finances button. Game over (taken over or thrown out, `g.over = { reason, short }`): the extra edition says
+  again at 40% ('threat' gazettes; `game.stock.warned` remembers, reset when it sells below a quarter); meanwhile a red dot
+  on the Finances button. Game over (taken over or thrown out, `game.over = { reason, short }`): the extra edition says
   "Game over" plainly; after it a banner (`#over-banner`) on the map with New game / Load, its text reopening the
   edition; every tool but Survey refused.
 - **Stock market:** no personal money (railroads trade stock with their own cash); 10% broker fee; tender offers at
@@ -290,7 +295,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   bonds + stations, trains and track at cost (`world.trackValue`) + other railroads' stock at what it would fetch;
   write-offs follow by themselves. Share prices head for book value + 4 years' profit, × the climate.
 - **Rivals:** trains invisible, earnings modelled. At most three in business: the first after 6 months, 2 and 4
-  years; when one is gone (dissolved or taken over, `g.rivalGone`) a new one may come after a year, odds 1/6 a month.
+  years; when one is gone (dissolved or taken over, `game.rivalGone`) a new one may come after a year, odds 1/6 a month.
   Six names a map, then "New …"; the first free of three colours. Their names link to their main station
   (`mainStation`: the one that earned most).
   - **Rate wars:** start by laying track into a competitor's station; a year later the better-served side wins; the
@@ -298,7 +303,7 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
     for that station. Early ends are always announced with the reason (`endWar`).
   - **Failing:** months below 5 a share are counted after a rival's first two years (`GRACE_DAYS`); after 24
     (`LOW_MONTHS`), at a year end, even odds it is dissolved (not one you control): its stations become `gone` (they
-    keep their place in `g.stations`, since a station's id is its place; code going through all stations uses
+    keep their place in `game.stations`, since a station's id is its place; code going through all stations uses
     `openStations`, which `test/tidy.test.js` checks), its track and other rivals' stubs into it go (yours stays), its
     rate wars are forfeit (`forfeitWars`: the other side wins at once, taking its station, which stays on the map, or
     keeping its own), its holdings go back to the public.
@@ -340,6 +345,33 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
   train as it will run; wagon kinds that suit the route are marked (`routeCargo`).
 - **The automatic save:** every 3 minutes of play and when the page goes out of sight, one slot (`auto`), listed
   first as "Continue where you left off"; removed when the game is over.
+- **News over dialogs** (`news.js` process): `tell(game, text, facts, kind, extra)`; `extra.urgent` (a rate war you are in,
+  a takeover threat, a priority shipment) with `extra.show` ({ station } | { stocks: true }); `extra.front` puts
+  news of an otherwise brief kind on the front page (a town grown into a city, a delivered shipment); an annual
+  report's news has `extra.year`. Lists of news (back issues, While you were busy) use one `newsLine`. With a dialog open,
+  urgent news is the Stop press slip (`#stop-press`, fixed, over the dialog; the game waits: `uiState.pressPause`; Show me
+  closes the dialog quietly and goes there, dropping held news, which stays in the archive; Later resumes). Other
+  news is held (`uiState.held`) until the dialog closes: then one page (`recap`), or the one item as before (an annual
+  report after the rest). Urgent news with no dialog: its gazette page, pausing, with Show me. A new engine
+  (`advertiseEngines` in game.js, at the start of its year) is advertised (`advert`, kind `engine`, `loco`); in the back issues and the While you were busy page
+  (`recap`) its line unfolds into the same advertisement (`adLine`, a `<details>` with `adHtml`).
+  No count of held news on the dialog (nowhere good for it; the recap covers it).
+
+- **Never reversing on open track** (ways.js): a train reverses only at a station (one it calls at or passes
+  through). `findTrainPath(world, { x, y, dir }, …)`: from a train on its way, the square ahead, arriving there `dir`
+  (track.js `search` starts in that state, so it may only turn where turning is allowed: at a station). `wayFrom`:
+  the way from where a train is (the path starts at the square behind it; `goOn` keeps `segPos`, so it does not
+  jump; train-sprites cuts the trail there, `cutTrail`). Used for a refit's `next` (`headFor`; standing: `goTo`, read
+  by `stopNext`/`departFrom`) and for a route changed under a train (`headOn`: the stop it can reach soonest).
+  Track torn up under a train (`trackLost`, from ratewars' tearUpLines with the stations nearest by rail as the track
+  lay before, `nearestByRail`), or no way on at all: `relocate` puts it at that station, `vanished` (not drawn; the
+  trail dropped) until it sets off from there (`setPath` clears it); a route of fewer than two stops: it stays so.
+  The refit dialog: "Heading for X ▾" under the route (`dialog.next`: the stop object, followed as stops move; applied
+  only if chosen; kept up to date with the train by `sheet.live` until you choose, not while a list is open or a
+  drag is on). On the line: a cream ring round that stop's dot (`.marked`) and `TRIANGLE` midway on the line into it
+  (drawn in the row of the stop before; for the first stop halfway down the arrow back, made `STEM` longer). The
+  triangle's flat point is the line's 3px, placed from the line's own left, so they meet pixel for pixel (a 14px
+  triangle centred on its own did not: they snapped to pixels differently).
 
 ## Drawing and memory (phones)
 
@@ -358,8 +390,8 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 ## Saves and compatibility
 
 - A save holds the game state with the map's towns and industries (`VARIED`) and only what differs from the fresh
-  land, regenerated from the map's seed. `SAVE_FORMAT` 15 (game 0.21.0); older than `MIN_SAVE_FORMAT` are refused
-  (JP chose, 29 November and again 12 December 2026, to drop older-save layers: no migrations left).
+  land, regenerated from the map's seed. `SAVE_FORMAT` 16; older than `MIN_SAVE_FORMAT` (15) are refused (JP chose, 29 November
+  and again 12 December 2026, to drop older-save layers); one migration, from 15 (names to titles).
 - Every save is sealed (`sealOf`: a keyed 128-bit hash of its bytes, in front of them, container `IH2:`, .sav files
   `MIR2`); a save changed afterwards is refused as altered. Only against editing by hand: the key is in the code.
   Unsealed saves (`IH1:`, `MIR1`) are refused as too old, and offer no Export. A change to the land itself or to the shape of saved state needs a
@@ -371,35 +403,6 @@ attribution lines), then `publish_files` of the changed dist files in patch mode
 ## Open ideas (not agreed; ask before doing)
 
 - Union stations when building into a controlled railroad's station.
-- The annual report subtitle uses "… & Western" rather than the company name.
-- A pop-up for a station's improvements; count badges on the Trains/News buttons.
+- Count badges on the Trains/News buttons.
 - One ban covering all rate wars, rather than one per station.
 - A different map sprite for each engine.
-
-- **News over dialogs** (`news.js` process): `announce(g, …, kind, extra)`; `extra.urgent` (a rate war you are in,
-  a takeover threat, a priority shipment) with `extra.show` ({ station } | { stocks: true }); `extra.front` puts
-  news of an otherwise brief kind on the front page (a town grown into a city, a delivered shipment); an annual
-  report's news has `extra.year`. Lists of news (back issues, While you were busy) use one `newsLine`. With a dialog open,
-  urgent news is the Stop press slip (`#stop-press`, fixed, over the dialog; the game waits: `st.pressPause`; Show me
-  closes the dialog quietly and goes there, dropping held news, which stays in the archive; Later resumes). Other
-  news is held (`st.held`) until the dialog closes: then one page (`recap`), or the one item as before (an annual
-  report after the rest). Urgent news with no dialog: its gazette page, pausing, with Show me. A new engine
-  (`advertiseEngines` in game.js, at the start of its year) is advertised (`advert`, kind `engine`, `loco`); in the back issues and the While you were busy page
-  (`recap`) its line unfolds into the same advertisement (`adLine`, a `<details>` with `adHtml`).
-  No count of held news on the dialog (nowhere good for it; the recap covers it).
-
-- **Never reversing on open track** (ways.js): a train reverses only at a station (one it calls at or passes
-  through). `findTrainPath(world, { x, y, dir }, …)`: from a train on its way, the square ahead, arriving there `dir`
-  (track.js `search` starts in that state, so it may only turn where turning is allowed: at a station). `wayFrom`:
-  the way from where a train is (the path starts at the square behind it; `goOn` keeps `segPos`, so it does not
-  jump; train-sprites cuts the trail there, `cutTrail`). Used for a refit's `next` (`headFor`; standing: `goTo`, read
-  by `stopNext`/`departFrom`) and for a route changed under a train (`headOn`: the stop it can reach soonest).
-  Track torn up under a train (`trackLost`, from ratewars' tearUpLines with the stations nearest by rail as the track
-  lay before, `nearestByRail`), or no way on at all: `relocate` puts it at that station, `vanished` (not drawn; the
-  trail dropped) until it sets off from there (`setPath` clears it); a route of fewer than two stops: it stays so.
-  The refit dialog: "Heading for X ▾" under the route (`d.next`: the stop object, followed as stops move; applied
-  only if chosen; kept up to date with the train by `sheet.live` until you choose, not while a list is open or a
-  drag is on). On the line: a cream ring round that stop's dot (`.marked`) and `TRIANGLE` midway on the line into it
-  (drawn in the row of the stop before; for the first stop halfway down the arrow back, made `STEM` longer). The
-  triangle's flat point is the line's 3px, placed from the line's own left, so they meet pixel for pixel (a 14px
-  triangle centred on its own did not: they snapped to pixels differently).

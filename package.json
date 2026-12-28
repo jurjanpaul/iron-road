@@ -1,8 +1,13 @@
 {
-  "name": "rrt",
+  "name": "magnate-of-the-iron-road",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "A browser tribute to Sid Meier's Railroad Tycoon (1990)",
+  "homepage": "https://iron-road.jurjan-paul.nl",
+  "repository": "github:jurjanpaul/iron-road",
+  "author": "Jurjan-Paul Medema",
+  "license": "MIT",
+  "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js",
     "build": "node build.mjs",
@@ -12,21 +17,17 @@
     "translated": "node scripts/translated.mjs",
     "english": "node build.mjs && UPDATE_ENGLISH=1 node --test test/english.test.js && UPDATE_ENGLISH=1 node test/run-e2e.mjs english"
   },
-  "keywords": [],
-  "author": "",
-  "license": "MIT",
   "dependencies": {
     "@fontsource/eb-garamond": "^5.3.0",
     "@fontsource/playfair-display": "^5.3.0",
     "alea": "^1.0.1",
-    "esbuild": "^0.28.2",
     "minisearch": "^7.2.0",
     "pixi.js": "^8.23.0",
-    "playwright-core": "^1.65.1",
     "simplex-noise": "^4.0.3"
   },
-  "type": "module",
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.1",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"
   }

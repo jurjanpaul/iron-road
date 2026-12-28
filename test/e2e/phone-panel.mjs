@@ -34,7 +34,7 @@ for (const device of [SMALL_PHONE, PHONE]) {
   const spill = await page.evaluate(() => { const date = document.querySelector('#date'); return date.scrollWidth - date.clientWidth; });
   assert.ok(spill <= 0, `the date fits its box (${spill}px over)`);
   const bar = await page.evaluate(() => [...document.querySelectorAll('.clock > *')].map(element => element.getBoundingClientRect()).map(rect => [rect.left, rect.right]));
-  for (const [left, right] of bar) assert.ok(left >= 0 && right <= viewport.width, `bar item inside the screen (${left}–${right})`);
+  for (const [left, right] of bar) assert.ok(left >= 0 && right <= device.viewport.width, `bar item inside the screen (${left}–${right})`);
   for (let k = 1; k < bar.length; k++) assert.ok(bar[k][0] >= bar[k - 1][1] - 0.5, 'bar items do not overlap');
   await page.screenshot({ path: `shots/phone-${viewport.height}-bar.png`, clip: { x: 0, y: 0, width: viewport.width, height: 80 } });
 
