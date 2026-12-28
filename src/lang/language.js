@@ -4,13 +4,16 @@
 // Always whole sentences, never pieces to be put together by the code: every language builds its own.
 import { esc } from '../escape.js';
 
-// `fallback`: the language (English) that says what this one has no text for.
-// `places`: the towns it has names of its own for.
-export function createLanguage(tag, locale, catalogue, fallback = null, places = {}) {
+// What sets a language apart, where it does:
+// - `fallback`: the language (English) that says what this one has no text for
+// - `places`: the towns it has names of its own for
+// - `moneyGap`: what stands between a currency's sign and the amount (a space that does not break a line)
+// - `compounds`: words are written together, so the Help's search looks inside them too (ui/help-search.js)
+export function createLanguage(tag, locale, catalogue, { fallback = null, places = {}, moneyGap = '', compounds = false } = {}) {
   const numbers = new Intl.NumberFormat(locale), forms = new Intl.PluralRules(locale);
   const [and, or] = ['conjunction', 'disjunction'].map(type => new Intl.ListFormat(locale, { type }));
   const number = amount => numbers.format(amount), tenths = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const pennies = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), gap = tag === 'nl' ? '\u00a0' : '';
+  const pennies = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const decimal = amount => tenths.format(amount);
   // what a text's function may use: 1.200; 1,5 (always one decimal); 1 wagon, 2 wagons; kolen, staal en vee; … of …; a capital to begin with; another
   // text of this language
@@ -32,7 +35,7 @@ export function createLanguage(tag, locale, catalogue, fallback = null, places =
   const elsewhere = name => { if (!fallback) throw new Error(`no text “${name}”`); return fallback; };
   const escaped = fact => (Array.isArray(fact) ? fact.map(escaped) : typeof fact === 'string' ? esc(fact) : typeof fact?.html === 'string' ? fact.html : fact);
   const language = {
-    tag, locale,
+    tag, locale, compounds,
     // a text as plain text (for textContent, or a title= escaped by the caller)
     say: (name, facts = {}) => (find(name) === undefined ? elsewhere(name).say(name, facts) : fill(name, facts)),
     // a text as HTML: it may hold marks of its own (<b>); the facts are escaped, but for one
@@ -42,10 +45,10 @@ export function createLanguage(tag, locale, catalogue, fallback = null, places =
     number, decimal,
     // a town, by its name on the map
     place: town => (Object.hasOwn(places, town) ? places[town] : town),
-    // an amount in a game's currency: £1,000 in English; £ 1.000 in Dutch, the space one that does not break a line
-    money: (amount, currency) => `${amount < 0 ? '−' : ''}${currency}${gap}${number(Math.abs(Math.round(amount)))}`,
+    // an amount in a game's currency: £1,000 in English; £ 1.000 in Dutch
+    money: (amount, currency) => `${amount < 0 ? '−' : ''}${currency}${moneyGap}${number(Math.abs(Math.round(amount)))}`,
     // a share's, to the penny
-    price: (amount, currency) => `${currency}${gap}${pennies.format(amount)}`,
+    price: (amount, currency) => `${currency}${moneyGap}${pennies.format(amount)}`,
   };
   return language;
 }

@@ -1,14 +1,17 @@
 // The languages the game speaks, and the one it speaks now: English, unless the page's address asks for another
-// (?lang=nl: page-language.js). Another language is a catalogue beside en.js, a line here, and its own Help.
+// (?lang=nl: page-language.js). Another language is a catalogue beside en.js, an entry in LANGUAGES with all that sets it
+// apart (see language.js), and a Help of its own (help/<its tag>); the build does the rest: its manifest, its Help, and
+// telling search engines. (Company names on the European map can be in it too: names.js, rivals.js.)
 import { createLanguage } from './language.js';
 import en from './en.js';
 import nl from './nl.js';
 import placesNL from './places-nl.js';
 
 export const english = createLanguage('en', 'en-GB', en);
-export const LANGUAGES = [
+const dutch = createLanguage('nl', 'nl-NL', nl, { fallback: english, places: placesNL, moneyGap: '\u00a0', compounds: true });
+export const LANGUAGES = [ // (English first: the one the others are made from)
   { tag: 'en', name: 'English', catalogue: en, language: english },
-  { tag: 'nl', name: 'Nederlands', catalogue: nl, language: createLanguage('nl', 'nl-NL', nl, english, placesNL) },
+  { tag: 'nl', name: 'Nederlands', catalogue: nl, language: dutch },
 ];
 
 // the language an address asks for ('nl-BE' is Dutch too); none, or one the game does not speak: English
@@ -17,10 +20,14 @@ export function languageIn(search) {
   return LANGUAGES.some(({ tag }) => tag === asked) ? asked : 'en';
 }
 
-// the same address for another language (English: the plain one, as it always was)
+// What English has at the root of the site, as it always was, any other language has under its own tag: its address, the
+// folder of its Help (here and in dist), and the manifest a phone's Home Screen starts it by.
+const isOther = tag => LANGUAGES.slice(1).some(language => language.tag === tag);
+export const helpFolder = tag => (isOther(tag) ? `help/${tag}` : 'help');
+export const manifestFile = tag => (isOther(tag) ? `site.${tag}.webmanifest` : 'site.webmanifest');
 export function addressIn(tag, address) {
   const url = new URL(address);
-  if (tag === 'en') url.searchParams.delete('lang'); else url.searchParams.set('lang', tag);
+  if (isOther(tag)) url.searchParams.set('lang', tag); else url.searchParams.delete('lang');
   return url.href;
 }
 

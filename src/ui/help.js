@@ -5,14 +5,13 @@
 // The field in the header searches it (help-search.js): results as you type, in the page's place; a result opens its
 // section with the words found marked there for a moment.
 import { esc } from '../format.js';
-import { say, sayHTML, spoken } from '../lang/index.js';
+import { say, sayHTML, spoken, helpFolder } from '../lang/index.js';
 import { createHelpSearch, markFound } from './help-search.js';
 
 // where the book in the language spoken is
-const BASE = () => new URL(/^(en|xx)$/.test(spoken().tag) ? 'help/' : `help/${spoken().tag}/`, document.baseURI).href;
+const BASE = () => new URL(`${helpFolder(spoken().tag)}/`, document.baseURI).href;
 const books = new Map(); // the content, once asked for, by where it came from
 let view = null; // the open help: { el, history, onClose, from (where the page was scrolled to before the results), found (words to mark on the next page) }
-const compounds = () => spoken().tag === 'nl'; // (Dutch writes words together: see help-search.js)
 const searches = new Map(); // the search in each book, made the first time it is needed
 
 function load() {
@@ -113,7 +112,7 @@ async function search(query) {
   }
   const book = await load().catch(() => null);
   if (!book || view !== help || help.el.querySelector('.help-search input').value !== query) return; // (typed on meanwhile)
-  if (!searches.has(book)) searches.set(book, createHelpSearch(book, { compounds: compounds() }));
+  if (!searches.has(book)) searches.set(book, createHelpSearch(book, { compounds: spoken().compounds }));
   toggleToc(false);
   if (!searching()) { help.from = help.el.scrollTop; help.el.classList.add('searching'); }
   help.el.querySelector('[data-help-back]').disabled = false; // (back to the page)
@@ -170,5 +169,5 @@ async function show(topic, push) {
   const target = sid && page.querySelector(`#help-${chapter.id}-${sid}`);
   if (target) target.scrollIntoView({ block: 'start' }); // (under the bar at the top: the headings' scroll margin)
   else help.el.scrollTop = 0; // (the book scrolls as a whole)
-  if (help.found) { markFound(page, chapter.id, sid, help.found, { compounds: compounds() }); help.found = null; }
+  if (help.found) { markFound(page, chapter.id, sid, help.found, { compounds: spoken().compounds }); help.found = null; }
 }

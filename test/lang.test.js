@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createLanguage } from '../src/lang/language.js';
-import { LANGUAGES, languageIn, addressIn, speak, pretend, say, sayHTML, spoken, english } from '../src/lang/index.js';
+import { LANGUAGES, languageIn, addressIn, helpFolder, manifestFile, speak, pretend, say, sayHTML, spoken, english } from '../src/lang/index.js';
 import { textsOf, gapsOf, sourceOf } from './lang/texts.js';
 import placesNL from '../src/lang/places-nl.js';
 import { createGame } from '../src/game.js';
@@ -15,7 +15,7 @@ const tiny = createLanguage('nl', 'nl-NL', {
   cars: ({ count }, { plural }) => plural(count, { one: 'nieuwe wagon', other: 'nieuwe wagons' }),
   loads: ({ rate }, { decimal }) => `${decimal(rate)} ladingen`,
   carries: ({ kinds }, { and, upper }) => upper(`${and(kinds)} aan boord`),
-}, createLanguage('en', 'en-GB', { only: 'Only in English', station: { taken: 'A station is here already' } }));
+}, { fallback: createLanguage('en', 'en-GB', { only: 'Only in English', station: { taken: 'A station is here already' } }), moneyGap: '\u00a0' });
 
 test('a text by its name: plain, with gaps, or made by a function', () => {
   assert.equal(tiny.say('station.taken'), 'Hier staat al een station');
@@ -31,6 +31,15 @@ test('not translated yet: in English; no such text, or a fact left out: a mistak
   assert.throws(() => tiny.say('station.nowhere'), /no text “station.nowhere”/);
   assert.throws(() => tiny.say('station'), /no text “station”/);
   assert.throws(() => tiny.say('station.at', { town: 'Delft' }), /“station.at”: no count given/);
+});
+
+test('where each language keeps its Help and its manifest: English at the root, as it always was, and the pretend one there too', () => {
+  assert.deepEqual(['en', 'nl', 'xx'].map(helpFolder), ['help', 'help/nl', 'help']);
+  assert.deepEqual(['en', 'nl', 'xx'].map(manifestFile), ['site.webmanifest', 'site.nl.webmanifest', 'site.webmanifest']);
+});
+
+test('what sets a language apart is said where it is listed: Dutch writes words together, English does not', () => {
+  assert.deepEqual(LANGUAGES.map(({ tag, language }) => [tag, language.compounds]), [['en', false], ['nl', true]]);
 });
 
 test('as HTML, what is filled in is escaped, whoever typed it; the text’s own marks are not', () => {

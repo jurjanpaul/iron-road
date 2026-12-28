@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync } f
 import { execSync } from 'node:child_process';
 import { HELP, helpChapters, helpScript } from './scripts/help-bundle.mjs';
 import { BUNDLE } from './scripts/bundle-options.mjs';
-import { LANGUAGES } from './src/lang/index.js';
+import { LANGUAGES, addressIn, manifestFile } from './src/lang/index.js';
 import { packagesOf, licencesHTML, ownLicenceHTML } from './scripts/licences.mjs';
 
 // the commit it was built from (with "+changes" if there were changes not yet committed), for error reports
@@ -14,7 +14,11 @@ const commit = git('git rev-parse --short HEAD') || 'unknown', changed = git('gi
 const res = await build({ ...BUNDLE, minify: process.env.NOMIN ? false : true, metafile: true, define: { __BUILD__: JSON.stringify(`${commit}${changed}`) } });
 const js = res.outputFiles.find(f => f.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
 const css = res.outputFiles.find(f => f.path.endsWith('.css')).text;
+// for search engines: the same game in each language, where it is played
+const SITE = 'https://iron-road.jurjan-paul.nl/';
+const alternates = [...LANGUAGES.map(({ tag }) => [tag, addressIn(tag, SITE)]), ['x-default', SITE]].map(([tag, address]) => `<link rel="alternate" hreflang="${tag}" href="${address}">`).join('\n');
 const html = readFileSync('src/template.html', 'utf8')
+  .replace('<!--LANGUAGES-->', () => alternates)
   .replace('<style>/*CSS*/</style>', () => `<style>${css}</style>`)
   .replace('<script>/*JS*/</script>', () => `<script type="module">${js}</script>`);
 mkdirSync('dist', { recursive: true });
@@ -25,9 +29,9 @@ const icons = readdirSync('icons').filter(f => f !== 'engine.svg');
 for (const f of icons) cpSync(`icons/${f}`, `dist/${f}`);
 // (in another language, started from a phone's Home Screen: a manifest of its own, that opens the game in it)
 const manifest = JSON.parse(readFileSync('icons/site.webmanifest', 'utf8'));
-for (const { tag, language: { say } } of LANGUAGES.filter(({ tag }) => tag !== 'en')) {
+for (const { tag, language: { say } } of LANGUAGES.slice(1)) {
   const own = { name: say('name.full'), short_name: say('page.short'), description: say('page.description'), lang: tag, start_url: `./?lang=${tag}` };
-  writeFileSync(`dist/site.${tag}.webmanifest`, JSON.stringify({ ...manifest, ...own }, null, 2) + '\n');
+  writeFileSync(`dist/${manifestFile(tag)}`, JSON.stringify({ ...manifest, ...own }, null, 2) + '\n');
 }
 cpSync('LICENSE', 'dist/LICENSE'); // (the game's own licence, beside it)
 console.log(`dist: ${icons.length} icon files`);

@@ -6,9 +6,10 @@
 // href="#chapter" or "#chapter/section", pictures as src="img/name.webp". Section ids are prefixed with the
 // chapter's on the page (id="help-chapter-section"), so they can't clash with the game's.
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { LANGUAGES, helpFolder } from '../src/lang/index.js';
 
-// the books: where each is kept, and is built to
-export const HELP = [{ tag: 'en', dir: 'help', out: 'dist/help' }, { tag: 'nl', dir: 'help/nl', out: 'dist/help/nl' }];
+// the books, one for each language: where it is kept, and is built to
+export const HELP = LANGUAGES.map(({ tag }) => ({ tag, dir: helpFolder(tag), out: `dist/${helpFolder(tag)}` }));
 
 // a WebP picture's width and height (so the page keeps room for it while it loads)
 function webpSize(file) {

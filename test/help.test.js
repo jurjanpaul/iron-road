@@ -78,7 +78,7 @@ test('known issues: the one there is, and where to report any other', () => {
 });
 
 // ---------- the other languages ----------
-test('a Help in every language the game speaks', () => assert.deepEqual(HELP.map(({ tag }) => tag), LANGUAGES.map(({ tag }) => tag)));
+test('a Help in every language the game speaks', () => assert.deepEqual(HELP.map(({ tag, dir }) => [tag, helpChapters(dir).length]), LANGUAGES.map(({ tag }) => [tag, chapters.length])));
 
 // a chapter's marks: its tags, but for what is in words (a picture's description) and its size, in no order (a sentence
 // in another language has its links elsewhere), nor its plain paragraphs (a long one may be cut in two)

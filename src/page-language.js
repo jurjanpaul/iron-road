@@ -1,6 +1,6 @@
 // The language of the page itself: its name, what a phone's Home Screen takes from it, and its address, which is where the
 // language is kept (?lang=nl; none: English), so a reload, a bookmark or a link to it is in the same one.
-import { LANGUAGES, addressIn, speak, say, sayHTML } from './lang/index.js';
+import { LANGUAGES, addressIn, manifestFile, speak, say, sayHTML } from './lang/index.js';
 
 export function speakOnPage(tag) {
   speak(tag);
@@ -11,7 +11,7 @@ export function dressPage(tag) {
   document.title = say('page.title');
   document.querySelector('#loading p').textContent = say('bar.loading');
   document.querySelector('meta[name=apple-mobile-web-app-title]').content = say('page.short');
-  document.querySelector('link[rel=manifest]').setAttribute('href', tag === 'en' ? 'site.webmanifest' : `site.${tag}.webmanifest`); // (build.mjs)
+  document.querySelector('link[rel=manifest]').setAttribute('href', manifestFile(tag));
 }
 
 // The choice, by each language's own name, as radio buttons (as the maps are): which one is spoken is plain to see.
