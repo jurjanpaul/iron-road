@@ -1,5 +1,5 @@
 // Finances, declaring bankruptcy: it is big and cannot be undone, so first this says what it means and asks again.
-import { money, masthead, inFull } from './common.js';
+import { masthead, inFull } from './common.js';
 import { fmtDate, declareBankruptcy, bankruptcyPlan, RESTARTED_SHARES } from '../game.js';
 import { sayHTML } from '../lang/index.js';
 

@@ -1,10 +1,10 @@
-// The game screen around the map: toolbar and speed, the panel with what is in focus, following a train, keys and
-// clicks, and the tick that runs it all. The parts (dialogs, news, the panel, the automatic save…) live in ./ui/.
+// The game screen around the map: it puts the parts together (dialogs, news, the panel, what is in focus, the tools, the
+// automatic save…: each in ./ui/), wires the toolbar, the clock and the keys to them, and runs it all, frame by frame (tick).
 import { threatened } from './stocks.js';
-import { fmtDate, advance, upgradeStation, buyImprovement, STATION_TYPES, trainById, daysPerSecond, GAME_SPEEDS, mainStation } from './game.js';
+import { fmtDate, advance, STATION_TYPES, trainById, daysPerSecond, GAME_SPEEDS } from './game.js';
 import { focusOf } from './focus.js';
-import { S } from './render/scene.js';
-import { $, esc, money, setCurrency, fillSheet, patchSheet } from './ui/common.js';
+import { $, money } from './ui/common.js';
+import { TOOLS, setFurniture, nameFurniture } from './ui/furniture.js';
 import { createModal } from './ui/modal.js';
 import { createAutosave } from './ui/autosave.js';
 import { createTownOffer } from './ui/town-offer.js';
@@ -17,64 +17,17 @@ import { openFinances as showFinances } from './ui/finances.js';
 import { openTrainDialog as showTrainDialog } from './ui/train-dialog.js';
 import { createPlaces } from './ui/places.js';
 import { createPanel } from './ui/panel.js';
+import { createInFocus } from './ui/in-focus.js';
+import { wirePageClicks } from './ui/page-clicks.js';
 import { createMapTools } from './ui/map-tools.js';
 import { createTrains } from './ui/trains.js';
 import { createGameMenu } from './ui/game-menu.js';
 import { deleteSave } from './save.js';
 import { STORE } from './saves-ui.js';
-import { gameTitleHTML } from './game-title.js';
-import { ICONS } from './ui/icons.js';
-import { say, sayHTML } from './lang/index.js';
-
-// drawn, not typed: iOS shows the ❚❚ and ▶ characters as emoji
-const icon = path => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${path}" fill="currentColor"/></svg>`;
-const SPEED_ICONS = [icon('M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z'), icon('M4 2.2 13.5 8 4 13.8z'), icon('M1 2.5 8 8 1 13.5zM8 2.5 15 8 8 13.5z')];
-
-const ICON = {
-  inspect: '<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 20 20"/></svg>',
-  track: '<svg viewBox="0 0 24 24"><path d="M8 3 6 21M16 3l2 18M6 6h12M5.6 10h12.8M5.2 14h13.6M4.8 18h14.4"/></svg>',
-  depot: '<svg viewBox="0 0 24 24"><path d="M3 10 12 4l9 6M5 9v10h14V9M3 19h18M9 19v-5h6v5M8 11h2M14 11h2"/></svg>',
-  terminal: '<svg viewBox="0 0 24 24"><path d="M2 11h20M4 11v9h16v-9M12 3a4 4 0 0 1 4 4v4H8V7a4 4 0 0 1 4-4ZM12 5v2M8 20v-5M12 20v-5M16 20v-5"/></svg>',
-  remove: '<svg viewBox="0 0 24 24"><path d="M5 19 14 10M12 4l8 8M14 4c3 0 6 3 6 6"/></svg>',
-  train: ICONS.engine,
-};
-// in the order a beginner uses them: look around, build a station, lay track to the next town, buy a train; and last,
-// the one for undoing. Each with its key, the same in every language (their names: src/lang, tools)
-const TOOLS = [['inspect', 'I'], ['depot', 'S'], ['track', 'T'], ['train', 'B'], ['remove', 'R']];
-
-// The words of the furniture around the map (template.html, and the buttons createUI adds), in the language spoken.
-function nameFurniture() {
-  $('.brand').innerHTML = gameTitleHTML('div', { engine: false }); // (the title, small: as on the title screen)
-  for (const [id, hint] of [['zoom-out', 'zoomOut'], ['zoom-in', 'zoomIn'], ['game-btn', 'gameHint'], ['help-btn', 'help'], ['trains-btn', 'trainsHint'], ['finance-btn', 'financesHint'], ['news-btn', 'newsHint'], ['focus', 'details']]) $(`#${id}`).title = say(`bar.${hint}`);
-  $('#help-btn').setAttribute('aria-label', say('bar.help'));
-  $('#drawer-toggle').setAttribute('aria-label', say('bar.panel'));
-  $('#game-btn').textContent = say('bar.game');
-  for (const name of ['trains', 'finance', 'news']) $(`#${name}-btn > span`).textContent = say(`bar.${name === 'finance' ? 'finances' : name}`);
-  $('.cash-box small').textContent = say('bar.cash');
-  for (const [id, key] of TOOLS) {
-    const button = $(`#tools [data-tool="${id}"]`), tool = say(`tools.${id}`);
-    button.title = say('bar.toolHint', { tool, key });
-    button.querySelector('span').textContent = tool;
-  }
-  for (const [i, name] of ['pause', 'play', 'fast'].entries()) {
-    const button = $(`#speed [data-speed="${i}"]`);
-    button.title = say(`bar.${name}`); button.setAttribute('aria-label', say(`bar.${name}`));
-  }
-}
+import { say } from './lang/index.js';
 
 export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
-  // (the page's furniture stays from game to game: anything a game left on it goes, and the icons go in once)
-  for (const [id, icon] of [['trains-btn', 'trains'], ['finance-btn', 'ledger'], ['news-btn', 'news']]) if (!$(`#${id} svg`)) $(`#${id}`).insertAdjacentHTML('afterbegin', ICONS[icon]);
-  $('#tools').innerHTML = TOOLS.map(([id, key]) => `<button class="tool" data-tool="${id}">${ICON[id]}<span></span><kbd>${key}</kbd></button>`).join('');
-  $('#speed').innerHTML = SPEED_ICONS.map((speedIcon, i) => `<button data-speed="${i}">${speedIcon}</button>`).join('');
-  nameFurniture();
-  $('#ticker').replaceChildren();
-  $('#toast').className = '';
-  $('#side .scroll').scrollTop = 0;
-  $('#side').classList.remove('dragging');
-  $('#focus').classList.remove('thing');
-  $('#finance-btn').classList.remove('threat');
-  setCurrency(game.scenario.currency);
+  setFurniture(game.scenario);
   const ac = new AbortController();
   const sig = { signal: ac.signal };
   const uiState = { tool: 'inspect', railhead: null, pending: null, speedIdx: 1, selected: null, modalOpen: false, lastTile: null, seenNews: game.news.length, held: [], pressPause: false, refresh: 0, dirty: true };
@@ -89,6 +42,9 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const places = createPlaces(game);
   const { linkPlaces } = places;
   const { showOffer } = createTownOffer({ game, openModal, closeModal, toast });
+  const sheet = bottomSheet(ac.signal);
+  // (the panel, below, has the views of what is in focus; it needs the tools, and they what is in focus)
+  const { select, follow, keepInSight, focusPlace, focusIsThing, openFocus, openStation } = createInFocus({ game, scene, st: uiState, sheet, setTool, openModal, closeModal, focusHTML: sel => focusHTML(sel) });
   const tools = createMapTools({ game, scene, st: uiState, toast, select, setTool, openStation, openFocus, showOffer });
   const { renderContext, trainStatus, focusHTML } = createPanel({ game, st: uiState, places, toolHTML: tools.toolHTML });
   const { openTrainList, confirmRetire } = createTrains({ game, st: uiState, openModal, closeModal, toast, places, trainStatus });
@@ -98,7 +54,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const showOver = () => { const overNews = game.over && game.news.findLast(item => item.kind === 'over'); if (overNews) overBanner(overNews); };
   showOver();
   const cancel = tools.cancel;
-  // what the dialogs in ./ui/ need from the panel (all function declarations, so usable from here on)
+  // what the dialogs in ./ui/ need from the screen
   const ui = { game, openModal, closeModal, toast, renderLedger, select, setTool, linkPlaces };
   const openFinances = tab => showFinances(ui, tab);
   const news = createNews(ui, {
@@ -108,6 +64,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   const { openNewsLog } = news;
   // (a new train starts at your station in focus)
   const openTrainDialog = existing => showTrainDialog(ui, existing, { first: !existing && uiState.selected?.kind === 'station' ? uiState.selected.id : null });
+  wirePageClicks({ game, scene, st: uiState, toast, select, setTool, focusPlace, closeModal, openTrainDialog, confirmRetire, cancel, signal: ac.signal });
 
   // ---------- toolbar ----------
   $('#tools').addEventListener('click', event => { const button = event.target.closest('[data-tool]'); if (button) setTool(button.dataset.tool); }, sig);
@@ -116,7 +73,6 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#zoom-in').onclick = () => scene.zoomBy(1.4);
   $('#zoom-out').onclick = () => scene.zoomBy(1 / 1.4);
   $('#finance-btn').onclick = () => openFinances();
-  const sheet = bottomSheet(ac.signal);
   // where the clock bar ends: dialogs open below it, so it stays in reach over them (style.css)
   const clockBottom = () => document.documentElement.style.setProperty('--clock-bottom', `${Math.ceil($('.clock').getBoundingClientRect().bottom)}px`);
   const clockSize = new ResizeObserver(clockBottom);
@@ -125,8 +81,6 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
   $('#date').onclick = openNewsLog;
   $('#news-btn').onclick = openNewsLog;
   $('#trains-btn').onclick = () => openTrainList();
-  // something on the map in focus (not the tool in hand): the tab is a button (focusIsThing), opening its view in a dialog
-  function focusIsThing() { return uiState.tool === 'inspect' && !!focusHTML(uiState.selected); }
   $('#focus').onclick = () => {
     const train = uiState.selected?.kind === 'train' && trainById(game, uiState.selected.id);
     if (train) follow(train); // a train in focus: follow it (again)
@@ -163,19 +117,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     toastTimer = setTimeout(() => (el.className = ''), 2600);
   }
 
-
-  function select(sel) {
-    uiState.selected = sel;
-    // a train in focus is always followed (until the map is dragged or clicked); anything else, not
-    const train = sel?.kind === 'train' && trainById(game, sel.id);
-    if (train) follow(train); else uiState.following = null;
-    scene.setSelectedStation(sel?.kind === 'station' ? game.stations[sel.id] : null);
-    scene.setFocus(sel);
-    uiState.dirty = true;
-    if (uiState.tool === 'inspect') sheet.open();
-    $('#side .scroll').scrollTop = 0; // the focused item's details begin at the top of the panel
-  }
-
+  // ---------- the map and the keys ----------
   scene.on('hover', tools.hover);
   scene.on('click', tools.click);
   scene.on('rightClick', () => cancel());
@@ -195,19 +137,6 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     if (event.key === '-') scene.zoomBy(1 / 1.3);
   }, sig);
 
-  // ---------- places: bring one into focus ----------
-  // make a place the focus, and bring the map to it
-  function focusPlace(code) {
-    const [kind, id] = code.split(':');
-    if (uiState.modalOpen) closeModal();
-    uiState.following = null;
-    setTool('inspect');
-    const at = kind === 's' ? game.stations[+id] : game.world.cities[+id];
-    if (!at) return;
-    select(kind === 's' ? { kind: 'station', id: at.id } : { kind: 'tile', x: at.x, y: at.y });
-    scene.centerOn((at.x + 0.5) * S, (at.y + 0.5) * S, Math.max(scene.view.z, 1.2));
-  }
-
   function renderLedger() {
     $('#date').textContent = fmtDate(game);
     $('#cash').textContent = money(game.cash);
@@ -220,66 +149,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
     $('#finance-btn').classList.toggle('threat', threatened(game)); // (a rival holds a quarter of your shares)
   }
 
-  document.body.addEventListener('click', event => {
-    const place = event.target.closest('[data-place]');
-    // from a pop-up (the Trains list): close it, then bring the place or train into focus
-    const companyEl = event.target.closest('[data-company]'), main = companyEl && mainStation(game, +companyEl.dataset.company);
-    if (main) { event.preventDefault(); return focusPlace(`s:${main.id}`); } // a railroad's name: its main station
-    if (place) { event.preventDefault(); if (place.closest('#modal')) closeModal(); return focusPlace(place.dataset.place); }
-    const trainEl = event.target.closest('[data-train]');
-    if (trainEl) { if (trainEl.closest('#modal')) closeModal(); const train = trainById(game, +trainEl.dataset.train); select({ kind: 'train', id: train.id }); setTool('inspect'); return; }
-    const editEl = event.target.closest('[data-edit]');
-    if (editEl) return openTrainDialog(trainById(game, +editEl.dataset.edit));
-    const retireEl = event.target.closest('[data-retire]');
-    if (retireEl) return confirmRetire(trainById(game, +retireEl.dataset.retire));
-    const upgradeEl = event.target.closest('[data-upgrade]');
-    if (upgradeEl) {
-      const result = upgradeStation(game, +upgradeEl.dataset.upgrade);
-      if (!result.ok) return toast(result.error, 'warn');
-      scene.redrawStations(); scene.setSelectedStation(result.station); uiState.dirty = true;
-      return toast(say('tools.upgraded', { station: result.station.name, type: result.station.type }));
-    }
-    const impEl = event.target.closest('[data-imp]');
-    if (impEl) {
-      const result = buyImprovement(game, +impEl.dataset.st, impEl.dataset.imp);
-      if (!result.ok) return toast(result.error, 'warn');
-      scene.redrawStations(); uiState.dirty = true;
-      return toast(say('tools.improvementBuilt', { improvement: impEl.dataset.imp, station: game.stations[+impEl.dataset.st].name }));
-    }
-    if (event.target.closest('[data-cancel]')) cancel();
-  }, sig);
-
-  // The panel's view of something on the map, in a dialog (its buttons work as in the panel), kept up to date: from the
-  // focus tab's name, or a station of yours clicked with the Station tool. Closed if the thing goes (a train retired).
-  const HELP_OF = { station: 'stations', train: 'trains' };
-  function openFocus(sel) {
-    const body = openModal('', 'buy focus-sheet', { help: HELP_OF[sel.kind] ?? 'introduction' });
-    const html = () => {
-      const view = focusHTML(sel);
-      return view && `<header><h1>${esc(focusOf(game, sel, 'inspect').name)}</h1></header><div class="focus-view">${view}</div><div class="fin-actions"><button class="btn ghost" data-close>${sayHTML('common.close')}</button></div>`;
-    };
-    fillSheet(body, html());
-    body.live = () => { const rendered = html(); if (rendered) patchSheet(body, rendered); else closeModal(); };
-  }
-  function openStation(id) { openFocus({ kind: 'station', id }); }
-
-  // Following a train: its engine kept in the middle of the part of the map in sight (below the top bar and, on a
-  // phone, above the panel across the bottom).
-  function centreInSight(x, y, z) {
-    const rect = scene.app.canvas.getBoundingClientRect(), side = $('#side').getBoundingClientRect(), bar = $('.clock').getBoundingClientRect();
-    const top = Math.max(rect.top, bar.bottom), bottom = side.left <= rect.left + 1 && side.top > top + 40 ? Math.min(rect.bottom, side.top) : rect.bottom;
-    const dy = (rect.top + rect.bottom) / 2 - (top + bottom) / 2; // screen pixels the middle of what is in sight lies above the canvas's
-    scene.centerOn(x, y + dy / (z ?? scene.view.z), z);
-  }
-  function follow(train) {
-    uiState.following = train.id;
-    const head = scene.trainHead(train.id);
-    if (head) centreInSight(head.x, head.y, Math.max(scene.view.z, 1.6));
-  }
-  scene.on('panStart', () => (uiState.following = null)); // dragging the map stops following; zooming does not
-
   const { render: renderMini } = createMinimap({ game, scene, terrain, signal: ac.signal });
-
 
   $('#game-btn').onclick = () => openGameMenu();
   $('#help-btn').onclick = () => help('introduction');
@@ -306,7 +176,7 @@ export function createUI({ game, scene, terrain, onNewMap, onLoad }) {
         if (head) scene.floatText(head.x, head.y, `+${money(train.lastEarned.amount)}`);
       }
     });
-    if (uiState.following != null) { const head = scene.trainHead(uiState.following); if (head) centreInSight(head.x, head.y); }
+    keepInSight();
     for (const gameEvent of game.events.splice(0)) {
       if (gameEvent.kind === 'town') scene.growCity(gameEvent.cityId, gameEvent.tiles);
       else if (gameEvent.kind === 'industry') scene.openIndustry(game.world.industries[gameEvent.id]);

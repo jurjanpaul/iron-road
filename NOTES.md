@@ -127,15 +127,22 @@ language.
   `locoart.js`, `carart.js`, `industryart.js` (every industry's square), `house.js`, `terrain.js` (the landscape);
   `units.js` has `S` (pixels a square).
   Destroy removed drawings with `{ children: true, context: true }`, or GPU memory leaks.
-- `src/ui.js`: the frame round the map (toolbar, focus, keys, clicks, the tick); `src/ui/`: `modal.js` (every
-  dialog's frame), `autosave.js`, `panel.js`, `map-tools.js` (the tools on the map, with
-  their own state: `reset` when a tool is taken up), `places.js` (links to stations, towns, railroads),
-  `trains.js` (the Trains pop-up; its filter `train-filter-bar.js`, matching by `src/train-filter.js`: fuzzy, the
-  letters in order in a train's or a station's name), `game-menu.js`, `finances.js` (the dialog, its tabs and keeping it up to date; its views in
-  `company-books.js`, `stock-market.js`, `operate-railroad.js`, `takeover-confirm.js`, `bankruptcy-confirm.js`), `train-dialog.js` (with
-  `route-plan.js`, `route-drag.js` and `pick-list.js`: the lists over it; `station-list.js`, the list of stations,
-  shared with the Trains filter), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`,
-  `common.js` (with `masthead`, every dialog's newspaper head). `src/title.js`, `src/saves-ui.js` and `src/intro-art.js` (its drawing): the title screen (the map is generated only after Begin).
+- `src/ui.js`: the frame round the map: it puts the parts together, and has the toolbar, the clock, the keys and the tick.
+  `src/ui/`:
+  - the screen: `furniture.js` (the buttons round the map, and their names), `in-focus.js` (what is in focus, following a
+    train, a view in a dialog), `page-clicks.js` (places, railroads and trains by their names, a station's buttons),
+    `panel.js` with a view each in `station-view.js`, `train-view.js` and `square-view.js`, `minimap.js`,
+    `bottom-sheet.js`, `places.js` (links to stations, towns, railroads), `autosave.js`;
+  - the tools on the map: `map-tools.js` (which tool a tap goes to; Survey and Remove Track; `reset` when a tool is taken
+    up), `track-tool.js`, `station-tool.js`;
+  - the news: `news.js` (as it comes: ticker, Stop press, what is held), `gazette.js` (the newspaper's pages);
+  - dialogs: `modal.js` (every dialog's frame), `game-menu.js`, `trains.js` (the Trains pop-up; its filter
+    `train-filter-bar.js`, matching by `src/train-filter.js`: fuzzy, the letters in order in a train's or a station's
+    name), `finances.js` (the dialog, its tabs and keeping it up to date; its views in `company-books.js`,
+    `stock-market.js`, `operate-railroad.js`, `takeover-confirm.js`, `bankruptcy-confirm.js`), `train-dialog.js` (with
+    `route-plan.js`, `route-drag.js` and `pick-list.js`: the lists over it; `station-list.js`, the list of stations,
+    shared with the Trains filter), `help.js`; `common.js` (with `masthead`, every dialog's newspaper head).
+  `src/title.js`, `src/saves-ui.js` and `src/intro-art.js` (its drawing): the title screen (the map is generated only after Begin).
 - Help search (`ui/help-search.js`, MiniSearch): each section (a chapter's opening, each <h2>) a document, the
   title boosted; every word must match (AND), the last as a prefix; fuzzy only when nothing matches as typed (so
   "shop" never finds "stop"); a multi-word query's phrase triples a section's score. Results replace the page
@@ -281,7 +288,7 @@ language.
   buying its own stock and tendering for holders of it are refused beyond that; the Stock market tab greys the
   buttons out and says why. Your stock that a rival you take over held fills your treasury up to the limit; the
   rest goes back to the public.
-- **A town buying shares** (`town-offers.js`; the dialog `ui/town-offer.js`, from map-tools after you build a station):
+- **A town buying shares** (`town-offers.js`; the dialog `ui/town-offer.js`, from station-tool.js after you build a station):
   your first station serving a town gives the biggest such town its one chance (`game.townsAsked`), from the second
   annual report on (`OFFERS_FROM`): `OFFER_CHANCE` by
   size, and only if 10,000 × the price fits its `TOWN_BUDGET`. Accepting adds 10,000 shares to the public and the money
@@ -327,7 +334,7 @@ language.
   (JP: bigger would cramp it again). The top bar sits centred over the map, beside the logo from 1360px down to
   1230px, under it below that, tighter below 900px (`test/e2e/hud-fit.mjs`). On a phone the panel is a bottom sheet
   folding down to the tab.
-- **Views in dialogs** (`openFocus` in ui.js, `focusHTML` in panel.js): what is in focus (not a tool) can also be
+- **Views in dialogs** (`openFocus` in in-focus.js, `focusHTML` in panel.js): what is in focus (not a tool) can also be
   worked in a dialog, the panel's view kept up to date: from the focus tab (then holding an outlined button; the whole
   tab answers), a double click or tap with Survey (500 ms), or a station of yours clicked with the Station tool. A
   followed train's engine is kept in the middle of the part of the map in sight (below the top bar; on a phone, above

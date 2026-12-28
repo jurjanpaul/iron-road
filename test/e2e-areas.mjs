@@ -4,7 +4,8 @@
 export const ALL = '*';
 export const AREAS = {
   // the heart of the game and the page: everything
-  'src/game.js': ALL, 'src/ui.js': ALL, 'src/ui/modal.js': ALL, 'src/ui/errors.js': ['errors'], 'src/ui/autosave.js': ['autosave', 'save'], 'src/ui/places.js': ALL, 'src/ui/panel.js': ALL, 'src/ui/map-tools.js': ALL, 'src/ui/trains.js': ALL, 'src/ui/game-menu.js': ALL, 'src/main.js': ALL, 'src/template.html': ALL, 'src/world.js': ALL,
+  'src/game.js': ALL, 'src/ui.js': ALL, 'src/ui/modal.js': ALL, 'src/ui/errors.js': ['errors'], 'src/ui/autosave.js': ['autosave', 'save'], 'src/ui/places.js': ALL, 'src/ui/panel.js': ALL, 'src/ui/station-view.js': ALL, 'src/ui/train-view.js': ALL, 'src/ui/square-view.js': ALL, 'src/ui/map-tools.js': ALL, 'src/ui/track-tool.js': ALL, 'src/ui/station-tool.js': ALL,
+  'src/ui/furniture.js': ALL, 'src/ui/in-focus.js': ALL, 'src/ui/page-clicks.js': ALL, 'src/ui/trains.js': ALL, 'src/ui/game-menu.js': ALL, 'src/main.js': ALL, 'src/template.html': ALL, 'src/world.js': ALL,
   'src/render/scene.js': ALL, 'src/render/track-layer.js': ALL, 'src/render/places.js': ALL, 'src/render/overlay.js': ALL, 'src/lru.js': ALL, 'src/render/units.js': ALL, 'src/render/towns.js': ALL, 'src/render/house.js': ALL, 'src/render/landscape.js': ALL, 'src/render/text.js': ALL, 'src/render/textures.js': ALL, 'src/render/paths.js': ALL, 'src/render/vehicles.js': ALL, 'src/render/buildings.js': ALL, 'src/render/camera.js': ALL, 'src/render/input.js': ALL, 'src/render/effects.js': ALL, 'src/render/train-sprites.js': ALL, 'src/render/sharp-layer.js': ALL, 'src/save.js': ALL, 'src/style.css': ALL, 'src/format.js': ALL, 'src/grid.js': ALL, 'src/rules.js': ALL, 'src/company.js': ALL, 'src/stations.js': ALL, 'src/trains.js': ALL, 'src/plans.js': ALL, 'src/ways.js': ALL, 'src/growth.js': ALL, 'src/construction.js': ALL, 'src/finance.js': ALL, 'src/town-offers.js': ['town-offer'], 'src/ui/town-offer.js': ['town-offer'], 'src/valuation.js': ALL,
   // the title screen
   'src/ui/icons.js': ['dialogs'], 'src/title.js': ['languages', 'language-choice', 'title', 'title-phone', 'game-name', 'gb', 'netherlands'],  'src/game-title.js': ['game-name', 'title', 'title-phone'], 'src/template.html': ['game-name'], 'src/names.js': ['title'], 'src/intro-art.js': ['title', 'title-phone'],
@@ -19,7 +20,7 @@ export const AREAS = {
   'src/ui/finances.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback', 'panel-layout'],
   'src/ui/company-books.js': ['books', 'cash', 'dialogs', 'feedback', 'bankruptcy'], 'src/ui/bankruptcy-confirm.js': ['bankruptcy'],
   'src/ui/stock-market.js': ['books', 'cash', 'dialogs', 'company-dots', 'rivals', 'feedback'], 'src/ui/operate-railroad.js': ['rivals'], 'src/ui/takeover-confirm.js': ['rivals'],
-  'src/ui/news.js': ['stop-press', 'news', 'places', 'dialogs', 'europe'],
+  'src/ui/news.js': ['stop-press', 'news', 'places', 'dialogs', 'europe'], 'src/ui/gazette.js': ['stop-press', 'news', 'places', 'dialogs', 'europe', 'errors'],
   'src/ui/train-dialog.js': ['heading', 'engine-line', 'gb', 'europe', 'costs', 'cash', 'dialogs', 'trail', 'main', 'feedback', 'route', 'chains', 'refit-running', 'train-edit'],
   'src/ui/route-drag.js': ['route-plan', 'route-plan-drag', 'route-line'], 'src/ui/route-plan.js': ['heading', 'route-line', 'engine-line', 'route-plan', 'route-plan-drag', 'route-plan-phone', 'route-plan-panel', 'route', 'costs', 'chains', 'train-edit', 'refit-running', 'refit-in-red', 'engine-alone', 'dialogs'],
   'src/ui/pick-list.js': ['route-line', 'engine-line', 'route-plan', 'route-plan-phone', 'route-plan-panel', 'route', 'dialogs', 'trains-filter'],
@@ -50,7 +51,7 @@ export const AREAS = {
 // The files with words the player reads, to which the tours of the English belong too (test/english/tour.js).
 const TOURS = ['english', 'english-business', 'english-maps', 'words', 'words-business'], DUTCH = ['dutch', 'dutch-business'];
 for (const file of ['board', 'climate', 'construction', 'economy', 'finance', 'focus', 'format', 'game-title', 'growth', 'operate', 'plans', 'priority', 'ratewars', 'rivals', 'rules', 'saves-ui', 'save', 'sharechart', 'stations', 'stocks', 'takeover', 'title', 'town-offers', 'trains',
-  'maps/gb', 'maps/us', 'maps/eu', 'maps/nl', 'ui/common', 'ui/errors', 'ui/finances', 'ui/company-books', 'ui/bankruptcy-confirm', 'ui/stock-market', 'ui/operate-railroad', 'ui/takeover-confirm', 'ui/game-menu', 'ui/help', 'ui/map-tools', 'ui/news', 'ui/pick-list', 'ui/route-drag', 'ui/route-plan', 'ui/station-list', 'ui/town-offer', 'ui/train-dialog', 'ui/train-filter-bar', 'ui/trains'].map(name => `src/${name}.js`))
+  'maps/gb', 'maps/us', 'maps/eu', 'maps/nl', 'ui/common', 'ui/errors', 'ui/finances', 'ui/company-books', 'ui/bankruptcy-confirm', 'ui/stock-market', 'ui/operate-railroad', 'ui/takeover-confirm', 'ui/game-menu', 'ui/help', 'ui/map-tools', 'ui/news', 'ui/gazette', 'ui/pick-list', 'ui/route-drag', 'ui/route-plan', 'ui/station-list', 'ui/town-offer', 'ui/train-dialog', 'ui/train-filter-bar', 'ui/trains'].map(name => `src/${name}.js`))
   if (AREAS[file] !== ALL) AREAS[file] = [...AREAS[file], ...TOURS, ...DUTCH];
 
 // The tests to run for these changed files, and why: { tests: [...] | ALL, why: { test: [files] } }.

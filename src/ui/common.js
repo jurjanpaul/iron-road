@@ -80,12 +80,14 @@ export function dialogNote(text, kind = 'ok') {
 }
 
 // A rival railroad's name, as a link to its main station (the one that earned it most): the click is handled for
-// the whole page (ui.js). Plain text for your own railroad, and for one without stations.
+// the whole page (page-clicks.js). Plain text for your own railroad, and for one without stations.
 export const companyLink = (game, owner, name) => (owner !== YOU && mainStation(game, owner) ? `<a class="place co-link" data-company="${owner}">${esc(name)}</a>` : esc(name));
 
 // cargo chips (Passengers 5.3, or just the name)
 export const chips = (obj, unit = '') => Object.entries(obj).map(([kind, value]) =>
   `<span class="chip" style="--c:${hex(CARGO[kind].color)}">${CARGO[kind].name}${value != null ? ` <b>${value}${unit}</b>` : ''}</span>`).join('') || `<span class="muted">${sayHTML('common.nothing')}</span>`;
+// a priority shipment, in the view of a station or a train
+export const priorityNote = (title, text) => `<div class="priority-note"><b>${sayHTML(title)}</b><span>${text}</span></div>`;
 // Where the player was looking and at what speed, kept with the game for when a save is loaded.
 export function rememberView(game, scene, uiState) {
   const view = scene.viewport();

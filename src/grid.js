@@ -11,6 +11,7 @@ export const tileY = (world, i) => Math.floor(i / world.w);
 export const tileXY = (world, i) => [tileX(world, i), tileY(world, i)];
 // a path's length, in squares (a diagonal step √2): [[x, y], …]
 export const pathLength = path => path.slice(1).reduce((len, [x, y], k) => len + Math.hypot(x - path[k][0], y - path[k][1]), 0);
+export const sameTile = (a, b) => !!a && !!b && a.x === b.x && a.y === b.y; // (null, no square, is the same as none)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // the nearest of `list` to point; of equally near ones, the first (undefined for an empty list)
 export const nearest = (list, point) => list.reduce((best, item) => (best === undefined || distance(item, point) < distance(best, point) ? item : best), undefined);
