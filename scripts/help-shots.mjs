@@ -50,7 +50,8 @@ async function panel(p, name) {
 }
 const run = (p, days) => p.evaluate(d => window.__game.advance(window.__game.game, d), days);
 const town = (p, name) => p.evaluate(n => { const c = window.__game.game.world.cities.find(c => c.title.town === n); return { x: c.x, y: c.y, id: c.id }; }, name);
-const closeAll = p => closeModals(p, { max: 200, wait: 20 });
+// (after two frames: news of the days just run opens its page with the next one)
+const closeAll = async p => { await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); await closeModals(p, { max: 200, wait: 20 }); };
 
 // ---------- 1. the title screen ----------
 let p = await b.newPage({ viewport: { width: 1280, height: 800 } });

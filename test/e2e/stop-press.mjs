@@ -15,14 +15,24 @@ await buildLine(page); // (stations 0 and 1)
 await closeModals(page);
 const day = () => page.evaluate(() => window.__game.game.day);
 const run = () => page.evaluate(() => document.querySelector('#speed [data-speed="2"]').click());
+// the clock stopped and no dialog open, so that no news of the game's own (a first train arriving) comes in between
+async function stopClock() {
+  await page.evaluate(() => document.querySelector('#speed [data-speed="0"]').click());
+  await closeModals(page);
+}
+// a dialog open, then the game running
+async function openDialog() {
+  await stopClock();
+  await page.keyboard.press('b');
+  await page.waitForSelector('#modal .plan');
+  await run();
+}
 const urgent = (station) => page.evaluate(stationId => { const { game, api } = window.__game; game.priority = null; api.offerPriority(game, { cargo: 'mail', from: stationId, to: stationId === 0 ? 1 : 0 }); }, station);
 const news = (headline, kind = 'growth') => page.evaluate(([headline, kind]) => { const game = window.__game.game; game.news.push({ id: ++game.newsSeq, date: { month: 5, year: 1831 }, headline, body: '', kind }); }, [headline, kind]);
 const slip = '#stop-press:not([hidden])';
 
 // a dialog open, the game running: an urgent item comes over it, and the game waits
-await page.keyboard.press('b');
-await page.waitForSelector('#modal .plan');
-await run();
+await openDialog();
 await urgent(0);
 await page.waitForSelector(slip);
 assert.match(await page.textContent(slip), /Stop press/i);
@@ -70,37 +80,34 @@ await page.click('#modal .recap > [data-close]');
 assert.equal(await page.locator('#modal:not([hidden])').count(), 0, 'one page, then done');
 
 // Show me: the dialog closes, the station in focus
-await page.keyboard.press('b');
-await page.waitForSelector('#modal .plan');
+await openDialog();
 await urgent(1);
 await page.waitForSelector(slip);
 await page.click(`${slip} [data-show-me]`);
 assert.equal(await page.locator(slip).count(), 0);
 assert.equal(await page.locator('#modal:not([hidden])').count(), 0, 'the dialog closed');
 const name = await page.evaluate(id => window.__game.game.stations[id].name, 1);
-assert.match(await page.textContent('#side'), new RegExp(name), 'the station in focus');
+await page.waitForFunction(name => document.querySelector('#side').textContent.includes(name), name, { timeout: 5000 }); // the station in focus (the panel shows it a frame later)
 await page.waitForTimeout(400);
 const d1 = await day(); await page.waitForTimeout(400);
 assert.ok((await day()) > d1, 'and the game runs on');
 
 // a rival buying in: Show me opens the stock market
-await closeModals(page); // (news that came meanwhile: the B key opens nothing over a dialog)
-await page.keyboard.press('b');
-await page.waitForSelector('#modal .plan');
+await openDialog();
 await page.evaluate(() => { const game = window.__game.game; game.news.push({ id: ++game.newsSeq, date: { month: 5, year: 1831 }, headline: 'Takeover threat!', body: 'Buy back your own stock now.', kind: 'threat', urgent: true, show: { stocks: true } }); });
 await page.waitForSelector(slip);
 await page.click(`${slip} [data-show-me]`);
 await page.waitForSelector('#modal:not([hidden]) .tabs');
 assert.match(await page.textContent('#modal .tabs .on'), /Stock market/);
-await closeModals(page);
 
 // urgent news with no dialog open: its page, the game waiting, with Show me
-await run();
+await stopClock();
 await urgent(0);
 await page.waitForSelector('#modal:not([hidden]) [data-show-me]');
+await run();
 const d2 = await day(); await page.waitForTimeout(500);
 assert.equal(await day(), d2, 'the game waits while you read it');
-await closeModals(page);
+await stopClock();
 
 // a new engine: an advertisement, with its picture
 await page.evaluate(() => { const game = window.__game.game, loco = game.scenario.locos.at(-1); game.news.push({ id: ++game.newsSeq, date: { month: 0, year: 1840 }, headline: `Now available: the ${loco.name}`, body: 'To be had at any engine shop.', kind: 'engine', loco: loco.id }); });
