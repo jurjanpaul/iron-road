@@ -131,7 +131,8 @@ language.
   dialog's frame), `autosave.js`, `panel.js`, `map-tools.js` (the tools on the map, with
   their own state: `reset` when a tool is taken up), `places.js` (links to stations, towns, railroads),
   `trains.js` (the Trains pop-up; its filter `train-filter-bar.js`, matching by `src/train-filter.js`: fuzzy, the
-  letters in order in a train's or a station's name), `game-menu.js`, `finances.js`, `train-dialog.js` (with
+  letters in order in a train's or a station's name), `game-menu.js`, `finances.js` (the dialog, its tabs and keeping it up to date; its views in
+  `company-books.js`, `stock-market.js`, `operate-railroad.js`, `takeover-confirm.js`, `bankruptcy-confirm.js`), `train-dialog.js` (with
   `route-plan.js`, `route-drag.js` and `pick-list.js`: the lists over it; `station-list.js`, the list of stations,
   shared with the Trains filter), `news.js` (the news as it comes), `minimap.js`, `bottom-sheet.js`, `help.js`,
   `common.js` (with `masthead`, every dialog's newspaper head). `src/title.js`, `src/saves-ui.js` and `src/intro-art.js` (its drawing): the title screen (the map is generated only after Begin).

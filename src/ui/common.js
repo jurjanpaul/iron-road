@@ -15,6 +15,9 @@ let CURRENCY = '$';
 export const setCurrency = value => { CURRENCY = value; };
 export const currency = () => CURRENCY;
 export const money = amount => formatMoney(amount, CURRENCY);
+// a count in full: 100,000; and shares as a part of all a railroad's: 25%
+export const inFull = count => spoken().number(count);
+export const partOf = (stock, shares) => `${Math.round((100 * shares) / stock.shares)}%`;
 // lists of stations and towns are alphabetical (routes keep their own order), a Dutch "'s-" left out: 's-Gravenhage
 // under G
 const sortKey = name => name.replace(/^['’]s-/, '');
