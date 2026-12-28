@@ -22,12 +22,19 @@ export function createLandscape({ app, terrain, layer }) {
   // upload a piece's picture now, then let its memory go
   function upload(chunk) {
     if (!hasGpu) return;
-    const source = textures.get(chunk).source;
+    const { source } = textures.get(chunk);
     app.renderer.texture.initSource(source);
     chunk.canvas.width = chunk.canvas.height = 0;
     chunk.canvas = null;
   }
   terrain.chunks.forEach(upload);
+
+  function paintAgain(chunk) {
+    const { source } = textures.get(chunk);
+    source.resource = chunk.canvas = terrain.repaint(chunk);
+    source.update();
+    upload(chunk);
+  }
 
   // the GPU was lost and is back: every piece painted again (between frames, a piece at a time)
   let repainting = 0, repaints = 0;
@@ -35,11 +42,7 @@ export function createLandscape({ app, terrain, layer }) {
     const run = ++repainting;
     for (const chunk of terrain.chunks) {
       if (run !== repainting) return; // lost again meanwhile: the newer run does it
-      chunk.canvas = terrain.repaint(chunk);
-      const source = textures.get(chunk).source;
-      source.resource = chunk.canvas;
-      source.update();
-      upload(chunk);
+      paintAgain(chunk);
       await new Promise(resolve => setTimeout(resolve, 0));
     }
     repainting = 0;
@@ -52,11 +55,7 @@ export function createLandscape({ app, terrain, layer }) {
   function repaintAt(x, y) {
     for (const chunk of terrain.chunks) {
       if (x < chunk.tx - 1 || x >= chunk.tx + chunk.tw + 1 || y < chunk.ty - 1 || y >= chunk.ty + chunk.th + 1) continue;
-      chunk.canvas = terrain.repaint(chunk);
-      const source = textures.get(chunk).source;
-      source.resource = chunk.canvas;
-      source.update();
-      upload(chunk);
+      paintAgain(chunk);
     }
   }
 
