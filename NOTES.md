@@ -258,8 +258,8 @@ language.
 - **Priority shipments** (`priority.js`, `game.priority = { cargo, from, to, fee, stocked, since }`, `train.priority`):
   as the original's manual: any train of yours with the car picks it up where it waits (every one), stocks each
   station it calls at, the first to the destination is paid the fee as other income (`ledger.other`, in the annual
-  report and Finances). Undocumented, chosen: 1,000 a square (10k–50k: by the square, so the same on every map, and about as much as a few
-  dozen ordinary loads), −5% a month, cancelled at 5,000, offered with
+  report and Finances). Undocumented, chosen: 2,000 a square (20k–100k: by the square, so the same on every map, and about as much as two
+  dozen ordinary loads), −5% a month, cancelled at 10,000, offered with
   odds 1/12 a month when none waits (between two of your stations, the destination among the farther half). Its own
   luck (`game.priorityLuck`, a snapshot of the business luck, and the month), so rivals and markets play out as before.
   (JP: accepted for now, but a leaking abstraction: the game needs no such determinism; it only spares rebuilding
@@ -410,7 +410,10 @@ then with about twenty other sets (copies of `src` with other numbers: `scripts/
   - `RIVAL_CARRY` 0.7 (was 0.25, of a supply that was 2–3 times as big): what `test/balance.test.js` asks, a rival
     earning about what you would on its network. More (1.0 was tried) takes 5–9 stations from a beginner in rate wars;
   - stockholders: only a fall of a tenth or more is a bad year;
-  - priority shipments: 1,000 a square, 10,000–50,000, cancelled at 5,000;
+  - priority shipments: 2,000 a square, 20,000–100,000, cancelled at 10,000. (First 1,000 a square: JP found them not
+    worth the trouble, and the robots left nearly all to expire, 2–6k a year. At 2,000 the average robot takes 10–14 of
+    15 in twenty years, 40–55k a year for 18–29k of trains bought for them; at 3,000 the Dutch beginner robot got a
+    third of its profit from them.)
   - the clock: two days a second at Play (was three; a year in three minutes), seven at Fast; Europe as it was. Slowing
     the *trains* instead (to 60%) cost 35–60% of the income and sank beginners: the clock changes nothing in the economy.
 - **What it gives** (median net profit, year 5 / 10 / 20, 4 games each; before: beginner 0.7–1.9M in year 5, average

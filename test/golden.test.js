@@ -10,9 +10,9 @@ import { sayDate } from '../src/lang/index.js';
 
 const EXPECTED = {
   // (the balance of December 2026: tapering fares at a lower level, towns that bring traffic whatever their extent, rivals
-  // carrying more of less, priority fees by the square, stockholders who forgive a slip of less than a tenth)
-  'snap-a': '1f15668d2038955a', // the generated test map
-  'snap-b': '112af49c62dc711b', // Great Britain
+  // carrying more of less, priority fees by the square (2,000), stockholders who forgive a slip of less than a tenth)
+  'snap-a': '8798c748cad6fe4c', // the generated test map
+  'snap-b': 'b0283d3b2ae56e12', // Great Britain
 };
 
 function tenYears(seed, map) {

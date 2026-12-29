@@ -629,7 +629,7 @@ Est. 1828
 The Railway Times
 January 1828
 Priority shipment: Mail for Leeds
-A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £10,000; the fee falls every month, and at £5,000 the shipment is cancelled.
+A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £20,000; the fee falls every month, and at £10,000 the shipment is cancelled.
 Show me
 Close
 ## a priority shipment waiting
@@ -638,7 +638,7 @@ Terminal
 Manchester
 Terminal · opened January 1828
 Priority shipment waiting
-Mail for Leeds · £10,000 if delivered now. Any train with a mail car calling here picks it up.
+Mail for Leeds · £20,000 if delivered now. Any train with a mail car calling here picks it up.
 Supplies (carloads / month)
 Coal
 5.0
@@ -704,7 +704,7 @@ Depot · opened January 1828
 Upgrade to Station · £25,000
 reaches 7×7
 Priority shipment wanted here
-Mail from Manchester · £10,000 if delivered now
+Mail from Manchester · £20,000 if delivered now
 Supplies (carloads / month)
 Passengers
 2.4
@@ -783,7 +783,7 @@ Change route & cars
 0 yrs
 Upkeep in red: last year this train cost more to keep than it earned.
 Priority shipment
-Mail from Manchester to Leeds: £10,000 if delivered now · on board No. 1 Locomotion No. 1
+Mail from Manchester to Leeds: £20,000 if delivered now · on board No. 1 Locomotion No. 1
 Close
 ## a train with the priority shipment
 [title] Show details
@@ -793,7 +793,7 @@ Liverpool → Manchester
 0-4-0 Locomotion No. 1 · 15 mph
 Change route & cars
 Carrying the priority shipment
-Mail for Leeds · £10,000 if delivered now
+Mail for Leeds · £20,000 if delivered now
 Route
 Liverpool
 Manchester
@@ -1439,7 +1439,7 @@ Annual Report for 1828
 Open the full report →
 October 1828
 Priority shipment: Passengers for Cardiff Crossing
-A consignment of passengers waits at Leeds, to be rushed to Cardiff Crossing. Any train of yours with a passenger car that calls at Leeds picks it up. Delivered now it pays £50,000; the fee falls every month, and at £5,000 the shipment is cancelled.
+A consignment of passengers waits at Leeds, to be rushed to Cardiff Crossing. Any train of yours with a passenger car that calls at Leeds picks it up. Delivered now it pays £100,000; the fee falls every month, and at £10,000 the shipment is cancelled.
 March 1828
 Northern Counties Union dissolved
 After years of a falling share price, Sir Edmund Marlow’s railroad has folded. Its track and stations are gone, and its stock is worthless.
@@ -1456,7 +1456,7 @@ Rate war in Bristol!
 Trial & Error Railway has built into Northern Counties Union’s Bristol. In a year the better-served railroad takes it; the loser’s track around it is torn up.
 January 1828
 Priority shipment: Mail for Leeds
-A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £10,000; the fee falls every month, and at £5,000 the shipment is cancelled.
+A consignment of mail waits at Manchester, to be rushed to Leeds. Any train of yours with a mail car that calls at Manchester picks it up. Delivered now it pays £20,000; the fee falls every month, and at £10,000 the shipment is cancelled.
 Close
 ## an annual report, from the back issues
 Board of Directors

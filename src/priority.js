@@ -2,10 +2,11 @@
 // another of yours. Any train of yours with a car for that cargo that calls where it waits picks it up (every one, not
 // just the first), and leaves it at each station it calls at on the way ("stocks" it), where other such trains pick it
 // up too. The first to bring it to its destination is paid the fee of that moment, as other income. The fee falls
-// month by month; at 5,000 the shipment is cancelled.
-// (The original's manual doesn't give the fee or how fast it falls: 1,000 a square, between 10,000 and 50,000, falling
+// month by month; at 10,000 the shipment is cancelled.
+// (The original's manual doesn't give the fee or how fast it falls: 2,000 a square, between 20,000 and 100,000, falling
 // 5% a month; offered on average about once a year. By the square, so that it is worth the same on every map, and
-// about as much as a few dozen ordinary loads over that distance: worth a detour, not a fortune.)
+// about as much as two dozen ordinary loads over that distance: worth a train out of its way, not a fortune. At half
+// that, players and robots alike let the shipments expire; at 3,000 a beginner's railroad lives off them.)
 import { tell, stationsOf, inMoney } from './company.js';
 import { titleOf } from './titles.js';
 import { economyOf } from './economy.js';
@@ -13,10 +14,10 @@ import { tileRng } from './rng.js';
 import { distance } from './grid.js';
 import { YOU } from './world.js';
 
-export const PRIORITY_MIN_FEE = 5000;
+export const PRIORITY_MIN_FEE = 10000;
 export const PRIORITY_DECLINE = 0.05; // a month
-export const MIN_START_FEE = 10000, MAX_START_FEE = 50000;
-const PER_SQUARE = 1000, ODDS = 1 / 12; // (each month without one)
+export const MIN_START_FEE = 20000, MAX_START_FEE = 100000;
+const PER_SQUARE = 2000, ODDS = 1 / 12; // (each month without one)
 
 export const priorityFee = game => (game.priority ? Math.round(game.priority.fee) : 0);
 const carTypes = train => train.wagons.map(wagon => wagon.type);

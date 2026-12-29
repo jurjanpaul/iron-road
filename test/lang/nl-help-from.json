@@ -6,7 +6,7 @@
  "track": "a186d9aa9c6b",
  "stations": "e1926d854175",
  "trains": "c573240ae2b1",
- "cargo": "b32336b238f9",
+ "cargo": "37cfd271bcf3",
  "money": "99c66640cc5c",
  "stock-market": "4e07cf8ed476",
  "rivals": "0b5b47333009",
@@ -16,7 +16,7 @@
  "controls": "c35e9bb865b3",
  "tips": "a991b33f8720",
  "trouble": "e1302d38211b",
- "differences": "0129c9668aca",
+ "differences": "6583afc120bc",
  "known-issues": "56835c17d60b",
  "credits": "73fb9a34def1"
 }
