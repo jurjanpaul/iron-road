@@ -66,7 +66,7 @@ test('search engines are told what the site is called (or they show the domain i
   assert.ok(data, 'structured data');
   assert.deepEqual(JSON.parse(data), {
     '@context': 'https://schema.org', '@type': 'WebSite',
-    name: 'Magnate of the Iron Road', alternateName: ['Iron Road', 'iron-road.jurjan-paul.nl'], url: 'https://iron-road.jurjan-paul.nl/',
+    name: 'Magnate of the Iron Road', alternateName: ['Iron Road', ...LANGUAGES.slice(1).map(({ language }) => language.say('name.full')), 'iron-road.jurjan-paul.nl'], url: 'https://iron-road.jurjan-paul.nl/',
   });
   assert.match(page, /<meta property="og:site_name" content="Magnate of the Iron Road">/);
 });
