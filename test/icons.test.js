@@ -12,7 +12,7 @@ const links = [...page.matchAll(/<link rel="([^"]+)" href="([^"]+)"[^>]*>/g)].ma
 test('the page names a favicon (ICO and SVG), an Apple touch icon of 180 and a manifest; all are there', () => {
   const rels = links.map(link => `${link.rel} ${link.href}`);
   for (const want of ['icon favicon.ico', 'icon favicon.svg', 'apple-touch-icon apple-touch-icon.png', 'manifest site.webmanifest']) assert.ok(rels.includes(want), want);
-  for (const link of links) assert.ok(existsSync(`dist/${link.href}`), `dist/${link.href}`);
+  for (const link of links.filter(({ rel }) => rel !== 'canonical')) assert.ok(existsSync(`dist/${link.href}`), `dist/${link.href}`);
   assert.deepEqual(pngSize('dist/apple-touch-icon.png'), [180, 180]);
   assert.match(page, /<meta name="theme-color" content="#[0-9a-f]{6}">/);
 });
@@ -59,4 +59,18 @@ test('search engines are told where the game is in each language', () => {
   const site = 'https://iron-road.jurjan-paul.nl/';
   const told = [...page.matchAll(/<link rel="alternate" hreflang="([\w-]+)" href="([^"]+)">/g)].map(([, tag, href]) => [tag, href]);
   assert.deepEqual(told, [...LANGUAGES.map(({ tag }) => [tag, addressIn(tag, site)]), ['x-default', site]]);
+});
+
+test('search engines are told what the site is called (or they show the domain it is under)', () => {
+  const [, data] = page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) ?? [];
+  assert.ok(data, 'structured data');
+  assert.deepEqual(JSON.parse(data), {
+    '@context': 'https://schema.org', '@type': 'WebSite',
+    name: 'Magnate of the Iron Road', alternateName: ['Iron Road', 'iron-road.jurjan-paul.nl'], url: 'https://iron-road.jurjan-paul.nl/',
+  });
+  assert.match(page, /<meta property="og:site_name" content="Magnate of the Iron Road">/);
+});
+
+test('search engines are told the address of the game: the plain one, without a language', () => {
+  assert.deepEqual(links.filter(({ rel }) => rel === 'canonical').map(({ href }) => href), ['https://iron-road.jurjan-paul.nl/']);
 });
