@@ -60,3 +60,13 @@ test('search engines are told where the game is in each language', () => {
   const told = [...page.matchAll(/<link rel="alternate" hreflang="([\w-]+)" href="([^"]+)">/g)].map(([, tag, href]) => [tag, href]);
   assert.deepEqual(told, [...LANGUAGES.map(({ tag }) => [tag, addressIn(tag, site)]), ['x-default', site]]);
 });
+
+test('search engines are told what the site is called (or they show the domain it is under)', () => {
+  const [, data] = page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) ?? [];
+  assert.ok(data, 'structured data');
+  assert.deepEqual(JSON.parse(data), {
+    '@context': 'https://schema.org', '@type': 'WebSite',
+    name: 'Magnate of the Iron Road', alternateName: ['Iron Road', 'iron-road.jurjan-paul.nl'], url: 'https://iron-road.jurjan-paul.nl/',
+  });
+  assert.match(page, /<meta property="og:site_name" content="Magnate of the Iron Road">/);
+});
