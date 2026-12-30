@@ -66,11 +66,21 @@ test('search engines are told what the site is called (or they show the domain i
   assert.ok(data, 'structured data');
   assert.deepEqual(JSON.parse(data), {
     '@context': 'https://schema.org', '@type': 'WebSite',
-    name: 'Magnate of the Iron Road', alternateName: ['Iron Road', 'iron-road.jurjan-paul.nl'], url: 'https://iron-road.jurjan-paul.nl/',
+    name: 'Magnate of the Iron Road', alternateName: ['Iron Road', ...LANGUAGES.slice(1).map(({ language }) => language.say('name.full')), 'iron-road.jurjan-paul.nl'], url: 'https://iron-road.jurjan-paul.nl/',
   });
   assert.match(page, /<meta property="og:site_name" content="Magnate of the Iron Road">/);
 });
 
 test('search engines are told the address of the game: the plain one, without a language', () => {
   assert.deepEqual(links.filter(({ rel }) => rel === 'canonical').map(({ href }) => href), ['https://iron-road.jurjan-paul.nl/']);
+});
+
+test('search engines are told that it is a game: free, for one player, in a browser, in each language', () => {
+  const blocks = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, data]) => JSON.parse(data));
+  assert.deepEqual(blocks.map(block => block['@type']), ['WebSite', 'VideoGame'], 'beside the site, not instead of it');
+  const [site, game] = blocks;
+  assert.equal(game.name, site.name); assert.equal(game.url, site.url);
+  assert.deepEqual(game.alternateName, LANGUAGES.slice(1).map(({ language }) => language.say('name.full')));
+  assert.deepEqual(game.inLanguage, LANGUAGES.map(({ tag }) => tag));
+  assert.equal(game.offers.price, 0); assert.equal(game.playMode, 'https://schema.org/SinglePlayer');
 });
